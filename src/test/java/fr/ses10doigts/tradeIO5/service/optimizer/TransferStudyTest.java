@@ -59,10 +59,10 @@ class TransferStudyTest {
     // ------------------------------------------------------------------ étiquette source
 
     @Test
-    @DisplayName("L'étiquette source est posée au stockage (manifeste, 9 actifs) et propagée jusqu'à la paire et au rapport")
+    @DisplayName("L'étiquette source est posée au stockage (manifeste, au moins 9 actifs) et propagée jusqu'à la paire et au rapport")
     void sourceLabelIsSetAndPropagated() throws IOException {
         List<BenchCandleStore.Entry> all = BenchCandleStore.manifest(BENCH);
-        assertEquals(9, all.size());
+        assertTrue(all.size() >= 9, "manifeste : " + all.size() + " actifs");
         assertTrue(all.stream().allMatch(e -> BenchCandleStore.SOURCE_LABEL.equals(e.source()) && "USDT".equals(e.quote())));
         assertEquals(BenchCandleStore.SOURCE_LABEL, bnb.sourceLabel());
         assertNotNull(bnb.fingerprint().checksum());

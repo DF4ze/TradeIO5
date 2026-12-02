@@ -25,7 +25,7 @@ class LinkSuspensionCheckTest {
     private final LinkStateService states = mock(LinkStateService.class);
     private final LinkSuspensionCheck check = new LinkSuspensionCheck(bindings, states);
     private final User user = User.builder().id(1L).build();
-    private final RainbowLiveBinding suspended = RainbowLiveBinding.builder().id(10L).user(user).assetSymbol("SOL").build();
+    private final RainbowLiveBinding suspended = RainbowLiveBinding.builder().id(10L).user(user).assetSymbol("SOL").executionEnabled(true).build();
     private final RainbowLiveBinding healthy = RainbowLiveBinding.builder().id(11L).user(user).assetSymbol("BTC").build();
 
     @Test
@@ -47,9 +47,27 @@ class LinkSuspensionCheckTest {
     }
 
     @Test
-    @DisplayName("Identité du contrôle : LINK_SUSPENDED, famille DATA")
+    @DisplayName("Lien en simulation ou désactivé : INFO (visible, jamais comptée) ; lien actif : WARN")
+    void infoWhenLinkNotActive() {
+        RainbowLiveBinding simulated = RainbowLiveBinding.builder().id(12L).user(user).assetSymbol("ETH").simulation(true).build();
+        RainbowLiveBinding disabled = RainbowLiveBinding.builder().id(13L).user(user).assetSymbol("TAO").build();
+        when(bindings.findAllByOrderByUserIdAscPriorityAscAssetSymbolAsc()).thenReturn(List.of(suspended, simulated, disabled));
+        for (RainbowLiveBinding b : List.of(suspended, simulated, disabled)) {
+            when(states.suspensionOf(b)).thenReturn(Optional.of(new LinkState(SuspensionReason.BLOCKLISTED, "Suspendu", false)));
+        }
+        List<CheckResult> r = check.run();
+        assertEquals(DoctorStatus.WARN, r.get(0).status());
+        assertEquals(DoctorStatus.INFO, r.get(1).status());
+        assertTrue(r.get(1).message().contains("simulation"));
+        assertEquals(DoctorStatus.INFO, r.get(2).status());
+        assertTrue(r.get(2).message().contains("désactivé"));
+    }
+
+    @Test
+    @DisplayName("Identité du contrôle : LINK_SUSPENDED, famille DATA, catégorie STRATEGY")
     void identity() {
         assertEquals("LINK_SUSPENDED", check.id());
         assertEquals(fr.ses10doigts.tradeIO5.model.entity.doctor.DoctorFamily.DATA, check.family());
+        assertEquals(fr.ses10doigts.tradeIO5.model.entity.doctor.AlarmCategory.STRATEGY, check.category());
     }
 }

@@ -1,6 +1,7 @@
 package fr.ses10doigts.tradeIO5.service.doctor.check;
 
 import ch.qos.logback.classic.Level;
+import fr.ses10doigts.tradeIO5.model.entity.doctor.AlarmCategory;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.DoctorFamily;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.DoctorImpact;
 import fr.ses10doigts.tradeIO5.service.doctor.CheckResult;
@@ -45,6 +46,11 @@ public class LogErrorsCheck implements DoctorCheck {
     @Override
     public DoctorImpact impact() {
         return DoctorImpact.QUALITY;
+    }
+
+    @Override
+    public AlarmCategory category() {
+        return AlarmCategory.SYSTEM;
     }
 
     @Override

@@ -2,6 +2,7 @@ package fr.ses10doigts.tradeIO5.service.doctor;
 
 import fr.ses10doigts.tradeIO5.model.entity.doctor.Alarm;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.AlarmState;
+import fr.ses10doigts.tradeIO5.model.entity.doctor.AlarmCategory;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.DoctorFamily;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.DoctorImpact;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.DoctorStatus;
@@ -42,7 +43,7 @@ class AlarmServiceTest {
     }
 
     private DoctorReport.Entry entry(String check, String subject, DoctorStatus status, String message) {
-        return new DoctorReport.Entry(check, "label", DoctorFamily.PLANNING, DoctorImpact.EXECUTION, subject, status, message);
+        return new DoctorReport.Entry(check, "label", DoctorFamily.PLANNING, DoctorImpact.EXECUTION, AlarmCategory.SYSTEM, subject, status, message);
     }
 
     private void pass(Set<String> evaluated, DoctorReport.Entry... entries) {
@@ -186,5 +187,45 @@ class AlarmServiceTest {
         assertEquals(1, service.countActiveByCheckId("C"));
         assertEquals(1, service.countActiveByCheckId("D"));
         assertEquals(0, service.countActiveByCheckId("X"));
+    }
+
+    private DoctorReport.Entry strategy(String check, String subject, DoctorStatus status) {
+        return new DoctorReport.Entry(check, "label", DoctorFamily.EXECUTION, DoctorImpact.QUALITY, AlarmCategory.STRATEGY, subject, status, "m");
+    }
+
+    @Test
+    @DisplayName("catégorie : persistée par l'émetteur, filtre de liste par catégorie, compteurs par gravité ET catégorie")
+    void categoryFilterAndCounts() {
+        pass(Set.of("C", "S"), entry("C", "sys", DoctorStatus.WARN, "m"), strategy("S", "strat-warn", DoctorStatus.WARN),
+                strategy("S", "strat-info", DoctorStatus.INFO), strategy("S", "strat-crit", DoctorStatus.CRIT));
+
+        assertEquals(4, service.list(Set.of(AlarmState.ACTIVE), null).size());
+        assertEquals(1, service.list(Set.of(AlarmState.ACTIVE), AlarmCategory.SYSTEM).size());
+        assertEquals(3, service.list(Set.of(AlarmState.ACTIVE), AlarmCategory.STRATEGY).size());
+        assertEquals(1, service.countOpenBySeverity(DoctorStatus.WARN, AlarmCategory.SYSTEM));
+        assertEquals(1, service.countOpenBySeverity(DoctorStatus.WARN, AlarmCategory.STRATEGY));
+        assertEquals(1, service.countOpenBySeverity(DoctorStatus.INFO, AlarmCategory.STRATEGY));
+        assertEquals(0, service.countOpenBySeverity(DoctorStatus.INFO, AlarmCategory.SYSTEM));
+    }
+
+    @Test
+    @DisplayName("INFO : alarme créée mais jamais comptée WARN / CRIT ; INFO -> WARN rouvre une alarme acquittée, WARN -> INFO la laisse acquittée")
+    void infoNeverCountedAndEscalates() {
+        pass(Set.of("S"), strategy("S", "lien", DoctorStatus.INFO));
+        Alarm a = all().getFirst();
+        assertEquals(DoctorStatus.INFO, a.getSeverity());
+        assertEquals(0, service.countOpenBySeverity(DoctorStatus.WARN, AlarmCategory.STRATEGY) + service.countOpenBySeverity(DoctorStatus.CRIT, AlarmCategory.STRATEGY));
+
+        service.acknowledge(a.getId(), "clem", null);
+        pass(Set.of("S"), strategy("S", "lien", DoctorStatus.INFO));
+        assertEquals(AlarmState.ACKED, all().getFirst().getState());
+
+        pass(Set.of("S"), strategy("S", "lien", DoctorStatus.WARN));
+        assertEquals(AlarmState.ACTIVE, all().getFirst().getState(), "INFO -> WARN = gravité en hausse");
+
+        service.acknowledge(a.getId(), "clem", null);
+        pass(Set.of("S"), strategy("S", "lien", DoctorStatus.INFO));
+        assertEquals(AlarmState.ACKED, all().getFirst().getState(), "WARN -> INFO ne désacquitte pas");
+        assertEquals(DoctorStatus.INFO, all().getFirst().getSeverity());
     }
 }

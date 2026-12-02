@@ -1,0 +1,18 @@
+<div th:fragment="strategy" class="tab-pane fade dr-scope" id="adm-pane-strategy" role="tabpanel">
+	<div class="d-flex align-items-center gap-2 mb-2">
+		<h5 class="mb-0">Stratégie</h5>
+		<span class="text-muted small" id="adm-strategy-counts"></span>
+		<button type="button" class="btn btn-sm btn-outline-secondary ms-auto" id="adm-strategy-run">Relancer les contrôles</button>
+	</div>
+	<p class="text-muted small">Déroulement de la stratégie : solde insuffisant, plafond, plan partiel, lien suspendu, actif à valider. <strong>Ce n'est pas une panne.</strong> INFO = rien de réel n'est empêché (lien en simulation ou désactivé) : visible, jamais comptée. WARN / CRIT = un lien actif est concerné (ou une action admin est requise).</p>
+
+	<h6>Alarmes</h6>
+	<div class="form-check form-switch mb-1">
+		<input class="form-check-input" type="checkbox" id="adm-strategy-showresolved">
+		<label class="form-check-label small" for="adm-strategy-showresolved">Afficher les alarmes résolues</label>
+	</div>
+	<div id="adm-strategy-alarms" class="mb-3"></div>
+
+	<h6>Contrôles</h6>
+	<div id="adm-strategy-checks" class="mb-3"></div>
+</div>

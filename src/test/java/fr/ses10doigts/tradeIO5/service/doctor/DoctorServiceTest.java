@@ -1,5 +1,6 @@
 package fr.ses10doigts.tradeIO5.service.doctor;
 
+import fr.ses10doigts.tradeIO5.model.entity.doctor.AlarmCategory;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.DoctorFamily;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.DoctorImpact;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.DoctorStatus;
@@ -32,6 +33,7 @@ class DoctorServiceTest {
             public String label() { return "l-" + id; }
             public DoctorFamily family() { return DoctorFamily.INFRA; }
             public DoctorImpact impact() { return DoctorImpact.QUALITY; }
+            public AlarmCategory category() { return AlarmCategory.SYSTEM; }
             public List<CheckResult> run() { return results; }
         };
     }
@@ -42,6 +44,7 @@ class DoctorServiceTest {
             public String label() { return "l-" + id; }
             public DoctorFamily family() { return DoctorFamily.INFRA; }
             public DoctorImpact impact() { return DoctorImpact.QUALITY; }
+            public AlarmCategory category() { return AlarmCategory.SYSTEM; }
             public List<CheckResult> run() { throw new IllegalStateException("boum"); }
         };
     }

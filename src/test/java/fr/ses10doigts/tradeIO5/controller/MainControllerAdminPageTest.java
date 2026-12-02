@@ -39,7 +39,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class MainControllerAdminPageTest {
 
     private static final String[] FORBIDDEN = {"innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "th:utext"};
-    private static final String[] TABS = {"console", "credentials", "bindings", "users", "orderTester", "journal", "modulation", "baseRates", "assets", "limits", "doctor"};
+    private static final String[] TABS = {"console", "credentials", "bindings", "users", "orderTester", "journal", "modulation", "baseRates", "assets", "limits", "strategy", "doctor"};
 
     private MockMvc mvc;
 
@@ -145,7 +145,7 @@ class MainControllerAdminPageTest {
         }
         assertTrue(core.contains("TRADEIO_MASTER_KEY") || new String(getClass().getResourceAsStream("/static/assets/js/admin/credentials.js")
                 .readAllBytes(), StandardCharsets.UTF_8).contains("TRADEIO_MASTER_KEY absente du processus"), "message clé maître");
-        for (String other : new String[] {"console", "credentials", "bindings", "orderTester", "journal", "modulation", "baseRates", "assets", "limits", "doctor"}) {
+        for (String other : new String[] {"console", "credentials", "bindings", "orderTester", "journal", "modulation", "baseRates", "assets", "limits", "strategy", "doctor"}) {
             String js = new String(getClass().getResourceAsStream("/static/assets/js/admin/" + other + ".js").readAllBytes(), StandardCharsets.UTF_8);
             assertFalse(js.contains("MODE_NOT_LIVE"), other + ".js ne duplique pas la table des motifs");
         }

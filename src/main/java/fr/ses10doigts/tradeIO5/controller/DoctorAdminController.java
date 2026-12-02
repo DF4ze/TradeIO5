@@ -4,6 +4,7 @@ import fr.ses10doigts.tradeIO5.model.dto.admin.DoctorDtos;
 import fr.ses10doigts.tradeIO5.model.entity.admin.AdminAction;
 import fr.ses10doigts.tradeIO5.model.entity.admin.AdminActionOutcome;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.Alarm;
+import fr.ses10doigts.tradeIO5.model.entity.doctor.AlarmCategory;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.AlarmState;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.NewAssetProposalStatus;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.DoctorStatus;
@@ -64,9 +65,12 @@ public class DoctorAdminController {
         return toDto(doctor.runAll());
     }
 
-    /** Alarmes ; {@code state} absent = ouvertes (ACTIVE + ACKED), {@code ALL} = historique complet. */
+    /**
+     * Alarmes ; {@code state} absent = ouvertes (ACTIVE + ACKED), {@code ALL} = historique complet ; {@code category} ({@code SYSTEM} ou
+     * {@code STRATEGY}) absent = toutes (le Diagnostic demande SYSTEM, l'onglet Stratégie STRATEGY).
+     */
     @GetMapping("/alarms")
-    public List<DoctorDtos.AlarmView> alarms(@RequestParam(required = false) String state) {
+    public List<DoctorDtos.AlarmView> alarms(@RequestParam(required = false) String state, @RequestParam(required = false) String category) {
         Set<AlarmState> states;
         if (state == null || state.isBlank()) {
             states = EnumSet.of(AlarmState.ACTIVE, AlarmState.ACKED);
@@ -75,7 +79,8 @@ public class DoctorAdminController {
         } else {
             states = EnumSet.of(AlarmState.valueOf(state.toUpperCase()));
         }
-        return alarms.list(states).stream().map(DoctorDtos.AlarmView::of).toList();
+        AlarmCategory cat = category == null || category.isBlank() ? null : AlarmCategory.valueOf(category.toUpperCase());
+        return alarms.list(states, cat).stream().map(DoctorDtos.AlarmView::of).toList();
     }
 
     @PostMapping("/alarms/{id}/ack")
@@ -105,13 +110,18 @@ public class DoctorAdminController {
     }
 
     private DoctorDtos.Report toDto(DoctorReport report) {
-        long crit = alarms.countOpenBySeverity(DoctorStatus.CRIT);
-        long warn = alarms.countOpenBySeverity(DoctorStatus.WARN);
+        long crit = alarms.countOpenBySeverity(DoctorStatus.CRIT, AlarmCategory.SYSTEM);
+        long warn = alarms.countOpenBySeverity(DoctorStatus.WARN, AlarmCategory.SYSTEM);
+        long strategyCrit = alarms.countOpenBySeverity(DoctorStatus.CRIT, AlarmCategory.STRATEGY);
+        long strategyWarn = alarms.countOpenBySeverity(DoctorStatus.WARN, AlarmCategory.STRATEGY);
+        long strategyInfo = alarms.countOpenBySeverity(DoctorStatus.INFO, AlarmCategory.STRATEGY);
         long pendingAssets = proposals.findByStatusOrderByCreatedAtAsc(NewAssetProposalStatus.PROPOSE).size();
         long proposalAlarms = alarms.countActiveByCheckId(NewAssetProposalAdminService.ALARM_CHECK);
-        // Une proposition à valider = 1 point : son alarme (si ouverte) est retirée du compte avant d'ajouter les propositions.
-        long menuCount = Math.max(0, crit + warn - proposalAlarms) + pendingAssets;
-        return new DoctorDtos.Report(report.runAt(), report.worst(), crit, warn, pendingAssets, menuCount, report.results());
+        // Pastille du menu : alarmes SYSTEM + STRATEGY en WARN / CRIT (INFO jamais comptée). Une proposition à valider = 1 point : son alarme
+        // (si ouverte, STRATEGY CRIT) est retirée du compte avant d'ajouter les propositions.
+        long menuCount = Math.max(0, crit + warn + strategyCrit + strategyWarn - proposalAlarms) + pendingAssets;
+        return new DoctorDtos.Report(report.runAt(), report.worst(), crit, warn, strategyCrit, strategyWarn, strategyInfo, pendingAssets, menuCount,
+                report.results());
     }
 
     private String actor() {

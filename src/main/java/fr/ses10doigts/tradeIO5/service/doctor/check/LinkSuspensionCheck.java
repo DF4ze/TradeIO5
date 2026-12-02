@@ -1,7 +1,9 @@
 package fr.ses10doigts.tradeIO5.service.doctor.check;
 
+import fr.ses10doigts.tradeIO5.model.entity.doctor.AlarmCategory;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.DoctorFamily;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.DoctorImpact;
+import fr.ses10doigts.tradeIO5.model.entity.dca.bench.BindingExecutionMode;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.RainbowLiveBinding;
 import fr.ses10doigts.tradeIO5.repository.dca.bench.RainbowLiveBindingRepository;
 import fr.ses10doigts.tradeIO5.service.dca.atr.binding.LinkStateService;
@@ -16,7 +18,7 @@ import java.util.List;
 
 /**
  * Liens suspendus ({@link LinkStateService} : paire ou route retirée du catalogue, provider déconnecté ou clé supprimée, actif en liste noire) :
- * une alarme WARN par lien. Réconciliée à chaque passe du Docteur : clôturée quand la cause disparaît (le lien n'est plus rendu), pas de doublon
+ * une alarme par lien (WARN si le lien est actif, INFO s'il est en simulation ou désactivé). Réconciliée à chaque passe du Docteur : clôturée quand la cause disparaît (le lien n'est plus rendu), pas de doublon
  * (clé = contrôle + lien), acquittable. Lecture seule, catalogue en base, aucun appel réseau. La notification de l'utilisateur est un TODO hors lot.
  */
 @Component
@@ -47,13 +49,22 @@ public class LinkSuspensionCheck implements DoctorCheck {
     }
 
     @Override
+    public AlarmCategory category() {
+        return AlarmCategory.STRATEGY;
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public List<CheckResult> run() {
         List<CheckResult> results = new ArrayList<>();
         for (RainbowLiveBinding binding : bindings.findAllByOrderByUserIdAscPriorityAscAssetSymbolAsc()) {
-            linkStates.suspensionOf(binding).ifPresent(state -> results.add(CheckResult.warn(
-                    "lien#" + binding.getId() + " " + binding.getAssetSymbol() + " (user " + binding.getUser().getId() + ")",
-                    state.suspensionMessage() + " : aucun ordre réel tant que la cause persiste")));
+            linkStates.suspensionOf(binding).ifPresent(state -> {
+                String subject = "lien#" + binding.getId() + " " + binding.getAssetSymbol() + " (user " + binding.getUser().getId() + ")";
+                String message = state.suspensionMessage() + " : aucun ordre réel tant que la cause persiste";
+                // Lien en simulation ou désactivé : rien de réel n'est bloqué => INFO (visible, jamais comptée).
+                results.add(binding.executionMode() == BindingExecutionMode.ACTIVE ? CheckResult.warn(subject, message)
+                        : CheckResult.info(subject, message + " (lien " + (binding.executionMode() == BindingExecutionMode.SIMULATION ? "en simulation" : "désactivé") + ")"));
+            });
         }
         return results;
     }

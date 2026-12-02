@@ -1,8 +1,8 @@
 ---
 statut: index
 sujet: Index des études actives
-modifié_le: 2026-11-23
-empreinte: 027109e0ea
+modifié_le: 2026-11-28
+empreinte: 771b8ecb11
 ---
 # Études (journal de conception daté)
 
@@ -16,6 +16,7 @@ empreinte: 027109e0ea
 | [`etude-console-admin-multi-users.md`](etude-console-admin-multi-users.md) | Étude — Console admin multi-utilisateurs (filtres + actions groupées) |  |
 | [`etude-dca-tool-mcp.md`](etude-dca-tool-mcp.md) | Étude — Tool MCP de suivi DCA (prix moyen, total investi, PnL) |  |
 | [`etude-diagnostic-docteur-admin.md`](etude-diagnostic-docteur-admin.md) | Étude — Page Admin « Diagnostic / Docteur » + gestionnaire d'alarmes |  |
+| [`etude-separation-alarmes-systeme-strategie.md`](etude-separation-alarmes-systeme-strategie.md) | Étude — Séparation des alarmes SYSTEM / STRATEGY (Diagnostic vs onglet Stratégie) |  |
 | [`etude-espace-expert.md`](etude-espace-expert.md) | Étude — Espace Expert : ce qui reste ouvert |  |
 | [`etude-indicateur-trend-unifie.md`](etude-indicateur-trend-unifie.md) | Étude — Indicateur de Trend unifié (Régime + Force + Confiance + BOS) |  |
 | [`etude-liens-strategie-provider-actif.md`](etude-liens-strategie-provider-actif.md) | Étude — Liens stratégie / provider / actif (vocabulaire et modèle cible) |  |

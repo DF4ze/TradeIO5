@@ -1,8 +1,8 @@
 ---
 statut: gap
 vérifié_le: 2026-11-06
-modifié_le: 2026-11-10
-empreinte: 092143473d
+modifié_le: 2026-11-28
+empreinte: 65449d768b
 ---
 # Docteur / Diagnostic Admin — reste à faire
 
@@ -14,6 +14,8 @@ Vérifié le : 2026-11-06. Le socle, le moteur, l'API et l'onglet Admin sont en 
 - `DecisionOrchestratorJob` (cron 06:00) exclu du périmètre.
 
 ## TODO
+- [ ] **Type de rejet de step** (`FUNDS`, `MIN_SIZE`, `CAP`, `TECHNICAL`) posé par l'exécuteur : aujourd'hui un step `REJECTED` n'a qu'un `last_error` texte, donc toute alarme de rejet reste SYSTEM (règle du doute). Avec un type, un rejet « solde insuffisant » passerait STRATEGY. Voir [`architecture/12-doctor.md`](../architecture/12-doctor.md) § Catégories.
+- [ ] **Seuil de persistance** avant de monter une alarme STRATEGY d'un lien actif de INFO à WARN (aujourd'hui WARN direct) : à traiter avec les notifications utilisateur.
 - [ ] Agrégation des logs ERROR/WARN par signature (V1 : simple comptage 24 h en mémoire, vidé au redémarrage).
 - [ ] Contrôles non faits en V1 : fraîcheur des candles (B3), ping des providers (B1/B2), test des credentials (C3), jobs secondaires (A6), écarts de config.
 - [ ] **Catégorie « Clés API »** dans la page Diagnostic (famille dédiée, aujourd'hui `KEY_REJECTED` est classé EXECUTION) et **diagnostic de toutes les clés** : étendre la sonde réelle (`KEY_REJECTED`, limitée aux providers à paire générée) à toutes les credentials actives (OKX, Kraken, etc.), c'est le contrôle C3 ci-dessus.

@@ -1,5 +1,6 @@
 package fr.ses10doigts.tradeIO5.service.doctor;
 
+import fr.ses10doigts.tradeIO5.model.entity.doctor.AlarmCategory;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.DoctorFamily;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.DoctorImpact;
 
@@ -20,6 +21,13 @@ public interface DoctorCheck {
     DoctorFamily family();
 
     DoctorImpact impact();
+
+    /**
+     * Catégorie des alarmes du contrôle : un contrôle = une catégorie (pas de surcharge par résultat). Volontairement sans défaut : un nouveau
+     * contrôle ne compile pas sans choisir. SYSTEM = l'appli ne fait pas ce qu'elle doit ; STRATEGY = elle le fait, mais le résultat diffère de ce
+     * que veut la stratégie ; dans le doute SYSTEM.
+     */
+    AlarmCategory category();
 
     List<CheckResult> run();
 }

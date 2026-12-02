@@ -1,5 +1,6 @@
 package fr.ses10doigts.tradeIO5.service.doctor;
 
+import fr.ses10doigts.tradeIO5.model.entity.doctor.AlarmCategory;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.DoctorStatus;
 import fr.ses10doigts.tradeIO5.service.market.DomainClock;
 import lombok.RequiredArgsConstructor;
@@ -76,12 +77,15 @@ public class DoctorService {
     }
 
     private static DoctorReport.Entry entry(DoctorCheck check, String subject, DoctorStatus status, String message) {
-        return new DoctorReport.Entry(check.id(), check.label(), check.family(), check.impact(), subject, status, message);
+        return new DoctorReport.Entry(check.id(), check.label(), check.family(), check.impact(), check.category(), subject, status, message);
     }
 
     private static DoctorStatus worst(List<DoctorReport.Entry> entries) {
         DoctorStatus worst = DoctorStatus.OK;
         for (DoctorReport.Entry e : entries) {
+            if (e.category() != AlarmCategory.SYSTEM) {
+                continue;
+            }
             if (e.status().severityRank() > worst.severityRank()) {
                 worst = e.status();
             } else if (e.status() == DoctorStatus.UNKNOWN && worst == DoctorStatus.OK) {

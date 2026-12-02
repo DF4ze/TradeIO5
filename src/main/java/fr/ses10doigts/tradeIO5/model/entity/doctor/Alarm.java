@@ -58,7 +58,12 @@ public class Alarm {
     @Column(nullable = false, length = 12)
     private DoctorImpact impact;
 
-    /** WARN ou CRIT. */
+    /** Fonctionnement (SYSTEM) ou déroulement de la stratégie (STRATEGY) : posée par le contrôle émetteur. */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 12)
+    private AlarmCategory category;
+
+    /** INFO, WARN ou CRIT (seuls WARN et CRIT sont comptés). */
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 8)
     private DoctorStatus severity;

@@ -1,4 +1,4 @@
-/* Onglet Diagnostic : GET /api/admin/doctor (rapport), /alarms, /jobs ; POST /run, /alarms/{id}/ack|snooze. Observateur uniquement. */
+/* Onglet Diagnostic (alarmes SYSTEM) : GET /api/admin/doctor (rapport), /alarms?category=SYSTEM, /jobs ; POST /run, /alarms/{id}/ack|snooze. Observateur uniquement. Rendu partagé : alarms.js. Maintient aussi la pastille de l'onglet Stratégie. */
 (function () {
   'use strict';
   const core = window.AdminCore;
@@ -7,12 +7,10 @@
 
   const JOBS_PAGE_SIZE = 15;
   const REFRESH_MS = 60000;
-  const SNOOZE_HOURS = [1, 24, 168];
   let jobsPage = 0;
   let timer = null;
 
-  const SEV_CLASS = { OK: 'success', WARN: 'warning', CRIT: 'danger', UNKNOWN: 'secondary' };
-  const sev = (s) => el('span', { class: 'badge text-bg-' + (SEV_CLASS[s] || 'secondary'), text: s });
+  const { SEV_CLASS, setTabBadge, renderChecks, alarmCard } = window.AdminAlarms;
   const JOB_CLASS = { OK: 'success', PARTIAL: 'warning', FAILED: 'danger' };
 
   function renderBadge(report) {
@@ -20,75 +18,21 @@
     worst.className = 'badge text-bg-' + (SEV_CLASS[report.worst] || 'secondary');
     worst.textContent = report.worst;
     byId('adm-doctor-runat').textContent = report.runAt ? 'Dernière passe : ' + core.fmtDate(report.runAt) + ' UTC · ' + report.activeCrit + ' CRIT, ' + report.activeWarn + ' WARN ouvertes' : 'Aucune passe';
-    const tab = byId('adm-doctor-badge');
-    const n = report.activeCrit + report.activeWarn;
-    tab.classList.toggle('d-none', n === 0);
-    tab.className = 'badge text-bg-' + (report.activeCrit > 0 ? 'danger' : 'warning') + (n === 0 ? ' d-none' : '');
-    tab.textContent = n;
+    setTabBadge('adm-doctor-badge', report.activeCrit, report.activeWarn);
+    setTabBadge('adm-strategy-badge', report.strategyCrit, report.strategyWarn);
   }
 
-  function renderChecks(report) {
-    const families = new Map();
-    (report.results || []).forEach((r) => {
-      if (!families.has(r.family)) { families.set(r.family, []); }
-      families.get(r.family).push(r);
-    });
-    const box = byId('adm-doctor-checks');
-    if (!families.size) { box.replaceChildren(core.empty('Aucun résultat (première passe en attente).')); return; }
-    box.replaceChildren(...[...families.entries()].map(([fam, rows]) => el('div', null,
-      el('div', { class: 'dr-fam fw-bold text-uppercase text-muted', text: fam }),
-      el('div', { class: 'dr-checks' }, rows.map((r) => el('div', { class: 'dr-check' },
-        el('div', { class: 'd-flex align-items-center gap-2' }, sev(r.status),
-          el('span', { class: 'fw-semibold', text: r.label }),
-          r.subject && r.subject !== '-' ? el('span', { class: 'text-muted small', text: r.subject }) : null),
-        r.message ? el('div', { class: 'dr-msg text-muted', text: r.message }) : null))))));
-  }
+  const systemResults = (report) => (report.results || []).filter((r) => r.category === 'SYSTEM');
+  const showChecks = (report) => renderChecks(byId('adm-doctor-checks'), systemResults(report), 'Aucun résultat (première passe en attente).');
 
   async function act(button, path, body) {
     await run(button, async () => { await api('POST', path, body); await load(); document.dispatchEvent(new CustomEvent('tio:alarms-changed')); });
   }
 
-  function alarmActions(a) {
-    if (a.state === 'RESOLVED') { return null; }
-    const wrap = el('div', { class: 'dr-actions' });
-    if (a.state === 'ACTIVE') {
-      const ack = el('button', { type: 'button', class: 'btn btn-outline-primary', text: 'Acquitter' });
-      ack.addEventListener('click', () => {
-        const comment = window.prompt('Commentaire (facultatif)', '');
-        if (comment === null) { return; }
-        act(ack, '/api/admin/doctor/alarms/' + a.id + '/ack', { comment });
-      });
-      wrap.append(ack);
-    }
-    wrap.append(el('span', { class: 'text-muted small ms-1', text: 'Reporter' }));
-    SNOOZE_HOURS.forEach((h) => {
-      const b = el('button', { type: 'button', class: 'btn btn-outline-secondary', text: h < 24 ? h + ' h' : (h / 24) + ' j' });
-      b.addEventListener('click', () => act(b, '/api/admin/doctor/alarms/' + a.id + '/snooze', { hours: h, comment: '' }));
-      wrap.append(b);
-    });
-    return wrap;
-  }
-
-  function alarmCard(a) {
-    const range = core.fmtDate(a.firstSeen) + ' → ' + core.fmtDate(a.lastSeen) + ' UTC';
-    let state = a.state === 'ACKED' ? 'Acquittée' : (a.state === 'RESOLVED' ? 'Résolue' : 'Active');
-    if (a.state === 'ACKED') {
-      state += (a.ackedBy ? ' par ' + a.ackedBy : '') + (a.snoozeUntil ? ' · reportée jusqu\'au ' + core.fmtDate(a.snoozeUntil) : '');
-    }
-    return el('div', { class: 'dr-alarm sev-' + a.severity + ' st-' + a.state },
-      el('div', { class: 'dr-main' },
-        el('div', { class: 'd-flex align-items-center gap-2 flex-wrap' }, sev(a.severity),
-          el('span', { class: 'dr-title', text: a.checkId + ' · ' + a.subject }),
-          el('span', { class: 'badge text-bg-light border', text: state })),
-        el('div', { class: 'dr-msg', text: a.message || '' }),
-        el('div', { class: 'dr-meta', text: range + ' · ' + a.occurrences + ' occurrence(s)' + (a.ackComment ? ' · « ' + a.ackComment + ' »' : '') })),
-      alarmActions(a));
-  }
-
   async function loadAlarms() {
     const all = byId('adm-doctor-showresolved').checked;
-    const list = await api('GET', '/api/admin/doctor/alarms' + (all ? '?state=ALL' : ''));
-    byId('adm-doctor-alarms').replaceChildren(...(list.length ? list.map(alarmCard)
+    const list = await api('GET', '/api/admin/doctor/alarms?category=SYSTEM' + (all ? '&state=ALL' : ''));
+    byId('adm-doctor-alarms').replaceChildren(...(list.length ? list.map((a) => alarmCard(a, act))
       : [core.empty('Aucune alarme ouverte.')]));
   }
 
@@ -109,7 +53,7 @@
   async function load() {
     const report = await api('GET', '/api/admin/doctor');
     renderBadge(report);
-    renderChecks(report);
+    showChecks(report);
     await Promise.all([loadAlarms(), loadJobs()]);
   }
 
@@ -118,7 +62,7 @@
   byId('adm-doctor-run').addEventListener('click', (e) => run(e.currentTarget, async () => {
     const report = await api('POST', '/api/admin/doctor/run');
     renderBadge(report);
-    renderChecks(report);
+    showChecks(report);
     await Promise.all([loadAlarms(), loadJobs()]);
   }));
   byId('adm-doctor-showresolved').addEventListener('change', () => run(null, loadAlarms));

@@ -51,15 +51,28 @@ class PlanProblemsCheckTest {
     }
 
     @Test
-    @DisplayName("FAILED => CRIT, PARTIAL / EXPIRED => WARN, EXECUTED / PLANNED / BLOCKED => rien")
+    @DisplayName("FAILED => CRIT (SYSTEM) ; PARTIAL / EXPIRED (déroulement de la stratégie), EXECUTED / PLANNED / BLOCKED => rien ici")
     void statuses() {
         List<CheckResult> r = run(plan(1, PlanStatus.FAILED), plan(2, PlanStatus.PARTIAL), plan(3, PlanStatus.EXPIRED),
                 plan(4, PlanStatus.EXECUTED), plan(5, PlanStatus.PLANNED), plan(6, PlanStatus.BLOCKED));
-        assertEquals(3, r.size());
+        assertEquals(1, r.size());
         assertEquals(DoctorStatus.CRIT, r.get(0).status());
         assertEquals("plan#1 clem 2026-11-05", r.get(0).subject());
-        assertEquals(DoctorStatus.WARN, r.get(1).status());
-        assertEquals(DoctorStatus.WARN, r.get(2).status());
+    }
+
+    @Test
+    @DisplayName("FAILED dont le motif est de nature stratégie (plafond) : pas une alarme SYSTEM")
+    void failedWithStrategyReasonIsNotSystem() {
+        RainbowLiveOrderPlan failed = plan(1, PlanStatus.FAILED);
+        failed.setExecutionBlockReason("CAP_DAY");
+        assertTrue(run(failed).isEmpty());
+    }
+
+    @Test
+    @DisplayName("Identité : PLAN_PROBLEMS, catégorie SYSTEM")
+    void identity() {
+        assertEquals("PLAN_PROBLEMS", check.id());
+        assertEquals(fr.ses10doigts.tradeIO5.model.entity.doctor.AlarmCategory.SYSTEM, check.category());
     }
 
     @Test
@@ -103,13 +116,22 @@ class PlanProblemsCheckTest {
     }
 
     @Test
-    @DisplayName("Ordre limité au plafond (motif *_CLAMPED) => WARN, même sur un plan EXECUTED")
-    void clampedOrderWarns() {
+    @DisplayName("Ordre limité au plafond (motif *_CLAMPED) : relève de PLAN_STRATEGY, rien côté SYSTEM")
+    void clampedOrderIsNotSystem() {
         RainbowLiveOrderPlan clamped = plan(1, PlanStatus.EXECUTED);
         clamped.setExecutionBlockReason("ETH@1:CAP_ORDER_CLAMPED");
-        List<CheckResult> r = run(clamped);
+        assertTrue(run(clamped).isEmpty());
+    }
+
+    @Test
+    @DisplayName("Plan à la fois plafonné (STRATEGY) et step inconnu (SYSTEM) : l'alarme SYSTEM ne parle que du step")
+    void mixedPlanKeepsOnlySystemPart() {
+        RainbowLiveOrderPlan mixed = plan(1, PlanStatus.EXECUTED);
+        mixed.setExecutionBlockReason("ETH@1:CAP_ORDER_CLAMPED");
+        mixed.getSteps().add(RainbowLiveOrderStep.builder().rank(1).assetSymbol("ETH").status(StepStatus.UNKNOWN).build());
+        List<CheckResult> r = run(mixed);
         assertEquals(1, r.size());
-        assertEquals(DoctorStatus.WARN, r.getFirst().status());
-        assertTrue(r.getFirst().message().contains("LIMITÉ"));
+        assertTrue(r.getFirst().message().contains("état inconnu"));
+        assertTrue(!r.getFirst().message().contains("LIMITÉ"));
     }
 }

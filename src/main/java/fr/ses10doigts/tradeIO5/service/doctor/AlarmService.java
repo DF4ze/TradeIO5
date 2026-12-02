@@ -1,6 +1,7 @@
 package fr.ses10doigts.tradeIO5.service.doctor;
 
 import fr.ses10doigts.tradeIO5.model.entity.doctor.Alarm;
+import fr.ses10doigts.tradeIO5.model.entity.doctor.AlarmCategory;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.AlarmState;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.DoctorStatus;
 import fr.ses10doigts.tradeIO5.repository.doctor.AlarmRepository;
@@ -89,6 +90,7 @@ public class AlarmService {
                 alarm.setResolvedAt(null);
                 alarm.setSnoozeUntil(null);
                 alarm.setSeverity(entry.status());
+                alarm.setCategory(entry.category());
                 alarm.setMessage(cut(entry.message()));
                 alarm.setLastSeen(now);
                 alarm.setOccurrences(alarm.getOccurrences() + 1);
@@ -97,7 +99,7 @@ public class AlarmService {
                 return;
             }
             alarms.save(Alarm.builder().alarmKey(entry.alarmKey()).checkId(entry.checkId()).subject(entry.subject())
-                    .family(entry.family()).impact(entry.impact()).severity(entry.status()).state(AlarmState.ACTIVE)
+                    .category(entry.category()).family(entry.family()).impact(entry.impact()).severity(entry.status()).state(AlarmState.ACTIVE)
                     .message(cut(entry.message())).firstSeen(now).lastSeen(now).occurrences(1).build());
             log.info("Docteur : alarme ouverte {} [{}] {}", entry.alarmKey(), entry.status(), entry.message());
             return;
@@ -111,6 +113,7 @@ public class AlarmService {
             log.info("Docteur : alarme rouverte {} ({})", alarm.getAlarmKey(), escalated ? "gravité en hausse" : "sommeil terminé");
         }
         alarm.setSeverity(entry.status());
+        alarm.setCategory(entry.category());
         alarm.setMessage(cut(entry.message()));
         alarm.setLastSeen(now);
         alarm.setOccurrences(alarm.getOccurrences() + 1);
@@ -151,16 +154,19 @@ public class AlarmService {
         return alarms.save(alarm);
     }
 
+    /** Alarmes dans ces états ({@code null} ou vide : tous), d'une catégorie ({@code null} : toutes), plus récemment vues d'abord. */
     @Transactional(readOnly = true)
-    public List<Alarm> list(Set<AlarmState> states) {
-        return states == null || states.isEmpty() ? alarms.findAllByOrderByLastSeenDesc()
+    public List<Alarm> list(Set<AlarmState> states, AlarmCategory category) {
+        List<Alarm> list = states == null || states.isEmpty() ? alarms.findAllByOrderByLastSeenDesc()
                 : alarms.findByStateInOrderByLastSeenDesc(EnumSet.copyOf(states));
+        return category == null ? list : list.stream().filter(a -> a.getCategory() == category).toList();
     }
 
+    /** Alarmes ouvertes non acquittées (ACTIVE) de cette gravité et de cette catégorie (INFO comprise : le compteur du menu ne l'additionne pas). */
     @Transactional(readOnly = true)
-    public long countOpenBySeverity(DoctorStatus severity) {
+    public long countOpenBySeverity(DoctorStatus severity, AlarmCategory category) {
         return alarms.findByStateInOrderByLastSeenDesc(EnumSet.of(AlarmState.ACTIVE)).stream()
-                .filter(a -> a.getSeverity() == severity).count();
+                .filter(a -> a.getSeverity() == severity && a.getCategory() == category).count();
     }
 
     /** Alarmes ouvertes non acquittées (ACTIVE) d'un contrôle : celles que compte la pastille du menu admin. */

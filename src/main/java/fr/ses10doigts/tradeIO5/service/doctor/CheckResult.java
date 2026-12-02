@@ -13,6 +13,11 @@ public record CheckResult(String subject, DoctorStatus status, String message) {
         return new CheckResult(subject, DoctorStatus.UNKNOWN, message);
     }
 
+    /** Alarme visible mais jamais comptée (ex. défaut de stratégie sur un lien en simulation). */
+    public static CheckResult info(String subject, String message) {
+        return new CheckResult(subject, DoctorStatus.INFO, message);
+    }
+
     public static CheckResult warn(String subject, String message) {
         return new CheckResult(subject, DoctorStatus.WARN, message);
     }

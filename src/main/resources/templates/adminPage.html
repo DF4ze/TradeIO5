@@ -58,11 +58,15 @@
     							<button type="button" class="nav-link" id="adm-tab-limits" data-adm-tab="limits" data-bs-target="#adm-pane-limits" role="tab">Plafonds</button>
     						</li>
     						<li class="nav-item" role="presentation">
+    							<button type="button" class="nav-link" id="adm-tab-strategy" data-adm-tab="strategy" data-bs-target="#adm-pane-strategy" role="tab">Stratégie <span class="badge text-bg-secondary d-none" id="adm-strategy-badge" title="Alarmes de stratégie WARN / CRIT (INFO non comptée)"></span></button>
+    						</li>
+    						<li class="nav-item" role="presentation">
     							<button type="button" class="nav-link" id="adm-tab-doctor" data-adm-tab="doctor" data-bs-target="#adm-pane-doctor" role="tab">Diagnostic <span class="badge text-bg-secondary d-none" id="adm-doctor-badge"></span></button>
     						</li>
     					</ul>
     
     					<div class="tab-content pt-3">
+    						<th:block th:replace="~{fragments/admin/alarmStyles :: styles}"></th:block>
     						<div th:replace="~{fragments/admin/console :: console}"></div>
     						<div th:replace="~{fragments/admin/providers :: providers}"></div>
     						<div th:replace="~{fragments/admin/credentials :: credentials}"></div>
@@ -74,6 +78,7 @@
     						<div th:replace="~{fragments/admin/assets :: assets}"></div>
     						<div th:replace="~{fragments/admin/limits :: limits}"></div>
     						<div th:replace="~{fragments/admin/journal :: journal}"></div>
+    						<div th:replace="~{fragments/admin/strategy :: strategy}"></div>
     						<div th:replace="~{fragments/admin/doctor :: doctor}"></div>
     					</div>
     				</div>
@@ -91,6 +96,8 @@
 <script th:src="@{/assets/js/admin/assets.js}"></script>
 <script th:src="@{/assets/js/admin/limits.js}"></script>
 <script th:src="@{/assets/js/admin/journal.js}"></script>
+<script th:src="@{/assets/js/admin/alarms.js}"></script>
+<script th:src="@{/assets/js/admin/strategy.js}"></script>
 <script th:src="@{/assets/js/admin/doctor.js}"></script>
 <script th:src="@{/assets/app/js/admin-tabs.js}"></script>
 <script>AdminCore.start();</script>

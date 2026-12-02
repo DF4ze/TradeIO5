@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-11-07
-modifié_le: 2026-11-24
-empreinte: 741ef028fc
+modifié_le: 2026-11-28
+empreinte: 2520db62ef
 ---
 # Endpoints REST — Plans d'ordres et état d'exécution
 
@@ -40,9 +40,9 @@ Suite de [`rest-endpoints.md`](rest-endpoints.md) (Endpoints REST).
 | POST | `/api/admin/execution/order-test/validate` | ADMIN | Corps `{userId, provider, instId, side, sz\|quoteAmount, px}` ⇒ `{accepted, blockedBy, localChecks[{name, ok, detail}], normalizedRequest{instId, side, ordType, sz, px, cost}, exchangeCode, message, rawFiltered, limits{minSz, costMin, lotSz, tickSz, feeCurrency}}`. **Aucun ordre créé** : Kraken `AddOrder validate=true`, OKX contrôles locaux seuls. Mêmes verrous qu'un ordre réel (`blockedBy` : `MODE_NOT_LIVE, LIVE_LOCKED, MASTER_KEY_MISSING, KILL_SWITCH, PORT_UNAVAILABLE, CREDENTIAL_INVALID`, sans appel exchange) ; demande incohérente ⇒ 400 ; journalisé (`ORDER_VALIDATE`) |
 | POST | `/api/admin/execution/order-test/validate-route` | ADMIN | Valide une route multi-jambes sans rien envoyer : corps `{legs:[{userId, provider, instId, side, sz\|quoteAmount, px}…]}` ⇒ `{legs:[ValidationReportDto…], allAccepted, note?}` ; `note` signale une jambe suivante refusée faute de fonds (attendu tant que l'intermédiaire n'est pas détenu). Journal `ORDER_VALIDATE` par jambe |
 | GET | `/api/admin/actions[?page=&size=]` | ADMIN | Journal `admin_action_log`, plus récent d'abord : `{page, size, totalElements, items[{id, actor, action, target, payload, outcome, createdAt}]}` ; `size` borné (max 100) |
-| GET | `/api/admin/doctor` | ADMIN | Dernier rapport du Docteur : `{runAt, worst (OK\|UNKNOWN\|WARN\|CRIT), activeCrit, activeWarn, pendingAssets (propositions de nouvel actif PROPOSE), menuCount (pastille du menu admin : alarmes ouvertes, une proposition à valider = 1 point), results[{checkId, label, family, impact, subject, status, message}]}` (`activeCrit/Warn` = alarmes ACTIVE, hors acquittées) |
+| GET | `/api/admin/doctor` | ADMIN | Dernier rapport du Docteur : `{runAt, worst (OK\|UNKNOWN\|WARN\|CRIT ; SYSTEM seulement), activeCrit, activeWarn (SYSTEM), strategyCrit, strategyWarn, strategyInfo (STRATEGY), pendingAssets (propositions de nouvel actif PROPOSE), menuCount (pastille du menu admin : alarmes SYSTEM + STRATEGY WARN / CRIT, INFO exclue ; une proposition à valider = 1 point), results[{checkId, label, family, impact, category, subject, status (OK\|UNKNOWN\|INFO\|WARN\|CRIT), message}]}` (compteurs = alarmes ACTIVE, hors acquittées) |
 | POST | `/api/admin/doctor/run` | ADMIN | Relance tous les contrôles maintenant ; même forme que le GET. Lecture seule : n'agit sur rien |
-| GET | `/api/admin/doctor/alarms[?state=]` | ADMIN | Alarmes, plus récentes d'abord. Sans `state` : ACTIVE + ACKED ; `ALL` : historique ; sinon un état (`ACTIVE`, `ACKED`, `RESOLVED`). Éléments : `{id, checkId, subject, family, impact, severity, state, message, firstSeen, lastSeen, occurrences, resolvedAt, ackedBy, ackedAt, ackComment, snoozeUntil}` |
+| GET | `/api/admin/doctor/alarms[?state=&category=]` | ADMIN | Alarmes, plus récentes d'abord. Sans `state` : ACTIVE + ACKED ; `ALL` : historique ; sinon un état (`ACTIVE`, `ACKED`, `RESOLVED`). `category` : `SYSTEM` (onglet Diagnostic) ou `STRATEGY` (onglet Stratégie), absent = toutes ; valeur inconnue ⇒ 400. Éléments : `{id, checkId, subject, category, family, impact, severity, state, message, firstSeen, lastSeen, occurrences, resolvedAt, ackedBy, ackedAt, ackComment, snoozeUntil}` |
 | POST | `/api/admin/doctor/alarms/{id}/ack` | ADMIN | Acquitte (corps facultatif `{comment}`) ; masque sans résoudre ; journal `DOCTOR` ; id inconnu / état invalide ⇒ 400 `{error}` |
 | POST | `/api/admin/doctor/alarms/{id}/snooze` | ADMIN | Reporte : corps `{hours (1..720), comment}` ; l'alarme réapparaît à l'échéance ou si la gravité monte ; journal `DOCTOR` ; 400 si hors bornes |
 | GET | `/api/admin/doctor/jobs[?page=&size=]` | ADMIN | Journal `job_run`, plus récent d'abord : `{items[{id, jobName, trigger (CRON\|MANUAL), status (OK\|PARTIAL\|FAILED), startedAt, durationMs, errors, summary, errorMessage}], page, size, total}` |

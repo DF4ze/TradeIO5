@@ -6,6 +6,7 @@ import fr.ses10doigts.tradeIO5.model.entity.admin.AdminAction;
 import fr.ses10doigts.tradeIO5.model.entity.admin.AdminActionOutcome;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.NewAssetProposal;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.NewAssetProposalStatus;
+import fr.ses10doigts.tradeIO5.model.entity.doctor.AlarmCategory;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.DoctorFamily;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.DoctorImpact;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.DoctorStatus;
@@ -93,8 +94,8 @@ public class NewAssetProposalAdminService {
         }
         try {
             String flags = p.getFlags() == null || p.getFlags().isBlank() ? "" : " (drapeaux : " + p.getFlags() + ")";
-            alarms.raise(new DoctorReport.Entry(ALARM_CHECK, "Actif à valider", DoctorFamily.DATA, DoctorImpact.QUALITY, p.getAssetSymbol(),
-                    DoctorStatus.WARN, "Proposition d'accueil de l'actif " + p.getAssetSymbol() + " à valider" + flags + " : Administration > Actifs ("
+            alarms.raise(new DoctorReport.Entry(ALARM_CHECK, "Actif à valider", DoctorFamily.DATA, DoctorImpact.QUALITY, AlarmCategory.STRATEGY,
+                    p.getAssetSymbol(), DoctorStatus.CRIT, "Proposition d'accueil de l'actif " + p.getAssetSymbol() + " à valider" + flags + " : Administration > Actifs ("
                             + SCREEN_LINK + ")"));
         } catch (RuntimeException e) {
             log.warn("Nouvel actif {} : alarme « actif à valider » non levée : {}", p.getAssetSymbol(), e.toString());

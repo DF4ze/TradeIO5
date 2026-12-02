@@ -1,5 +1,6 @@
 package fr.ses10doigts.tradeIO5.service.doctor.check;
 
+import fr.ses10doigts.tradeIO5.model.entity.doctor.AlarmCategory;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.DoctorFamily;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.DoctorImpact;
 import fr.ses10doigts.tradeIO5.service.doctor.CheckResult;
@@ -40,6 +41,11 @@ public class DatabaseCheck implements DoctorCheck {
     @Override
     public DoctorImpact impact() {
         return DoctorImpact.EXECUTION;
+    }
+
+    @Override
+    public AlarmCategory category() {
+        return AlarmCategory.SYSTEM;
     }
 
     @Override

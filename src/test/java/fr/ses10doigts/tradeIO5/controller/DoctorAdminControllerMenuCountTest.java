@@ -3,6 +3,7 @@ package fr.ses10doigts.tradeIO5.controller;
 import fr.ses10doigts.tradeIO5.model.dto.admin.DoctorDtos;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.NewAssetProposal;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.NewAssetProposalStatus;
+import fr.ses10doigts.tradeIO5.model.entity.doctor.AlarmCategory;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.DoctorStatus;
 import fr.ses10doigts.tradeIO5.repository.dca.bench.NewAssetProposalRepository;
 import fr.ses10doigts.tradeIO5.repository.doctor.JobRunRepository;
@@ -38,8 +39,15 @@ class DoctorAdminControllerMenuCountTest {
     }
 
     private void state(long crit, long warn, long proposalAlarms, int pending) {
-        when(alarms.countOpenBySeverity(DoctorStatus.CRIT)).thenReturn(crit);
-        when(alarms.countOpenBySeverity(DoctorStatus.WARN)).thenReturn(warn);
+        state(crit, warn, 0, 0, proposalAlarms, pending);
+    }
+
+    /** SYSTEM crit / warn, STRATEGY crit / warn (l'alarme « actif à valider » est une STRATEGY CRIT), alarmes de proposition ouvertes, propositions à valider. */
+    private void state(long crit, long warn, long strategyCrit, long strategyWarn, long proposalAlarms, int pending) {
+        when(alarms.countOpenBySeverity(DoctorStatus.CRIT, AlarmCategory.SYSTEM)).thenReturn(crit);
+        when(alarms.countOpenBySeverity(DoctorStatus.WARN, AlarmCategory.SYSTEM)).thenReturn(warn);
+        when(alarms.countOpenBySeverity(DoctorStatus.CRIT, AlarmCategory.STRATEGY)).thenReturn(strategyCrit);
+        when(alarms.countOpenBySeverity(DoctorStatus.WARN, AlarmCategory.STRATEGY)).thenReturn(strategyWarn);
         when(alarms.countActiveByCheckId(NewAssetProposalAdminService.ALARM_CHECK)).thenReturn(proposalAlarms);
         when(proposals.findByStatusOrderByCreatedAtAsc(NewAssetProposalStatus.PROPOSE)).thenReturn(java.util.Collections.nCopies(pending, mock(NewAssetProposal.class)));
     }
@@ -47,11 +55,12 @@ class DoctorAdminControllerMenuCountTest {
     @Test
     @DisplayName("proposition à valider + son alarme ouverte : 1 seul point (pas de doublon)")
     void proposalAndItsAlarmCountOnce() {
-        state(0, 1, 1, 1);
+        state(0, 0, 1, 0, 1, 1);
         DoctorDtos.Report r = controller.report();
         assertEquals(1, r.pendingAssets());
         assertEquals(1, r.menuCount());
-        assertEquals(1, r.activeWarn(), "le compteur du Diagnostic reste celui des alarmes");
+        assertEquals(0, r.activeWarn(), "le compteur du Diagnostic ne compte que le SYSTEM");
+        assertEquals(1, r.strategyCrit(), "l'actif à valider est une alarme de stratégie CRIT");
     }
 
     @Test
@@ -70,5 +79,15 @@ class DoctorAdminControllerMenuCountTest {
         assertEquals(6, controller.report().menuCount());
         state(0, 0, 0, 0);
         assertEquals(0, controller.report().menuCount());
+    }
+
+    @Test
+    @DisplayName("alarmes de stratégie WARN / CRIT comptées dans le menu ; INFO jamais (elle n'entre dans aucun total)")
+    void strategyAlarmsCountedInfoNever() {
+        state(1, 0, 0, 2, 0, 0);
+        when(alarms.countOpenBySeverity(DoctorStatus.INFO, AlarmCategory.STRATEGY)).thenReturn(5L);
+        DoctorDtos.Report r = controller.report();
+        assertEquals(3, r.menuCount());
+        assertEquals(5, r.strategyInfo());
     }
 }

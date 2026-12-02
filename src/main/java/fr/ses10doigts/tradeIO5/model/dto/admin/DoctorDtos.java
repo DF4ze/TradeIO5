@@ -1,6 +1,7 @@
 package fr.ses10doigts.tradeIO5.model.dto.admin;
 
 import fr.ses10doigts.tradeIO5.model.entity.doctor.Alarm;
+import fr.ses10doigts.tradeIO5.model.entity.doctor.AlarmCategory;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.AlarmState;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.DoctorFamily;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.DoctorImpact;
@@ -21,20 +22,22 @@ public final class DoctorDtos {
     }
 
     /**
-     * Dernier rapport + nombre d'alarmes ouvertes (non acquittées) par gravité. {@code pendingAssets} = propositions de nouvel actif au statut
-     * {@code PROPOSE} ; {@code menuCount} = pastille du menu admin = alarmes ouvertes, où chaque proposition à valider compte pour 1 point (son alarme
-     * « actif à valider » n'est pas comptée en plus, et la proposition reste comptée une fois l'alarme acquittée).
+     * Dernier rapport + nombre d'alarmes ouvertes (non acquittées) par gravité. {@code worst}, {@code activeCrit} et {@code activeWarn} ne parlent que
+     * du fonctionnement (SYSTEM : onglet Diagnostic) ; {@code strategyCrit}, {@code strategyWarn} et {@code strategyInfo} sont ceux de l'onglet
+     * Stratégie ({@code strategyInfo} jamais comptée dans les pastilles). {@code pendingAssets} = propositions de nouvel actif au statut
+     * {@code PROPOSE} ; {@code menuCount} = pastille du menu admin = alarmes SYSTEM + STRATEGY en WARN / CRIT, où chaque proposition à valider compte
+     * pour 1 point (son alarme « actif à valider » n'est pas comptée en plus, et la proposition reste comptée une fois l'alarme acquittée).
      */
-    public record Report(Instant runAt, DoctorStatus worst, long activeCrit, long activeWarn, long pendingAssets, long menuCount,
-                         List<DoctorReport.Entry> results) {
+    public record Report(Instant runAt, DoctorStatus worst, long activeCrit, long activeWarn, long strategyCrit, long strategyWarn,
+                         long strategyInfo, long pendingAssets, long menuCount, List<DoctorReport.Entry> results) {
     }
 
-    public record AlarmView(Long id, String checkId, String subject, DoctorFamily family, DoctorImpact impact,
+    public record AlarmView(Long id, String checkId, String subject, AlarmCategory category, DoctorFamily family, DoctorImpact impact,
                             DoctorStatus severity, AlarmState state, String message, Instant firstSeen, Instant lastSeen,
                             int occurrences, Instant resolvedAt, String ackedBy, Instant ackedAt, String ackComment,
                             Instant snoozeUntil) {
         public static AlarmView of(Alarm a) {
-            return new AlarmView(a.getId(), a.getCheckId(), a.getSubject(), a.getFamily(), a.getImpact(), a.getSeverity(),
+            return new AlarmView(a.getId(), a.getCheckId(), a.getSubject(), a.getCategory(), a.getFamily(), a.getImpact(), a.getSeverity(),
                     a.getState(), a.getMessage(), a.getFirstSeen(), a.getLastSeen(), a.getOccurrences(), a.getResolvedAt(),
                     a.getAckedBy(), a.getAckedAt(), a.getAckComment(), a.getSnoozeUntil());
         }
