@@ -2,7 +2,7 @@
 statut: index
 sujet: Table de routage de la documentation
 modifié_le: 2026-12-02
-empreinte: 6a471f7a8d
+empreinte: 03f11398ee
 ---
 # TradeIO-5 — Documentation
 
@@ -62,6 +62,7 @@ Table de routage : ne lire que la ligne utile. Hiérarchie de confiance : `decis
 | [`architecture/12-doctor.md`](architecture/12-doctor.md) | Docteur / alarmes |
 | [`architecture/16-notifications.md`](architecture/16-notifications.md) | notifications : modèle, transition, flux user / admin, On App, cloche |
 | [`architecture/13-espace-expert.md`](architecture/13-espace-expert.md) | Espace Expert |
+| [`architecture/13b-simulateur-complet.md`](architecture/13b-simulateur-complet.md) | espace Expert : simulateur complet (rejeu multi-liens), outil `rainbow-replay` |
 | [`architecture/13a-rejeu-politique-ath-couts.md`](architecture/13a-rejeu-politique-ath-couts.md) | rejeu : politique de modulation dans le temps, plafond ATH, coûts, épisodes |
 | [`architecture/15-optimiseur.md`](architecture/15-optimiseur.md) | optimiseur : évaluateur de paramètres, moteur de recherche, calibrage walk-forward par profil (POLICY_L2), rapport JSON, endpoint admin |
 | [`architecture/15a-optimiseur-presets-l1.md`](architecture/15a-optimiseur-presets-l1.md) | optimiseur de presets L1 par actif (PRESET_L1) : espace δ, veto d'exposition, walk-forward, cadences |

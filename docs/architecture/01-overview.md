@@ -1,16 +1,16 @@
 ---
 statut: courant
-vérifié_le: 2026-09-12
-modifié_le: 2026-11-10
-empreinte: 2fe8f162c8
+vérifié_le: 2026-12-02
+modifié_le: 2026-12-02
+empreinte: 164406729a
 ---
 # Vue d'ensemble
 
-Vérifié le : 2026-09-12 (pom.xml, controllers, security, service/tree/**, service/scheduler/**).
+Vérifié le : 2026-12-02 (pom.xml, controllers, security, service/tree/**, service/scheduler/**).
 
 ## Ce qu'est TradeIO5
 
-Une application Spring Boot 3.3.4 / Java 21 (`fr.ses10doigts.tradeIO5`, groupId `fr.ses10doigts`, version `5.0.1`) qui :
+Une application Spring Boot 3.3.4 / Java 21 (`fr.ses10doigts.tradeIO5`, groupId `fr.ses10doigts`, version `5.1.1`) qui :
 
 - Récupère des données de marché (candles crypto multi-exchange) et des données macro/média externes.
 - Les transforme via un pipeline de calcul en signaux pondérés (`Indicator → Strategy → Opinion → Scenario → Decision`), multi-utilisateur.
@@ -19,24 +19,22 @@ Une application Spring Boot 3.3.4 / Java 21 (`fr.ses10doigts.tradeIO5`, groupId 
 
 ## Ce que TradeIO5 N'EST PAS (point critique)
 
-**Ce n'est pas un système d'exécution d'ordres automatique.** C'est un moteur de signal de décision. La chaîne s'arrête à la production d'un objet `Decision`/`ActionStep` en base — rien dans le code n'appelle jamais un exchange pour passer un ordre réel.
+**Ce n'est pas un système d'exécution d'ordres automatique piloté par le moteur de décision.** La chaîne `Indicator → … → Decision` s'arrête à la production d'un objet `Decision`/`ActionStep` en base : le moteur `tree` n'appelle jamais un exchange. Seul le chemin Rainbow (plan d'ordres → exécuteur → port d'ordres) peut passer des ordres réels, et il est **verrouillé par défaut** : [`14-execution-reelle.md`](14-execution-reelle.md).
 
-Concrètement, au 2026-09-12 :
+Concrètement :
 
 - La quantité proposée dans un `ActionStep` est un **placeholder constant** (`BigDecimal.ONE`), pas un vrai calcul de sizing.
-- `WalletSnapshot` et `UserProfile` (portefeuille réel, profil de risque) sont construits **vides** (`.builder().build()`) dans `TreeAnalysisFacade` — aucune donnée réelle n'y est injectée, quel que soit l'utilisateur.
-- Aucun composant du code n'émet jamais les événements `ACTION_STEP_EXECUTED`/`ACTION_STEP_FAILED` : le cycle de vie `CREATED → EXECUTED/ABORTED` d'une `Decision` existe comme modèle d'état, mais rien ne le fait progresser vers `EXECUTED` via un vrai appel `BinanceApiClient`/`KrakenApiClient`.
+- `WalletSnapshot` et `UserProfile` (portefeuille réel, profil de risque) sont construits **vides** (`.builder().build()`) dans `TreeAnalysisFacade` — aucune donnée réelle n'y est injectée, quel que soit l'utilisateur (`WalletSnapshotService` sait construire un vrai `WalletSnapshot`, mais n'est appelé que par des tests).
+- Aucun composant du code n'émet jamais les événements `ACTION_STEP_EXECUTED`/`ACTION_STEP_FAILED` : le cycle de vie `CREATED → EXECUTED/ABORTED` d'une `Decision` existe comme modèle d'état, mais rien ne le fait progresser vers `EXECUTED` via un appel d'ordre réel (les ordres n'existent que dans `service.execution.exchange`, hors du moteur `tree`).
 - Le scheduler qui générerait des décisions en continu (`DecisionOrchestratorJob`) est **désactivé par défaut** (cron `-`), au même titre que la photo quotidienne et l'archivage — voir [`operations/scheduled-jobs.md`](../operations/scheduled-jobs.md).
 
 Seule exécution quotidienne autonome liée au DCA : le **signal quotidien Rainbow** ([`08`](08-rainbow-live.md)) à 23:55 UTC : le preset d'un actif calcule l'action du moteur, dimensionnée sur le solde réel de l'exchange lu en LECTURE SEULE ; aucun ordre n'est envoyé hors plan d'exécution ([`10`](10-execution-plan.md)).
 
 Détail complet, historique et plan de comblement : [`known-gaps/decision-to-order-gap.md`](../known-gaps/decision-to-order-gap.md). **Tout agent amené à raisonner sur "que se passe-t-il quand l'app décide d'acheter" doit lire ce fichier avant de répondre.**
 
-L'ancien `README.md` racine décrivait l'app comme une "plateforme d'investissement autonome" avec une "gestion de portefeuille" — formulation trompeuse sur l'état actuel, corrigée dans le nouveau `README.md` et documentée précisément ici.
-
 ## Architecture en couches (vérifiée)
 
-Contrairement à la description "3 couches" de l'ancien README (Données/Décision/Utilisateur, trop vague pour être actionnable), l'organisation réelle du code est :
+Organisation réelle du code :
 
 | Couche | Package(s) | Rôle |
 |---|---|---|

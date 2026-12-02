@@ -1,12 +1,12 @@
 ---
 statut: gap
-vérifié_le: 2026-09-12
-modifié_le: 2026-11-14
-empreinte: e6de3d9142
+vérifié_le: 2026-12-02
+modifié_le: 2026-12-02
+empreinte: 909ad07318
 ---
 # Le trou décision → ordre réel
 
-Vérifié le : 2026-09-12 (connecteurs d'exchange et exécution revérifiés le 2026-10-10), en croisant le code (`service/tree/decision/**`, `model/dto/tree/{UserProfile,WalletSnapshot}`, `service/tree/api/mcp/TreeAnalysisFacade`) avec `docs/archive/suivi/point-avancement-2026-08-10.md` (archivé, § 6). **C'est le malentendu le plus probable pour un agent qui lit ce projet superficiellement — à lire avant toute affirmation sur la capacité de l'app à trader réellement.**
+Vérifié le : 2026-12-02, en croisant le code (`service/tree/decision/**`, `model/dto/tree/opinion/{UserProfile,WalletSnapshot}`, `service/tree/opinion/WalletSnapshotService`, `service/tree/api/mcp/TreeAnalysisFacade`) avec `docs/archive/suivi/point-avancement-2026-08-10.md` (archivé, § 6). **C'est le malentendu le plus probable pour un agent qui lit ce projet superficiellement — à lire avant toute affirmation sur la capacité de l'app à trader réellement.**
 
 ## Constat
 
@@ -25,9 +25,9 @@ TradeIO5 calcule des signaux et produit des `Decision`/`ActionStep` en base. Les
 
 ## Ce qui manque (vérifié, pas supposé)
 
-1. **`WalletSnapshot`/`UserProfile` ne sont jamais peuplés** : `TreeAnalysisFacade` construit `WalletSnapshot.builder().build()` et `UserProfile.builder().build()` — tous les champs à leur valeur par défaut (`null`/`false`/`0`), pour tout utilisateur, systématiquement. Aucun service ne fait le pont entre `ProviderApiService#getUserBalance` et `WalletSnapshot`.
+1. **`WalletSnapshot`/`UserProfile` ne sont jamais peuplés** : `TreeAnalysisFacade` construit `WalletSnapshot.builder().build()` et `UserProfile.builder().build()` — tous les champs à leur valeur par défaut (`null`/`false`/`0`), pour tout utilisateur, systématiquement. `WalletSnapshotService` (`service/tree/opinion`, agrège les wallets de l'utilisateur) sait construire un vrai `WalletSnapshot`, mais n'est appelé par aucun code de production (tests seulement) : le pont n'est pas branché.
 2. **`AbstractAdvisor#userProfileBlock`/`#walletBlock` sont stubbés à `return ""`** — même si les DTO étaient peuplés, ce contexte ne serait pas encore transmis au prompt de l'advisor LLM.
-3. **`User` n'a aucun champ de profil de risque persistant.** (Un curseur de risque continu 0-10, distinct, existe et est persisté via `UserTradingSettingsController`/`Service` — sa consommation réelle en aval du calcul de sizing n'est pas vérifiée dans ce lot.)
+3. **`User` n'a aucun champ de profil de risque persistant.** (Un curseur de risque continu 0-10, distinct, existe et est persisté via `UserTradingSettingsController`/`Service` ; aucun appel à `getRiskCursor` hors de ce contrôleur et de ce service : il n'alimente aucun sizing.)
 4. **La quantité d'un `ActionStep` est un placeholder constant** (`BigDecimal.ONE`, `PLACEHOLDER_QUANTITY` dans `DefaultMarketScenario`) — pas de règle de sizing réelle (proportionnelle au solde disponible, plafonnée par `maxAllocationPerAsset`, respectant `minCashReserve`). La formule de traduction `RiskProfile` → fraction de portefeuille reste une question ouverte, non tranchée avec Clem au 2026-08-10.
 5. **Aucun composant n'émet `ACTION_STEP_EXECUTED`/`ACTION_STEP_FAILED`.** Personne ne transforme un `ActionStep` validé en ordre : l'exécuteur ne traite que les plans du bench Rainbow. Le cycle de vie de `Decision` reste un stub d'état.
 6. **Le scheduler de génération continue de décisions (`DecisionOrchestratorJob`) reste désactivé par défaut**, volontairement, pour ne pas brancher un déclenchement automatique sur une mécanique de sizing/exécution encore incomplète (voir [`operations/scheduled-jobs.md`](../operations/scheduled-jobs.md)).

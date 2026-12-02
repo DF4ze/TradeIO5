@@ -1,12 +1,12 @@
 ---
 statut: gap
-vérifié_le: 2026-09-12
-modifié_le: 2026-10-11
-empreinte: f282e32173
+vérifié_le: 2026-12-02
+modifié_le: 2026-12-02
+empreinte: 978c665eb6
 ---
 # Incohérences et points d'attention vérifiés dans le code
 
-Vérifié le : 2026-09-12. Liste de faits ponctuels, confirmés en lisant le code, qui peuvent surprendre ou mener à une mauvaise conclusion s'ils sont ignorés. Ne pas confondre avec [`decision-to-order-gap.md`](decision-to-order-gap.md) (gap fonctionnel majeur, sa propre page).
+Vérifié le : 2026-12-02. Liste de faits ponctuels, confirmés en lisant le code, qui peuvent surprendre ou mener à une mauvaise conclusion s'ils sont ignorés. Ne pas confondre avec [`decision-to-order-gap.md`](decision-to-order-gap.md) (gap fonctionnel majeur, sa propre page).
 
 ## Sécurité — chaîne de filtres permissive
 
@@ -26,12 +26,11 @@ Toutes recensées dans la revue de TODO du 2026-08-10 (`docs/archive/suivi/point
 
 - `DefaultMarketScenario.EXPIRATION_IDLE = 2h`.
 - Poids de blend confidence `0.7/0.3` dans `DefaultMarketScenario`.
-- `BalanceCacheManager.TTL_MS = 60s`.
+- `BalanceCacheManager.TTL = 60s`.
 - `Bucket.BASE_TIME_FRAME = H1`.
 - URI Fear&Greed codée en dur dans `CoinstatsFearAndGreedClient`.
 - Gestion d'erreur générique (`catch (Exception e)` / `RuntimeException`) sur les chemins wallet/balance de `BinanceApiClient`/`KrakenApiClient`, à harmoniser avec la hiérarchie `MarketDataProviderException` existante.
 - `ProviderApiService` lève `IllegalArgumentException` pour un provider inconnu, alors qu'une `NotFoundException` existe déjà dans le projet.
-- `IndicatorParameterService#loadParameters` retourne toujours `credential=null` **par conception** (le credential est résolu par l'appelant, pas stocké dans le set de paramètres) — un TODO à ce sujet dans le code est obsolète.
 
 ## Indicateurs "recadrés, pas invalidés"
 

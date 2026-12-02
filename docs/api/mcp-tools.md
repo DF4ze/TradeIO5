@@ -1,12 +1,12 @@
 ---
 statut: courant
-vérifié_le: 2026-09-12
-modifié_le: 2026-09-13
-empreinte: a4f7624fc5
+vérifié_le: 2026-12-02
+modifié_le: 2026-12-02
+empreinte: 92f3c29884
 ---
 # Tools MCP exposés
 
-Vérifié le : 2026-09-12 (`configuration/McpServerConfig`, `service/tree/api/mcp/TreeAnalysisMcpTools`, `service/dca/DcaMcpTools`, `service/tree/macro/MacroCalendarMcpTools`).
+Vérifié le : 2026-12-02 (`configuration/McpServerConfig`, `service/tree/api/mcp/TreeAnalysisMcpTools`, `service/dca/DcaMcpTools`, `service/tree/macro/MacroCalendarMcpTools`).
 
 Serveur MCP transport HTTP/SSE (`spring-ai-starter-mcp-server-webmvc`, cohérent avec `spring-boot-starter-web` déjà présent). Trois groupes de tools, chacun enregistré via son propre `ToolCallbackProvider` dans `McpServerConfig` :
 
