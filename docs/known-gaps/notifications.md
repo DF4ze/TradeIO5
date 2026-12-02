@@ -2,19 +2,20 @@
 statut: gap
 vérifié_le: 2026-12-02
 modifié_le: 2026-12-02
-empreinte: fa30f4bd56
+empreinte: 0960ce69de
 ---
 # Notifications — reste à faire
 
-Décisions : [`decisions/notifications.md`](../decisions/notifications.md). Lot A fait : [`architecture/16-notifications.md`](../architecture/16-notifications.md) (modèle, On App, cloche, flux user / admin). Pas encore de Telegram ni de mail.
+Décisions : [`decisions/notifications.md`](../decisions/notifications.md). Lot A fait : [`architecture/16-notifications.md`](../architecture/16-notifications.md) (modèle, On App, cloche, flux user / admin). Lot B (Telegram) fait : même doc. Pas encore de mail.
 
 ## Lots
-- [ ] **B** : Telegram (liaison par deep link `/start <token>` à usage unique, long polling car pas d'URL publique, token bot en secret gitignoré) ; admin SYSTEM CRIT d'abord, puis user.
-- [ ] **C** : Mail (SMTP externe, SPF/DKIM, désinscription, e-mail vérifié).
+- [ ] **C** : Mail (SMTP externe, SPF/DKIM, désinscription par type). Périmètre : le système de notification seul ; toute adresse est **admise correcte et vérifiée** (voir TODO e-mail ci-dessous).
 - [ ] **D** : récap quotidien (heure choisie par le user), heures calmes, seuil de persistance STRATEGY.
 
 ## TODO
-- [ ] **Vérifier le process de création de compte** (e-mail réel au lieu du placeholder, réinitialisation du mot de passe) : prérequis du lot C.
+- [ ] **Adresse e-mail : restriction et validité** (hors lot C) : e-mail réel saisi à la création de compte (admin et inscription publique) au lieu du placeholder `<login>@tradeio.local`, vérification par lien (token à usage unique, expiration, état « vérifié » sur le user), comptes existants à compléter, règles de restriction (domaines, unicité). Tant que non traité, le lot C part de l'hypothèse « adresse correcte et vérifiée » ; en phase de test, tous les comptes sont au placeholder avec l'état « vérifié » par défaut.
+- [ ] **Gestion du mot de passe** (hors lot C) : modification par le user, réinitialisation par lien envoyé par mail.
+- [ ] **Anonymisation des données prod → dev** : outil dans `tools/` qui réécrit les e-mails en `<login>@tradeio.local` (et neutralise les autres données de contact) lors de la récupération d'un dump du serveur. Hors lot C : en attendant, l'envoi de mail est désactivé dans les properties de dev et de recette.
 - [ ] Matrice événement × canal × sévérité par user, avec défauts (candidats : plan bloqué / échoué, clé rejetée, lien suspendu, paire retirée, switch Bull → Bear, borne d'exposition, cash / autonomie bas).
-- [ ] Contenu minimal hors app (pas de montants ni de soldes).
-- [ ] Alarme Docteur SYSTEM si un canal tombe (SMTP, bot) ; rejoint le heartbeat sortant de [`doctor-diagnostic.md`](doctor-diagnostic.md).
+- [ ] Alarme Docteur SYSTEM si le SMTP tombe (le bot Telegram est couvert par `TELEGRAM_BOT`) ; rejoint le heartbeat sortant de [`doctor-diagnostic.md`](doctor-diagnostic.md).
+- [ ] Types Telegram user : défaut `CREDENTIAL_PROBLEM` + `PLAN_PROBLEM`, à ajuster à l'usage (matrice ci-dessus).

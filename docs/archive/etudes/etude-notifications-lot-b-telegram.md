@@ -1,11 +1,16 @@
 ---
-statut: journal
+statut: archivé
+remplacé_par: claude
+archivé_le: 2026-12-02
+raison: décisions reprises dans architecture/16-notifications.md et decisions/notifications.md
 modifié_le: 2026-12-02
-empreinte: 7b273fa944
+empreinte: 7716dff778
 ---
 # Étude — Notifications lot B (Telegram)
 
-Daté : 2026-12-02. Étude seulement, rien de codé. Décisions : [`../decisions/notifications.md`](../decisions/notifications.md) ; socle : [`../architecture/16-notifications.md`](../architecture/16-notifications.md) ; Docteur : [`../architecture/12-doctor.md`](../architecture/12-doctor.md).
+> ⚠ **ARCHIVÉ le 2026-12-02** — décisions reprises dans architecture/16-notifications.md et decisions/notifications.md. Remplacé par `claude`. Ne jamais lire comme référence de l'état courant.
+
+Daté : 2026-12-02. Étude seulement, rien de codé. Décisions : [`../decisions/notifications.md`](../../decisions/notifications.md) ; socle : [`../architecture/16-notifications.md`](../../architecture/16-notifications.md) ; Docteur : [`../architecture/12-doctor.md`](../../architecture/12-doctor.md).
 
 ## 1. Constats (code lib `telegram-bots-mvc` 1.9.1 + lot A)
 - Lib : `telegram.enabled=false` par défaut ; **enabled sans token ⇒ le démarrage plante** (`TelegramStartupValidator`). Beans `TelegramSender` / `SimpleTelegramSender` / polling créés seulement si `telegram.enabled=true`.

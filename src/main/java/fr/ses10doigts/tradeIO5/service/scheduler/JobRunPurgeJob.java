@@ -27,6 +27,7 @@ public class JobRunPurgeJob {
     private final NotificationRepository notifications;
     private final NotificationDeliveryRepository deliveries;
     private final DomainClock clock;
+    private final fr.ses10doigts.tradeIO5.service.notification.telegram.TelegramLinkService telegramLinks;
 
     @Scheduled(cron = DoctorDefaults.PURGE_CRON)
     @Transactional
@@ -36,6 +37,7 @@ public class JobRunPurgeJob {
         long resolved = alarms.deleteByStateAndResolvedAtBefore(AlarmState.RESOLVED, cutoff);
         deliveries.purgeOfNotificationsClearedBefore(cutoff);
         int cleared = notifications.purgeClearedBefore(cutoff);
+        telegramLinks.purgeTokens();
         log.info("JobRunPurgeJob : {} trace(s) de job, {} alarme(s) résolue(s) et {} notification(s) clôturée(s) supprimée(s)", deleted, resolved, cleared);
     }
 }

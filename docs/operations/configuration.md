@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-10-03
-modifié_le: 2026-11-24
-empreinte: b14fa849d1
+modifié_le: 2026-12-02
+empreinte: 1fdcb0d97a
 ---
 # Configuration
 
@@ -58,6 +58,11 @@ Vérifié le : 2026-10-03 (`configuration/**`, `RainbowLiveDefaultPresets`).
 | `tradeio.new-asset-proposal.enabled` | `true` (code `matchIfMissing` et `application.properties`) | Calcul D1b des propositions de taux d'un nouvel actif, automatique à l'accueil et via « Recalculer » ([`../architecture/15m-pipeline-nouvel-actif.md`](../architecture/15m-pipeline-nouvel-actif.md)). `false` dans les propriétés de test (modèle `template-application.properties` inclus) et dans le modèle de recette : aucun calcul réel. `application-prod.properties` (VPS) le fixe à `true` ; ne jamais le forcer à `false` sans décision de Clem. Le fichier réel de recette (VPS) doit contenir `false` |
 | `tradeio.optimizer.enabled` | `false` | `true` ⇒ endpoints admin de l'optimiseur (`/api/admin/optimizer/runs`) et leurs beans ; sinon absents (404). Détail : [`../architecture/15-optimiseur.md`](../architecture/15-optimiseur.md) |
 | `tradeio.optimizer.pool-size` / `result-ttl-minutes` | `2` / `30` | Pool d'évaluation dédié de l'optimiseur / durée de vie des résultats en mémoire |
+| `telegram.enabled` | absent (canal Telegram désactivé) | Active la lib `telegram-bots-mvc` (long polling, pas d'URL publique). Si `true`, chaque bot déclaré doit avoir un token non vide (sinon démarrage refusé) |
+| `telegram.bots[].id` / `.token` / `.polling-enabled` | — | Deux bots : `id=system` (alarmes Docteur aux admins liés) et `id=user` (événements du compte), `polling-enabled=true`. **Token = secret gitignoré** (`application-prod.properties`, jamais dans le repo ni les docs) ; **prod seulement** (un token = un seul poller : pas de token en dev / recette). Bot non déclaré ⇒ canal de ce bot désactivé proprement |
+| `tradeio.telegram.system-bot-id` / `user-bot-id` | `system` / `user` | Identifiants des bots dans `telegram.bots[]` |
+| `tradeio.telegram.app-url` | vide | URL publique de l'app, utilisée pour le lien du message (`<url>/app`, `<url>/admin#doctor`) ; vide ⇒ message sans lien |
+| `tradeio.notifications.telegram.interval-ms` / `initial-delay-ms` | `30000` / `60000` | Cadence du job d'envoi des remises Telegram |
 | `tradeio.security.agent-api-key` | vide (filtre inactif) | Active l'authentification par clé API (`ROLE_API_AGENT`) |
 | `tradeio.security.agent-api-key-admin` | `false` | Recette : la clé agent reçoit aussi `ROLE_ADMIN`, **uniquement** si le profil `recette` est actif (jamais en prod) ; cf. [`recette.md`](recette.md) |
 

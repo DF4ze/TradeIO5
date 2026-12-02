@@ -1,19 +1,19 @@
 ---
 statut: courant
-sujet: Notifications (lot A) — modèle Event → Notification → Delivery, notification à la transition, flux user / admin, canal On App, cloche et menu du pseudo
+sujet: Notifications (lots A, B) — modèle Event → Notification → Delivery, notification à la transition, flux user / admin, canaux On App et Telegram, cloche et menu du pseudo
 vérifié_le: 2026-12-02
 modifié_le: 2026-12-02
-empreinte: 1b2ffba161
+empreinte: f6bc01ba04
 ---
 # Notifications
 
-Décisions : [`../decisions/notifications.md`](../decisions/notifications.md). Reste à faire (Telegram, Mail, récap, heures calmes, seuil de persistance) : [`../known-gaps/notifications.md`](../known-gaps/notifications.md).
+Décisions : [`../decisions/notifications.md`](../decisions/notifications.md). Reste à faire (Mail, récap, heures calmes, seuil de persistance) : [`../known-gaps/notifications.md`](../known-gaps/notifications.md).
 
 ## Modèle
 - `NotificationEvent` (record, non persisté) : flux, type, gravité, `dedupKey`, message, actif.
 - `notification` (`Notification`) : une ligne par destinataire (`user_id`), `flow` USER / ADMIN, `type` (`NotificationType` : les 6 `AlertType`, `DOCTOR_ALARM`, `ASSET_TO_VALIDATE`), `severity` (INFO / WARNING / ERROR), `dedup_key`, `message` (≤ 500), `asset_symbol`, `created_at`, `read_at` (lu), `cleared_at` (condition disparue).
-- `notification_delivery` : une ligne par notification et par canal (`ON_APP` / `MAIL` / `TELEGRAM`), `status` PENDING / SENT / FAILED / SKIPPED, `attempts`, `sent_at`, `error`. Lot A : ON_APP seul, `SENT` dès la création (la lecture se fait sur la notification elle-même).
-- Migrations `V12__notifications.sql`, `V13__notification_actif_a_valider.sql` (valeur d'enum) ; FK `ON DELETE CASCADE` (user → notification → remises).
+- `notification_delivery` : une ligne par notification et par canal (`ON_APP` / `MAIL` / `TELEGRAM`), `status` PENDING / SENT / FAILED / SKIPPED, `attempts`, `sent_at`, `error`. ON_APP : `SENT` dès la création (la lecture se fait sur la notification elle-même). TELEGRAM : `PENDING` à la création si éligible, `next_attempt_at` (prochain essai), unique `(notification_id, channel)` (anti-doublon).
+- Migrations `V12__notifications.sql`, `V13__notification_actif_a_valider.sql` (valeur d'enum), `V14__telegram.sql` (liaisons, jetons, `next_attempt_at`, `user_trading_settings.telegram_types`), `V15__telegram_link_bot_id.sql` ; FK `ON DELETE CASCADE` (user → notification → remises).
 
 ## Notifier à la transition
 `NotificationService.publish` : si aucune notification n'est ouverte (`cleared_at` nul) pour `(destinataire, dedupKey)` → création + remise On App. Tant que la condition dure, rien de plus, **lue ou non**. Gravité en hausse → l'ancienne est clôturée et une nouvelle est créée ; gravité égale ou en baisse → rien. Condition disparue → `cleared_at` posé, la notification reste consultable ; réapparition → nouvelle notification.
@@ -38,3 +38,15 @@ Réglages utilisateur : section « Notifications » (canal On App actif, bascule
 
 ## Purge
 `JobRunPurgeJob` (quotidien, [`12-doctor.md`](12-doctor.md)) supprime les notifications clôturées depuis plus de 90 jours (et leurs remises). Une notification dont la condition dure n'est jamais purgée.
+
+## Canal Telegram (lot B)
+Lib `fr.ses10doigts:telegram-bots-mvc` (long polling : pas d'URL publique, compatible VPS derrière tunnel SSH). Accès uniquement via `TelegramBotsGateway` (`ObjectProvider` : `telegram.enabled` absent ⇒ canal désactivé proprement, rien ne plante). Propriétés : [`../operations/configuration.md`](../operations/configuration.md).
+
+- **Deux bots** (`TelegramBotRole`) : `SYSTEM` (flux ADMIN, réservé aux admins) et `USER` (flux USER). Un token = un seul poller ⇒ tokens en prod seulement.
+- **Liaison** (`TelegramLinkService`, tables `telegram_link` unique `(user, bot)` et `(chat_id, bot)`, `telegram_link_token`) : l'UI demande un lien `t.me/<bot>?start=<jeton>` ; jeton aléatoire (32 octets, base64url), **seul le SHA-256 est stocké**, usage unique, TTL 15 min, un seul jeton actif par user et bot. `/start <jeton>` (`TelegramLinkBotController`, **chat privé uniquement**) lie le chat ; jeton invalide, expiré, déjà utilisé, compte archivé ou chat déjà lié à un autre compte ⇒ refus. `/stop` ou « Délier » (UI) supprime la liaison. À la première liaison du bot user, types par défaut `CREDENTIAL_PROBLEM` + `PLAN_PROBLEM`.
+- **Éligibilité** (`TelegramDeliveryService.enqueue`, appelé par `NotificationService` via `NotificationChannelEnqueuer`, best-effort) : ADMIN = alarme SYSTEM CRIT (`DOCTOR_ALARM`, ERROR) et `ASSET_TO_VALIDATE` ; USER = gravité ≥ WARNING, type choisi pour Telegram (`user_trading_settings.telegram_types`, `null` = jamais réglé, vide = aucun) et non coupé dans l'app. Destinataire non lié ou bot indisponible ⇒ pas de remise.
+- **Remise** (`TelegramDeliveryJob`, 30 s → `deliverDue`, 20 par passe, une transaction par remise) : `SENT` ; échec retryable (limite de débit, Telegram indisponible) ⇒ retry à 1, 5 puis 15 min (ou `retry-after` s'il est plus long), `FAILED` au 4e échec ; échec terminal (token rejeté, requête invalide) ⇒ `FAILED` ; bot bloqué ou chat introuvable ⇒ `FAILED` **et liaison supprimée**. Notification clôturée, de plus d'1 h, compte délié ou bot indisponible ⇒ `SKIPPED`. Garantie « au moins une fois » (un arrêt entre l'envoi et l'écriture de `SENT` peut renvoyer un message).
+- **Contenu minimal** (`TelegramMessageFormatter`) : gravité, libellé du type, actif, lien vers l'app ; jamais le `message` de la notification (montants, soldes, identifiants). Admin : identifiant du contrôle seulement.
+- **Changement de token** : la liaison mémorise l'identité du bot (`getMe`, `telegram_link.bot_user_id`, V15). Si le token pointe vers un autre bot, la liaison est supprimée au prochain accès (état UI, envoi) ; identité inconnue (liaison antérieure) : adoptée ; Telegram injoignable : liaison conservée.
+- **Panne du bot** : contrôle `TELEGRAM_BOT` du Docteur ([`12-doctor.md`](12-doctor.md)).
+- **Interface** : Réglages utilisateur > carte « Telegram » (lier / délier par bot, lien et expiration, types envoyés), masquée si aucun bot n'est configuré ; API `/api/user/telegram` ([`../api/rest-endpoints.md`](../api/rest-endpoints.md)). Les jetons expirés ou utilisés sont purgés par `JobRunPurgeJob`.

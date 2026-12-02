@@ -26,7 +26,41 @@
         if (on) off.delete(t); else off.add(t);
         try { state.prefs = await ui.savePrefs(state.prefs, { alertsDisabled: [...off] }); } catch (e) { fail(e); if (on) off.add(t); else off.delete(t); input.checked = !on; }
       } }).el)),
-      h('div', { class: 'note' }, 'Une notification est émise quand la situation apparaît, pas à chaque vérification. Autres canaux : à venir.'));
+      h('div', { class: 'note' }, 'Une notification est émise quand la situation apparaît, pas à chaque vérification. Autres canaux : Telegram ci-dessous.'));
+  }
+
+  const BOT_LABELS = { system: ['Alarmes système (administrateur)', 'Alarmes Docteur critiques et actifs à valider'], user: ['Événements de votre compte', 'Types cochés ci-dessous'] };
+
+  /** Carte « Telegram » : lier / délier chaque bot (lien à usage unique, 15 min) et choisir les types envoyés. Masquée si aucun bot n'est configuré. */
+  function telegramCard(tg) {
+    const bots = tg.bots.filter((b) => b.available);
+    if (!bots.length) return null;
+    const wanted = new Set(tg.types || []);
+    const rows = bots.map((b) => {
+      const out = h('div', { class: 'note' });
+      const status = ui.chip(b.linked ? 'Lié' : 'Non lié', b.linked ? 'ok' : 'warn');
+      const btn = h('button', { class: 'btn', type: 'button' }, b.linked ? 'Délier' : 'Lier Telegram');
+      btn.addEventListener('click', async () => {
+        try {
+          if (b.linked) { await TIO.api('DELETE', '/api/user/telegram/' + b.role); TIO.toast('Telegram délié'); location.reload(); return; }
+          const t = await TIO.post('/api/user/telegram/' + b.role + '/link');
+          const mins = Math.max(1, Math.round((new Date(t.expiresAt) - Date.now()) / 60000));
+          TIO.mount(out, ['Ouvrez ce lien dans Telegram, puis appuyez sur Démarrer (valable ', mins + ' min, usage unique) : ', h('a', { href: t.url, target: '_blank', rel: 'noopener' }, t.url)]);
+        } catch (e) { fail(e); }
+      });
+      const test = tg.testEnabled && b.linked ? h('button', { class: 'btn', type: 'button' }, 'Tester l\'envoi') : null;
+      if (test) test.addEventListener('click', async () => {
+        try { await TIO.post('/api/user/telegram/' + b.role + '/test'); TIO.toast('Message de test envoyé'); } catch (e) { fail(e); }
+      });
+      return h('div', null, ui.setting(BOT_LABELS[b.role][0], BOT_LABELS[b.role][1], h('div', { class: 'row' }, status, test, btn)), out);
+    });
+    const userBot = bots.find((b) => b.role === 'user');
+    const types = userBot ? [h('div', { class: 'note' }, 'Types envoyés sur Telegram (le texte ne contient ni montant ni solde, le détail est dans l\'application) :'),
+      ALERTS.map((t) => ui.setting(TIO.labels.alert[t], null, ui.switchEl({ label: TIO.labels.alert[t] + ' sur Telegram', checked: wanted.has(t), onChange: async (on, input) => {
+        if (on) wanted.add(t); else wanted.delete(t);
+        try { await TIO.put('/api/user/telegram/types', { types: [...wanted] }); } catch (e) { fail(e); if (on) wanted.delete(t); else wanted.add(t); input.checked = !on; }
+      } }).el))] : [];
+    return ui.card('Telegram', rows, types, h('div', { class: 'note' }, '/stop dans le chat délie aussi le compte. Les types coupés dans la section Notifications restent coupés.'));
   }
 
   function accountCard() {
@@ -37,9 +71,9 @@
 
   TIO.start(function (root) {
     const holder = h('div', { class: 'grid grid--2' });
-    const build = () => ui.load(holder, () => TIO.get('/api/user/preferences'), (prefs) => {
+    const build = () => ui.load(holder, () => Promise.all([TIO.get('/api/user/preferences'), TIO.demo ? null : TIO.get('/api/user/telegram').catch(() => null)]), ([prefs, tg]) => {
       const state = { prefs };
-      return [displayCard(state, build), notificationsCard(state), accountCard()];
+      return [displayCard(state, build), notificationsCard(state), tg ? telegramCard(tg) : null, accountCard()].filter(Boolean);
     });
     build();
     TIO.mount(root, ui.pageHeader('Réglages utilisateur', 'Votre compte et votre affichage.'), ui.demoBanner(), ui.settingsTabs('user'), holder);

@@ -79,6 +79,10 @@ public class UserTradingSettings {
     @Column(length = 200)
     private String alertsDisabled;
 
+    /** Types d'alertes poussés sur Telegram (bot user), noms séparés par des virgules ; null = jamais réglé (défaut posé à la première liaison), vide = aucun. */
+    @Column(length = 200)
+    private String telegramTypes;
+
     /** Plafond personnel par ordre, en USD, toujours <= plafond absolu (null => plafond absolu seul). */
     private Double maxOrderUsd;
 

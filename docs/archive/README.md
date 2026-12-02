@@ -1,8 +1,8 @@
 ---
 statut: index
 sujet: Index des archives
-modifié_le: 2026-11-20
-empreinte: 6e6e9c7801
+modifié_le: 2026-12-02
+empreinte: 505eb5c903
 ---
 # Archive
 
@@ -75,3 +75,4 @@ Documents conservés pour l'historique. **Jamais une référence de l'état cour
 | [`etudes/etude-optimisation-presets.md`](etudes/etude-optimisation-presets.md) | 2026-11-20 | Étude close : décision reprise dans decisions/full-autonome-v1.md | Claude |
 | [`etudes/etude-demo-l2-optimiseur.md`](etudes/etude-demo-l2-optimiseur.md) | 2026-11-20 | Étude close : décision reprise dans decisions/full-autonome-v1.md | Claude |
 | [`etudes/etude-plafond-ath-mesure.md`](etudes/etude-plafond-ath-mesure.md) | 2026-11-20 | Étude close : décision reprise dans decisions/full-autonome-v1.md | Claude |
+| [`etudes/etude-notifications-lot-b-telegram.md`](etudes/etude-notifications-lot-b-telegram.md) | 2026-12-02 | décisions reprises dans architecture/16-notifications.md et decisions/notifications.md | claude |

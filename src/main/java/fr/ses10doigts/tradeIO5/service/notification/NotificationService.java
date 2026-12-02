@@ -45,6 +45,9 @@ public class NotificationService {
     private final NotificationDeliveryRepository deliveries;
     private final UserRepository users;
     private final DomainClock clock;
+    /** Canaux différés (Telegram) ; absents dans les tests unitaires. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private List<NotificationChannelEnqueuer> channels = List.of();
 
     /**
      * Notifie {@code recipient} si la condition n'a pas déjà de notification ouverte. Une gravité en hausse clôt l'ancienne et en crée
@@ -67,6 +70,13 @@ public class NotificationService {
                 .createdAt(now).build());
         deliveries.save(NotificationDelivery.builder().notification(created).channel(DeliveryChannel.ON_APP).status(DeliveryStatus.SENT)
                 .attempts(1).sentAt(now).build());
+        for (NotificationChannelEnqueuer channel : channels) {
+            try {
+                channel.enqueue(created);
+            } catch (RuntimeException e) {
+                log.warn("Remise différée impossible pour la notification {} : {}", created.getId(), e.toString());
+            }
+        }
         log.info("Notification {} créée pour {} [{}] {}", event.type(), recipient.getUsername(), event.severity(), event.dedupKey());
         return true;
     }

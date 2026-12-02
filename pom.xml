@@ -160,6 +160,12 @@
 			<artifactId>spring-ai-starter-mcp-server-webmvc</artifactId>
 		</dependency>
 
+		<!-- Telegram (long polling, envoi) : projet perso D:\Documents\Spring\TelegramBots, mvn install local -->
+		<dependency>
+			<groupId>fr.ses10doigts</groupId>
+			<artifactId>telegram-bots-mvc</artifactId>
+			<version>1.9.2</version>
+		</dependency>
 	</dependencies>
 
 	<build>

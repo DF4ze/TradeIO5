@@ -1,7 +1,7 @@
 ---
 statut: courant
 modifié_le: 2026-12-02
-empreinte: c1c3d49e21
+empreinte: 7dcbd3d6ec
 ---
 # Docteur — diagnostic et alarmes (Admin)
 
@@ -30,6 +30,7 @@ Un contrôle est une sonde pure qui renvoie un `CheckResult` (sujet, statut OK/U
 | `PLAN_STRATEGY` | STRATEGY. Mêmes plans : `PARTIAL`, `EXPIRED`, ordre limité au plafond (`*_CLAMPED`), `FAILED` dont le motif est de nature STRATEGY. **INFO** si tout ce qui n'a pas été exécuté (ou l'actif plafonné) est en simulation (`RainbowLiveOrderPlanAsset.simulated`), WARN sinon |
 | `TRANSIT_STOCK` | Stocks de transit non résolus depuis > 12 h |
 | `KEY_REJECTED` | Clés à paire générée (Revolut X) refusées par l'exchange : sonde réelle de chaque credential active (`ProviderKeyPairSupport.verify`) au plus toutes les 60 min (`KEY_PROBE_INTERVAL_MINUTES`) ; refus (401/403) ⇒ CRIT, exchange injoignable ⇒ verdict précédent conservé ; credential désactivée ou supprimée ⇒ alarme résolue |
+| `TELEGRAM_BOT` | SYSTEM, famille INFRA, impact INFO. Pour chaque bot Telegram configuré (system, user) : long polling arrêté (`TelegramBotStatus.isPollingDown`) ⇒ CRIT ; token rejeté (`getMe` 401) ⇒ CRIT ; Telegram injoignable ⇒ inconnu (coupure réseau = `INTERNET_ACCESS`). Aucun bot configuré ⇒ aucun résultat. Détail : [`16-notifications.md`](16-notifications.md) |
 | `LINK_SUSPENDED` | STRATEGY, famille DATA, impact EXÉCUTION : une alarme par lien suspendu, **WARN si le lien est actif, INFO s'il est en simulation ou désactivé** (`LinkStateService` : actif en liste noire, provider déconnecté ou clé supprimée, route d'achat retirée du catalogue). Sujet `lien#<id> <ACTIF> (user <id>)` : pas de doublon, acquittable, clôturée à la passe où la cause disparaît. Catalogue en base, aucun réseau. Notification de l'utilisateur : hors périmètre |
 | `DATABASE` | Requête de test, lenteur > 1 s |
 | `DISK` | Espace libre < 15 % (WARN) / < 5 % (CRIT) |

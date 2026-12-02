@@ -28,7 +28,7 @@ class JobRunPurgeJobTest {
         NotificationRepository notifications = mock(NotificationRepository.class);
         NotificationDeliveryRepository deliveries = mock(NotificationDeliveryRepository.class);
 
-        new JobRunPurgeJob(runs, alarms, notifications, deliveries, new FixedDomainClock(now)).purge();
+        new JobRunPurgeJob(runs, alarms, notifications, deliveries, new FixedDomainClock(now), mock(fr.ses10doigts.tradeIO5.service.notification.telegram.TelegramLinkService.class)).purge();
 
         Instant cutoff = now.minus(Duration.ofDays(DoctorDefaults.JOB_RUN_RETENTION_DAYS));
         verify(runs).deleteByStartedAtBefore(cutoff);

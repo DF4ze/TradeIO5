@@ -2,7 +2,7 @@
 statut: courant
 vérifié_le: 2026-11-07
 modifié_le: 2026-12-02
-empreinte: 6672b6595e
+empreinte: 1a1033ee7c
 ---
 # Endpoints REST
 
@@ -81,6 +81,11 @@ Tous ces endpoints partagent le préfixe `/api/admin/decision`. Introduits progr
 | GET | `/api/user/notifications/unread-count` | authentifié | Non-lus `{user, admin, total}` (admin = 0 pour un non-admin) |
 | POST | `/api/user/notifications/{id}/read` | authentifié | Marque lue (204 ; 404 si inconnue ou pas la sienne) |
 | POST | `/api/user/notifications/read-all` | authentifié | Marque tout lu → `{updated}` |
+| GET | `/api/user/telegram` | authentifié | `{bots:[{role,available,linked,linkedAt}], types, defaultTypes}` ; le bot `system` n'apparaît que pour un admin ; ni token ni chat_id |
+| POST | `/api/user/telegram/{role}/link` | authentifié | `{url, expiresAt}` : deep link `t.me/<bot>?start=<jeton>` à usage unique, 15 min, remplace le précédent. `role` = `user` ou `system` (403 non-admin, 404 inconnu, 503 bot indisponible) |
+| POST | `/api/user/telegram/{role}/test` | authentifié, **profil `dev` seulement** | Envoie un message basique au chat lié (404 hors dev, 409 non lié, 502 Telegram refuse) ; `GET` expose `testEnabled` |
+| DELETE | `/api/user/telegram/{role}` | authentifié | Délie le chat du bot (et invalide le jeton en cours) |
+| PUT | `/api/user/telegram/types` | authentifié | `{types:[AlertType]}` : types envoyés par le bot user (vide = aucun) |
 | GET/PUT | `/api/user/risk-cursor` | authentifié | Curseur de risque continu (0-10) de l'utilisateur connecté |
 | GET | `/api/calibration/zones?symbol=` | **public, volontairement sans `@PreAuthorize`** | Recalcul à la demande des zones de consolidation/régime ADX, pour l'outil de diagnostic `tools/calibration/zone_view_v2.html`. `@CrossOrigin("*")` car ouvert en `file://` |
 

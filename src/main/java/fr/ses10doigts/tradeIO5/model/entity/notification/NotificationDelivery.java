@@ -22,7 +22,9 @@ import java.time.Instant;
 
 /** Remise d'une notification sur un canal (une ligne par notification et par canal). ON_APP : SENT dès la création. */
 @Entity
-@Table(name = "notification_delivery", indexes = @Index(name = "ix_delivery_notification", columnList = "notification_id"))
+@Table(name = "notification_delivery", indexes = {@Index(name = "ix_delivery_notification", columnList = "notification_id"),
+        @Index(name = "ix_delivery_due", columnList = "channel,status,next_attempt_at")},
+        uniqueConstraints = @jakarta.persistence.UniqueConstraint(name = "uq_delivery_notification_channel", columnNames = {"notification_id", "channel"}))
 @Getter
 @Setter
 @Builder
@@ -50,6 +52,9 @@ public class NotificationDelivery {
     private int attempts;
 
     private Instant sentAt;
+
+    /** Prochain essai d'une remise PENDING (Telegram) ; nul = tout de suite. */
+    private Instant nextAttemptAt;
 
     @Column(length = Notification.TEXT_MAX)
     private String error;
