@@ -23,6 +23,21 @@ spring.datasource.password=setYourDBPassword
 fr.ses10doigts.crawler.botToken=token...
 fr.ses10doigts.crawler.botUsername=botname...
 
+# Mail (canal de notification) : relais SMTP externe. Tout est optionnel : spring.mail.host absent => canal Mail desactive.
+# Dev et recette : ne PAS definir spring.mail.host (aucun envoi). Prod : compte Gmail dedie + mot de passe d'application (validation en 2 etapes).
+# Changer de relais (Brevo, Scaleway...) = changer ces proprietes, sans toucher au code.
+#spring.mail.host=smtp.gmail.com
+#spring.mail.port=587
+#spring.mail.username=adresse.dediee@gmail.com
+#spring.mail.password=mot-de-passe-d-application
+#spring.mail.properties.mail.smtp.auth=true
+#spring.mail.properties.mail.smtp.starttls.enable=true
+#tradeio.mail.from=adresse.dediee@gmail.com
+#tradeio.mail.app-url=https://url-publique-de-l-app
+#tradeio.mail.unsubscribe-secret=setALongRandomSecret
+# Tests uniquement : tout destinataire est redirige vers cette boite.
+#tradeio.mail.redirect-to=
+
 # App Properties (JWT - Spring Security)
 bezkoder.app.jwtCookieName=setYourCookieName
 bezkoder.app.jwtSecret=setYourJwtSecret

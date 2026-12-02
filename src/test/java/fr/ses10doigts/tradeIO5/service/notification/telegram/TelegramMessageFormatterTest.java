@@ -4,6 +4,7 @@ import fr.ses10doigts.tradeIO5.model.entity.notification.Notification;
 import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationFlow;
 import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationSeverity;
 import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationType;
+import fr.ses10doigts.tradeIO5.service.notification.NotificationTexts;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -54,7 +55,7 @@ class TelegramMessageFormatterTest {
     @Test
     @DisplayName("checkId : retire le préfixe ALARM: et le sujet, filtre les caractères")
     void checkId() {
-        assertEquals("KEY_REJECTED", TelegramMessageFormatter.checkId("ALARM:KEY_REJECTED:x y"));
-        assertEquals("ABC", TelegramMessageFormatter.checkId("ALARM:A<B>C"));
+        assertEquals("KEY_REJECTED", NotificationTexts.checkId("ALARM:KEY_REJECTED:x y"));
+        assertEquals("ABC", NotificationTexts.checkId("ALARM:A<B>C"));
     }
 }

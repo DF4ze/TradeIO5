@@ -83,6 +83,10 @@ public class UserTradingSettings {
     @Column(length = 200)
     private String telegramTypes;
 
+    /** Types de notification envoyés par e-mail, noms de {@code NotificationType} séparés par des virgules ; null = jamais réglé (défauts), vide = aucun. */
+    @Column(length = 200)
+    private String mailTypes;
+
     /** Plafond personnel par ordre, en USD, toujours <= plafond absolu (null => plafond absolu seul). */
     private Double maxOrderUsd;
 

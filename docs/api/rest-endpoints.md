@@ -2,7 +2,7 @@
 statut: courant
 vérifié_le: 2026-11-07
 modifié_le: 2026-12-02
-empreinte: 1a1033ee7c
+empreinte: 85f339aefd
 ---
 # Endpoints REST
 
@@ -86,6 +86,10 @@ Tous ces endpoints partagent le préfixe `/api/admin/decision`. Introduits progr
 | POST | `/api/user/telegram/{role}/test` | authentifié, **profil `dev` seulement** | Envoie un message basique au chat lié (404 hors dev, 409 non lié, 502 Telegram refuse) ; `GET` expose `testEnabled` |
 | DELETE | `/api/user/telegram/{role}` | authentifié | Délie le chat du bot (et invalide le jeton en cours) |
 | PUT | `/api/user/telegram/types` | authentifié | `{types:[AlertType]}` : types envoyés par le bot user (vide = aucun) |
+| GET | `/api/user/mail` | authentifié | `{available, address, types, defaultTypes, adminTypes, testEnabled}` : `available` = relais SMTP configuré (sinon carte masquée) ; `adminTypes` vide pour un non-admin ; aucun identifiant SMTP |
+| PUT | `/api/user/mail/types` | authentifié | `{types:[NotificationType]}` : types envoyés par e-mail (vide = aucun) ; les types non proposés au user (admin) sont ignorés → types retenus |
+| POST | `/api/user/mail/test` | authentifié, **profil `dev` seulement** | Envoie un mail de test à l'adresse effective (404 hors dev, 409 SMTP non configuré ou adresse non distribuable, 502 relais refuse) |
+| GET / POST | `/api/auth/mail/unsubscribe?u=&t=&s=` | **public** (signature HMAC dans `s`) | GET : page de confirmation ; POST : retire le type `t` des mails du user `u` (page de résultat ; lien invalide ⇒ page d'erreur, rien n'est modifié). Cible du `List-Unsubscribe` one-click |
 | GET/PUT | `/api/user/risk-cursor` | authentifié | Curseur de risque continu (0-10) de l'utilisateur connecté |
 | GET | `/api/calibration/zones?symbol=` | **public, volontairement sans `@PreAuthorize`** | Recalcul à la demande des zones de consolidation/régime ADX, pour l'outil de diagnostic `tools/calibration/zone_view_v2.html`. `@CrossOrigin("*")` car ouvert en `file://` |
 

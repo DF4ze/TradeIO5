@@ -27,6 +27,7 @@ class DoctorCategoriesTest {
             Map.entry("JOB_SCHEDULE", AlarmCategory.SYSTEM),
             Map.entry("KEY_REJECTED", AlarmCategory.SYSTEM),
             Map.entry("LOG_ERRORS", AlarmCategory.SYSTEM),
+            Map.entry("MAIL_SMTP", AlarmCategory.SYSTEM),
             Map.entry("PLAN_PROBLEMS", AlarmCategory.SYSTEM),
             Map.entry("TELEGRAM_BOT", AlarmCategory.SYSTEM),
             Map.entry("TRANSIT_STOCK", AlarmCategory.SYSTEM),

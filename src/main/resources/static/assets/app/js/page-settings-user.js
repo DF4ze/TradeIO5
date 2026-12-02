@@ -26,7 +26,7 @@
         if (on) off.delete(t); else off.add(t);
         try { state.prefs = await ui.savePrefs(state.prefs, { alertsDisabled: [...off] }); } catch (e) { fail(e); if (on) off.add(t); else off.delete(t); input.checked = !on; }
       } }).el)),
-      h('div', { class: 'note' }, 'Une notification est émise quand la situation apparaît, pas à chaque vérification. Autres canaux : Telegram ci-dessous.'));
+      h('div', { class: 'note' }, 'Une notification est émise quand la situation apparaît, pas à chaque vérification. Autres canaux : e-mail et Telegram ci-dessous.'));
   }
 
   const BOT_LABELS = { system: ['Alarmes système (administrateur)', 'Alarmes Docteur critiques et actifs à valider'], user: ['Événements de votre compte', 'Types cochés ci-dessous'] };
@@ -63,6 +63,29 @@
     return ui.card('Telegram', rows, types, h('div', { class: 'note' }, '/stop dans le chat délie aussi le compte. Les types coupés dans la section Notifications restent coupés.'));
   }
 
+  const ADMIN_MAIL_LABELS = { DOCTOR_ALARM: 'Alarmes système critiques', ASSET_TO_VALIDATE: 'Actif à valider' };
+
+  /** Carte « E-mail » : adresse (lecture seule) et types envoyés par mail. Masquée si aucun relais SMTP n'est configuré. */
+  function mailCard(m) {
+    if (!m.available) return null;
+    const wanted = new Set(m.types || []);
+    const label = (t) => TIO.labels.alert[t] || ADMIN_MAIL_LABELS[t] || t;
+    const test = m.testEnabled ? h('button', { class: 'btn', type: 'button' }, 'Tester l\'envoi') : null;
+    if (test) test.addEventListener('click', async () => {
+      try { await TIO.post('/api/user/mail/test'); TIO.toast('E-mail de test envoyé'); } catch (e) { fail(e); }
+    });
+    const row = (t, suffix) => ui.setting(label(t), null, ui.switchEl({ label: label(t) + suffix, checked: wanted.has(t), onChange: async (on, input) => {
+      if (on) wanted.add(t); else wanted.delete(t);
+      try { await TIO.put('/api/user/mail/types', { types: [...wanted] }); } catch (e) { fail(e); if (on) wanted.delete(t); else wanted.add(t); input.checked = !on; }
+    } }).el);
+    return ui.card('E-mail',
+      ui.setting('Adresse', 'Les e-mails partent à cette adresse', h('div', { class: 'row' }, h('strong', null, m.address || ''), test)),
+      h('div', { class: 'note' }, 'Types envoyés par e-mail (le texte ne contient ni montant ni solde, le détail est dans l\'application) :'),
+      ALERTS.map((t) => row(t, ' par e-mail')),
+      (m.adminTypes || []).length ? [h('div', { class: 'note' }, 'Administration :'), m.adminTypes.map((t) => row(t, ' par e-mail'))] : null,
+      h('div', { class: 'note' }, 'Chaque e-mail contient aussi un lien pour ne plus recevoir ce type. Les types coupés dans la section Notifications restent coupés.'));
+  }
+
   function accountCard() {
     return ui.card('Compte', h('div', { class: 'row' }, h('span', { class: 'avatar', 'aria-hidden': 'true' }, (document.body.dataset.user || '?').slice(0, 1).toUpperCase()), h('strong', null, document.body.dataset.user || '')),
       h('div', { class: 'row' }, h('a', { class: 'btn', href: '/api/auth/signoutForm' }, 'Se déconnecter'), h('a', { class: 'btn', href: TIO.demo ? '/app/settings/user' : '/app?demo=1' }, TIO.demo ? 'Quitter la démo' : 'Voir la démo'),
@@ -71,9 +94,9 @@
 
   TIO.start(function (root) {
     const holder = h('div', { class: 'grid grid--2' });
-    const build = () => ui.load(holder, () => Promise.all([TIO.get('/api/user/preferences'), TIO.demo ? null : TIO.get('/api/user/telegram').catch(() => null)]), ([prefs, tg]) => {
+    const build = () => ui.load(holder, () => Promise.all([TIO.get('/api/user/preferences'), TIO.demo ? null : TIO.get('/api/user/telegram').catch(() => null), TIO.demo ? null : TIO.get('/api/user/mail').catch(() => null)]), ([prefs, tg, mail]) => {
       const state = { prefs };
-      return [displayCard(state, build), notificationsCard(state), tg ? telegramCard(tg) : null, accountCard()].filter(Boolean);
+      return [displayCard(state, build), notificationsCard(state), tg ? telegramCard(tg) : null, mail ? mailCard(mail) : null, accountCard()].filter(Boolean);
     });
     build();
     TIO.mount(root, ui.pageHeader('Réglages utilisateur', 'Votre compte et votre affichage.'), ui.demoBanner(), ui.settingsTabs('user'), holder);

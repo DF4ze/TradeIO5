@@ -38,7 +38,8 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class SshAccessService {
 
-    static final String EMAIL_DOMAIN = "tradeio.local"; // TODO gestion des users : e-mail réel
+    /** Domaine du placeholder d'e-mail des comptes créés par l'admin (non distribuable). TODO gestion des users : e-mail réel. */
+    public static final String EMAIL_DOMAIN = "tradeio.local";
     private static final String PWD_CHARS = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     private static final int PWD_LEN = 20;
     private static final int USERNAME_MAX = 20;

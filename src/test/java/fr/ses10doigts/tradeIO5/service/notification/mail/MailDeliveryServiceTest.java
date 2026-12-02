@@ -1,0 +1,211 @@
+package fr.ses10doigts.tradeIO5.service.notification.mail;
+
+import fr.ses10doigts.tradeIO5.model.entity.notification.DeliveryChannel;
+import fr.ses10doigts.tradeIO5.model.entity.notification.DeliveryStatus;
+import fr.ses10doigts.tradeIO5.model.entity.notification.Notification;
+import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationDelivery;
+import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationFlow;
+import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationSeverity;
+import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationType;
+import fr.ses10doigts.tradeIO5.model.enumerate.AlertType;
+import fr.ses10doigts.tradeIO5.repository.notification.NotificationDeliveryRepository;
+import fr.ses10doigts.tradeIO5.security.model.User;
+import fr.ses10doigts.tradeIO5.service.market.FixedDomainClock;
+import fr.ses10doigts.tradeIO5.service.preferences.UserPreferencesService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.transaction.PlatformTransactionManager;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.EnumSet;
+import java.util.Optional;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@DisplayName("MailDeliveryService : éligibilité, remise, retries, échecs terminaux, placeholder")
+class MailDeliveryServiceTest {
+
+    private static final Instant T0 = Instant.parse("2026-12-02T10:00:00Z");
+
+    private NotificationDeliveryRepository deliveries;
+    private MailGateway gateway;
+    private MailPreferencesService mailPrefs;
+    private UserPreferencesService prefs;
+    private MailMessageBuilder builder;
+    private MailUnsubscribeService unsubscribe;
+    private MailDeliveryService service;
+    private User user;
+
+    @BeforeEach
+    void setUp() {
+        deliveries = mock(NotificationDeliveryRepository.class);
+        gateway = mock(MailGateway.class);
+        mailPrefs = mock(MailPreferencesService.class);
+        prefs = mock(UserPreferencesService.class);
+        builder = mock(MailMessageBuilder.class);
+        unsubscribe = mock(MailUnsubscribeService.class);
+        service = new MailDeliveryService(deliveries, gateway, mailPrefs, prefs, builder, unsubscribe, new FixedDomainClock(T0),
+                mock(PlatformTransactionManager.class));
+        user = User.builder().id(1L).username("alice").email("alice@example.org").build();
+        when(gateway.available()).thenReturn(true);
+        when(gateway.redirectTo()).thenReturn(Optional.empty());
+        when(gateway.appUrl()).thenReturn("https://tradeio.example");
+        when(mailPrefs.types(user)).thenReturn(EnumSet.of(NotificationType.CREDENTIAL_PROBLEM, NotificationType.DOCTOR_ALARM));
+        when(prefs.alertsDisabled(user)).thenReturn(Set.of());
+        when(unsubscribe.url(any(), any())).thenReturn(Optional.of("https://tradeio.example/unsub"));
+        when(builder.build(any(), any(), any())).thenReturn(new MailMessageBuilder.Content("sujet", "texte", "<p>html</p>"));
+    }
+
+    private Notification notif(NotificationFlow flow, NotificationType type, NotificationSeverity sev) {
+        return Notification.builder().id(5L).user(user).flow(flow).type(type).severity(sev).dedupKey("K").createdAt(T0).build();
+    }
+
+    private NotificationDelivery pending(Notification n) {
+        NotificationDelivery d = NotificationDelivery.builder().id(9L).notification(n).channel(DeliveryChannel.MAIL)
+                .status(DeliveryStatus.PENDING).attempts(0).build();
+        when(deliveries.findById(9L)).thenReturn(Optional.of(d));
+        return d;
+    }
+
+    private Notification credential() {
+        return notif(NotificationFlow.USER, NotificationType.CREDENTIAL_PROBLEM, NotificationSeverity.ERROR);
+    }
+
+    @Test
+    @DisplayName("user : types cochés pour le mail, non coupés dans l'app, gravité WARNING au moins")
+    void userEligibility() {
+        assertTrue(service.eligible(credential()));
+        assertFalse(service.eligible(notif(NotificationFlow.USER, NotificationType.PLAN_PROBLEM, NotificationSeverity.ERROR)));
+        assertFalse(service.eligible(notif(NotificationFlow.USER, NotificationType.CREDENTIAL_PROBLEM, NotificationSeverity.INFO)));
+        when(prefs.alertsDisabled(user)).thenReturn(Set.of(AlertType.CREDENTIAL_PROBLEM));
+        assertFalse(service.eligible(credential()));
+    }
+
+    @Test
+    @DisplayName("admin : alarme CRIT et actif à valider si le type est coché")
+    void adminEligibility() {
+        assertTrue(service.eligible(notif(NotificationFlow.ADMIN, NotificationType.DOCTOR_ALARM, NotificationSeverity.ERROR)));
+        assertFalse(service.eligible(notif(NotificationFlow.ADMIN, NotificationType.DOCTOR_ALARM, NotificationSeverity.WARNING)));
+        assertFalse(service.eligible(notif(NotificationFlow.ADMIN, NotificationType.ASSET_TO_VALIDATE, NotificationSeverity.ERROR)), "type non coché");
+    }
+
+    @Test
+    @DisplayName("enqueue : remise MAIL PENDING si relais dispo et éligible, rien sinon")
+    void enqueue() {
+        service.enqueue(credential());
+        ArgumentCaptor<NotificationDelivery> cap = ArgumentCaptor.forClass(NotificationDelivery.class);
+        verify(deliveries).save(cap.capture());
+        assertEquals(DeliveryChannel.MAIL, cap.getValue().getChannel());
+        assertEquals(DeliveryStatus.PENDING, cap.getValue().getStatus());
+
+        when(gateway.available()).thenReturn(false);
+        service.enqueue(credential());
+        when(gateway.available()).thenReturn(true);
+        service.enqueue(notif(NotificationFlow.USER, NotificationType.PLAN_PROBLEM, NotificationSeverity.ERROR));
+        verify(deliveries).save(any());
+    }
+
+    @Test
+    @DisplayName("envoi réussi : SENT une seule fois, avec le lien de désinscription")
+    void sent() {
+        NotificationDelivery d = pending(credential());
+        service.deliverOne(9L);
+        assertEquals(DeliveryStatus.SENT, d.getStatus());
+        assertEquals(1, d.getAttempts());
+        assertEquals(T0, d.getSentAt());
+        verify(gateway).send("alice@example.org", "sujet", "texte", "<p>html</p>", "https://tradeio.example/unsub");
+        service.deliverOne(9L);
+        verify(gateway).send(any(), any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("redirect-to (tests) : le mail part à la boîte de test, même vers un placeholder")
+    void redirect() {
+        user.setEmail("alice@tradeio.local");
+        when(gateway.redirectTo()).thenReturn(Optional.of("test@example.org"));
+        NotificationDelivery d = pending(credential());
+        service.deliverOne(9L);
+        assertEquals(DeliveryStatus.SENT, d.getStatus());
+        verify(gateway).send(eq("test@example.org"), any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("adresse placeholder @tradeio.local ou absente : SKIPPED sans envoi")
+    void placeholderSkipped() {
+        user.setEmail("Alice@TradeIO.local");
+        NotificationDelivery d = pending(credential());
+        service.deliverOne(9L);
+        assertEquals(DeliveryStatus.SKIPPED, d.getStatus());
+        user.setEmail(" ");
+        d = pending(credential());
+        service.deliverOne(9L);
+        assertEquals(DeliveryStatus.SKIPPED, d.getStatus());
+        verify(gateway, never()).send(any(), any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("échec retryable : backoff 1, 5, 15 min, FAILED au 4e échec")
+    void retries() {
+        doThrow(new MailTransportException(MailSendErrorReason.UNAVAILABLE, null)).when(gateway).send(any(), any(), any(), any(), any());
+        NotificationDelivery d = pending(credential());
+        service.deliverOne(9L);
+        assertEquals(DeliveryStatus.PENDING, d.getStatus());
+        assertEquals(T0.plus(Duration.ofMinutes(1)), d.getNextAttemptAt());
+        service.deliverOne(9L);
+        assertEquals(T0.plus(Duration.ofMinutes(5)), d.getNextAttemptAt());
+        service.deliverOne(9L);
+        assertEquals(T0.plus(Duration.ofMinutes(15)), d.getNextAttemptAt());
+        service.deliverOne(9L);
+        assertEquals(DeliveryStatus.FAILED, d.getStatus());
+        assertEquals(4, d.getAttempts());
+        assertNull(d.getNextAttemptAt());
+        assertEquals("UNAVAILABLE", d.getError());
+    }
+
+    @Test
+    @DisplayName("identifiants refusés ou destinataire rejeté : FAILED immédiat, tracé")
+    void terminalFailures() {
+        doThrow(new MailTransportException(MailSendErrorReason.AUTH, null)).when(gateway).send(any(), any(), any(), any(), any());
+        NotificationDelivery d = pending(credential());
+        service.deliverOne(9L);
+        assertEquals(DeliveryStatus.FAILED, d.getStatus());
+        assertEquals("AUTH", d.getError());
+        assertEquals(1, d.getAttempts());
+    }
+
+    @Test
+    @DisplayName("notification clôturée, périmée ou relais retiré : SKIPPED sans envoi")
+    void skipped() {
+        Notification cleared = credential();
+        cleared.setClearedAt(T0);
+        NotificationDelivery d = pending(cleared);
+        service.deliverOne(9L);
+        assertEquals(DeliveryStatus.SKIPPED, d.getStatus());
+
+        Notification old = credential();
+        old.setCreatedAt(T0.minus(Duration.ofHours(2)));
+        d = pending(old);
+        service.deliverOne(9L);
+        assertEquals(DeliveryStatus.SKIPPED, d.getStatus());
+
+        d = pending(credential());
+        when(gateway.available()).thenReturn(false);
+        service.deliverOne(9L);
+        assertEquals(DeliveryStatus.SKIPPED, d.getStatus());
+        verify(gateway, never()).send(any(), any(), any(), any(), any());
+    }
+}

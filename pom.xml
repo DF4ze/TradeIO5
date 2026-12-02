@@ -160,6 +160,12 @@
 			<artifactId>spring-ai-starter-mcp-server-webmvc</artifactId>
 		</dependency>
 
+		<!-- Mail : relais SMTP externe (JavaMailSender créé seulement si spring.mail.host est défini) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-mail</artifactId>
+		</dependency>
+
 		<!-- Telegram (long polling, envoi) : projet perso D:\Documents\Spring\TelegramBots, mvn install local -->
 		<dependency>
 			<groupId>fr.ses10doigts</groupId>

@@ -31,3 +31,4 @@ tradeio.media-watch.extraction-cron=-
 tradeio.etf-flow.historization-cron=-
 tradeio.backup.historical-cron=-
 tradeio.new-asset-proposal.enabled=false
+# Aucun envoi de mail : ne pas definir spring.mail.host (canal Mail desactive).

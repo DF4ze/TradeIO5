@@ -15,6 +15,7 @@ import fr.ses10doigts.tradeIO5.model.enumerate.AlertType;
 import fr.ses10doigts.tradeIO5.repository.notification.NotificationDeliveryRepository;
 import fr.ses10doigts.tradeIO5.repository.notification.TelegramLinkRepository;
 import fr.ses10doigts.tradeIO5.service.market.DomainClock;
+import fr.ses10doigts.tradeIO5.service.notification.DeliveryRetryPolicy;
 import fr.ses10doigts.tradeIO5.service.notification.NotificationChannelEnqueuer;
 import fr.ses10doigts.tradeIO5.service.preferences.UserPreferencesService;
 import lombok.extern.slf4j.Slf4j;
@@ -23,7 +24,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -41,12 +41,6 @@ import java.util.Set;
 @Slf4j
 @Service
 public class TelegramDeliveryService implements NotificationChannelEnqueuer {
-
-    static final int BATCH = 20;
-    static final int MAX_ATTEMPTS = 4;
-    static final Duration STALE_AFTER = Duration.ofHours(1);
-    /** Délai avant l'essai n+1 (après l'échec n), au-delà : dernier palier. */
-    static final List<Duration> BACKOFF = List.of(Duration.ofMinutes(1), Duration.ofMinutes(5), Duration.ofMinutes(15));
 
     private final NotificationDeliveryRepository deliveries;
     private final TelegramLinkRepository links;
@@ -98,12 +92,12 @@ public class TelegramDeliveryService implements NotificationChannelEnqueuer {
         return wanted.contains(type) && !prefs.alertsDisabled(n.getUser()).contains(type);
     }
 
-    /** Envoie les remises dues (au plus {@link #BATCH}) ; chaque remise dans sa transaction, l'échec de l'une n'arrête pas les autres. */
+    /** Envoie les remises dues (au plus {@link DeliveryRetryPolicy#BATCH}) ; chaque remise dans sa transaction, l'échec de l'une n'arrête pas les autres. */
     public int deliverDue() {
         if (!bots.available(TelegramBotRole.SYSTEM) && !bots.available(TelegramBotRole.USER)) {
             return 0;
         }
-        List<NotificationDelivery> due = deliveries.findDue(DeliveryChannel.TELEGRAM, DeliveryStatus.PENDING, clock.now(), PageRequest.of(0, BATCH));
+        List<NotificationDelivery> due = deliveries.findDue(DeliveryChannel.TELEGRAM, DeliveryStatus.PENDING, clock.now(), PageRequest.of(0, DeliveryRetryPolicy.BATCH));
         int processed = 0;
         for (NotificationDelivery d : due) {
             try {
@@ -125,7 +119,7 @@ public class TelegramDeliveryService implements NotificationChannelEnqueuer {
         Notification n = d.getNotification();
         Instant now = clock.now();
         TelegramBotRole role = TelegramBotRole.of(n.getFlow());
-        if (n.getClearedAt() != null || now.isAfter(n.getCreatedAt().plus(STALE_AFTER))) {
+        if (DeliveryRetryPolicy.isObsolete(n, now)) {
             skip(d, "notification clôturée ou périmée");
             return;
         }
@@ -164,16 +158,12 @@ public class TelegramDeliveryService implements NotificationChannelEnqueuer {
             }
             return;
         }
-        if (d.getAttempts() >= MAX_ATTEMPTS) {
+        if (d.getAttempts() >= DeliveryRetryPolicy.MAX_ATTEMPTS) {
             d.setStatus(DeliveryStatus.FAILED);
             d.setNextAttemptAt(null);
             return;
         }
-        Duration wait = BACKOFF.get(Math.min(d.getAttempts(), BACKOFF.size()) - 1);
-        if (retryAfter != null && Duration.ofSeconds(retryAfter).compareTo(wait) > 0) {
-            wait = Duration.ofSeconds(retryAfter);
-        }
-        d.setNextAttemptAt(now.plus(wait));
+        d.setNextAttemptAt(now.plus(DeliveryRetryPolicy.waitAfter(d.getAttempts(), retryAfter)));
     }
 
     private void skip(NotificationDelivery d, String why) {

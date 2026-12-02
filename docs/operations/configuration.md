@@ -2,7 +2,7 @@
 statut: courant
 vérifié_le: 2026-10-03
 modifié_le: 2026-12-02
-empreinte: 1fdcb0d97a
+empreinte: 3a344a441f
 ---
 # Configuration
 
@@ -63,6 +63,12 @@ Vérifié le : 2026-10-03 (`configuration/**`, `RainbowLiveDefaultPresets`).
 | `tradeio.telegram.system-bot-id` / `user-bot-id` | `system` / `user` | Identifiants des bots dans `telegram.bots[]` |
 | `tradeio.telegram.app-url` | vide | URL publique de l'app, utilisée pour le lien du message (`<url>/app`, `<url>/admin#doctor`) ; vide ⇒ message sans lien |
 | `tradeio.notifications.telegram.interval-ms` / `initial-delay-ms` | `30000` / `60000` | Cadence du job d'envoi des remises Telegram |
+| `spring.mail.host` / `port` / `username` / `password` (+ `spring.mail.properties.mail.smtp.auth=true`, `...starttls.enable=true`) | absent (canal Mail désactivé) | Relais SMTP externe (prod : compte Gmail dédié, port 587, mot de passe d'application). **Secrets gitignorés** (`application-prod.properties`), jamais dans le repo ni les docs. **Dev et recette : ne pas définir** (aucun envoi). Changer de relais = changer ces propriétés |
+| `tradeio.mail.from` / `from-name` | vide / `TradeIO` | Expéditeur (doit être l'adresse du compte SMTP pour Gmail). `from` vide ⇒ canal désactivé |
+| `tradeio.mail.app-url` | vide | URL de l'app pour les liens des mails ; vide ⇒ mails sans lien ni désinscription. App derrière tunnel SSH : URL locale du tunnel |
+| `tradeio.mail.unsubscribe-secret` | vide | Secret HMAC des liens de désinscription (**gitignoré**) ; vide ⇒ pas de lien de désinscription |
+| `tradeio.mail.redirect-to` | vide | Tests : tout destinataire est redirigé vers cette boîte (jamais en prod) |
+| `tradeio.notifications.mail.interval-ms` / `initial-delay-ms` | `30000` / `60000` | Cadence du job d'envoi des remises Mail |
 | `tradeio.security.agent-api-key` | vide (filtre inactif) | Active l'authentification par clé API (`ROLE_API_AGENT`) |
 | `tradeio.security.agent-api-key-admin` | `false` | Recette : la clé agent reçoit aussi `ROLE_ADMIN`, **uniquement** si le profil `recette` est actif (jamais en prod) ; cf. [`recette.md`](recette.md) |
 
