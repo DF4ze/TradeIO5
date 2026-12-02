@@ -1,8 +1,8 @@
 ---
 statut: index
 sujet: Table de routage de la documentation
-modifié_le: 2026-11-24
-empreinte: 1bda15915e
+modifié_le: 2026-12-02
+empreinte: 6a471f7a8d
 ---
 # TradeIO-5 — Documentation
 
@@ -36,6 +36,7 @@ Table de routage : ne lire que la ligne utile. Hiérarchie de confiance : `decis
 | [`decisions/providers.md`](decisions/providers.md) | providers, Revolut X, monétisation |
 | [`decisions/actifs-dynamiques.md`](decisions/actifs-dynamiques.md) | liste d'actifs non figée : source providers, éligibilité, simulation seule avant validation, liste noire, lots |
 | [`decisions/recette.md`](decisions/recette.md) | recette avant prod, go prod, données nettoyées |
+| [`decisions/notifications.md`](decisions/notifications.md) | notifications user / admin, canaux On App / Mail / Telegram, emplacement GUI, lots |
 | [`decisions/acces-amis-tunnel-ssh.md`](decisions/acces-amis-tunnel-ssh.md) | accès des amis (tunnel SSH), création de comptes par l'admin, inscription fermée |
 
 ## Architecture (état vérifié du code)
@@ -53,9 +54,13 @@ Table de routage : ne lire que la ligne utile. Hiérarchie de confiance : `decis
 | [`architecture/08d-rainbow-modulation.md`](architecture/08d-rainbow-modulation.md) | modulation : paramètres admin/user |
 | [`architecture/09-trend.md`](architecture/09-trend.md) | Trend unifié |
 | [`architecture/10-execution-plan.md`](architecture/10-execution-plan.md) | plan d'ordres dry-run |
-| [`architecture/14-execution-reelle.md`](architecture/14-execution-reelle.md) | exécution réelle, page Admin |
-| [`architecture/11-front-app.md`](architecture/11-front-app.md) | front `/app` |
+| [`architecture/14-execution-reelle.md`](architecture/14-execution-reelle.md) | exécution réelle : verrous, credentials, run, constats exchange |
+| [`architecture/14a-ports-exchanges.md`](architecture/14a-ports-exchanges.md) | ports d'ordres par exchange (OKX, Kraken, One Trading, Bitvavo), testeur d'ordre |
+| [`architecture/14b-ecrans-execution.md`](architecture/14b-ecrans-execution.md) | exécution réelle : écrans utilisateur, page Admin |
+| [`architecture/11-front-app.md`](architecture/11-front-app.md) | front `/app` : pages publiques, modes, code statique |
+| [`architecture/11a-front-pages.md`](architecture/11a-front-pages.md) | front `/app` : routes et contenu de chaque page |
 | [`architecture/12-doctor.md`](architecture/12-doctor.md) | Docteur / alarmes |
+| [`architecture/16-notifications.md`](architecture/16-notifications.md) | notifications : modèle, transition, flux user / admin, On App, cloche |
 | [`architecture/13-espace-expert.md`](architecture/13-espace-expert.md) | Espace Expert |
 | [`architecture/13a-rejeu-politique-ath-couts.md`](architecture/13a-rejeu-politique-ath-couts.md) | rejeu : politique de modulation dans le temps, plafond ATH, coûts, épisodes |
 | [`architecture/15-optimiseur.md`](architecture/15-optimiseur.md) | optimiseur : évaluateur de paramètres, moteur de recherche, calibrage walk-forward par profil (POLICY_L2), rapport JSON, endpoint admin |
@@ -89,7 +94,7 @@ Table de routage : ne lire que la ligne utile. Hiérarchie de confiance : `decis
 | [`operations/scheduled-jobs.md`](operations/scheduled-jobs.md) | jobs planifiés |
 
 ## Reste à faire (known-gaps)
-[`rainbow-dca-chantiers-ouverts`](known-gaps/rainbow-dca-chantiers-ouverts.md) (objectif en cours : DCA intelligent) · [`front-gaps`](known-gaps/front-gaps.md) · [`doctor-diagnostic`](known-gaps/doctor-diagnostic.md) · [`nettoyages`](known-gaps/nettoyages.md) · [`code-level-inconsistencies`](known-gaps/code-level-inconsistencies.md)
+[`rainbow-dca-chantiers-ouverts`](known-gaps/rainbow-dca-chantiers-ouverts.md) (objectif en cours : DCA intelligent) · [`front-gaps`](known-gaps/front-gaps.md) · [`doctor-diagnostic`](known-gaps/doctor-diagnostic.md) · [`notifications`](known-gaps/notifications.md) · [`nettoyages`](known-gaps/nettoyages.md) · [`code-level-inconsistencies`](known-gaps/code-level-inconsistencies.md)
 
 ## Interface, sécurité, mind-set
 | Doc | Lire si… |
