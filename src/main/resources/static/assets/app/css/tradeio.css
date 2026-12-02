@@ -130,7 +130,15 @@ button, input, select { font: inherit; color: inherit; }
   position: relative; display: flex; flex-direction: column; gap: 12px; padding: var(--pad); min-width: 0;
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow);
 }
-.card::before { content: ""; position: absolute; top: 0; left: 26px; right: 26px; height: 2px; background: var(--spectrum); opacity: .5; border-radius: 2px; }
+/* liseré spectre : anneau de 2px qui épouse l'arrondi puis s'estompe le long des côtés */
+.card::before {
+  content: ""; position: absolute; inset: -1px; border: 2px solid transparent; border-radius: inherit; pointer-events: none;
+  background: var(--spectrum) border-box; opacity: .5;
+  -webkit-mask: linear-gradient(to bottom, #000 0, transparent calc(var(--r) * 2.2)), linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0) border-box;
+  -webkit-mask-composite: source-in, xor;
+  mask: linear-gradient(to bottom, #000 0, transparent calc(var(--r) * 2.2)), linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0) border-box;
+  mask-composite: intersect, exclude;
+}
 .card--hero { background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 16%, var(--bg)), color-mix(in srgb, var(--surface) 60%, var(--bg))); }
 .card-title { flex-wrap: wrap; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--muted); }
 .card-title::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex: none; }
