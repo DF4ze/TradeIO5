@@ -26,7 +26,7 @@
     },
     alert: {
       BUY_BLOCKED: 'Achat bloqué', DATA_UNAVAILABLE: 'Données indisponibles', NOT_TRADABLE: 'Actif non tradable',
-      CREDENTIAL_PROBLEM: 'Problème de clé', PLAN_PROBLEM: 'Problème de plan', TRANSIT_STOCK: 'Stock en transit',
+      CREDENTIAL_PROBLEM: 'Problème de clé', PLAN_PROBLEM: 'Problème de plan', TRANSIT_STOCK: 'Stock en transit', DOCTOR_ALARM: 'Alarme système', ASSET_TO_VALIDATE: 'Actif à valider',
     },
     fee: { GREEN: 'Frais OK', WARNING: 'Frais élevés', RED: 'Frais excessifs' },
   };

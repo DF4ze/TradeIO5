@@ -81,7 +81,7 @@ class MainControllerAdminPageTest {
         assertTrue(html.contains("connecté en tant que") && html.contains("data-theme=\"dark\""), "contenu existant conservé, charte sombre par défaut");
         assertTrue(html.contains("assets/app/css/tradeio.css") && html.contains("admin-compat.css") && !html.contains("bootstrap"), "charte, sans Bootstrap");
         assertTrue(html.contains("data-username=\"clem\""), "nom de l'admin transmis au JS");
-        assertTrue(html.contains("Se déconnecter"), "navbar existante conservée");
+        assertTrue(html.contains("Déconnexion") && html.contains("id=\"tio-bell\""), "menu du pseudo (déconnexion) et cloche conservés");
         for (String id : new String[] {"adm-banner", "adm-mode", "adm-live", "adm-master", "adm-ks", "adm-alert"}) {
             assertTrue(html.contains("id=\"" + id + "\""), "bandeau : " + id);
         }

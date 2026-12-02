@@ -1,7 +1,7 @@
 ---
 statut: courant
-modifié_le: 2026-11-28
-empreinte: a6c518df01
+modifié_le: 2026-12-02
+empreinte: c1c3d49e21
 ---
 # Docteur — diagnostic et alarmes (Admin)
 
@@ -45,7 +45,8 @@ Un contrôle qui lève une exception produit un WARN sujet `_contrôle`. Seuils 
 - Défaut revenu < 24 h après sa résolution (`ALARM_REOPEN_WINDOW_HOURS`, ex. tampon de logs vidé au redémarrage) ⇒ **même alarme rouverte** (`occurrences` cumulées), pas de nouvelle ligne ; au-delà ⇒ nouvelle alarme.
 - Alarme levée **hors passe** : `NEW_ASSET_PROPOSAL:<actif>` (« Actif à valider », **STRATEGY, CRIT**, DATA / QUALITY), ouverte par `AlarmService.raise` quand une proposition de nouvel actif est enregistrée, close par Valider / Refuser, lien `/admin#assets` ; aucun contrôle ne la réconcilie ([`15m-pipeline-nouvel-actif.md`](15m-pipeline-nouvel-actif.md)).
 - Acquitter / reporter (1–720 h) masque sans résoudre ; réouverture si la gravité monte ou à l'échéance du report.
-- Les alarmes résolues et les `job_run` sont purgés après 90 jours (`JobRunPurgeJob`).
+- Les alarmes résolues, les `job_run` et les notifications clôturées sont purgés après 90 jours (`JobRunPurgeJob`).
+- **Notification des admins** : `AlarmService` appelle `AdminAlarmNotifier` (ouverture, réouverture, mise à jour, résolution) ; alarmes SYSTEM WARN / CRIT seulement ([`16-notifications.md`](16-notifications.md)).
 - Escalade : rang INFO < WARN < CRIT. INFO → WARN rouvre une alarme acquittée ; WARN → INFO la laisse acquittée (sévérité mise à jour).
 
 ## Exécution

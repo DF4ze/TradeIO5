@@ -41,4 +41,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
 	 * {@link #findByLastLoginBeforeAndArchivedAtIsNull(Instant)}.
 	 */
 	List<User> findByEnabledTrueAndArchivedAtIsNull();
+
+	/** Destinataires du flux admin (notifications des alarmes SYSTEM) : admins actifs, non archivés. */
+	List<User> findDistinctByRoles_NameAndEnabledTrueAndArchivedAtIsNull(fr.ses10doigts.tradeIO5.security.model.ERole role);
 }

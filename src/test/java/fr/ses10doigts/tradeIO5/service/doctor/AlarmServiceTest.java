@@ -39,7 +39,7 @@ class AlarmServiceTest {
     @BeforeEach
     void setUp() {
         clock = new FixedDomainClock(T0);
-        service = new AlarmService(repository, clock);
+        service = new AlarmService(repository, clock, org.mockito.Mockito.mock(fr.ses10doigts.tradeIO5.service.notification.AdminAlarmNotifier.class));
     }
 
     private DoctorReport.Entry entry(String check, String subject, DoctorStatus status, String message) {

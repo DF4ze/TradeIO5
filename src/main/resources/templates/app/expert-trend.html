@@ -4,6 +4,7 @@
 <body class="tio" th:attr="data-page=${page},data-mode=${displayMode},data-user=${username}">
 <div class="tio-app">
   <nav th:replace="~{app/fragments :: nav}"></nav>
+  <header th:replace="~{app/fragments :: topbar}"></header>
   <main class="tio-main" id="app"></main>
 </div>
 <script th:src="@{/assets/app/vendor/lightweight-charts.standalone.production.js}"></script>

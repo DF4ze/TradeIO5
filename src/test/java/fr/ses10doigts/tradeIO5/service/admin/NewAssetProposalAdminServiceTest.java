@@ -72,7 +72,7 @@ class NewAssetProposalAdminServiceTest {
     @BeforeEach
     void setUp() {
         clock = new FixedDomainClock(T0);
-        alarms = new AlarmService(alarmRepository, clock);
+        alarms = new AlarmService(alarmRepository, clock, org.mockito.Mockito.mock(fr.ses10doigts.tradeIO5.service.notification.AdminAlarmNotifier.class));
         journal = mock(AdminActionLogService.class);
         basePresets = new ExpertBasePresetService(trendPresets, rainbowPresets, clock);
         basePresets.ensureBasePresets();

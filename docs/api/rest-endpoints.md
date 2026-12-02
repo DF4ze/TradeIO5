@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-11-07
-modifié_le: 2026-11-11
-empreinte: 5676526fa5
+modifié_le: 2026-12-02
+empreinte: 6672b6595e
 ---
 # Endpoints REST
 
@@ -77,6 +77,10 @@ Tous ces endpoints partagent le préfixe `/api/admin/decision`. Introduits progr
 | Méthode | Chemin | Rôle | Description |
 |---|---|---|---|
 | GET | `/api/overview?quoteCurrency=&exchangeCode=` | authentifié | Positions détenues par l'utilisateur connecté (`AssetOverviewService`) ; un wallet dont les soldes sont illisibles (ou sans client d'exchange, ex. OKX) est ignoré (WARN) |
+| GET | `/api/user/notifications` | authentifié | Notifications de l'utilisateur connecté (flux admin en plus pour un admin), paginées : `unread`, `page`, `size` (≤ 100) ; [`../architecture/16-notifications.md`](../architecture/16-notifications.md) |
+| GET | `/api/user/notifications/unread-count` | authentifié | Non-lus `{user, admin, total}` (admin = 0 pour un non-admin) |
+| POST | `/api/user/notifications/{id}/read` | authentifié | Marque lue (204 ; 404 si inconnue ou pas la sienne) |
+| POST | `/api/user/notifications/read-all` | authentifié | Marque tout lu → `{updated}` |
 | GET/PUT | `/api/user/risk-cursor` | authentifié | Curseur de risque continu (0-10) de l'utilisateur connecté |
 | GET | `/api/calibration/zones?symbol=` | **public, volontairement sans `@PreAuthorize`** | Recalcul à la demande des zones de consolidation/régime ADX, pour l'outil de diagnostic `tools/calibration/zone_view_v2.html`. `@CrossOrigin("*")` car ouvert en `file://` |
 

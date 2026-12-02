@@ -28,8 +28,28 @@
   <button type="button" id="tio-ks" class="ks side-only" th:if="${admin}" data-state="unknown" disabled aria-live="polite">
     <span class="ks-main">Kill switch…</span><span class="ks-sub"></span></button>
   <script th:if="${admin}" th:src="@{/assets/app/js/kill-switch.js}" defer></script>
-  <div class="me"><span class="avatar" aria-hidden="true" th:text="${initial}">C</span><span th:text="${username}">clem</span><a th:href="@{/api/auth/signoutForm}">Se déconnecter</a></div>
+  <button type="button" id="tio-me" class="me" aria-haspopup="menu" aria-expanded="false" aria-controls="tio-user-menu"><span class="avatar" aria-hidden="true" th:text="${initial}">C</span><span class="me-name" th:text="${username}">clem</span><span class="tab-count me-count" id="tio-notif-count-pc" data-sev="warn" hidden aria-live="polite"></span></button>
 </nav>
+<th:block th:fragment="topbar">
+<header class="tio-top">
+  <a class="tio-top-logo" th:href="@{/app}" aria-label="TradeIO — accueil"><span th:replace="~{fragments/brand :: logo}"></span></a>
+  <div class="tio-top-actions">
+    <button type="button" id="tio-bell" class="tio-top-btn tio-bell" aria-haspopup="dialog" aria-expanded="false" aria-controls="tio-notif-panel" aria-label="Notifications">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17h12l-1.5-2v-4a4.5 4.5 0 0 0-9 0v4zM10 20a2 2 0 0 0 4 0"/></svg>
+      <span class="tab-count tio-bell-count" id="tio-notif-count" data-sev="warn" hidden aria-live="polite"></span></button>
+    <button type="button" id="tio-user" class="tio-top-btn tio-user" aria-haspopup="menu" aria-expanded="false" aria-controls="tio-user-menu">
+      <span class="avatar" aria-hidden="true" th:text="${initial}">C</span><span class="tio-user-name" th:text="${username}">clem</span>
+      <svg class="tio-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>
+  </div>
+</header>
+<div id="tio-user-menu" class="tio-pop tio-menu" role="menu" aria-label="Menu utilisateur" hidden>
+  <a role="menuitem" th:href="@{/app/settings/user}">Réglages utilisateur</a>
+  <button type="button" role="menuitem" id="tio-menu-notifs">Notifications <span class="tab-count" id="tio-menu-count" data-sev="warn" hidden></span></button>
+  <a role="menuitem" th:href="@{/api/auth/signoutForm}">Déconnexion</a>
+</div>
+<section id="tio-notif-panel" class="tio-pop tio-panel" role="dialog" aria-label="Notifications" hidden></section>
+<script th:src="@{/assets/app/js/notifications.js}" defer></script>
+</th:block>
 <th:block th:fragment="scripts">
   <script th:src="@{/assets/app/js/core.js}"></script>
   <script th:src="@{/assets/app/js/demo.js}"></script>

@@ -6,6 +6,7 @@ import fr.ses10doigts.tradeIO5.model.entity.doctor.AlarmState;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.DoctorStatus;
 import fr.ses10doigts.tradeIO5.repository.doctor.AlarmRepository;
 import fr.ses10doigts.tradeIO5.service.market.DomainClock;
+import fr.ses10doigts.tradeIO5.service.notification.AdminAlarmNotifier;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -31,6 +32,7 @@ public class AlarmService {
 
     private final AlarmRepository alarms;
     private final DomainClock clock;
+    private final AdminAlarmNotifier notifier;
 
     /**
      * @param report           verdicts de la passe
@@ -95,12 +97,14 @@ public class AlarmService {
                 alarm.setLastSeen(now);
                 alarm.setOccurrences(alarm.getOccurrences() + 1);
                 alarms.save(alarm);
+                notifier.onAlarm(alarm);
                 log.info("Docteur : alarme rouverte {} (résolue depuis < {} h)", alarm.getAlarmKey(), DoctorDefaults.ALARM_REOPEN_WINDOW_HOURS);
                 return;
             }
-            alarms.save(Alarm.builder().alarmKey(entry.alarmKey()).checkId(entry.checkId()).subject(entry.subject())
+            Alarm created = alarms.save(Alarm.builder().alarmKey(entry.alarmKey()).checkId(entry.checkId()).subject(entry.subject())
                     .category(entry.category()).family(entry.family()).impact(entry.impact()).severity(entry.status()).state(AlarmState.ACTIVE)
                     .message(cut(entry.message())).firstSeen(now).lastSeen(now).occurrences(1).build());
+            notifier.onAlarm(created);
             log.info("Docteur : alarme ouverte {} [{}] {}", entry.alarmKey(), entry.status(), entry.message());
             return;
         }
@@ -118,6 +122,7 @@ public class AlarmService {
         alarm.setLastSeen(now);
         alarm.setOccurrences(alarm.getOccurrences() + 1);
         alarms.save(alarm);
+        notifier.onAlarm(alarm);
     }
 
     private void resolveIfOpen(String key, Instant now, String why) {
@@ -128,6 +133,7 @@ public class AlarmService {
         alarm.setState(AlarmState.RESOLVED);
         alarm.setResolvedAt(now);
         alarms.save(alarm);
+        notifier.onResolved(alarm.getAlarmKey());
         log.info("Docteur : alarme résolue {} ({})", alarm.getAlarmKey(), why);
     }
 

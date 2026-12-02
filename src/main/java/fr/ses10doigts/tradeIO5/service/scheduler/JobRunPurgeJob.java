@@ -3,6 +3,8 @@ package fr.ses10doigts.tradeIO5.service.scheduler;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.AlarmState;
 import fr.ses10doigts.tradeIO5.repository.doctor.AlarmRepository;
 import fr.ses10doigts.tradeIO5.repository.doctor.JobRunRepository;
+import fr.ses10doigts.tradeIO5.repository.notification.NotificationDeliveryRepository;
+import fr.ses10doigts.tradeIO5.repository.notification.NotificationRepository;
 import fr.ses10doigts.tradeIO5.service.doctor.DoctorDefaults;
 import fr.ses10doigts.tradeIO5.service.market.DomainClock;
 import jakarta.transaction.Transactional;
@@ -14,7 +16,7 @@ import org.springframework.stereotype.Component;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 
-/** Purge quotidienne du journal des jobs et des alarmes résolues au-delà de {@link DoctorDefaults#JOB_RUN_RETENTION_DAYS} jours. */
+/** Purge quotidienne du journal des jobs, des alarmes résolues et des notifications clôturées au-delà de {@link DoctorDefaults#JOB_RUN_RETENTION_DAYS} jours. */
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -22,6 +24,8 @@ public class JobRunPurgeJob {
 
     private final JobRunRepository repository;
     private final AlarmRepository alarms;
+    private final NotificationRepository notifications;
+    private final NotificationDeliveryRepository deliveries;
     private final DomainClock clock;
 
     @Scheduled(cron = DoctorDefaults.PURGE_CRON)
@@ -30,6 +34,8 @@ public class JobRunPurgeJob {
         Instant cutoff = clock.now().minus(DoctorDefaults.JOB_RUN_RETENTION_DAYS, ChronoUnit.DAYS);
         long deleted = repository.deleteByStartedAtBefore(cutoff);
         long resolved = alarms.deleteByStateAndResolvedAtBefore(AlarmState.RESOLVED, cutoff);
-        log.info("JobRunPurgeJob : {} trace(s) de job et {} alarme(s) résolue(s) supprimée(s)", deleted, resolved);
+        deliveries.purgeOfNotificationsClearedBefore(cutoff);
+        int cleared = notifications.purgeClearedBefore(cutoff);
+        log.info("JobRunPurgeJob : {} trace(s) de job, {} alarme(s) résolue(s) et {} notification(s) clôturée(s) supprimée(s)", deleted, resolved, cleared);
     }
 }

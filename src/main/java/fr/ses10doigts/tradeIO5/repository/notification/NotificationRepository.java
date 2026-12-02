@@ -1,0 +1,42 @@
+package fr.ses10doigts.tradeIO5.repository.notification;
+
+import fr.ses10doigts.tradeIO5.model.entity.notification.Notification;
+import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationFlow;
+import fr.ses10doigts.tradeIO5.security.model.User;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+
+public interface NotificationRepository extends JpaRepository<Notification, Long> {
+
+    Optional<Notification> findFirstByUserAndDedupKeyAndClearedAtIsNullOrderByIdDesc(User user, String dedupKey);
+
+    List<Notification> findByUserAndFlowAndClearedAtIsNull(User user, NotificationFlow flow);
+
+    List<Notification> findByFlowAndDedupKeyAndClearedAtIsNull(NotificationFlow flow, String dedupKey);
+
+    Page<Notification> findByUserAndFlowInOrderByIdDesc(User user, Collection<NotificationFlow> flows, Pageable pageable);
+
+    Page<Notification> findByUserAndFlowInAndReadAtIsNullOrderByIdDesc(User user, Collection<NotificationFlow> flows, Pageable pageable);
+
+    long countByUserAndFlowAndReadAtIsNull(User user, NotificationFlow flow);
+
+    Optional<Notification> findByIdAndUser(Long id, User user);
+
+    @Modifying
+    @Query("update Notification n set n.readAt = :now where n.user = :user and n.flow in :flows and n.readAt is null")
+    int markAllRead(@Param("user") User user, @Param("flows") Collection<NotificationFlow> flows, @Param("now") Instant now);
+
+    /** Purge des notifications dont la condition a disparu avant {@code cutoff} (les remises partent en cascade, FK). */
+    @Modifying
+    @Query("delete from Notification n where n.clearedAt is not null and n.clearedAt < :cutoff")
+    int purgeClearedBefore(@Param("cutoff") Instant cutoff);
+}
