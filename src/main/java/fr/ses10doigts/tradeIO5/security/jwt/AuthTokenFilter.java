@@ -1,5 +1,6 @@
 package fr.ses10doigts.tradeIO5.security.jwt;
 import java.io.IOException;
+import java.util.Date;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 
@@ -35,6 +36,10 @@ public class AuthTokenFilter extends OncePerRequestFilter {
     @Value("${tradeio.auth.last-login-throttle-minutes:15}")
     private long lastLoginThrottleMinutes;
 
+    /** Session glissante : le cookie JWT est réémis quand il reste moins de ce nombre d'heures de validité. */
+    @Value("${tradeio.auth.jwt-renew-threshold-hours:12}")
+    private long jwtRenewThresholdHours;
+
     private static final Logger logger = LoggerFactory.getLogger(AuthTokenFilter.class);
 
     @Override
@@ -57,6 +62,7 @@ public class AuthTokenFilter extends OncePerRequestFilter {
 		SecurityContextHolder.getContext().setAuthentication(authentication);
 
 		updateLastLoginIfStale(userDetails);
+		renewJwtIfNeeded(jwt, userDetails, response);
 	    }
 	} catch (Exception e) {
 	    logger.error("Cannot set user authentication " + e.getMessage());
@@ -67,6 +73,18 @@ public class AuthTokenFilter extends OncePerRequestFilter {
 
     private String parseJwt(HttpServletRequest request) {
 	return jwtUtils.getJwtFromCookies(request);
+    }
+
+    private void renewJwtIfNeeded(String jwt, UserDetails principal, HttpServletResponse response) {
+	if (!(principal instanceof UserDetailsImpl userDetails)) {
+	    return;
+	}
+	Date expiration = jwtUtils.getExpirationFromJwtToken(jwt);
+	if (expiration != null
+		&& expiration.toInstant().isBefore(Instant.now().plus(jwtRenewThresholdHours, ChronoUnit.HOURS))) {
+	    response.addCookie(jwtUtils.generateJwtCookie(userDetails));
+	    logger.debug("Cookie JWT renouvelé pour '{}'", userDetails.getUsername());
+	}
     }
 
     private void updateLastLoginIfStale(UserDetails principal) {

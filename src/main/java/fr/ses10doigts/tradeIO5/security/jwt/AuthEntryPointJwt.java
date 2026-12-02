@@ -20,7 +20,9 @@ public class AuthEntryPointJwt implements AuthenticationEntryPoint {
     @Override
     public void commence(HttpServletRequest request, HttpServletResponse response,
 	    AuthenticationException authException) throws IOException, ServletException {
-	logger.error("Unauthorized error: {} : {}", authException.getMessage(), request.getServletPath());
+	// DEBUG : session absente/expirée = cas normal (redirection /login), pas une erreur applicative
+	// (sinon l'alarme Docteur LOG_ERRORS s'ouvre à chaque expiration de cookie).
+	logger.debug("Unauthorized : {} : {}", authException.getMessage(), request.getServletPath());
 
 	response.sendRedirect(request.getContextPath() + "/login");
 

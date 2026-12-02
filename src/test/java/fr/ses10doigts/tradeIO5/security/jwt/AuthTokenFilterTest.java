@@ -3,6 +3,7 @@ package fr.ses10doigts.tradeIO5.security.jwt;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Collections;
+import java.util.Date;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -19,6 +20,7 @@ import fr.ses10doigts.tradeIO5.security.repository.UserRepository;
 import fr.ses10doigts.tradeIO5.security.service.UserDetailsServiceImpl;
 import fr.ses10doigts.tradeIO5.security.service.impl.UserDetailsImpl;
 import jakarta.servlet.FilterChain;
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
@@ -73,6 +75,7 @@ class AuthTokenFilterTest {
         ReflectionTestUtils.setField(filter, "userDetailsService", userDetailsService);
         ReflectionTestUtils.setField(filter, "userRepository", userRepository);
         ReflectionTestUtils.setField(filter, "lastLoginThrottleMinutes", THROTTLE_MINUTES);
+        ReflectionTestUtils.setField(filter, "jwtRenewThresholdHours", 12L);
     }
 
     private void mockValidJwtFor(User user) {
@@ -127,6 +130,36 @@ class AuthTokenFilterTest {
         verify(userRepository).save(saved.capture());
         assertThat(saved.getValue().getLastLogin()).isAfter(Instant.now().minusSeconds(10));
         verify(filterChain).doFilter(request, response);
+    }
+
+    @Test
+    @DisplayName("JWT valide expirant dans < 12 h : cookie réémis (session glissante)")
+    void renewsCookie_whenCloseToExpiry() throws Exception {
+        User user = User.builder().id(1L).username("alice").email("alice@test.com")
+                .lastLogin(Instant.now()).build();
+        mockValidJwtFor(user);
+        when(jwtUtils.getExpirationFromJwtToken("valid-jwt"))
+                .thenReturn(Date.from(Instant.now().plus(3, ChronoUnit.HOURS)));
+        Cookie renewed = new Cookie("bezkoder", "new-jwt");
+        when(jwtUtils.generateJwtCookie(any(UserDetailsImpl.class))).thenReturn(renewed);
+
+        filter.doFilterInternal(request, response, filterChain);
+
+        verify(response).addCookie(renewed);
+    }
+
+    @Test
+    @DisplayName("JWT valide expirant dans > 12 h : cookie non réémis")
+    void doesNotRenewCookie_whenFarFromExpiry() throws Exception {
+        User user = User.builder().id(1L).username("alice").email("alice@test.com")
+                .lastLogin(Instant.now()).build();
+        mockValidJwtFor(user);
+        when(jwtUtils.getExpirationFromJwtToken("valid-jwt"))
+                .thenReturn(Date.from(Instant.now().plus(20, ChronoUnit.HOURS)));
+
+        filter.doFilterInternal(request, response, filterChain);
+
+        verify(response, never()).addCookie(any());
     }
 
     @Test

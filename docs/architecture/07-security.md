@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-11-07
-modifié_le: 2026-11-11
-empreinte: dbcbc0ae14
+modifié_le: 2026-12-02
+empreinte: 0f2764fa27
 ---
 # Sécurité
 
@@ -29,6 +29,8 @@ Vérifié le : 2026-11-07 (`service/expert/ExpertAccessGuard`, `security/WebSecu
 `.requestMatchers("/**").permitAll()` matche déjà toutes les routes avant que `.anyRequest().authenticated()` ne s'applique — cette dernière ligne est donc **sans effet pratique** sur la chaîne de filtres HTTP. Ce n'est pas un correctif oublié : le code confirme lui-même cette lecture (javadoc de `CalibrationController`, qui s'appuie explicitement sur ce fait pour justifier l'absence de `@PreAuthorize` sur un endpoint public délibéré). **La protection réelle est assurée par `@EnableMethodSecurity(prePostEnabled = true)` + les annotations `@PreAuthorize` posées sur chaque contrôleur/méthode** — pas par la chaîne de filtres URL. Un nouveau contrôleur sans `@PreAuthorize` est de facto public, quel que soit son chemin.
 
 ## Session
+
+**Cookie JWT glissant** : durée 24 h (`bezkoder.app.jwtExpirationMs`) ; `AuthTokenFilter` réémet le cookie quand il reste moins de `tradeio.auth.jwt-renew-threshold-hours` (défaut 12) de validité — tant que l'utilisateur navigue, il n'est pas déconnecté. Session absente/expirée : `AuthEntryPointJwt` redirige vers `/login` et logge en **DEBUG** (pas ERROR, pour ne pas ouvrir l'alarme Docteur `LOG_ERRORS`).
 
 `SessionCreationPolicy.STATELESS` — pas de session serveur, tout repose sur le cookie JWT ou la clé API à chaque requête. CSRF désactivé (cohérent avec l'authentification par cookie JWT + API key plutôt que par session/formulaire classique).
 
