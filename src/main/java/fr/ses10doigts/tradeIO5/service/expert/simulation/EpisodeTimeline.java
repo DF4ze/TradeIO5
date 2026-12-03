@@ -152,9 +152,9 @@ public final class EpisodeTimeline {
             double dPrev = qty - qRef; // d_{t−1}
             // PnL : prix moyen pondéré
             if (t.qtyDelta() > 0) {
-                basis += -t.cashDelta();
+                basis -= t.cashDelta();
                 qty += t.qtyDelta();
-                a.boughtUsdc += -t.cashDelta();
+                a.boughtUsdc -= t.cashDelta();
                 a.boughtQty += t.qtyDelta();
             } else if (t.qtyDelta() < 0) {
                 double sold = -t.qtyDelta();

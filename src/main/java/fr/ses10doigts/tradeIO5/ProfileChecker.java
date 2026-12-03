@@ -1,6 +1,6 @@
 package fr.ses10doigts.tradeIO5;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.core.env.Environment;
@@ -9,11 +9,11 @@ import lombok.extern.slf4j.Slf4j;
 
 @Component
 @Slf4j
+@RequiredArgsConstructor
 public class ProfileChecker implements ApplicationRunner {
 
 
-    @Autowired
-    private Environment env;
+    private final Environment env;
 
     @Override
     public void run(ApplicationArguments args) {

@@ -42,7 +42,7 @@ public class AdminOrderTestService {
         boolean wasLifted = !control.current().isKillSwitch();
         try {
             RealOrderResultDto result = orderTests.sendReal(order, request == null ? null : request.confirm());
-            journal.record(actor, AdminAction.ORDER_SEND, target, AdminActionLogService.payload("side", order.side(),
+            journal.record(actor, AdminAction.ORDER_SEND, target, AdminActionLogService.payload("side", order == null ? null : order.side(),
                     "status", result.status(), "clOrdId", result.clOrdId(), "ordId", result.ordId(), "phase", result.phase(),
                     "filledSz", result.filledSz(), "avgPx", result.avgPx(), "message", result.message()),
                     "SENT".equals(result.status()) ? AdminActionOutcome.OK : AdminActionOutcome.REFUSED);
@@ -90,7 +90,7 @@ public class AdminOrderTestService {
         try {
             ValidationReportDto report = orderTests.validate(request);
             List<String> failed = report.localChecks().stream().filter(c -> !c.ok()).map(c -> c.name()).toList();
-            journal.record(actor, AdminAction.ORDER_VALIDATE, target, AdminActionLogService.payload("side", request.side(),
+            journal.record(actor, AdminAction.ORDER_VALIDATE, target, AdminActionLogService.payload("side", request == null ? null : request.side(),
                     "sz", report.normalizedRequest() == null ? null : report.normalizedRequest().sz(),
                     "px", report.normalizedRequest() == null ? null : report.normalizedRequest().px(),
                     "accepted", report.accepted(), "blockedBy", report.blockedBy(), "failedChecks", failed.isEmpty() ? null : failed,

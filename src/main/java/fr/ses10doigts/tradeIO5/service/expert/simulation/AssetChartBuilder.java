@@ -161,9 +161,9 @@ public final class AssetChartBuilder {
 
             // position, PnL au prix moyen pondéré (frais inclus)
             if (td.qtyDelta() > EPSILON) {
-                basis += -td.cashDelta();
+                basis -= td.cashDelta();
                 qty += td.qtyDelta();
-                invested += -td.cashDelta();
+                invested -= td.cashDelta();
             } else if (td.qtyDelta() < -EPSILON) {
                 double qSold = -td.qtyDelta();
                 double avg = qty > 0 ? basis / qty : 0.0;

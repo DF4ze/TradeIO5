@@ -136,8 +136,8 @@ public final class BlockTuner {
         List<Pt> pts = evalValues(idx, p, p.values(base), current);
         String edge = "";
         String plateauText = "";
-        Object chosen = null;
-        Eval chosenEval = null;
+        Object chosen;
+        Eval chosenEval;
         String reason;
         if (numeric) {
             int steps = 0;

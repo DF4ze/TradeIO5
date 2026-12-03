@@ -36,7 +36,7 @@ public final class ReplayObjective implements SearchObjective {
         for (int days : bumpDays) {
             worlds.put("fin -" + days + " j", base.withEndDate(base.endDate().minusDays(days)));
         }
-        alternatives.forEach((label, inputs) -> worlds.put(label, inputs));
+        worlds.putAll(alternatives);
     }
 
     @Override

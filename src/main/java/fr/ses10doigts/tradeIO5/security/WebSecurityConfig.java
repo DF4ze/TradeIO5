@@ -1,5 +1,5 @@
 package fr.ses10doigts.tradeIO5.security;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -20,16 +20,15 @@ import fr.ses10doigts.tradeIO5.security.jwt.AuthTokenFilter;
 import fr.ses10doigts.tradeIO5.security.service.UserDetailsServiceImpl;
 
 @Configuration
+@RequiredArgsConstructor
 @EnableMethodSecurity(
 	// securedEnabled = true,
 	// jsr250Enabled = true,
 	prePostEnabled = true)
 public class WebSecurityConfig {
-    @Autowired
-    UserDetailsServiceImpl    userDetailsService;
+    private final UserDetailsServiceImpl userDetailsService;
 
-    @Autowired
-    private AuthEntryPointJwt unauthorizedHandler;
+    private final AuthEntryPointJwt unauthorizedHandler;
 
     @Bean
     AuthTokenFilter authenticationJwtTokenFilter() {

@@ -160,7 +160,7 @@ public class NewAssetProposalAdminService {
         try {
             Outcome out = tx.execute(s -> doValidate(id, actor));
             journal.record(actor, AdminAction.MODULATION, target, AdminActionLogService.payload("action", "validate", "asset", out.asset(),
-                    "rates", out.rates(), "presetPlan", out.plan().name(), "presetsCreated", out.presetsCreated(), "flags", out.flags(),
+                    "rates", out.rates(), "presetPlan", out.plan() == null ? null : out.plan().name(), "presetsCreated", out.presetsCreated(), "flags", out.flags(),
                     "historySource", out.historySource(), "candleChecksum", out.checksum()), AdminActionOutcome.OK);
             log.info("Nouvel actif {} : proposition {} VALIDÉE par {} ({}, {} preset(s) créé(s))", out.asset(), id, actor, out.plan(), out.presetsCreated());
             return view(proposals.findById(id).orElseThrow());
