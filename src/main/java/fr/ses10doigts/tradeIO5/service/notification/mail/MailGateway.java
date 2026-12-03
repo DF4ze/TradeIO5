@@ -117,7 +117,7 @@ public class MailGateway {
             causes.add(t);
         }
         if (e instanceof MailSendException mse) {
-            mse.getFailedMessages().values().forEach(causes::add);
+            causes.addAll(mse.getFailedMessages().values());
         }
         for (Throwable t : causes) {
             if (t instanceof AuthenticationFailedException) {
