@@ -54,7 +54,7 @@ public class JwtUtils {
     }
 
     public ResponseCookie getCleanJwtResponseCookie() {
-	ResponseCookie cookie = ResponseCookie.from(jwtCookie, null).path("/").maxAge(0).httpOnly(true).sameSite("Lax").build();
+	ResponseCookie cookie = ResponseCookie.from(jwtCookie, "").path("/").maxAge(0).httpOnly(true).sameSite("Lax").build();
 	return cookie;
     }
 

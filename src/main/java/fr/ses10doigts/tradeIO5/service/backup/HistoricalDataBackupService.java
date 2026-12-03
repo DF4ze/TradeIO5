@@ -45,7 +45,16 @@ public class HistoricalDataBackupService {
         this.dir = Path.of(dir);
     }
 
+    /** Garde-fou : les noms de table concaténés en SQL doivent venir de {@link #TABLES}, jamais d'une entrée externe. */
+    private static String requireKnown(String table) {
+        if (!TABLES.contains(table)) {
+            throw new IllegalArgumentException("Table de backup inconnue : " + table);
+        }
+        return table;
+    }
+
     public Path fileOf(String table) {
+        requireKnown(table);
         return dir.resolve(table + ".tsv.gz");
     }
 
@@ -74,7 +83,7 @@ public class HistoricalDataBackupService {
         long[] n = {0};
         try (BufferedWriter w = new BufferedWriter(new OutputStreamWriter(
                 new GZIPOutputStream(Files.newOutputStream(tmp)), StandardCharsets.UTF_8))) {
-            jdbc.query("select * from " + table + " order by id", rs -> {
+            jdbc.query("select * from " + requireKnown(table) + " order by id", rs -> {
                 ResultSetMetaData md = rs.getMetaData();
                 List<Integer> idx = new ArrayList<>();
                 List<String> names = new ArrayList<>();
@@ -133,6 +142,11 @@ public class HistoricalDataBackupService {
             String header = r.readLine();
             if (header == null) return 0;
             String[] cols = header.split("\t", -1);
+            for (String c : cols) {
+                if (!c.matches("[A-Za-z_][A-Za-z0-9_]*")) {
+                    throw new IOException("En-tête de backup invalide (colonne '" + c + "') : " + f);
+                }
+            }
             String sql = "insert into " + table + " (" + String.join(",", cols) + ") values ("
                     + String.join(",", java.util.Collections.nCopies(cols.length, "?")) + ")";
             List<Object[]> batch = new ArrayList<>(BATCH);
@@ -160,7 +174,7 @@ public class HistoricalDataBackupService {
     }
 
     private long count(String table) {
-        Long c = jdbc.queryForObject("select count(*) from " + table, Long.class);
+        Long c = jdbc.queryForObject("select count(*) from " + requireKnown(table), Long.class);
         return c == null ? 0 : c;
     }
 
