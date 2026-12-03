@@ -58,7 +58,7 @@
     const planFor = (d) => (d ? plans.find((p) => p.day === d.day) || null : null);
 
     // --- en-tête ---
-    const headCard = ui.card(null, h('div', { class: 'row' }, ui.coin(sym), h('div', { class: 'grow' }, h('div', { class: 'num value-lg' }, sym), h('div', { class: 'muted small' }, b.walletName + (b.exchange ? ' · ' + b.exchange : ''))),
+    const headCard = ui.card(null, h('div', { class: 'row' }, ui.coin(sym), h('div', { class: 'grow' }, h('div', { class: 'num value-lg' }, sym), h('div', { class: 'muted small' }, b.walletName + (b.exchange ? ' · ' + TIO.providerName(b.exchange) : ''))),
       ui.statusChip(b.tradability, null)),
       h('div', { class: 'stats' }, ui.stat('Cours', F.price(perf && perf.price)), ui.stat('Position', F.qty(perf && perf.quantity)), ui.stat('Valeur', F.usd(perf && perf.value, 0)),
         ui.stat('Latent', h('span', null, ui.profit(perf && perf.pnl), perf && TIO.isNum(perf.pnlPct) ? ' (' + F.signedPct(perf.pnlPct) + ')' : '')), ui.stat('Réalisé', ui.profit(perf && perf.realizedPnl)), ui.stat('Total', ui.profit(perf && perf.totalPnl)), ui.stat('Prix moyen', F.price(perf && perf.avgBuyPrice))),

@@ -13,8 +13,7 @@
 
   // ---------- portefeuille sélectionné (null = tous) ----------
   const sel = { wallet: null, listeners: [] };
-  const EXCHANGE = { OKX: 'OKX', KRAKEN: 'Kraken', BINANCE: 'Binance' };
-  const exchangeName = (c) => (c ? (EXCHANGE[c] || c) : F.dash);
+  const exchangeName = (c) => (c ? TIO.providerName(c) : F.dash);
   const walletQs = () => TIO.qs({ walletId: sel.wallet });
   const holdings = () => TIO.getOnce('/api/portfolio/holdings' + walletQs());
   const history = (period) => TIO.getOnce('/api/portfolio/history' + TIO.qs({ walletId: sel.wallet, period }));

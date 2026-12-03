@@ -55,6 +55,7 @@
     return ui.chip(label || KIND_TEXT[kind], kind);
   };
   ui.tag = (text) => h('span', { class: 'tag' }, text);
+  ui.providerTag = (code) => ui.tag(TIO.providerName(code));
   ui.card = function (title, ...children) {
     let opts = {};
     if (children.length && children[children.length - 1] && children[children.length - 1].__cardOpts) opts = children.pop();

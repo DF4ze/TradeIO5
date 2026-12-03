@@ -2,8 +2,7 @@
 (function (g) {
   'use strict';
   const TIO = g.TIO, h = TIO.h, ui = TIO.ui;
-  const NAMES = { OKX: 'OKX', KRAKEN: 'Kraken', REVOLUT_X: 'Revolut X' };
-  const nameOf = (code) => NAMES[code] || code;
+  const nameOf = (code) => TIO.providerName(code);
 
   TIO.start(function (root) {
     const st = { data: null, sel: new URLSearchParams(g.location.search).get('p'), adding: false, replace: {}, confirm: false };

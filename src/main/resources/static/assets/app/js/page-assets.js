@@ -43,7 +43,7 @@
     const groups = new Map();
     items.forEach((it) => {
       const key = it.b.exchange || 'Autre';
-      if (!groups.has(key)) groups.set(key, { name: key, items: [], total: 0 });
+      if (!groups.has(key)) groups.set(key, { name: key === 'Autre' ? key : TIO.providerName(key), items: [], total: 0 });
       const gr = groups.get(key);
       gr.items.push(it);
       gr.total += (it.pos && TIO.isNum(it.pos.value)) ? it.pos.value : 0;
@@ -96,7 +96,7 @@
     sel.addEventListener('change', () => {
       const target = list.find((a) => String(a.id) === sel.value);
       TIO.clear(zone);
-      zone.appendChild(confirmRow('Utiliser « ' + target.name + ' » pour ' + b.assetSymbol + (b.exchange ? ' sur ' + b.exchange : '') + ' ? Le moteur de cette Affectation est réinitialisé et rejoue l\'historique à la prochaine passe ; aucun ordre n\'est bloqué.', 'Changer',
+      zone.appendChild(confirmRow('Utiliser « ' + target.name + ' » pour ' + b.assetSymbol + (b.exchange ? ' sur ' + TIO.providerName(b.exchange) : '') + ' ? Le moteur de cette Affectation est réinitialisé et rejoue l\'historique à la prochaine passe ; aucun ordre n\'est bloqué.', 'Changer',
         () => call(() => TIO.api('PUT', BIND + '/' + b.id, { affectationId: target.id }), 'Affectation changée'),
         () => { sel.value = String(b.affectationId); TIO.clear(zone); }));
     });
@@ -148,7 +148,7 @@
     rows.push(h('div', { class: 'row' }, h('a', { class: 'btn', href: TIO.href('/app/assets/' + encodeURIComponent(sym) + '?wallet=' + encodeURIComponent(b.walletId)) }, 'Voir la fiche'),
       h('button', { class: 'btn btn--danger', type: 'button', onclick: () => {
         TIO.clear(removeZone);
-        removeZone.appendChild(confirmRow('Retirer ' + sym + (b.exchange ? ' de ' + b.exchange : '') + ' ? TradeIO cesse de le gérer : plus aucun ordre ne partira. Vos actifs sur l\'exchange ne sont pas touchés et l\'historique est conservé.', 'Retirer',
+        removeZone.appendChild(confirmRow('Retirer ' + sym + (b.exchange ? ' de ' + TIO.providerName(b.exchange) : '') + ' ? TradeIO cesse de le gérer : plus aucun ordre ne partira. Vos actifs sur l\'exchange ne sont pas touchés et l\'historique est conservé.', 'Retirer',
           () => call(async () => { await TIO.api('DELETE', BIND + '/' + b.id); openId = null; }, sym + ' retiré des actifs gérés'), () => TIO.clear(removeZone)));
       } }, 'Retirer cet actif')));
     rows.push(removeZone);

@@ -71,6 +71,9 @@
     return once.get(url);
   };
   TIO.forget = (url) => once.delete(url);
+  /** Nom d'affichage d'un provider (code enum -> libellé). Un code inconnu est mis en forme (REVOLUT_X -> Revolut X). */
+  const PROVIDER_NAMES = { OKX: 'OKX', KRAKEN: 'Kraken', REVOLUT_X: 'Revolut X', BINANCE: 'Binance', ONE_TRADING: 'One Trading' };
+  TIO.providerName = (code) => !code ? '' : (PROVIDER_NAMES[code] || String(code).toLowerCase().split('_').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' '));
   TIO.get = (url) => TIO.api('GET', url);
   TIO.put = (url, body) => TIO.api('PUT', url, body);
   TIO.post = (url, body) => TIO.api('POST', url, body);
