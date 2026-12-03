@@ -13,5 +13,7 @@ public enum AlertType {
     /** Dernier plan d'ordres bloqué, partiel, en échec ou expiré. */
     PLAN_PROBLEM,
     /** Stock intermédiaire en transit (jambe 2 en attente). */
-    TRANSIT_STOCK
+    TRANSIT_STOCK,
+    /** Lien suspendu depuis plus que le seuil de persistance (paire retirée, provider déconnecté, liste noire) : alarme STRATEGY passée WARN. */
+    LINK_SUSPENDED
 }

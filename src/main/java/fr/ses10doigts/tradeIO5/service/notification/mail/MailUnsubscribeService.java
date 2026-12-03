@@ -64,7 +64,7 @@ public class MailUnsubscribeService {
         if (!MessageDigest.isEqual(expected, signature.getBytes(StandardCharsets.UTF_8))) {
             return Optional.empty();
         }
-        return users.findById(userId).filter(u -> MailPreferencesService.choosable(u).contains(parsed)).map(u -> new Target(u, parsed));
+        return users.findById(userId).filter(u -> parsed == NotificationType.DAILY_RECAP || MailPreferencesService.choosable(u).contains(parsed)).map(u -> new Target(u, parsed));
     }
 
     /** Retire le type des envois par mail du user ciblé. @return la cible, vide si le lien est invalide */

@@ -164,4 +164,13 @@ class NotificationServiceTest {
         assertEquals(1, deliveries.count());
         assertTrue(service.list(alice, false, 0, 20).items().getFirst().active());
     }
+
+    @Test
+    @DisplayName("l'alignement du flux user ne clôt jamais le récap quotidien (remplacé par le suivant, pas dérivé d'une condition)")
+    void syncKeepsRecapOpen() {
+        service.publish(alice, new NotificationEvent(NotificationFlow.USER, NotificationType.DAILY_RECAP, NotificationSeverity.INFO, "DAILY_RECAP:2026-12-02",
+                "Récap du 02/12", null));
+        service.syncUserFlow(alice, List.of());
+        assertTrue(service.list(alice, false, 0, 20).items().getFirst().active());
+    }
 }

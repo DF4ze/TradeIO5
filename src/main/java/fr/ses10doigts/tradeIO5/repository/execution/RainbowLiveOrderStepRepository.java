@@ -18,6 +18,12 @@ public interface RainbowLiveOrderStepRepository extends JpaRepository<RainbowLiv
     List<RainbowLiveOrderStep> findSentSince(@Param("user") User user, @Param("since") Instant since,
                                              @Param("statuses") Collection<StepStatus> statuses);
 
+    /** Étapes d'un utilisateur envoyées dans {@code [from, to)} avec l'un de ces statuts (récap quotidien : ordres réels exécutés). */
+    @Query("select s from RainbowLiveOrderStep s where s.plan.user = :user and s.submittedAt >= :from and s.submittedAt < :to and s.status in :statuses "
+            + "order by s.submittedAt")
+    List<RainbowLiveOrderStep> findSentBetween(@Param("user") User user, @Param("from") Instant from, @Param("to") Instant to,
+                                               @Param("statuses") Collection<StepStatus> statuses);
+
     /** Identifiants client des ordres envoyés par TradeIO pour cet utilisateur (reconnaissance de la provenance d'un trade). */
     @Query("select s.clOrdId from RainbowLiveOrderStep s where s.plan.user = :user")
     List<String> clOrdIdsOf(@Param("user") User user);

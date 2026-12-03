@@ -56,6 +56,9 @@ public class NotificationDelivery {
     /** Prochain essai d'une remise PENDING (Telegram) ; nul = tout de suite. */
     private Instant nextAttemptAt;
 
+    /** Fin des heures calmes pour lesquelles la remise a été différée (nul = non différée) ; la péremption se mesure depuis cet instant. */
+    private Instant deferUntil;
+
     @Column(length = Notification.TEXT_MAX)
     private String error;
 }

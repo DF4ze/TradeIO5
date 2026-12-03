@@ -41,4 +41,16 @@ class DeliveryRetryPolicyTest {
         Notification cleared = Notification.builder().createdAt(T0).clearedAt(T0).build();
         assertTrue(DeliveryRetryPolicy.isObsolete(cleared, T0));
     }
+
+    @Test
+    @DisplayName("remise différée : la péremption se mesure depuis la fin des heures calmes, pas depuis la création")
+    void obsolescenceFromDeferral() {
+        Notification n = Notification.builder().createdAt(T0).build();
+        Instant end = T0.plus(Duration.ofHours(8));
+        assertTrue(DeliveryRetryPolicy.isObsolete(n, T0.plus(Duration.ofHours(8))));
+        assertFalse(DeliveryRetryPolicy.isObsolete(n, end, end.plus(Duration.ofMinutes(30))));
+        assertTrue(DeliveryRetryPolicy.isObsolete(n, end, end.plus(Duration.ofMinutes(61))));
+        Notification cleared = Notification.builder().createdAt(T0).clearedAt(T0.plus(Duration.ofHours(2))).build();
+        assertTrue(DeliveryRetryPolicy.isObsolete(cleared, end, end), "condition disparue pendant les heures calmes");
+    }
 }

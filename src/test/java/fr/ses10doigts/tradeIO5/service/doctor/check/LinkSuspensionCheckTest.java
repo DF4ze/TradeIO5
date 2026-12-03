@@ -70,4 +70,19 @@ class LinkSuspensionCheckTest {
         assertEquals(fr.ses10doigts.tradeIO5.model.entity.doctor.DoctorFamily.DATA, check.family());
         assertEquals(fr.ses10doigts.tradeIO5.model.entity.doctor.AlarmCategory.STRATEGY, check.category());
     }
+
+    @Test
+    @DisplayName("Lien actif : WARN « gated » (seuil de persistance) rattaché au user ; lien en simulation : INFO non gated")
+    void activeLinkIsGatedAndOwned() {
+        RainbowLiveBinding simulated = RainbowLiveBinding.builder().id(12L).user(user).assetSymbol("ETH").simulation(true).build();
+        when(bindings.findAllByOrderByUserIdAscPriorityAscAssetSymbolAsc()).thenReturn(List.of(suspended, simulated));
+        for (RainbowLiveBinding b : List.of(suspended, simulated)) {
+            when(states.suspensionOf(b)).thenReturn(Optional.of(new LinkState(SuspensionReason.BLOCKLISTED, "Suspendu", false)));
+        }
+        List<CheckResult> r = check.run();
+        assertTrue(r.get(0).persistenceGated());
+        assertEquals(1L, r.get(0).ownerUserId());
+        assertEquals(DoctorStatus.INFO, r.get(1).status());
+        assertEquals(false, r.get(1).persistenceGated());
+    }
 }

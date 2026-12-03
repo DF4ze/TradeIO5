@@ -11,7 +11,7 @@ final class TelegramMessageFormatter {
     }
 
     static String text(Notification n, String appUrl) {
-        String icon = n.getSeverity() == NotificationSeverity.ERROR ? "🔴" : "🟠";
+        String icon = n.getSeverity() == NotificationSeverity.ERROR ? "🔴" : n.getSeverity() == NotificationSeverity.INFO ? "📋" : "🟠";
         String link = appUrl == null || appUrl.isBlank() ? "" : "\n" + appUrl + NotificationTexts.path(n);
         return icon + " TradeIO — " + NotificationTexts.body(n) + link;
     }

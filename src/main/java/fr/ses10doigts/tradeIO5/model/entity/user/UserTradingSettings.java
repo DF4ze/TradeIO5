@@ -87,6 +87,27 @@ public class UserTradingSettings {
     @Column(length = 200)
     private String mailTypes;
 
+    /** Récap quotidien actif ; null = oui. */
+    private Boolean recapEnabled;
+
+    /** Récap envoyé par e-mail ; null = oui. */
+    private Boolean recapMail;
+
+    /** Récap envoyé sur Telegram (bot user, si lié) ; null = oui. */
+    private Boolean recapTelegram;
+
+    /** Heure du récap, en minutes depuis minuit (heure de Paris) ; null = défaut ({@code NotificationDefaults.DEFAULT_RECAP_MINUTE}). */
+    private Integer recapMinute;
+
+    /** Début de la plage d'heures calmes (minutes depuis minuit, heure de Paris) ; nul ou plage vide = aucune. */
+    private Integer quietStartMin;
+
+    /** Fin de la plage d'heures calmes (minutes depuis minuit, heure de Paris) ; la plage peut franchir minuit. */
+    private Integer quietEndMin;
+
+    /** Jalon du dernier récap traité (début de la fenêtre du suivant) ; nul = jamais. */
+    private java.time.Instant lastRecapAt;
+
     /** Plafond personnel par ordre, en USD, toujours <= plafond absolu (null => plafond absolu seul). */
     private Double maxOrderUsd;
 

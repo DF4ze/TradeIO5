@@ -4,15 +4,20 @@ import fr.ses10doigts.tradeIO5.model.dto.NotificationDtos.NotificationPageDto;
 import fr.ses10doigts.tradeIO5.model.dto.NotificationDtos.UnreadCountDto;
 import fr.ses10doigts.tradeIO5.security.service.IAuthenticationFacade;
 import fr.ses10doigts.tradeIO5.service.notification.NotificationService;
+import fr.ses10doigts.tradeIO5.service.notification.NotificationSettingsService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Map;
 
@@ -24,6 +29,7 @@ import java.util.Map;
 public class UserNotificationController {
 
     private final NotificationService service;
+    private final NotificationSettingsService settings;
     private final IAuthenticationFacade authenticationFacade;
 
     @GetMapping
@@ -41,6 +47,22 @@ public class UserNotificationController {
     public ResponseEntity<Void> read(@PathVariable Long id) {
         service.markRead(authenticationFacade.getConnectedUser(), id);
         return ResponseEntity.noContent().build();
+    }
+
+    /** Récap quotidien et heures calmes du user (heure de Paris, minutes depuis minuit) ; {@code quietStartMin} / {@code quietEndMin} nuls = pas d'heures calmes. */
+    @GetMapping("/settings")
+    public NotificationSettingsService.Settings settings() {
+        return settings.get(authenticationFacade.getConnectedUser());
+    }
+
+    /** Remplace ces réglages ; 400 si une heure est invalide (hors 0-1439, ou heure du récap hors pas de 15 min). */
+    @PutMapping("/settings")
+    public NotificationSettingsService.Settings updateSettings(@RequestBody NotificationSettingsService.Settings request) {
+        try {
+            return settings.update(authenticationFacade.getConnectedUser(), request);
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
+        }
     }
 
     @PostMapping("/read-all")

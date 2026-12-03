@@ -1,8 +1,8 @@
 ---
 statut: index
 sujet: Index des études actives
-modifié_le: 2026-12-02
-empreinte: f77919134a
+modifié_le: 2026-12-03
+empreinte: fee23004a4
 ---
 # Études (journal de conception daté)
 
@@ -16,6 +16,7 @@ empreinte: f77919134a
 | [`etude-console-admin-multi-users.md`](etude-console-admin-multi-users.md) | Étude — Console admin multi-utilisateurs (filtres + actions groupées) |  |
 | [`etude-dca-tool-mcp.md`](etude-dca-tool-mcp.md) | Étude — Tool MCP de suivi DCA (prix moyen, total investi, PnL) |  |
 | [`etude-diagnostic-docteur-admin.md`](etude-diagnostic-docteur-admin.md) | Étude — Page Admin « Diagnostic / Docteur » + gestionnaire d'alarmes |  |
+| [`etude-notifications-lot-d.md`](../archive/etudes/etude-notifications-lot-d.md) | Étude — Notifications lot D : récap quotidien, heures calmes, seuil de persistance STRATEGY |  |
 | [`etude-separation-alarmes-systeme-strategie.md`](etude-separation-alarmes-systeme-strategie.md) | Étude — Séparation des alarmes SYSTEM / STRATEGY (Diagnostic vs onglet Stratégie) |  |
 | [`etude-notifications-lot-b-telegram.md`](../archive/etudes/etude-notifications-lot-b-telegram.md) | Étude — Notifications lot B (Telegram) : liaison, long polling, remises, alarme bot |  |
 | [`etude-espace-expert.md`](etude-espace-expert.md) | Étude — Espace Expert : ce qui reste ouvert |  |

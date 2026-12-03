@@ -45,7 +45,8 @@ public class DoctorService {
                     if (recette && ignoredInRecette(check.id(), r.subject())) {
                         continue;
                     }
-                    entries.add(entry(check, r.subject(), r.status(), r.message()));
+                    entries.add(new DoctorReport.Entry(check.id(), check.label(), check.family(), check.impact(), check.category(), r.subject(), r.status(),
+                            r.message(), r.persistenceGated(), r.persistingSince(), r.ownerUserId()));
                 }
                 evaluated.add(check.id());
             } catch (Exception e) {

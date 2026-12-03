@@ -8,6 +8,7 @@ import fr.ses10doigts.tradeIO5.model.entity.notification.DeliveryStatus;
 import fr.ses10doigts.tradeIO5.model.entity.notification.Notification;
 import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationDelivery;
 import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationFlow;
+import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationType;
 import fr.ses10doigts.tradeIO5.repository.notification.NotificationDeliveryRepository;
 import fr.ses10doigts.tradeIO5.repository.notification.NotificationRepository;
 import fr.ses10doigts.tradeIO5.security.model.ERole;
@@ -91,7 +92,8 @@ public class NotificationService {
         }
         Instant now = clock.now();
         for (Notification open : notifications.findByUserAndFlowAndClearedAtIsNull(user, NotificationFlow.USER)) {
-            if (!keys.contains(open.getDedupKey())) {
+            // Le récap quotidien n'est pas une condition dérivée : il est remplacé par le suivant (DailyRecapService), jamais clos par l'alignement.
+            if (open.getType() != NotificationType.DAILY_RECAP && !keys.contains(open.getDedupKey())) {
                 open.setClearedAt(now);
                 notifications.save(open);
                 log.info("Notification {} clôturée pour {} (condition disparue) {}", open.getType(), user.getUsername(), open.getDedupKey());

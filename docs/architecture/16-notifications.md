@@ -1,19 +1,19 @@
 ---
 statut: courant
-sujet: Notifications (lots A, B, C) — modèle Event → Notification → Delivery, notification à la transition, flux user / admin, canaux On App, Telegram et Mail, cloche et menu du pseudo
+sujet: Notifications (lots A à D) — modèle Event → Notification → Delivery, notification à la transition, flux user / admin, canaux On App, Telegram et Mail, récap quotidien, heures calmes, lien suspendu, cloche et menu du pseudo
 vérifié_le: 2026-12-02
-modifié_le: 2026-12-02
-empreinte: d029cea11c
+modifié_le: 2026-12-03
+empreinte: 616413d241
 ---
 # Notifications
 
-Décisions : [`../decisions/notifications.md`](../decisions/notifications.md). Reste à faire (récap, heures calmes, seuil de persistance, adresses e-mail, mot de passe) : [`../known-gaps/notifications.md`](../known-gaps/notifications.md).
+Décisions : [`../decisions/notifications.md`](../decisions/notifications.md). Reste à faire (adresses e-mail, mot de passe, matrice événements) : [`../known-gaps/notifications.md`](../known-gaps/notifications.md).
 
 ## Modèle
 - `NotificationEvent` (record, non persisté) : flux, type, gravité, `dedupKey`, message, actif.
-- `notification` (`Notification`) : une ligne par destinataire (`user_id`), `flow` USER / ADMIN, `type` (`NotificationType` : les 6 `AlertType`, `DOCTOR_ALARM`, `ASSET_TO_VALIDATE`), `severity` (INFO / WARNING / ERROR), `dedup_key`, `message` (≤ 500), `asset_symbol`, `created_at`, `read_at` (lu), `cleared_at` (condition disparue).
-- `notification_delivery` : une ligne par notification et par canal (`ON_APP` / `MAIL` / `TELEGRAM`), `status` PENDING / SENT / FAILED / SKIPPED, `attempts`, `sent_at`, `error`. ON_APP : `SENT` dès la création (la lecture se fait sur la notification elle-même). TELEGRAM et MAIL : `PENDING` à la création si éligible, `next_attempt_at` (prochain essai), unique `(notification_id, channel)` (anti-doublon).
-- Migrations `V12__notifications.sql`, `V13__notification_actif_a_valider.sql` (valeur d'enum), `V14__telegram.sql` (liaisons, jetons, `next_attempt_at`, `user_trading_settings.telegram_types`), `V15__telegram_link_bot_id.sql`, `V16__mail.sql` (`user_trading_settings.mail_types`) ; FK `ON DELETE CASCADE` (user → notification → remises).
+- `notification` (`Notification`) : une ligne par destinataire (`user_id`), `flow` USER / ADMIN, `type` (`NotificationType` : les 7 `AlertType` dont `LINK_SUSPENDED`, `DAILY_RECAP`, `DOCTOR_ALARM`, `ASSET_TO_VALIDATE`), `severity` (INFO / WARNING / ERROR), `dedup_key`, `message` (≤ 500), `asset_symbol`, `created_at`, `read_at` (lu), `cleared_at` (condition disparue).
+- `notification_delivery` : une ligne par notification et par canal (`ON_APP` / `MAIL` / `TELEGRAM`), `status` PENDING / SENT / FAILED / SKIPPED, `attempts`, `sent_at`, `error`. ON_APP : `SENT` dès la création (la lecture se fait sur la notification elle-même). TELEGRAM et MAIL : `PENDING` à la création si éligible, `next_attempt_at` (prochain essai), `defer_until` (fin des heures calmes si la remise a été différée), unique `(notification_id, channel)` (anti-doublon).
+- Migrations `V12__notifications.sql`, `V13__notification_actif_a_valider.sql` (valeur d'enum), `V14__telegram.sql` (liaisons, jetons, `next_attempt_at`, `user_trading_settings.telegram_types`), `V15__telegram_link_bot_id.sql`, `V16__mail.sql` (`user_trading_settings.mail_types`), `V17__notifications_lot_d.sql` (réglages récap / heures calmes sur `user_trading_settings`, `notification_delivery.defer_until`, `doctor_alarm.owner_user_id`, types `DAILY_RECAP` et `LINK_SUSPENDED`) ; FK `ON DELETE CASCADE` (user → notification → remises).
 
 ## Notifier à la transition
 `NotificationService.publish` : si aucune notification n'est ouverte (`cleared_at` nul) pour `(destinataire, dedupKey)` → création + remise On App. Tant que la condition dure, rien de plus, **lue ou non**. Gravité en hausse → l'ancienne est clôturée et une nouvelle est créée ; gravité égale ou en baisse → rien. Condition disparue → `cleared_at` posé, la notification reste consultable ; réapparition → nouvelle notification.
@@ -21,7 +21,8 @@ Décisions : [`../decisions/notifications.md`](../decisions/notifications.md). R
 ## Deux flux séparés
 Un admin est aussi un user : il reçoit le flux USER pour **ses propres** actifs et, en plus, le flux ADMIN. Un user ne voit jamais le flux d'un autre ; le flux ADMIN n'est créé que pour les admins actifs (`ROLE_ADMIN`, non archivés) et filtré côté serveur à la lecture.
 
-- **USER** : `UserNotificationJob` (5 min, `tradeio.notifications.interval-ms`, premier passage `tradeio.notifications.initial-delay-ms` = 90 s) → `UserNotificationService.syncAll` : pour chaque user actif, `UserAlertService.alerts(user)` (dérivation en base, aucun appel exchange, types coupés par le user exclus) devient une liste d'événements, alignée sur les notifications ouvertes (`syncUserFlow`). `dedupKey` = type + lien (`bindingId`), sinon actif, sinon jour du plan. Les types coupés ne génèrent plus de notification (leurs notifications ouvertes sont clôturées).
+- **USER** : `UserNotificationJob` (5 min, `tradeio.notifications.interval-ms`, premier passage `tradeio.notifications.initial-delay-ms` = 90 s) → `UserNotificationService.syncAll` : pour chaque user actif, `UserAlertService.alerts(user)` (dérivation en base, aucun appel exchange, types coupés par le user exclus) devient une liste d'événements, alignée sur les notifications ouvertes (`syncUserFlow`). `dedupKey` = type + lien (`bindingId`), sinon actif, sinon jour du plan. Les types coupés ne génèrent plus de notification (leurs notifications ouvertes sont clôturées). Le récap quotidien (`DAILY_RECAP`) n'est pas dérivé d'une condition : l'alignement ne le clôt jamais (il est clos par le récap suivant).
+  - **Lien suspendu** (`LINK_SUSPENDED`) : `UserNotificationService.sync` ajoute aux événements une notification USER (WARNING) par alarme `LINK_SUSPENDED` **WARN** ouverte dont `doctor_alarm.owner_user_id` est le user (clé = `LINK_SUSPENDED:<lien>`). L'alarme n'est WARN qu'après le seuil de persistance ([`12-doctor.md`](12-doctor.md)) : la notification apparaît à ce passage, se clôt à la résolution de l'alarme ; l'acquittement admin n'y change rien ; lien en simulation ou désactivé (INFO) : jamais.
 - **ADMIN** : `AlarmService` appelle `AdminAlarmNotifier` à chaque ouverture / réouverture / mise à jour d'alarme et à sa résolution. Alarmes **SYSTEM** WARN (→ WARNING) et CRIT (→ ERROR), plus l'alarme STRATEGY **« actif à valider »** (`NEW_ASSET_PROPOSAL`, type `ASSET_TO_VALIDATE`, avec l'actif ; [`15m-pipeline-nouvel-actif.md`](15m-pipeline-nouvel-actif.md)) ; les autres STRATEGY et INFO ne notifient pas ([`12-doctor.md`](12-doctor.md)). `dedupKey` = `ALARM:<alarmKey>`. Résolution de l'alarme → notification clôturée ; l'acquittement ne la touche pas. Le `UserNotificationJob` rattrape aussi toutes les alarmes ouvertes (`syncOpenAlarms`, notamment « actif à valider » levé hors passe ou avant le déploiement). Transaction propre (`REQUIRES_NEW`) + best-effort : un échec est loggé et n'affecte jamais l'alarme.
 
 `UserAlertService` reste le détecteur pur (état courant) : il alimente aussi les bannières de l'accueil.
@@ -29,12 +30,19 @@ Un admin est aussi un user : il reçoit le flux USER pour **ses propres** actifs
 ## Canal On App (API)
 `/api/user/notifications` (`UserNotificationController`, authentifié) : liste paginée (`?unread=&page=&size`, 100 max), `GET /unread-count` → `{user, admin, total}`, `POST /{id}/read` (404 si la notification n'est pas la sienne), `POST /read-all`. Détail : [`../api/rest-endpoints.md`](../api/rest-endpoints.md).
 
+## Récap quotidien (lot D)
+`DailyRecapJob` (`tradeio.notifications.recap-cron`, défaut toutes les 15 min, zone Europe/Paris ; `JobRunRecorder`, nom `DailyRecapJob`, attendu par le Docteur : [`12-doctor.md`](12-doctor.md)) → `DailyRecapService.runDue`. Pour chaque user actif dont l'heure de récap (`user_trading_settings.recap_minute`, minutes depuis minuit, heure de Paris, défaut 10:00) est passée et dont le jalon `last_recap_at` n'est pas du jour de Paris : fenêtre `[jalon, maintenant)` (rattrape un arrêt du serveur ; sans jalon : 24 h), jalon avancé, récap précédent clos. Contenu : ordres réels exécutés (`RainbowLiveOrderStep` `FILLED`/`PARTIAL` envoyés dans la fenêtre, par actif et sens) et notifications USER créées dans la fenêtre (par type). **Rien à dire ⇒ aucune notification** ; récap désactivé ⇒ jalon avancé seulement.
+Le récap est une `Notification` USER `DAILY_RECAP`, INFO, `dedupKey` = `DAILY_RECAP:<date de Paris>` : On App, remises et purge communes. Son message ne contient que des comptes et des actifs (aucun montant ni solde) : c'est le seul `message` qui sort sur Mail et Telegram (`NotificationTexts.body`). Éligibilité des canaux : `NotificationSettingsService.recapWanted` (récap actif et canal coché : `recap_enabled`, `recap_mail`, `recap_telegram`, tous vrais par défaut), sans seuil de gravité ni liste de types ; Telegram exige toujours le bot user lié, Mail une adresse distribuable. Désinscription par lien : coupe `recap_mail`.
+
+## Heures calmes (lot D)
+Plage par user `quiet_start_min` / `quiet_end_min` (heure de Paris, peut franchir minuit ; vide ou égale = aucune, défaut). À `enqueue` (Mail, Telegram), si l'instant est dans la plage, la remise reste `PENDING` avec `next_attempt_at` = `defer_until` = fin de plage (`NotificationSettingsService.deferUntil`) ; On App est inchangé. La péremption d'une remise différée se mesure depuis `defer_until` (`DeliveryRetryPolicy.isObsolete(n, deferUntil, now)`) ; une notification clôturée pendant la plage devient `SKIPPED`. **Jamais différée** : l'alarme SYSTEM CRIT du flux admin (`DOCTOR_ALARM`, ERROR) ; l'actif à valider, le flux user et le récap le sont. Au réveil, les remises dues partent par lots (20 toutes les 30 s), sans digest.
+
 ## Interface (`/app` et `/admin`)
 Fragment `topbar` (`app/fragments.html`), inclus dans toutes les pages `/app` et la page Administration ; `js/notifications.js`.
 - **PC (≥ 900 px)** : pas de barre du haut ni de cloche. Le **pseudo est en bas du menu latéral** (`#tio-me`) avec le compteur de non-lus ; il ouvre le menu (Réglages utilisateur, Notifications + compteur, Déconnexion) affiché à droite du menu latéral. « Notifications » ouvre le panneau.
 - **Mobile** : barre collante en haut (logo, cloche avec badge, pseudo + menu).
 - **Panneau** : liste, filtre « Non lues », « Tout marquer lu » ; clic = marque lu puis ouvre l'actif, ou, pour le flux admin, `/admin#doctor` (onglet Diagnostic, alarmes SYSTEM) / `/admin#assets` (onglet Actifs, actif à valider), avec bascule d'onglet directe si on est déjà sur `/admin`. Étiquette « Admin ». Poll 60 s. Mode démo (`?demo=1`) : jeu d'exemple local.
-Réglages utilisateur : section « Notifications » (canal On App actif, bascule par type : remplace l'ancienne carte « Alertes dans l'application »).
+Réglages utilisateur : section « Notifications » (canal On App actif, bascule par type : remplace l'ancienne carte « Alertes dans l'application ») et carte « Récap quotidien et heures calmes » (activation, heure du récap par pas de 15 min, récap par e-mail / Telegram, plage d'heures calmes ; API `/api/user/notifications/settings`, [`../api/rest-endpoints.md`](../api/rest-endpoints.md)).
 
 ## Purge
 `JobRunPurgeJob` (quotidien, [`12-doctor.md`](12-doctor.md)) supprime les notifications clôturées depuis plus de 90 jours (et leurs remises). Une notification dont la condition dure n'est jamais purgée.

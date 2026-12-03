@@ -228,4 +228,48 @@ class AlarmServiceTest {
         assertEquals(AlarmState.ACKED, all().getFirst().getState(), "WARN -> INFO ne désacquitte pas");
         assertEquals(DoctorStatus.INFO, all().getFirst().getSeverity());
     }
+
+    private DoctorReport.Entry gated(String subject, Instant since, Long owner) {
+        return new DoctorReport.Entry("L", "label", DoctorFamily.DATA, DoctorImpact.EXECUTION, AlarmCategory.STRATEGY, subject, DoctorStatus.WARN, "lien suspendu",
+                true, since, owner);
+    }
+
+    @Test
+    @DisplayName("seuil de persistance : WARN « gated » reste INFO avant N jours (depuis la 1re vue), puis passe WARN ; l'alarme acquittée se rouvre")
+    void persistenceGateWithFirstSeen() {
+        service.setStrategyWarnAfterDays(3);
+        pass(Set.of("L"), gated("lien#1", null, 7L));
+        Alarm a = all().getFirst();
+        assertEquals(DoctorStatus.INFO, a.getSeverity());
+        assertEquals(7L, a.getOwnerUserId());
+        assertEquals(true, a.getMessage().contains("suivi INFO"));
+        service.acknowledge(a.getId(), "root", "vu");
+
+        clock.advance(Duration.ofDays(2));
+        pass(Set.of("L"), gated("lien#1", null, 7L));
+        assertEquals(DoctorStatus.INFO, all().getFirst().getSeverity());
+        assertEquals(AlarmState.ACKED, all().getFirst().getState());
+
+        clock.advance(Duration.ofDays(1));
+        pass(Set.of("L"), gated("lien#1", null, 7L));
+        assertEquals(1, all().size());
+        assertEquals(DoctorStatus.WARN, all().getFirst().getSeverity());
+        assertEquals(AlarmState.ACTIVE, all().getFirst().getState(), "INFO -> WARN rouvre l'alarme acquittée");
+        assertEquals(false, all().getFirst().getMessage().contains("suivi INFO"));
+    }
+
+    @Test
+    @DisplayName("seuil de persistance : début du défaut fourni par l'émetteur (série de plans) ; CRIT et verdicts non gated jamais retenus")
+    void persistenceGateWithSince() {
+        service.setStrategyWarnAfterDays(3);
+        pass(Set.of("L"), gated("s-old", T0.minus(Duration.ofDays(4)), null), gated("s-new", T0.minus(Duration.ofDays(1)), null));
+        assertEquals(DoctorStatus.WARN, all().stream().filter(x -> x.getSubject().equals("s-old")).findFirst().orElseThrow().getSeverity());
+        assertEquals(DoctorStatus.INFO, all().stream().filter(x -> x.getSubject().equals("s-new")).findFirst().orElseThrow().getSeverity());
+
+        DoctorReport.Entry crit = new DoctorReport.Entry("L", "label", DoctorFamily.DATA, DoctorImpact.EXECUTION, AlarmCategory.STRATEGY, "crit", DoctorStatus.CRIT, "m",
+                true, null, null);
+        pass(Set.of("L"), crit, strategy("L", "plain", DoctorStatus.WARN));
+        assertEquals(DoctorStatus.CRIT, all().stream().filter(x -> x.getSubject().equals("crit")).findFirst().orElseThrow().getSeverity());
+        assertEquals(DoctorStatus.WARN, all().stream().filter(x -> x.getSubject().equals("plain")).findFirst().orElseThrow().getSeverity());
+    }
 }

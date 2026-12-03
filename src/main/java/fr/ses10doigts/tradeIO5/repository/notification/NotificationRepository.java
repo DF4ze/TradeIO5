@@ -27,6 +27,10 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
 
     Page<Notification> findByUserAndFlowInAndReadAtIsNullOrderByIdDesc(User user, Collection<NotificationFlow> flows, Pageable pageable);
 
+    /** Notifications créées dans {@code [from, to)} pour un flux, hors un type (récap quotidien : événements du jour). */
+    List<Notification> findByUserAndFlowAndTypeNotAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(User user, NotificationFlow flow,
+            fr.ses10doigts.tradeIO5.model.entity.notification.NotificationType excluded, Instant from, Instant to);
+
     long countByUserAndFlowAndReadAtIsNull(User user, NotificationFlow flow);
 
     Optional<Notification> findByIdAndUser(Long id, User user);

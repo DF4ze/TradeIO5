@@ -8,6 +8,8 @@ import fr.ses10doigts.tradeIO5.repository.doctor.AlarmRepository;
 import fr.ses10doigts.tradeIO5.service.market.DomainClock;
 import fr.ses10doigts.tradeIO5.service.notification.AdminAlarmNotifier;
 import lombok.RequiredArgsConstructor;
+import lombok.Setter;
+import org.springframework.beans.factory.annotation.Value;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,6 +35,11 @@ public class AlarmService {
     private final AlarmRepository alarms;
     private final DomainClock clock;
     private final AdminAlarmNotifier notifier;
+
+    /** Jours pendant lesquels un défaut STRATEGY « gated » (lien actif) reste INFO avant WARN ({@link DoctorDefaults#STRATEGY_WARN_AFTER_DAYS}). */
+    @Value(DoctorDefaults.STRATEGY_WARN_AFTER_DAYS)
+    @Setter
+    private int strategyWarnAfterDays = DoctorDefaults.STRATEGY_WARN_AFTER_DAYS_DEFAULT;
 
     /**
      * @param report           verdicts de la passe
@@ -80,11 +87,31 @@ public class AlarmService {
         resolveIfOpen(alarmKey, clock.now(), why);
     }
 
-    private void upsert(DoctorReport.Entry entry, Instant now) {
-        Optional<Alarm> existing = alarms.findFirstByAlarmKeyAndStateNotOrderByIdDesc(entry.alarmKey(), AlarmState.RESOLVED);
+    /**
+     * Seuil de persistance : un WARN « gated » (défaut STRATEGY sur lien actif) reste INFO tant que le défaut n'a pas duré
+     * {@code strategyWarnAfterDays} jours. Début du défaut = {@code persistingSince} de l'émetteur, sinon première vue de l'alarme ({@code knownFirstSeen},
+     * ou maintenant si elle est nouvelle). CRIT et verdicts non « gated » : inchangés.
+     */
+    DoctorReport.Entry gate(DoctorReport.Entry entry, Instant knownFirstSeen, Instant now) {
+        if (!entry.persistenceGated() || entry.status() != DoctorStatus.WARN) {
+            return entry;
+        }
+        Instant since = entry.persistingSince() != null ? entry.persistingSince() : knownFirstSeen != null ? knownFirstSeen : now;
+        Duration threshold = Duration.ofDays(strategyWarnAfterDays);
+        if (!since.plus(threshold).isAfter(now)) {
+            return entry;
+        }
+        return new DoctorReport.Entry(entry.checkId(), entry.label(), entry.family(), entry.impact(), entry.category(), entry.subject(),
+                DoctorStatus.INFO, entry.message() + " (suivi INFO : WARN si le défaut persiste " + strategyWarnAfterDays + " j, depuis " + since + ")",
+                true, entry.persistingSince(), entry.ownerUserId());
+    }
+
+    private void upsert(DoctorReport.Entry raw, Instant now) {
+        Optional<Alarm> existing = alarms.findFirstByAlarmKeyAndStateNotOrderByIdDesc(raw.alarmKey(), AlarmState.RESOLVED);
+        Optional<Alarm> recent = existing.isPresent() ? Optional.empty() : alarms.findFirstByAlarmKeyAndStateAndResolvedAtAfterOrderByIdDesc(raw.alarmKey(),
+                AlarmState.RESOLVED, now.minus(Duration.ofHours(DoctorDefaults.ALARM_REOPEN_WINDOW_HOURS)));
+        DoctorReport.Entry entry = gate(raw, existing.or(() -> recent).map(Alarm::getFirstSeen).orElse(null), now);
         if (existing.isEmpty()) {
-            Optional<Alarm> recent = alarms.findFirstByAlarmKeyAndStateAndResolvedAtAfterOrderByIdDesc(entry.alarmKey(),
-                    AlarmState.RESOLVED, now.minus(Duration.ofHours(DoctorDefaults.ALARM_REOPEN_WINDOW_HOURS)));
             if (recent.isPresent()) {
                 // Défaut revenu peu après sa résolution (ex. tampon de logs vidé au redémarrage) : même ligne, pas de doublon.
                 Alarm alarm = recent.get();
@@ -93,6 +120,7 @@ public class AlarmService {
                 alarm.setSnoozeUntil(null);
                 alarm.setSeverity(entry.status());
                 alarm.setCategory(entry.category());
+                alarm.setOwnerUserId(entry.ownerUserId());
                 alarm.setMessage(cut(entry.message()));
                 alarm.setLastSeen(now);
                 alarm.setOccurrences(alarm.getOccurrences() + 1);
@@ -103,7 +131,7 @@ public class AlarmService {
             }
             Alarm created = alarms.save(Alarm.builder().alarmKey(entry.alarmKey()).checkId(entry.checkId()).subject(entry.subject())
                     .category(entry.category()).family(entry.family()).impact(entry.impact()).severity(entry.status()).state(AlarmState.ACTIVE)
-                    .message(cut(entry.message())).firstSeen(now).lastSeen(now).occurrences(1).build());
+                    .message(cut(entry.message())).firstSeen(now).lastSeen(now).occurrences(1).ownerUserId(entry.ownerUserId()).build());
             notifier.onAlarm(created);
             log.info("Docteur : alarme ouverte {} [{}] {}", entry.alarmKey(), entry.status(), entry.message());
             return;
@@ -118,6 +146,7 @@ public class AlarmService {
         }
         alarm.setSeverity(entry.status());
         alarm.setCategory(entry.category());
+        alarm.setOwnerUserId(entry.ownerUserId());
         alarm.setMessage(cut(entry.message()));
         alarm.setLastSeen(now);
         alarm.setOccurrences(alarm.getOccurrences() + 1);

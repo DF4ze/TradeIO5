@@ -18,8 +18,8 @@ import java.util.List;
 
 /**
  * Liens suspendus ({@link LinkStateService} : paire ou route retirée du catalogue, provider déconnecté ou clé supprimée, actif en liste noire) :
- * une alarme par lien (WARN si le lien est actif, INFO s'il est en simulation ou désactivé). Réconciliée à chaque passe du Docteur : clôturée quand la cause disparaît (le lien n'est plus rendu), pas de doublon
- * (clé = contrôle + lien), acquittable. Lecture seule, catalogue en base, aucun appel réseau. La notification de l'utilisateur est un TODO hors lot.
+ * une alarme par lien (WARN effectif après le seuil de persistance si le lien est actif, INFO s'il est en simulation ou désactivé). Réconciliée à chaque passe du Docteur : clôturée quand la cause disparaît (le lien n'est plus rendu), pas de doublon
+ * (clé = contrôle + lien), acquittable. Lecture seule, catalogue en base, aucun appel réseau. Lien actif : WARN retenu en INFO jusqu'au seuil de persistance ({@code AlarmService}), puis notification du user ({@code UserNotificationService}).
  */
 @Component
 @RequiredArgsConstructor
@@ -62,8 +62,10 @@ public class LinkSuspensionCheck implements DoctorCheck {
                 String subject = "lien#" + binding.getId() + " " + binding.getAssetSymbol() + " (user " + binding.getUser().getId() + ")";
                 String message = state.suspensionMessage() + " : aucun ordre réel tant que la cause persiste";
                 // Lien en simulation ou désactivé : rien de réel n'est bloqué => INFO (visible, jamais comptée).
-                results.add(binding.executionMode() == BindingExecutionMode.ACTIVE ? CheckResult.warn(subject, message)
-                        : CheckResult.info(subject, message + " (lien " + (binding.executionMode() == BindingExecutionMode.SIMULATION ? "en simulation" : "désactivé") + ")"));
+                // Lien actif : WARN retenu en INFO jusqu'au seuil de persistance (AlarmService), puis notification du user.
+                results.add((binding.executionMode() == BindingExecutionMode.ACTIVE ? CheckResult.warn(subject, message).gated(null)
+                        : CheckResult.info(subject, message + " (lien " + (binding.executionMode() == BindingExecutionMode.SIMULATION ? "en simulation" : "désactivé") + ")"))
+                        .forUser(binding.getUser().getId()));
             });
         }
         return results;

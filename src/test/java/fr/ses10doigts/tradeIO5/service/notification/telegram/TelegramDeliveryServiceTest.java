@@ -16,6 +16,7 @@ import fr.ses10doigts.tradeIO5.repository.notification.NotificationDeliveryRepos
 import fr.ses10doigts.tradeIO5.repository.notification.TelegramLinkRepository;
 import fr.ses10doigts.tradeIO5.security.model.User;
 import fr.ses10doigts.tradeIO5.service.market.FixedDomainClock;
+import fr.ses10doigts.tradeIO5.service.notification.NotificationSettingsService;
 import fr.ses10doigts.tradeIO5.service.preferences.UserPreferencesService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -55,6 +56,7 @@ class TelegramDeliveryServiceTest {
     private UserPreferencesService prefs;
     private TelegramDeliveryService service;
     private User user;
+    private NotificationSettingsService settings;
     private TelegramLink link;
 
     @BeforeEach
@@ -65,7 +67,8 @@ class TelegramDeliveryServiceTest {
         bots = mock(TelegramBotsGateway.class);
         telegramPrefs = mock(TelegramPreferencesService.class);
         prefs = mock(UserPreferencesService.class);
-        service = new TelegramDeliveryService(deliveries, links, linkService, bots, telegramPrefs, prefs, new FixedDomainClock(T0), mock(PlatformTransactionManager.class));
+        settings = mock(NotificationSettingsService.class);
+        service = new TelegramDeliveryService(deliveries, links, linkService, bots, telegramPrefs, prefs, new FixedDomainClock(T0), mock(PlatformTransactionManager.class), settings);
         user = User.builder().id(1L).username("alice").build();
         link = TelegramLink.builder().user(user).bot(TelegramBotRole.USER).chatId(42L).linkedAt(T0).build();
         when(bots.available(any())).thenReturn(true);
@@ -200,5 +203,31 @@ class TelegramDeliveryServiceTest {
         service.deliverOne(9L);
         assertEquals(DeliveryStatus.SKIPPED, d.getStatus());
         verify(bots, never()).send(any(), anyLong(), any());
+    }
+
+    @Test
+    @DisplayName("récap : éligible seulement si le user l'a voulu sur ce canal (sans seuil de gravité), flux user seulement")
+    void recapEligibility() {
+        Notification recap = notif(NotificationFlow.USER, NotificationType.DAILY_RECAP, NotificationSeverity.INFO);
+        when(settings.recapWanted(user, DeliveryChannel.TELEGRAM)).thenReturn(true);
+        assertTrue(service.eligible(recap));
+        when(settings.recapWanted(user, DeliveryChannel.TELEGRAM)).thenReturn(false);
+        assertFalse(service.eligible(recap));
+        when(settings.recapWanted(user, DeliveryChannel.TELEGRAM)).thenReturn(true);
+        assertFalse(service.eligible(notif(NotificationFlow.ADMIN, NotificationType.DAILY_RECAP, NotificationSeverity.INFO)));
+    }
+
+    @Test
+    @DisplayName("heures calmes : remise différée (next_attempt_at et defer_until = fin de plage), péremption depuis la fin de plage")
+    void quietHoursDeferral() {
+        Instant end = T0.plus(Duration.ofHours(8));
+        Notification n = notif(NotificationFlow.USER, NotificationType.CREDENTIAL_PROBLEM, NotificationSeverity.ERROR);
+        when(settings.deferUntil(n, T0)).thenReturn(Optional.of(end));
+        service.enqueue(n);
+        ArgumentCaptor<NotificationDelivery> cap = ArgumentCaptor.forClass(NotificationDelivery.class);
+        verify(deliveries).save(cap.capture());
+        assertEquals(end, cap.getValue().getNextAttemptAt());
+        assertEquals(end, cap.getValue().getDeferUntil());
+        assertEquals(DeliveryStatus.PENDING, cap.getValue().getStatus());
     }
 }

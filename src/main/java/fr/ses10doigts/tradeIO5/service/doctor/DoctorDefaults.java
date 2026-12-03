@@ -18,7 +18,7 @@ public final class DoctorDefaults {
     /** Jobs dont le Docteur exige un cron actif et une exécution à l'heure (liste séparée par des virgules, surchargeable par profil). */
     public static final String EXPECTED_JOBS_PROPERTY = "tradeio.doctor.expected-jobs";
     public static final String EXPECTED_JOBS_DEFAULT = DoctorDefaults.JOB_RAINBOW_PASS + "," + DoctorDefaults.JOB_EXECUTION_PLAN + ","
-            + DoctorDefaults.JOB_EXECUTION;
+            + DoctorDefaults.JOB_EXECUTION + "," + DoctorDefaults.JOB_DAILY_RECAP;
 
     public static final String JOB_SCHEDULE_CHECK = "JOB_SCHEDULE";
     /** Profil de la recette (copie de la prod sans cron ni clé maître, cf. {@code docs/operations/recette.md}). */
@@ -44,6 +44,10 @@ public final class DoctorDefaults {
     public static final String KILL_SWITCH_LIFTED_WARN_HOURS = "${tradeio.doctor.kill-switch-lifted-warn-hours:0}";
     /** Une alarme résolue depuis moins de ce délai (heures) est rouverte (même ligne) plutôt que recréée. */
     public static final int ALARM_REOPEN_WINDOW_HOURS = 24;
+    /** Durée (jours) pendant laquelle un défaut de STRATEGY sur lien actif reste INFO avant de passer WARN. */
+    public static final String STRATEGY_WARN_AFTER_DAYS_PROPERTY = "tradeio.doctor.strategy-warn-after-days";
+    public static final int STRATEGY_WARN_AFTER_DAYS_DEFAULT = 3;
+    public static final String STRATEGY_WARN_AFTER_DAYS = "${" + STRATEGY_WARN_AFTER_DAYS_PROPERTY + ":" + STRATEGY_WARN_AFTER_DAYS_DEFAULT + "}";
     public static final long DB_SLOW_MS = 1000;
     /** Espace disque libre (pourcentage) : en dessous, WARN puis CRIT. */
     public static final int DISK_WARN_FREE_PCT = 15;
@@ -76,6 +80,7 @@ public final class DoctorDefaults {
     public static final String JOB_RAINBOW_PASS = "RainbowLivePass2355Job";
     public static final String JOB_EXECUTION_PLAN = "ExecutionPlanJob";
     public static final String JOB_EXECUTION = "ExecutionJob";
+    public static final String JOB_DAILY_RECAP = "DailyRecapJob";
     public static final String JOB_HISTORICAL_BACKUP = "HistoricalDataBackupJob";
     public static final String JOB_MEDIA_INGESTION = "MediaWatchIngestionJob";
     public static final String JOB_MEDIA_EXTRACTION = "MediaWatchExtractionJob";

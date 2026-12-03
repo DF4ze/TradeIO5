@@ -9,6 +9,7 @@ import fr.ses10doigts.tradeIO5.service.dca.atr.bench.RainbowLiveDefaultPresets;
 import fr.ses10doigts.tradeIO5.service.doctor.CheckResult;
 import fr.ses10doigts.tradeIO5.service.doctor.DoctorCheck;
 import fr.ses10doigts.tradeIO5.service.doctor.DoctorDefaults;
+import fr.ses10doigts.tradeIO5.service.notification.NotificationDefaults;
 import fr.ses10doigts.tradeIO5.service.market.DomainClock;
 import fr.ses10doigts.tradeIO5.service.market.instrument.ExecutionDefaults;
 import lombok.RequiredArgsConstructor;
@@ -46,7 +47,8 @@ public class JobScheduleCheck implements DoctorCheck {
             DoctorDefaults.JOB_EXECUTION_PLAN, new JobSpec(ExecutionDefaults.PLAN_CRON_PROPERTY,
                     ZoneId.of(ExecutionDefaults.SCHEDULER_ZONE)),
             DoctorDefaults.JOB_EXECUTION, new JobSpec(ExecutionDefaults.RUN_CRON_PROPERTY,
-                    ZoneId.of(ExecutionDefaults.SCHEDULER_ZONE)));
+                    ZoneId.of(ExecutionDefaults.SCHEDULER_ZONE)),
+            DoctorDefaults.JOB_DAILY_RECAP, new JobSpec(NotificationDefaults.RECAP_CRON_PROPERTY, NotificationDefaults.ZONE));
 
     private final Environment environment;
     private final JobRunRepository jobRuns;

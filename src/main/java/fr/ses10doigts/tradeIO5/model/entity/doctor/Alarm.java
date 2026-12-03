@@ -95,6 +95,9 @@ public class Alarm {
     @Column(length = 300)
     private String ackComment;
 
+    /** Utilisateur concerné par l'alarme (nul = alarme globale) : sert à notifier le user d'un défaut qui touche son lien. */
+    private Long ownerUserId;
+
     /** Fin de mise en sommeil (nul : acquittement sans échéance). */
     private Instant snoozeUntil;
 }

@@ -19,6 +19,9 @@ public interface AlarmRepository extends JpaRepository<Alarm, Long> {
 
     List<Alarm> findByCheckIdAndStateNot(String checkId, AlarmState excluded);
 
+    /** Alarmes ouvertes d'un contrôle concernant un utilisateur (notification user d'un défaut de lien). */
+    List<Alarm> findByCheckIdAndOwnerUserIdAndStateNot(String checkId, Long ownerUserId, AlarmState excluded);
+
     List<Alarm> findByStateInOrderByLastSeenDesc(Collection<AlarmState> states);
 
     List<Alarm> findAllByOrderByLastSeenDesc();

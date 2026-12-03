@@ -23,6 +23,8 @@ public final class NotificationTexts {
             case CREDENTIAL_PROBLEM -> "problème de clé d'exchange";
             case PLAN_PROBLEM -> "plan d'ordres en difficulté";
             case TRANSIT_STOCK -> "stock en transit";
+            case LINK_SUSPENDED -> "lien suspendu";
+            case DAILY_RECAP -> "récap quotidien";
             case DOCTOR_ALARM -> "alarme système";
             case ASSET_TO_VALIDATE -> "nouvel actif à valider";
         };
@@ -36,6 +38,10 @@ public final class NotificationTexts {
                 case ASSET_TO_VALIDATE -> "nouvel actif à valider" + asset;
                 default -> "alarme SYSTEM " + (n.getSeverity() == NotificationSeverity.ERROR ? "CRIT" : "WARN") + " : " + checkId(n.getDedupKey());
             };
+        }
+        if (n.getType() == NotificationType.DAILY_RECAP) {
+            // Sans montant ni solde par construction (DailyRecapService : comptes et actifs seulement) : seul cas où le message libre sort de l'app.
+            return n.getMessage() == null || n.getMessage().isBlank() ? label(n.getType()) : n.getMessage();
         }
         return label(n.getType()) + asset;
     }

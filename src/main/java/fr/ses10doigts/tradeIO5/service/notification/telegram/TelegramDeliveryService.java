@@ -17,6 +17,7 @@ import fr.ses10doigts.tradeIO5.repository.notification.TelegramLinkRepository;
 import fr.ses10doigts.tradeIO5.service.market.DomainClock;
 import fr.ses10doigts.tradeIO5.service.notification.DeliveryRetryPolicy;
 import fr.ses10doigts.tradeIO5.service.notification.NotificationChannelEnqueuer;
+import fr.ses10doigts.tradeIO5.service.notification.NotificationSettingsService;
 import fr.ses10doigts.tradeIO5.service.preferences.UserPreferencesService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
@@ -50,10 +51,12 @@ public class TelegramDeliveryService implements NotificationChannelEnqueuer {
     private final UserPreferencesService prefs;
     private final DomainClock clock;
     private final TransactionTemplate tx;
+    private final NotificationSettingsService settings;
 
     public TelegramDeliveryService(NotificationDeliveryRepository deliveries, TelegramLinkRepository links, TelegramLinkService linkService, TelegramBotsGateway bots,
                                    TelegramPreferencesService telegramPrefs, UserPreferencesService prefs, DomainClock clock,
-                                   PlatformTransactionManager txManager) {
+                                   PlatformTransactionManager txManager, NotificationSettingsService settings) {
+        this.settings = settings;
         this.deliveries = deliveries;
         this.links = links;
         this.linkService = linkService;
@@ -70,11 +73,15 @@ public class TelegramDeliveryService implements NotificationChannelEnqueuer {
         if (!bots.available(role) || linkService.find(n.getUser(), role).isEmpty() || !eligible(n)) {
             return;
         }
+        Instant defer = settings.deferUntil(n, clock.now()).orElse(null);
         deliveries.save(NotificationDelivery.builder().notification(n).channel(DeliveryChannel.TELEGRAM).status(DeliveryStatus.PENDING)
-                .attempts(0).build());
+                .attempts(0).nextAttemptAt(defer).deferUntil(defer).build());
     }
 
     boolean eligible(Notification n) {
+        if (n.getType() == NotificationType.DAILY_RECAP) {
+            return n.getFlow() == NotificationFlow.USER && settings.recapWanted(n.getUser(), DeliveryChannel.TELEGRAM);
+        }
         if (n.getFlow() == NotificationFlow.ADMIN) {
             return n.getSeverity() == NotificationSeverity.ERROR
                     && (n.getType() == NotificationType.DOCTOR_ALARM || n.getType() == NotificationType.ASSET_TO_VALIDATE);
@@ -119,7 +126,7 @@ public class TelegramDeliveryService implements NotificationChannelEnqueuer {
         Notification n = d.getNotification();
         Instant now = clock.now();
         TelegramBotRole role = TelegramBotRole.of(n.getFlow());
-        if (DeliveryRetryPolicy.isObsolete(n, now)) {
+        if (DeliveryRetryPolicy.isObsolete(n, d.getDeferUntil(), now)) {
             skip(d, "notification clôturée ou périmée");
             return;
         }

@@ -144,4 +144,40 @@ class PlanStrategyCheckTest {
         assertEquals(1, run(p).size());
         assertTrue(system.run().isEmpty());
     }
+
+    private RainbowLiveOrderPlan partialOn(long id, int day, Instant createdAt) {
+        RainbowLiveOrderPlan p = RainbowLiveOrderPlan.builder().id(id).user(User.builder().id(5L).username("clem").build()).day(LocalDate.of(2026, 11, day))
+                .status(PlanStatus.PARTIAL).createdAt(createdAt).build();
+        p.getSteps().add(step(1, "BTC", StepStatus.PLANNED));
+        p.addAsset(asset("BTC", false));
+        return p;
+    }
+
+    @Test
+    @DisplayName("Persistance : un plan WARN est « gated » avec, pour début, la création du plan du 1er jour de la série consécutive du même user")
+    void warnPlansCarryStreakStart() {
+        Instant d25 = Instant.parse("2026-11-25T23:58:00Z");
+        List<CheckResult> r = run(partialOn(1, 25, d25), partialOn(2, 26, Instant.parse("2026-11-26T23:58:00Z")), partialOn(3, 27, Instant.parse("2026-11-27T23:58:00Z")));
+        CheckResult last = r.stream().filter(x -> x.subject().startsWith("plan#3")).findFirst().orElseThrow();
+        assertTrue(last.persistenceGated());
+        assertEquals(d25, last.persistingSince());
+        assertEquals(5L, last.ownerUserId());
+        CheckResult first = r.stream().filter(x -> x.subject().startsWith("plan#1")).findFirst().orElseThrow();
+        assertEquals(d25, first.persistingSince());
+    }
+
+    @Test
+    @DisplayName("Persistance : un jour sans défaut casse la série ; un verdict INFO (simulation) n'est jamais « gated »")
+    void gapBreaksStreakAndInfoNotGated() {
+        Instant d27 = Instant.parse("2026-11-27T23:58:00Z");
+        List<CheckResult> r = run(partialOn(1, 25, Instant.parse("2026-11-25T23:58:00Z")), partialOn(3, 27, d27));
+        assertEquals(d27, r.stream().filter(x -> x.subject().startsWith("plan#3")).findFirst().orElseThrow().persistingSince());
+
+        RainbowLiveOrderPlan sim = partialOn(4, 27, d27);
+        sim.getAssets().clear();
+        sim.addAsset(asset("BTC", true));
+        CheckResult info = run(sim).getFirst();
+        assertEquals(DoctorStatus.INFO, info.status());
+        assertEquals(false, info.persistenceGated());
+    }
 }

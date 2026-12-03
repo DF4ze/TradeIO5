@@ -13,6 +13,7 @@ import fr.ses10doigts.tradeIO5.security.model.User;
 import fr.ses10doigts.tradeIO5.service.market.DomainClock;
 import fr.ses10doigts.tradeIO5.service.notification.DeliveryRetryPolicy;
 import fr.ses10doigts.tradeIO5.service.notification.NotificationChannelEnqueuer;
+import fr.ses10doigts.tradeIO5.service.notification.NotificationSettingsService;
 import fr.ses10doigts.tradeIO5.service.preferences.UserPreferencesService;
 import fr.ses10doigts.tradeIO5.service.ssh.SshAccessService;
 import lombok.extern.slf4j.Slf4j;
@@ -48,10 +49,12 @@ public class MailDeliveryService implements NotificationChannelEnqueuer {
     private final MailUnsubscribeService unsubscribe;
     private final DomainClock clock;
     private final TransactionTemplate tx;
+    private final NotificationSettingsService settings;
 
     public MailDeliveryService(NotificationDeliveryRepository deliveries, MailGateway gateway, MailPreferencesService mailPrefs,
                                UserPreferencesService prefs, MailMessageBuilder builder, MailUnsubscribeService unsubscribe, DomainClock clock,
-                               PlatformTransactionManager txManager) {
+                               PlatformTransactionManager txManager, NotificationSettingsService settings) {
+        this.settings = settings;
         this.deliveries = deliveries;
         this.gateway = gateway;
         this.mailPrefs = mailPrefs;
@@ -67,11 +70,15 @@ public class MailDeliveryService implements NotificationChannelEnqueuer {
         if (!gateway.available() || !eligible(n)) {
             return;
         }
+        Instant defer = settings.deferUntil(n, clock.now()).orElse(null);
         deliveries.save(NotificationDelivery.builder().notification(n).channel(DeliveryChannel.MAIL).status(DeliveryStatus.PENDING)
-                .attempts(0).build());
+                .attempts(0).nextAttemptAt(defer).deferUntil(defer).build());
     }
 
     boolean eligible(Notification n) {
+        if (n.getType() == NotificationType.DAILY_RECAP) {
+            return n.getFlow() == NotificationFlow.USER && settings.recapWanted(n.getUser(), DeliveryChannel.MAIL);
+        }
         Set<NotificationType> wanted = mailPrefs.types(n.getUser());
         if (n.getFlow() == NotificationFlow.ADMIN) {
             return n.getSeverity() == NotificationSeverity.ERROR && MailPreferencesService.ADMIN_TYPES.contains(n.getType())
@@ -115,7 +122,7 @@ public class MailDeliveryService implements NotificationChannelEnqueuer {
         NotificationDelivery d = found.get();
         Notification n = d.getNotification();
         Instant now = clock.now();
-        if (DeliveryRetryPolicy.isObsolete(n, now)) {
+        if (DeliveryRetryPolicy.isObsolete(n, d.getDeferUntil(), now)) {
             skip(d, "notification clôturée ou périmée");
             return;
         }

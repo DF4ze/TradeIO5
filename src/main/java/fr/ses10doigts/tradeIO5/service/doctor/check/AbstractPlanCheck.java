@@ -22,7 +22,9 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -46,12 +48,21 @@ abstract class AbstractPlanCheck implements DoctorCheck {
     private final RainbowLiveOrderPlanRepository plans;
     private final DomainClock clock;
 
+    /** Seuil de persistance (jours) avant qu'un défaut STRATEGY WARN soit effectif : sert à élargir la fenêtre de lecture ({@link DoctorDefaults#STRATEGY_WARN_AFTER_DAYS}). */
+    @org.springframework.beans.factory.annotation.Value(DoctorDefaults.STRATEGY_WARN_AFTER_DAYS)
+    @lombok.Setter
+    private int strategyWarnAfterDays = DoctorDefaults.STRATEGY_WARN_AFTER_DAYS_DEFAULT;
+
     AbstractPlanCheck(RainbowLiveOrderPlanRepository plans, DomainClock clock) {
         this.plans = plans;
         this.clock = clock;
     }
 
     record Problem(AlarmCategory category, DoctorStatus status, String text) {
+    }
+
+    /** Plan et problèmes de la catégorie du contrôle (identité du plan : pas de {@code equals} d'entité). */
+    private record Evaluated(RainbowLiveOrderPlan plan, List<Problem> mine) {
     }
 
     @Override
@@ -65,17 +76,47 @@ abstract class AbstractPlanCheck implements DoctorCheck {
         Instant now = clock.now();
         LocalDate today = RainbowLiveExecutionService.dayFor(now);
         List<CheckResult> results = new ArrayList<>();
-        for (RainbowLiveOrderPlan plan : plans.findAdminPlans(PlanStatus.SUPERSEDED,
-                today.minusDays(DoctorDefaults.PLAN_WINDOW_DAYS), today, null)) {
+        boolean strategy = category() == AlarmCategory.STRATEGY;
+        // STRATEGY : on lit plus loin que la fenêtre d'alarmes pour mesurer la série de jours en défaut (seuil de persistance).
+        int lookback = strategy ? Math.max(DoctorDefaults.PLAN_WINDOW_DAYS, strategyWarnAfterDays) + 1 : DoctorDefaults.PLAN_WINDOW_DAYS;
+        LocalDate shown = today.minusDays(DoctorDefaults.PLAN_WINDOW_DAYS);
+        List<RainbowLiveOrderPlan> window = plans.findAdminPlans(PlanStatus.SUPERSEDED, today.minusDays(lookback), today, null);
+        Map<Long, Map<LocalDate, RainbowLiveOrderPlan>> warnDays = new HashMap<>();
+        List<Evaluated> evaluated = new ArrayList<>();
+        for (RainbowLiveOrderPlan plan : window) {
             List<Problem> mine = problems(plan, now).stream().filter(p -> p.category() == category()).toList();
-            if (mine.isEmpty()) {
+            evaluated.add(new Evaluated(plan, mine));
+            if (strategy && mine.stream().anyMatch(p -> p.status() == DoctorStatus.WARN)) {
+                warnDays.computeIfAbsent(plan.getUser().getId(), k -> new HashMap<>()).put(plan.getDay(), plan);
+            }
+        }
+        for (Evaluated e : evaluated) {
+            RainbowLiveOrderPlan plan = e.plan();
+            List<Problem> mine = e.mine();
+            if (mine.isEmpty() || plan.getDay().isBefore(shown)) {
                 continue;
             }
             DoctorStatus status = mine.stream().map(Problem::status).max((a, b) -> Integer.compare(a.severityRank(), b.severityRank())).orElseThrow();
             String subject = "plan#" + plan.getId() + " " + plan.getUser().getUsername() + " " + plan.getDay();
-            results.add(new CheckResult(subject, status, String.join(" ; ", mine.stream().map(Problem::text).toList())));
+            CheckResult result = new CheckResult(subject, status, String.join(" ; ", mine.stream().map(Problem::text).toList()))
+                    .forUser(plan.getUser().getId());
+            if (strategy && status == DoctorStatus.WARN) {
+                result = result.gated(streakStart(warnDays.getOrDefault(plan.getUser().getId(), Map.of()), plan));
+            }
+            results.add(result);
         }
         return results;
+    }
+
+    /** Début de la série de jours consécutifs en défaut (WARN) de ce user se terminant à ce plan : création du plan du premier jour de la série. */
+    static Instant streakStart(Map<LocalDate, RainbowLiveOrderPlan> warnDays, RainbowLiveOrderPlan plan) {
+        RainbowLiveOrderPlan first = plan;
+        LocalDate day = plan.getDay().minusDays(1);
+        while (warnDays.containsKey(day)) {
+            first = warnDays.get(day);
+            day = day.minusDays(1);
+        }
+        return first.getCreatedAt();
     }
 
     /** Tous les problèmes d'un plan, toutes catégories confondues (chaque contrôle filtre la sienne). */

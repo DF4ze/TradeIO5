@@ -11,6 +11,7 @@ import fr.ses10doigts.tradeIO5.model.enumerate.AlertType;
 import fr.ses10doigts.tradeIO5.repository.notification.NotificationDeliveryRepository;
 import fr.ses10doigts.tradeIO5.security.model.User;
 import fr.ses10doigts.tradeIO5.service.market.FixedDomainClock;
+import fr.ses10doigts.tradeIO5.service.notification.NotificationSettingsService;
 import fr.ses10doigts.tradeIO5.service.preferences.UserPreferencesService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -49,6 +50,7 @@ class MailDeliveryServiceTest {
     private MailUnsubscribeService unsubscribe;
     private MailDeliveryService service;
     private User user;
+    private NotificationSettingsService settings;
 
     @BeforeEach
     void setUp() {
@@ -58,8 +60,9 @@ class MailDeliveryServiceTest {
         prefs = mock(UserPreferencesService.class);
         builder = mock(MailMessageBuilder.class);
         unsubscribe = mock(MailUnsubscribeService.class);
+        settings = mock(NotificationSettingsService.class);
         service = new MailDeliveryService(deliveries, gateway, mailPrefs, prefs, builder, unsubscribe, new FixedDomainClock(T0),
-                mock(PlatformTransactionManager.class));
+                mock(PlatformTransactionManager.class), settings);
         user = User.builder().id(1L).username("alice").email("alice@example.org").build();
         when(gateway.available()).thenReturn(true);
         when(gateway.redirectTo()).thenReturn(Optional.empty());
@@ -207,5 +210,31 @@ class MailDeliveryServiceTest {
         service.deliverOne(9L);
         assertEquals(DeliveryStatus.SKIPPED, d.getStatus());
         verify(gateway, never()).send(any(), any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("récap : éligible seulement si le user l'a voulu sur ce canal (sans seuil de gravité), flux user seulement")
+    void recapEligibility() {
+        Notification recap = notif(NotificationFlow.USER, NotificationType.DAILY_RECAP, NotificationSeverity.INFO);
+        when(settings.recapWanted(user, DeliveryChannel.MAIL)).thenReturn(true);
+        assertTrue(service.eligible(recap));
+        when(settings.recapWanted(user, DeliveryChannel.MAIL)).thenReturn(false);
+        assertFalse(service.eligible(recap));
+        when(settings.recapWanted(user, DeliveryChannel.MAIL)).thenReturn(true);
+        assertFalse(service.eligible(notif(NotificationFlow.ADMIN, NotificationType.DAILY_RECAP, NotificationSeverity.INFO)));
+    }
+
+    @Test
+    @DisplayName("heures calmes : remise différée (next_attempt_at et defer_until = fin de plage), péremption depuis la fin de plage")
+    void quietHoursDeferral() {
+        Instant end = T0.plus(Duration.ofHours(8));
+        Notification n = notif(NotificationFlow.USER, NotificationType.CREDENTIAL_PROBLEM, NotificationSeverity.ERROR);
+        when(settings.deferUntil(n, T0)).thenReturn(Optional.of(end));
+        service.enqueue(n);
+        ArgumentCaptor<NotificationDelivery> cap = ArgumentCaptor.forClass(NotificationDelivery.class);
+        verify(deliveries).save(cap.capture());
+        assertEquals(end, cap.getValue().getNextAttemptAt());
+        assertEquals(end, cap.getValue().getDeferUntil());
+        assertEquals(DeliveryStatus.PENDING, cap.getValue().getStatus());
     }
 }

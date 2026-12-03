@@ -76,6 +76,13 @@ public class MailPreferencesService {
     /** Retire un type des envois par mail (lien de désinscription). */
     @Transactional
     public void unsubscribe(User user, NotificationType type) {
+        if (type == NotificationType.DAILY_RECAP) {
+            // Le récap n'est pas un type de la liste : il se coupe par son propre réglage (récap par mail).
+            UserTradingSettings s = settingsOf(user);
+            s.setRecapMail(false);
+            repository.save(s);
+            return;
+        }
         Set<NotificationType> current = EnumSet.noneOf(NotificationType.class);
         current.addAll(types(user));
         current.remove(type);

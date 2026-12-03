@@ -16,7 +16,12 @@ public record DoctorReport(Instant runAt, DoctorStatus worst, List<Entry> result
 
     /** Verdict d'un contrôle pour un sujet, enrichi des métadonnées du contrôle. */
     public record Entry(String checkId, String label, DoctorFamily family, DoctorImpact impact, AlarmCategory category,
-                        String subject, DoctorStatus status, String message) {
+                        String subject, DoctorStatus status, String message, boolean persistenceGated, Instant persistingSince, Long ownerUserId) {
+
+        public Entry(String checkId, String label, DoctorFamily family, DoctorImpact impact, AlarmCategory category, String subject, DoctorStatus status,
+                     String message) {
+            this(checkId, label, family, impact, category, subject, status, message, false, null, null);
+        }
 
         public String alarmKey() {
             return checkId + ":" + subject;

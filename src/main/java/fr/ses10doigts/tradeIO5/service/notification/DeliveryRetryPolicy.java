@@ -26,7 +26,16 @@ public final class DeliveryRetryPolicy {
 
     /** Notification clôturée entre-temps, ou trop ancienne pour être encore utile. */
     public static boolean isObsolete(Notification n, Instant now) {
-        return n.getClearedAt() != null || now.isAfter(n.getCreatedAt().plus(STALE_AFTER));
+        return isObsolete(n, null, now);
+    }
+
+    /**
+     * Idem, la péremption se mesurant depuis la fin des heures calmes ({@code deferUntil}) quand la remise a été différée : une remise qui a dormi
+     * toute la nuit reste valable à l'ouverture de la plage, pas {@link #STALE_AFTER} après sa création.
+     */
+    public static boolean isObsolete(Notification n, Instant deferUntil, Instant now) {
+        Instant from = deferUntil != null && deferUntil.isAfter(n.getCreatedAt()) ? deferUntil : n.getCreatedAt();
+        return n.getClearedAt() != null || now.isAfter(from.plus(STALE_AFTER));
     }
 
     /** Délai avant le prochain essai après {@code attempts} essais ; un {@code Retry-After} du service, s'il est plus long, l'emporte. */

@@ -1,8 +1,8 @@
 ---
 statut: courant
-vérifié_le: 2026-10-03
-modifié_le: 2026-12-02
-empreinte: 3a344a441f
+vérifié_le: 2026-12-03
+modifié_le: 2026-12-03
+empreinte: 0e9f198ebb
 ---
 # Configuration
 
@@ -68,6 +68,8 @@ Vérifié le : 2026-10-03 (`configuration/**`, `RainbowLiveDefaultPresets`).
 | `tradeio.mail.app-url` | vide | URL de l'app pour les liens des mails ; vide ⇒ mails sans lien ni désinscription. App derrière tunnel SSH : URL locale du tunnel |
 | `tradeio.mail.unsubscribe-secret` | vide | Secret HMAC des liens de désinscription (**gitignoré**) ; vide ⇒ pas de lien de désinscription |
 | `tradeio.mail.redirect-to` | vide | Tests : tout destinataire est redirigé vers cette boîte (jamais en prod) |
+| `tradeio.notifications.recap-cron` | `0 */15 * * * *` (Europe/Paris) | Cron du `DailyRecapJob` (passage toutes les 15 min ; l'heure d'envoi est un réglage du user, 10:00 par défaut). `-` désactive (alors CRIT du Docteur : job attendu) |
+| `tradeio.doctor.strategy-warn-after-days` | `3` | Jours pendant lesquels un défaut STRATEGY sur lien actif reste INFO avant WARN |
 | `tradeio.notifications.mail.interval-ms` / `initial-delay-ms` | `30000` / `60000` | Cadence du job d'envoi des remises Mail |
 | `tradeio.security.agent-api-key` | vide (filtre inactif) | Active l'authentification par clé API (`ROLE_API_AGENT`) |
 | `tradeio.security.agent-api-key-admin` | `false` | Recette : la clé agent reçoit aussi `ROLE_ADMIN`, **uniquement** si le profil `recette` est actif (jamais en prod) ; cf. [`recette.md`](recette.md) |

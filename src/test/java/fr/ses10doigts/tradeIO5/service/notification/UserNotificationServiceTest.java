@@ -42,4 +42,16 @@ class UserNotificationServiceTest {
         assertEquals(1, events.size());
         assertEquals(NotificationSeverity.ERROR, events.getFirst().severity());
     }
+
+    @Test
+    @DisplayName("lien suspendu : alarme -> événement USER LINK_SUSPENDED (clé = lien, actif lu dans le sujet), gravité WARNING")
+    void linkEvent() {
+        fr.ses10doigts.tradeIO5.model.entity.doctor.Alarm alarm = fr.ses10doigts.tradeIO5.model.entity.doctor.Alarm.builder().id(3L)
+                .subject("lien#12 SOL (user 4)").message("Suspendu : SOL est en liste noire").build();
+        NotificationEvent e = UserNotificationService.linkEvent(alarm);
+        assertEquals("LINK_SUSPENDED:12", e.dedupKey());
+        assertEquals("SOL", e.assetSymbol());
+        assertEquals(NotificationType.LINK_SUSPENDED, e.type());
+        assertEquals(NotificationSeverity.WARNING, e.severity());
+    }
 }

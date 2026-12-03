@@ -31,7 +31,7 @@ public class MailMessageBuilder {
         String settingsUrl = appUrl == null || appUrl.isBlank() ? null : appUrl + "/app/settings/user";
         String subject = "[TradeIO] " + body;
 
-        StringBuilder text = new StringBuilder("TradeIO — ").append(critical ? "critique : " : "avertissement : ").append(body).append("\n");
+        StringBuilder text = new StringBuilder("TradeIO — ").append(critical ? "critique : " : n.getSeverity() == NotificationSeverity.INFO ? "" : "avertissement : ").append(body).append("\n");
         if (detailUrl != null) {
             text.append("\nDétail dans l'application : ").append(detailUrl).append("\n");
         }

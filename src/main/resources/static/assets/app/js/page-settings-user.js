@@ -3,7 +3,7 @@
   'use strict';
   const TIO = g.TIO, h = TIO.h, ui = TIO.ui;
   const MODES = [{ value: 'SIMPLE', label: 'Simple' }, { value: 'ADVANCED', label: 'Avancé' }, { value: 'EXPERT', label: 'Expert' }];
-  const ALERTS = ['BUY_BLOCKED', 'DATA_UNAVAILABLE', 'NOT_TRADABLE', 'CREDENTIAL_PROBLEM', 'PLAN_PROBLEM', 'TRANSIT_STOCK'];
+  const ALERTS = ['BUY_BLOCKED', 'DATA_UNAVAILABLE', 'NOT_TRADABLE', 'CREDENTIAL_PROBLEM', 'PLAN_PROBLEM', 'TRANSIT_STOCK', 'LINK_SUSPENDED'];
   const fail = (e) => TIO.toast(e.message, true);
 
   function displayCard(state, rebuild) {
@@ -86,6 +86,37 @@
       h('div', { class: 'note' }, 'Chaque e-mail contient aussi un lien pour ne plus recevoir ce type. Les types coupés dans la section Notifications restent coupés.'));
   }
 
+  const pad = (n) => String(n).padStart(2, '0');
+  const hhmm = (min) => pad(Math.floor(min / 60)) + ':' + pad(min % 60);
+
+  /** Sélecteur d'heure (minutes depuis minuit, heure de Paris) ; {@code none} ajoute l'entrée « Aucune » (valeur nulle). */
+  function timeSelect(value, step, none, label, onChange) {
+    const opts = [];
+    if (none) opts.push(h('option', { value: '', selected: value == null }, 'Aucune'));
+    for (let m = 0; m < 1440; m += step) opts.push(h('option', { value: String(m), selected: value === m }, hhmm(m)));
+    const sel = h('select', { class: 'input', 'aria-label': label }, opts);
+    sel.addEventListener('change', () => onChange(sel.value === '' ? null : Number(sel.value)));
+    return sel;
+  }
+
+  /** Carte « Récap et heures calmes » : récap quotidien (heure, canaux) et plage pendant laquelle Telegram / e-mail sont différés (heure de Paris). */
+  function recapCard(s, tg, mail) {
+    const save = async (patch, input, undo) => {
+      const next = Object.assign({}, s, patch);
+      try { Object.assign(s, await TIO.put('/api/user/notifications/settings', next)); TIO.toast('Enregistré'); } catch (e) { fail(e); if (undo) undo(); if (input) input.checked = !input.checked; }
+    };
+    const sw = (key, text) => ui.setting(text, null, ui.switchEl({ label: text, checked: !!s[key], onChange: (on, input) => save({ [key]: on }, input) }).el);
+    return ui.card('Récap quotidien et heures calmes',
+      sw('recapEnabled', 'Récap quotidien'),
+      ui.setting('Heure du récap', 'Heure de Paris. Aucun envoi s\'il n\'y a rien à dire.', timeSelect(s.recapMinute, 15, false, 'Heure du récap', (v) => save({ recapMinute: v }))),
+      mail && mail.available ? sw('recapMail', 'Récap par e-mail') : null,
+      tg ? sw('recapTelegram', 'Récap sur Telegram') : null,
+      h('div', { class: 'note' }, 'Le récap regroupe les ordres réels exécutés (non notifiés à l\'unité) et les événements du jour, sans montant. Toujours visible dans l\'application.'),
+      ui.setting('Heures calmes : début', 'Telegram et e-mail différés pendant la plage (heure de Paris) ; l\'application est inchangée.', timeSelect(s.quietStartMin, 30, true, 'Début des heures calmes', (v) => save({ quietStartMin: v, quietEndMin: v == null ? null : (s.quietEndMin == null ? 420 : s.quietEndMin) }))),
+      ui.setting('Heures calmes : fin', null, timeSelect(s.quietEndMin, 30, true, 'Fin des heures calmes', (v) => save({ quietEndMin: v, quietStartMin: v == null ? null : (s.quietStartMin == null ? 1320 : s.quietStartMin) }))),
+      h('div', { class: 'note' }, 'Les alarmes système critiques (administrateurs) ne sont jamais différées.'));
+  }
+
   function accountCard() {
     return ui.card('Compte', h('div', { class: 'row' }, h('span', { class: 'avatar', 'aria-hidden': 'true' }, (document.body.dataset.user || '?').slice(0, 1).toUpperCase()), h('strong', null, document.body.dataset.user || '')),
       h('div', { class: 'row' }, h('a', { class: 'btn', href: '/api/auth/signoutForm' }, 'Se déconnecter'), h('a', { class: 'btn', href: TIO.demo ? '/app/settings/user' : '/app?demo=1' }, TIO.demo ? 'Quitter la démo' : 'Voir la démo'),
@@ -94,9 +125,9 @@
 
   TIO.start(function (root) {
     const holder = h('div', { class: 'grid grid--2' });
-    const build = () => ui.load(holder, () => Promise.all([TIO.get('/api/user/preferences'), TIO.demo ? null : TIO.get('/api/user/telegram').catch(() => null), TIO.demo ? null : TIO.get('/api/user/mail').catch(() => null)]), ([prefs, tg, mail]) => {
+    const build = () => ui.load(holder, () => Promise.all([TIO.get('/api/user/preferences'), TIO.demo ? null : TIO.get('/api/user/telegram').catch(() => null), TIO.demo ? null : TIO.get('/api/user/mail').catch(() => null), TIO.demo ? null : TIO.get('/api/user/notifications/settings').catch(() => null)]), ([prefs, tg, mail, recap]) => {
       const state = { prefs };
-      return [displayCard(state, build), notificationsCard(state), tg ? telegramCard(tg) : null, mail ? mailCard(mail) : null, accountCard()].filter(Boolean);
+      return [displayCard(state, build), notificationsCard(state), recap ? recapCard(recap, tg, mail) : null, tg ? telegramCard(tg) : null, mail ? mailCard(mail) : null, accountCard()].filter(Boolean);
     });
     build();
     TIO.mount(root, ui.pageHeader('Réglages utilisateur', 'Votre compte et votre affichage.'), ui.demoBanner(), ui.settingsTabs('user'), holder);
