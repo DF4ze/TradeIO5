@@ -78,12 +78,16 @@
       affSel.addEventListener('change', () => pickAff(affSel.value));
       const engine = h('div', { class: 'row' }, ui.chip(s.enabled ? 'Jouée (lien actif)' : 'Non jouée (aucun lien)', s.enabled ? 'ok' : 'plain'),
         st.saved.name ? h('span', { class: 'small' }, st.saved.name + (st.saved.system ? ' (Système)' : '')) : null,
+        h('a', { class: 'small', href: TIO.href('/app/assets') }, 'Rattacher à l’actif (Actifs gérés)'),
         h('a', { class: 'small', href: '/app/assets/' + encodeURIComponent(st.asset) }, 'Fiche de l’actif'));
       TIO.mount(affBox, ui.field('Affectation', affSel), ui.field('Nom', nameInput), engine,
         h('div', { class: 'xgrid' }, presetField('Trend', st.trends, 'trend'), presetField('Rainbow UP (Bull)', st.rainbows, 'up'), presetField('Rainbow DOWN (Bear)', st.rainbows, 'down')),
         complete() ? null : h('div', { class: 'banner banner--warn' }, 'Affectation incomplète : choisis un preset Trend, un Rainbow UP et un Rainbow DOWN (le même preset peut occuper UP et DOWN).'),
         gaps.length ? h('div', { class: 'banner' }, h('div', null, 'Écart de provider (information) :'), h('ul', null, gaps)) : null,
-        isSystem() ? h('div', { class: 'banner' }, 'Affectation Système : lecture seule, commune à tous. Créez la vôtre pour la modifier.') : null,
+        isSystem() ? h('div', { class: 'banner' }, 'Affectation Système : commune à tous, lecture seule ici (nom compris). ',
+          document.querySelector('a[href="/admin"]')
+            ? h('span', null, 'La modifier se fait dans la zone Admin : ', h('a', { href: '/admin#systemAffectations' }, 'Administration → Affectations'), '. Pour une Affectation à toi, crée-en une nouvelle.')
+            : 'Seul l’administrateur peut la modifier ; crée la tienne pour la personnaliser.') : null,
         h('div', { class: 'row' },
           isSystem() ? null : (saveBtn = h('button', { type: 'button', class: 'btn btn--primary', disabled: !complete() || !st.name.trim() || same(), onclick: assign }, isNew ? 'Créer' : 'Enregistrer')),
           !isNew && !isSystem() ? h('button', { type: 'button', class: 'btn btn--danger', onclick: remove }, 'Supprimer') : null,
@@ -123,8 +127,13 @@
     }
 
     root.classList.add('tio-main--wide');
+    // pastille « i » à côté du titre : ici on crée les Affectations, le rattachement à un actif se fait dans Actifs gérés
+    const affCard = ui.card('Affectation', affBox, ui.cardOpts({ span: true })), affInfo = ui.info();
+    affInfo.set(['Ici, tu crées et modifies tes Affectations (Trend + Rainbow Up + Rainbow Down).',
+      'Une Affectation n\u2019est pas rattachée à un actif ici : le choix de l\u2019Affectation jouée se fait dans Actifs gérés, dans les réglages du lien de l\u2019actif (champ « Affectation »).']);
+    affCard.querySelector('.card-title').appendChild(affInfo);
     TIO.mount(root, ui.pageHeader('Espace Expert', 'Affectation'), X.mobileNotice(), X.tabs('affectation'),
-      h('div', { class: 'grid' }, ui.card('Sélection', selBox, ui.cardOpts({ span: true })), ui.card('Affectation', affBox, ui.cardOpts({ span: true })),
+      h('div', { class: 'grid' }, ui.card('Sélection', selBox, ui.cardOpts({ span: true })), affCard,
         ui.card('Simulation', rangeBox, sim.el, ui.cardOpts({ span: true }))));
     TIO.mount(affBox, ui.loading(3));
     (async () => {
