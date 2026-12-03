@@ -12,8 +12,6 @@ import fr.ses10doigts.tradeIO5.security.repository.UserRepository;
 import fr.ses10doigts.tradeIO5.service.execution.credential.MasterKeyMissingException;
 import fr.ses10doigts.tradeIO5.service.execution.credential.TradeCredentialService;
 import lombok.RequiredArgsConstructor;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.core.annotation.Order;
 import org.springframework.core.env.Environment;
@@ -21,13 +19,14 @@ import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
+import lombok.extern.slf4j.Slf4j;
 
 @Component
 @RequiredArgsConstructor
 @Order(40)
+@Slf4j
 public class ApiCredentialInitializer implements CommandLineRunner {
 
-    private static final Logger logger = LoggerFactory.getLogger(ApiCredentialInitializer.class);
 
     private static final String OKX_READ_PREFIX = "tradeio.okx.read";
     private static final String OKX_TRADE_PREFIX = "tradeio.okx.trade";
@@ -42,7 +41,7 @@ public class ApiCredentialInitializer implements CommandLineRunner {
     @Override
     public void run(String... args) {
 		if (ReadSecretConverter.blocksWrites()) {
-			logger.error("❌ TRADEIO_MASTER_KEY absente : aucune clé API semée (écriture de secrets refusée, jamais en clair).");
+			log.error("❌ TRADEIO_MASTER_KEY absente : aucune clé API semée (écriture de secrets refusée, jamais en clair).");
 			return;
 		}
 		Optional<User> userOpt = userRepository.findByUsername("OKlm");
@@ -62,77 +61,77 @@ public class ApiCredentialInitializer implements CommandLineRunner {
 		Optional<WebProvider> wpSosoValueOpt = providerRepository.findByCode(WebProviderCode.SOSOVALUE);
 
 		if (userOpt.isEmpty()) {
-			logger.warn("❗ Impossible d’ajouter la clé API : utilisateur manquant.");
+			log.warn("❗ Impossible d’ajouter la clé API : utilisateur manquant.");
 			return;
 		}
 
 		if (sysOpt.isEmpty()) {
-			logger.warn("❗ Impossible d’ajouter la clé API : système manquant.");
+			log.warn("❗ Impossible d’ajouter la clé API : système manquant.");
 			return;
 		}
 
 		if (wpBinanceOpt.isEmpty()) {
-			logger.warn("❗ Impossible d’ajouter la clé API : provider Binance manquant.");
+			log.warn("❗ Impossible d’ajouter la clé API : provider Binance manquant.");
 			return;
 		}
 
 		if (wpKrakenOpt.isEmpty()) {
-			logger.warn("❗ Impossible d’ajouter la clé API : provider Kraken manquant.");
+			log.warn("❗ Impossible d’ajouter la clé API : provider Kraken manquant.");
 			return;
 		}
 
 		if (wpOkxOpt.isEmpty()) {
-			logger.warn("❗ Impossible d’ajouter la clé API : provider OKX manquant.");
+			log.warn("❗ Impossible d’ajouter la clé API : provider OKX manquant.");
 			return;
 		}
 
 		if (wpCoinStatsOpt.isEmpty()) {
-			logger.warn("❗ Impossible d’ajouter la clé API : provider CoinStats manquant.");
+			log.warn("❗ Impossible d’ajouter la clé API : provider CoinStats manquant.");
 			return;
 		}
 
 		if (wpDefiLlamaOpt.isEmpty()) {
-			logger.warn("❗ Impossible d’ajouter la clé API : provider DefiLlama manquant.");
+			log.warn("❗ Impossible d’ajouter la clé API : provider DefiLlama manquant.");
 			return;
 		}
 
 		if (wpCoinalyzeOpt.isEmpty()) {
-			logger.warn("❗ Impossible d’ajouter la clé API : provider Coinalyze manquant.");
+			log.warn("❗ Impossible d’ajouter la clé API : provider Coinalyze manquant.");
 			return;
 		}
 
 		if (wpTwelveDataOpt.isEmpty()) {
-			logger.warn("❗ Impossible d’ajouter la clé API : provider Twelve Data manquant.");
+			log.warn("❗ Impossible d’ajouter la clé API : provider Twelve Data manquant.");
 			return;
 		}
 
 		if (wpFinnhubOpt.isEmpty()) {
-			logger.warn("❗ Impossible d’ajouter la clé API : provider Finnhub manquant.");
+			log.warn("❗ Impossible d’ajouter la clé API : provider Finnhub manquant.");
 			return;
 		}
 
 		if (wpForexFactoryOpt.isEmpty()) {
-			logger.warn("❗ Impossible d’ajouter la clé API : provider ForexFactory manquant.");
+			log.warn("❗ Impossible d’ajouter la clé API : provider ForexFactory manquant.");
 			return;
 		}
 
 		if (wpFarsideOpt.isEmpty()) {
-			logger.warn("❗ Impossible d’ajouter la clé API : provider Farside manquant.");
+			log.warn("❗ Impossible d’ajouter la clé API : provider Farside manquant.");
 			return;
 		}
 
 		if (wpYoutubeOpt.isEmpty()) {
-			logger.warn("❗ Impossible d’ajouter la clé API : provider YouTube manquant.");
+			log.warn("❗ Impossible d’ajouter la clé API : provider YouTube manquant.");
 			return;
 		}
 
 		if (wpYahooFinanceOpt.isEmpty()) {
-			logger.warn("❗ Impossible d’ajouter la clé API : provider Yahoo Finance manquant.");
+			log.warn("❗ Impossible d’ajouter la clé API : provider Yahoo Finance manquant.");
 			return;
 		}
 
 		if (wpSosoValueOpt.isEmpty()) {
-			logger.warn("❗ Impossible d’ajouter la clé API : provider SoSoValue manquant.");
+			log.warn("❗ Impossible d’ajouter la clé API : provider SoSoValue manquant.");
 			return;
 		}
 
@@ -169,7 +168,7 @@ public class ApiCredentialInitializer implements CommandLineRunner {
 		boolean alreadyExistsSosoValue = credentialRepository.findReadByUserAndWebProvider(sys, webProviderSosoValue).isPresent();
 
 		if (alreadyExistsBin) {
-            logger.debug("🔑 Clé API {} déjà présente pour l'utilisateur OKlm.", webProviderBinance.getName());
+            log.debug("🔑 Clé API {} déjà présente pour l'utilisateur OKlm.", webProviderBinance.getName());
 
 		} else {
 			// Clé API-utilisateur (compte trading réel d'OKlm), lue dans les propriétés (gitignorées)
@@ -178,7 +177,7 @@ public class ApiCredentialInitializer implements CommandLineRunner {
         }
 
 		if (alreadyExistsKraken) {
-			logger.debug("🔑 Clé API {} déjà présente pour l'utilisateur OKlm.", webProviderKraken.getName());
+			log.debug("🔑 Clé API {} déjà présente pour l'utilisateur OKlm.", webProviderKraken.getName());
 
 		} else {
 			// Même principe que BINANCE ci-dessus : propriétés `tradeio.kraken.apiKey` / `tradeio.kraken.secretKey`.
@@ -186,7 +185,7 @@ public class ApiCredentialInitializer implements CommandLineRunner {
 		}
 
 		if (alreadyExistsOkx) {
-			logger.debug("🔑 Clé API {} déjà présente pour l'utilisateur OKlm.", webProviderOkx.getName());
+			log.debug("🔑 Clé API {} déjà présente pour l'utilisateur OKlm.", webProviderOkx.getName());
 
 		} else {
 			// Clé OKX « Read » uniquement (IP du VPS allowlistée) : propriétés `tradeio.okx.read.apiKey` /
@@ -198,7 +197,7 @@ public class ApiCredentialInitializer implements CommandLineRunner {
 		seedKrakenTradeCredential(user, webProviderKraken);
 
 		if (alreadyExistsCoinstats) {
-			logger.debug("🔑 Clé API {} déjà présente pour l'utilisateur System.", webProviderCoinstats.getName());
+			log.debug("🔑 Clé API {} déjà présente pour l'utilisateur System.", webProviderCoinstats.getName());
 
 		} else {
 			// Clé System partagée (Fear & Greed, aucun wallet/utilisateur rattaché — cf.
@@ -209,7 +208,7 @@ public class ApiCredentialInitializer implements CommandLineRunner {
 			String coinstatsApiKey = environment.getProperty("tradeio.coinstats.apiKey");
 
 			if (coinstatsApiKey == null || coinstatsApiKey.isBlank()) {
-				logger.warn("❗ `tradeio.coinstats.apiKey` absente d'application-*.properties : "
+				log.warn("❗ `tradeio.coinstats.apiKey` absente d'application-*.properties : "
 						+ "aucune credential COINSTATS créée pour System (FEAR_GREED restera invalid "
 						+ "tant qu'elle n'est pas renseignée).");
 			} else {
@@ -222,12 +221,12 @@ public class ApiCredentialInitializer implements CommandLineRunner {
 						.build();
 
 				credentialRepository.save(credential);
-				logger.debug("- Clé API ajoutée pour System sur COINSTATS");
+				log.debug("- Clé API ajoutée pour System sur COINSTATS");
 			}
 		}
 
 		if (alreadyExistsDefiLlama) {
-			logger.debug("🔑 Clé API {} déjà présente pour l'utilisateur System.", webProviderDefiLlama.getName());
+			log.debug("🔑 Clé API {} déjà présente pour l'utilisateur System.", webProviderDefiLlama.getName());
 
 		} else {
 			// DefiLlama /stablecoins ne demande aucune clé API (endpoint public) : apiKey/secretKey
@@ -243,11 +242,11 @@ public class ApiCredentialInitializer implements CommandLineRunner {
 					.build();
 
 			credentialRepository.save(credential);
-			logger.debug("- Clé API ajoutée pour System sur DEFILLAMA");
+			log.debug("- Clé API ajoutée pour System sur DEFILLAMA");
 		}
 
 		if (alreadyExistsCoinalyze) {
-			logger.debug("🔑 Clé API {} déjà présente pour l'utilisateur System.", webProviderCoinalyze.getName());
+			log.debug("🔑 Clé API {} déjà présente pour l'utilisateur System.", webProviderCoinalyze.getName());
 
 		} else {
 			// Contrairement aux autres providers de cette méthode, la clé Coinalyze n'est PAS
@@ -260,7 +259,7 @@ public class ApiCredentialInitializer implements CommandLineRunner {
 			String coinalyzeApiKey = environment.getProperty("tradeio.coinalyze.apiKey");
 
 			if (coinalyzeApiKey == null || coinalyzeApiKey.isBlank()) {
-				logger.warn("❗ `tradeio.coinalyze.apiKey` absente d'application-*.properties : "
+				log.warn("❗ `tradeio.coinalyze.apiKey` absente d'application-*.properties : "
 						+ "aucune credential COINALYZE créée pour System (OPEN_INTEREST/FUNDING_RATE/"
 						+ "LIQUIDATIONS resteront invalid tant qu'elle n'est pas renseignée).");
 			} else {
@@ -273,12 +272,12 @@ public class ApiCredentialInitializer implements CommandLineRunner {
 						.build();
 
 				credentialRepository.save(credential);
-				logger.debug("- Clé API ajoutée pour System sur COINALYZE");
+				log.debug("- Clé API ajoutée pour System sur COINALYZE");
 			}
 		}
 
 		if (alreadyExistsTwelveData) {
-			logger.debug("🔑 Clé API {} déjà présente pour l'utilisateur System.", webProviderTwelveData.getName());
+			log.debug("🔑 Clé API {} déjà présente pour l'utilisateur System.", webProviderTwelveData.getName());
 
 		} else {
 			// Même principe que COINALYZE ci-dessus : clé générée manuellement sur twelvedata.com
@@ -288,7 +287,7 @@ public class ApiCredentialInitializer implements CommandLineRunner {
 			String twelveDataApiKey = environment.getProperty("tradeio.twelvedata.apiKey");
 
 			if (twelveDataApiKey == null || twelveDataApiKey.isBlank()) {
-				logger.warn("❗ `tradeio.twelvedata.apiKey` absente d'application-*.properties : "
+				log.warn("❗ `tradeio.twelvedata.apiKey` absente d'application-*.properties : "
 						+ "aucune credential TWELVE_DATA créée pour System (DXY/SP500/NASDAQ resteront "
 						+ "invalid tant qu'elle n'est pas renseignée).");
 			} else {
@@ -301,12 +300,12 @@ public class ApiCredentialInitializer implements CommandLineRunner {
 						.build();
 
 				credentialRepository.save(credential);
-				logger.debug("- Clé API ajoutée pour System sur TWELVE_DATA");
+				log.debug("- Clé API ajoutée pour System sur TWELVE_DATA");
 			}
 		}
 
 		if (alreadyExistsFinnhub) {
-			logger.debug("🔑 Clé API {} déjà présente pour l'utilisateur System.", webProviderFinnhub.getName());
+			log.debug("🔑 Clé API {} déjà présente pour l'utilisateur System.", webProviderFinnhub.getName());
 
 		} else {
 			// Même principe : clé générée manuellement sur finnhub.io (compte gratuit), jamais
@@ -316,7 +315,7 @@ public class ApiCredentialInitializer implements CommandLineRunner {
 			String finnhubApiKey = environment.getProperty("tradeio.finnhub.apiKey");
 
 			if (finnhubApiKey == null || finnhubApiKey.isBlank()) {
-				logger.warn("❗ `tradeio.finnhub.apiKey` absente d'application-*.properties : "
+				log.warn("❗ `tradeio.finnhub.apiKey` absente d'application-*.properties : "
 						+ "aucune credential FINNHUB créée pour System (calendrier macro limité à "
 						+ "ForexFactory tant qu'elle n'est pas renseignée).");
 			} else {
@@ -329,12 +328,12 @@ public class ApiCredentialInitializer implements CommandLineRunner {
 						.build();
 
 				credentialRepository.save(credential);
-				logger.debug("- Clé API ajoutée pour System sur FINNHUB");
+				log.debug("- Clé API ajoutée pour System sur FINNHUB");
 			}
 		}
 
 		if (alreadyExistsForexFactory) {
-			logger.debug("🔑 Clé API {} déjà présente pour l'utilisateur System.", webProviderForexFactory.getName());
+			log.debug("🔑 Clé API {} déjà présente pour l'utilisateur System.", webProviderForexFactory.getName());
 
 		} else {
 			// ff_calendar_thisweek.json ne demande aucune clé API (endpoint public), même principe
@@ -350,11 +349,11 @@ public class ApiCredentialInitializer implements CommandLineRunner {
 					.build();
 
 			credentialRepository.save(credential);
-			logger.debug("- Clé API ajoutée pour System sur FOREXFACTORY");
+			log.debug("- Clé API ajoutée pour System sur FOREXFACTORY");
 		}
 
 		if (alreadyExistsFarside) {
-			logger.debug("🔑 Clé API {} déjà présente pour l'utilisateur System.", webProviderFarside.getName());
+			log.debug("🔑 Clé API {} déjà présente pour l'utilisateur System.", webProviderFarside.getName());
 			// return;
 
 		} else {
@@ -372,11 +371,11 @@ public class ApiCredentialInitializer implements CommandLineRunner {
 					.build();
 
 			credentialRepository.save(credential);
-			logger.debug("- Clé API ajoutée pour System sur FARSIDE");
+			log.debug("- Clé API ajoutée pour System sur FARSIDE");
 		}
 
 		if (alreadyExistsYoutube) {
-			logger.debug("🔑 Clé API {} déjà présente pour l'utilisateur System.", webProviderYoutube.getName());
+			log.debug("🔑 Clé API {} déjà présente pour l'utilisateur System.", webProviderYoutube.getName());
 
 		} else {
 			// Flux RSS (/feeds/videos.xml) et page /watch ne demandent aucune clé API (endpoints
@@ -394,11 +393,11 @@ public class ApiCredentialInitializer implements CommandLineRunner {
 					.build();
 
 			credentialRepository.save(credential);
-			logger.debug("- Clé API ajoutée pour System sur YOUTUBE");
+			log.debug("- Clé API ajoutée pour System sur YOUTUBE");
 		}
 
 		if (alreadyExistsYahooFinance) {
-			logger.debug("🔑 Clé API {} déjà présente pour l'utilisateur System.", webProviderYahooFinance.getName());
+			log.debug("🔑 Clé API {} déjà présente pour l'utilisateur System.", webProviderYahooFinance.getName());
 
 		} else {
 			// /v8/finance/chart/{symbol} ne demande aucune clé API (endpoint public non officiel),
@@ -416,11 +415,11 @@ public class ApiCredentialInitializer implements CommandLineRunner {
 					.build();
 
 			credentialRepository.save(credential);
-			logger.debug("- Clé API ajoutée pour System sur YAHOO_FINANCE");
+			log.debug("- Clé API ajoutée pour System sur YAHOO_FINANCE");
 		}
 
 		if (alreadyExistsSosoValue) {
-			logger.debug("🔑 Clé API {} déjà présente pour l'utilisateur System.", webProviderSosoValue.getName());
+			log.debug("🔑 Clé API {} déjà présente pour l'utilisateur System.", webProviderSosoValue.getName());
 
 		} else {
 			// ETF_FLOW (docs/archive/etudes/etude-sourcing-etf-flow-alternative-farside.md) : remplace FARSIDE
@@ -432,7 +431,7 @@ public class ApiCredentialInitializer implements CommandLineRunner {
 			String sosoValueApiKey = environment.getProperty("tradeio.sosovalue.apiKey");
 
 			if (sosoValueApiKey == null || sosoValueApiKey.isBlank()) {
-				logger.warn("❗ `tradeio.sosovalue.apiKey` absente d'application-*.properties : "
+				log.warn("❗ `tradeio.sosovalue.apiKey` absente d'application-*.properties : "
 						+ "aucune credential SOSOVALUE créée pour System (ETF_FLOW restera invalid "
 						+ "tant qu'elle n'est pas renseignée).");
 			} else {
@@ -445,7 +444,7 @@ public class ApiCredentialInitializer implements CommandLineRunner {
 						.build();
 
 				credentialRepository.save(credential);
-				logger.debug("- Clé API ajoutée pour System sur SOSOVALUE");
+				log.debug("- Clé API ajoutée pour System sur SOSOVALUE");
 			}
 		}
     }
@@ -467,7 +466,7 @@ public class ApiCredentialInitializer implements CommandLineRunner {
 
 	private void seedTradeCredential(User user, WebProvider provider, String prefix, boolean requirePassphrase) {
 		if (credentialRepository.findByUserAndWebProviderAndScope(user, provider, CredentialScope.TRADE).isPresent()) {
-			logger.debug("🔑 Clé API {} TRADE déjà présente pour l'utilisateur OKlm.", provider.getName());
+			log.debug("🔑 Clé API {} TRADE déjà présente pour l'utilisateur OKlm.", provider.getName());
 			return;
 		}
 		String apiKey = environment.getProperty(prefix + ".apiKey");
@@ -475,14 +474,14 @@ public class ApiCredentialInitializer implements CommandLineRunner {
 		String passphrase = requirePassphrase ? environment.getProperty(prefix + ".passphrase") : null;
 		if (apiKey == null || apiKey.isBlank() || secretKey == null || secretKey.isBlank()
 				|| (requirePassphrase && (passphrase == null || passphrase.isBlank()))) {
-			logger.debug("Propriétés `{}.*` absentes : aucune credential {} TRADE créée.", prefix, provider.getName());
+			log.debug("Propriétés `{}.*` absentes : aucune credential {} TRADE créée.", prefix, provider.getName());
 			return;
 		}
 		try {
 			tradeCredentialService.store(user, provider.getCode(), apiKey, secretKey, passphrase, true);
-			logger.info("🔑 Clé API {} TRADE ajoutée (chiffrée) pour OKlm depuis les propriétés.", provider.getName());
+			log.info("🔑 Clé API {} TRADE ajoutée (chiffrée) pour OKlm depuis les propriétés.", provider.getName());
 		} catch (MasterKeyMissingException e) {
-			logger.warn("❗ TRADEIO_MASTER_KEY absente : credential {} TRADE non créée (rien écrit en clair).", provider.getName());
+			log.warn("❗ TRADEIO_MASTER_KEY absente : credential {} TRADE non créée (rien écrit en clair).", provider.getName());
 		}
 	}
 
@@ -499,7 +498,7 @@ public class ApiCredentialInitializer implements CommandLineRunner {
 		String passphrase = environment.getProperty(prefix + ".passphrase");
 		if (apiKey == null || apiKey.isBlank() || secretKey == null || secretKey.isBlank()
 				|| (requirePassphrase && (passphrase == null || passphrase.isBlank()))) {
-			logger.warn("❗ `{}.apiKey` / `{}.secretKey`{} absentes : aucune credential {} créée pour OKlm "
+			log.warn("❗ `{}.apiKey` / `{}.secretKey`{} absentes : aucune credential {} créée pour OKlm "
 					+ "(à renseigner dans application-*.properties ou directement en DB, table api_credentials).",
 					prefix, prefix, requirePassphrase ? " / `" + prefix + ".passphrase`" : "", provider.getName());
 			return;
@@ -513,6 +512,6 @@ public class ApiCredentialInitializer implements CommandLineRunner {
 				.enabled(enabled)
 				.createdAt(LocalDateTime.now())
 				.build());
-		logger.info("🔑 Clé API {} ajoutée pour OKlm depuis les propriétés.", provider.getName());
+		log.info("🔑 Clé API {} ajoutée pour OKlm depuis les propriétés.", provider.getName());
 	}
 }

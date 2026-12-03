@@ -12,10 +12,9 @@ import fr.ses10doigts.tradeIO5.service.tree.indicator.IndicatorCredentialResolve
 import fr.ses10doigts.tradeIO5.service.tree.indicator.external.etfflow.EtfFlowAsset;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.external.sosovalue.CachingEtfFlowClient;
 import lombok.RequiredArgsConstructor;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Rafraîchissement quotidien délibéré d'ETF_FLOW (BTC + ETH), docs/archive/etudes/etude-cache-etf-flow-historisation.md.
@@ -38,9 +37,9 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class EtfFlowHistorizationJob {
 
-    private static final Logger logger = LoggerFactory.getLogger(EtfFlowHistorizationJob.class);
 
     private final CachingEtfFlowClient cachingEtfFlowClient;
     private final IndicatorCredentialResolver credentialResolver;
@@ -54,7 +53,7 @@ public class EtfFlowHistorizationJob {
     private JobOutcome refreshAll() {
         ApiCredentialDTO credential = credentialResolver.resolve(IndicatorType.ETF_FLOW);
         if (credential == null) {
-            logger.warn("EtfFlowHistorizationJob: aucune credential SOSOVALUE résolue, exécution ignorée.");
+            log.warn("EtfFlowHistorizationJob: aucune credential SOSOVALUE résolue, exécution ignorée.");
             return new JobOutcome(1, "aucune credential SOSOVALUE résolue");
         }
 
@@ -63,17 +62,17 @@ public class EtfFlowHistorizationJob {
             try {
                 EtfFlowResponse response = cachingEtfFlowClient.refresh(credential, asset);
                 if (response.isValid()) {
-                    logger.info("EtfFlowHistorizationJob: {} rafraîchi (date={}, total={}).",
+                    log.info("EtfFlowHistorizationJob: {} rafraîchi (date={}, total={}).",
                             asset, response.getDate(), response.getTotal());
                 } else {
-                    logger.warn("EtfFlowHistorizationJob: réponse invalide pour {}, snapshot non persisté ce cycle.", asset);
+                    log.warn("EtfFlowHistorizationJob: réponse invalide pour {}, snapshot non persisté ce cycle.", asset);
                     errors++;
                 }
             } catch (Exception e) {
                 // Isolation par asset (même principe que MediaWatchIngestionJob#pollActiveSources) :
                 // un échec sur un asset ne doit jamais empêcher la tentative sur l'autre.
                 errors++;
-                logger.error("EtfFlowHistorizationJob: échec du rafraîchissement pour {}", asset, e);
+                log.error("EtfFlowHistorizationJob: échec du rafraîchissement pour {}", asset, e);
             }
         }
         return new JobOutcome(errors, errors + " erreur(s) sur " + EtfFlowAsset.values().length + " asset(s)");

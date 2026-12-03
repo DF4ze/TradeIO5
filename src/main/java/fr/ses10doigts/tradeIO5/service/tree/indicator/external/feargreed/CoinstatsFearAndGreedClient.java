@@ -4,16 +4,15 @@ import fr.ses10doigts.tradeIO5.exceptions.ExternalApiException;
 import fr.ses10doigts.tradeIO5.model.dto.tree.indicator.external.FearAndGreedResponse;
 import fr.ses10doigts.tradeIO5.model.dto.provider.web.ApiCredentialDTO;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.external.AbstractExternalIndicator;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
+import lombok.extern.slf4j.Slf4j;
 
 @Component
+@Slf4j
 public class CoinstatsFearAndGreedClient extends AbstractExternalIndicator implements FearAndGreedProvider{
-    private final Logger logger = LoggerFactory.getLogger(CoinstatsFearAndGreedClient.class);
 
 
     @Override
@@ -24,11 +23,11 @@ public class CoinstatsFearAndGreedClient extends AbstractExternalIndicator imple
             response = getFearAndGreed(credential);
 
         }catch (ExternalApiException e){
-            logger.warn("{} unavailable: {}", credential.provider(), e.getMessage());
+            log.warn("{} unavailable: {}", credential.provider(), e.getMessage());
             return FearAndGreedResponse.invalid();
 
         } catch (Exception e) {
-            logger.error("{} unexpected error", credential.provider(), e);
+            log.error("{} unexpected error", credential.provider(), e);
             return FearAndGreedResponse.invalid();
         }
          return response;

@@ -8,18 +8,17 @@ import fr.ses10doigts.tradeIO5.model.dto.tree.strategy.MarketContext;
 import fr.ses10doigts.tradeIO5.model.dto.tree.indicator.IndicatorParameters;
 import fr.ses10doigts.tradeIO5.model.dto.tree.indicator.IndicatorResult;
 import lombok.Data;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
+import lombok.extern.slf4j.Slf4j;
 
 @Data
+@Slf4j
 public abstract class AbstractAdvisor implements DecisionAdvisor{
-    private final Logger logger = LoggerFactory.getLogger(AbstractAdvisor.class);
 
     private Map<String, LlmAdvice> cache = new ConcurrentHashMap<>();
     private Duration timeout = Duration.ofSeconds(60);
@@ -53,7 +52,7 @@ public abstract class AbstractAdvisor implements DecisionAdvisor{
             return advice;
 
         } catch (Exception e) {
-            logger.warn("LLM timeout/failure → fallback", e);
+            log.warn("LLM timeout/failure → fallback", e);
             return LlmAdvice.invalid();
         }
     }

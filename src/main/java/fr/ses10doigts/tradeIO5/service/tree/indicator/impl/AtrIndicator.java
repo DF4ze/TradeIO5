@@ -7,13 +7,12 @@ import fr.ses10doigts.tradeIO5.model.dto.tree.indicator.IndicatorParameters;
 import fr.ses10doigts.tradeIO5.model.dto.tree.indicator.IndicatorResult;
 import fr.ses10doigts.tradeIO5.model.enumerate.tree.indicator.IndicatorType;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.Indicator;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.util.List;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * ATR (Average True Range), lissage de Wilder.
@@ -23,8 +22,8 @@ import java.util.List;
  * il reprend le calcul du True Range (mais sans la couche +DI/-DI/DX).
  */
 @Component
+@Slf4j
 public class AtrIndicator implements Indicator {
-    private final Logger logger = LoggerFactory.getLogger(AtrIndicator.class);
 
     public static final String P_PERIOD_NAME = "period";
 
@@ -58,7 +57,7 @@ public class AtrIndicator implements Indicator {
         List<MarketData> data = series.getMarketDatas();
 
         if (period <= 0 || data.size() < period + 1) {
-            logger.error("Invalid context : MarketData size too short for ATR");
+            log.error("Invalid context : MarketData size too short for ATR");
             return IndicatorResult.invalid();
         }
 
@@ -74,7 +73,7 @@ public class AtrIndicator implements Indicator {
 
             if (curr.getHigh() == null || curr.getLow() == null || curr.getClose() == null
                     || prev.getClose() == null) {
-                logger.error("Invalid context : high/low/close required for ATR");
+                log.error("Invalid context : high/low/close required for ATR");
                 return IndicatorResult.invalid();
             }
 
@@ -98,7 +97,7 @@ public class AtrIndicator implements Indicator {
                     .divide(bdPeriod, MathContext.DECIMAL64);
         }
 
-        logger.debug("{} indicator with {} = {} on TF {} returns {}", getType(), P_PERIOD_NAME, period, series.getTimeFrame(), atr);
+        log.debug("{} indicator with {} = {} on TF {} returns {}", getType(), P_PERIOD_NAME, period, series.getTimeFrame(), atr);
 
         return IndicatorResult.builder()
                 .value(atr.doubleValue())

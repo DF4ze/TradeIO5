@@ -4,10 +4,9 @@ import com.binance.connector.client.exceptions.BinanceClientException;
 import com.binance.connector.client.exceptions.BinanceConnectorException;
 import com.binance.connector.client.impl.SpotClientImpl;
 import fr.ses10doigts.tradeIO5.model.dto.market.OrderBookSnapshot;
+import lombok.extern.slf4j.Slf4j;
 import org.json.JSONArray;
 import org.json.JSONObject;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -31,10 +30,9 @@ import java.util.Map;
  * sans-clé de {@code SpotClientImpl} n'ouvre aucune connexion réseau (même mécanique que
  * {@code BinanceMarketDataApiClient}), le coût d'une seconde instance est donc négligeable.
  */
+@Slf4j
 @Component
 public class BinanceOrderBookApiClient {
-
-    private static final Logger logger = LoggerFactory.getLogger(BinanceOrderBookApiClient.class);
 
     private final SpotClientImpl client;
 
@@ -60,9 +58,9 @@ public class BinanceOrderBookApiClient {
             String response = client.createMarket().depth(params);
             return mapDepthResponse(response);
         } catch (BinanceClientException | BinanceConnectorException e) {
-            logger.warn("Failed to fetch Binance order book for {} : {}", symbol, e.getMessage());
+            log.warn("Failed to fetch Binance order book for {} : {}", symbol, e.getMessage());
         } catch (Exception e) {
-            logger.warn("Unexpected error while fetching Binance order book for {} : {}", symbol, e.getMessage());
+            log.warn("Unexpected error while fetching Binance order book for {} : {}", symbol, e.getMessage());
         }
         return null;
     }

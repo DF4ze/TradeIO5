@@ -3,14 +3,13 @@ package fr.ses10doigts.tradeIO5.service.connector;
 import fr.ses10doigts.tradeIO5.configuration.properties.OpenAIProperties;
 import fr.ses10doigts.tradeIO5.model.entity.llm.LlmCallLogEntity;
 import lombok.RequiredArgsConstructor;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.util.Collection;
 import java.util.Optional;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Calcule le coût réel d'un ou plusieurs {@link LlmCallLogEntity} à la demande, à partir du
@@ -20,9 +19,9 @@ import java.util.Optional;
  */
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class LlmCostCalculator {
 
-    private final Logger logger = LoggerFactory.getLogger(LlmCostCalculator.class);
 
     private static final BigDecimal PER_MILLION = BigDecimal.valueOf(1_000_000);
 
@@ -32,21 +31,21 @@ public class LlmCostCalculator {
      * Coût du log donné, ou {@link Optional#empty()} si aucun tarif n'est configuré pour son
      * modèle (pas d'exception : un tarif manquant ne doit pas casser un rapport agrégé).
      */
-    public Optional<BigDecimal> cost(LlmCallLogEntity log) {
-        OpenAIProperties.ModelPricing pricing = props.pricing().get(log.getModel());
+    public Optional<BigDecimal> cost(LlmCallLogEntity callLog) {
+        OpenAIProperties.ModelPricing pricing = props.pricing().get(callLog.getModel());
 
         if (pricing == null) {
-            logger.warn("Aucun tarif configuré pour le modèle {} (tradeio.openai.pricing.{}.input/.output) — coût non calculable pour le log id={}",
-                    log.getModel(), log.getModel(), log.getId());
+            log.warn("Aucun tarif configuré pour le modèle {} (tradeio.openai.pricing.{}.input/.output) — coût non calculable pour le log id={}",
+                    callLog.getModel(), callLog.getModel(), callLog.getId());
             return Optional.empty();
         }
 
         BigDecimal inputCost = pricing.input()
-                .multiply(BigDecimal.valueOf(Optional.ofNullable(log.getInputTokens()).orElse(0L)))
+                .multiply(BigDecimal.valueOf(Optional.ofNullable(callLog.getInputTokens()).orElse(0L)))
                 .divide(PER_MILLION, MathContext.DECIMAL64);
 
         BigDecimal outputCost = pricing.output()
-                .multiply(BigDecimal.valueOf(Optional.ofNullable(log.getOutputTokens()).orElse(0L)))
+                .multiply(BigDecimal.valueOf(Optional.ofNullable(callLog.getOutputTokens()).orElse(0L)))
                 .divide(PER_MILLION, MathContext.DECIMAL64);
 
         return Optional.of(inputCost.add(outputCost));

@@ -8,8 +8,6 @@ import fr.ses10doigts.tradeIO5.model.dto.tree.indicator.external.EtfFlowResponse
 import fr.ses10doigts.tradeIO5.service.tree.indicator.external.AbstractExternalIndicator;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.external.etfflow.EtfFlowAsset;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.external.etfflow.EtfFlowProvider;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.web.reactive.function.client.ClientResponse;
 import reactor.core.publisher.Mono;
@@ -20,6 +18,7 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Client SoSoValue (docs/archive/etudes/etude-sourcing-etf-flow-alternative-farside.md) : remplace
@@ -74,9 +73,9 @@ import java.util.Map;
  * {@code EtfFlowIndicator}. Toujours instanciable directement ({@code new SosoValueEtfFlowClient()}),
  * ses tests existants ne changent pas.
  */
+@Slf4j
 public class SosoValueEtfFlowClient extends AbstractExternalIndicator implements EtfFlowProvider {
 
-    private static final Logger logger = LoggerFactory.getLogger(SosoValueEtfFlowClient.class);
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
     private static final String API_KEY_HEADER = "x-soso-api-key";
@@ -103,10 +102,10 @@ public class SosoValueEtfFlowClient extends AbstractExternalIndicator implements
 
             return parse(body, asset);
         } catch (ExternalApiException e) {
-            logger.warn("SoSoValue ({}) unavailable: {}", asset, e.getMessage());
+            log.warn("SoSoValue ({}) unavailable: {}", asset, e.getMessage());
             return EtfFlowResponse.invalid();
         } catch (Exception e) {
-            logger.error("SoSoValue ({}) unexpected error", asset, e);
+            log.error("SoSoValue ({}) unexpected error", asset, e);
             return EtfFlowResponse.invalid();
         }
     }
@@ -122,7 +121,7 @@ public class SosoValueEtfFlowClient extends AbstractExternalIndicator implements
     static EtfFlowResponse parse(String body, EtfFlowAsset asset) {
         JsonNode root = readTree(body);
         if (root == null) {
-            logger.warn("SoSoValue ({}) parsing failed at step 'fetch': empty/invalid JSON body", asset);
+            log.warn("SoSoValue ({}) parsing failed at step 'fetch': empty/invalid JSON body", asset);
             return EtfFlowResponse.invalid();
         }
 
@@ -135,7 +134,7 @@ public class SosoValueEtfFlowClient extends AbstractExternalIndicator implements
         // par ailleurs tous mappés à un statut HTTP non-200, déjà couvert par onStatus 4xx/5xx dans
         // fetch(), mais on vérifie quand même par robustesse plutôt que de supposer).
         if (!root.isObject()) {
-            logger.warn("SoSoValue ({}) parsing failed at step 'envelope': expected a JSON object, got {}",
+            log.warn("SoSoValue ({}) parsing failed at step 'envelope': expected a JSON object, got {}",
                     asset, root.getNodeType());
             return EtfFlowResponse.invalid();
         }
@@ -144,30 +143,30 @@ public class SosoValueEtfFlowClient extends AbstractExternalIndicator implements
         // en soi une anomalie de forme si le code l'explique déjà.
         int code = root.path("code").asInt(0);
         if (code != 0) {
-            logger.warn("SoSoValue ({}) parsing failed at step 'envelope': code={} message='{}'",
+            log.warn("SoSoValue ({}) parsing failed at step 'envelope': code={} message='{}'",
                     asset, code, root.path("message").asText(""));
             return EtfFlowResponse.invalid();
         }
         if (!root.hasNonNull("data")) {
-            logger.warn("SoSoValue ({}) parsing failed at step 'envelope': 'code' is 0 but 'data' "
+            log.warn("SoSoValue ({}) parsing failed at step 'envelope': 'code' is 0 but 'data' "
                     + "field is missing/null", asset);
             return EtfFlowResponse.invalid();
         }
 
         JsonNode data = root.get("data");
         if (!data.isArray() || data.isEmpty()) {
-            logger.warn("SoSoValue ({}) parsing failed at step 'body shape': expected non-empty array in "
+            log.warn("SoSoValue ({}) parsing failed at step 'body shape': expected non-empty array in "
                     + "'data', got {}", asset, data.getNodeType());
             return EtfFlowResponse.invalid();
         }
 
         JsonNode latest = data.get(0);
         if (!latest.hasNonNull("date")) {
-            logger.warn("SoSoValue ({}) parsing failed at step 'date': field missing from first row", asset);
+            log.warn("SoSoValue ({}) parsing failed at step 'date': field missing from first row", asset);
             return EtfFlowResponse.invalid();
         }
         if (!latest.hasNonNull("total_net_inflow")) {
-            logger.warn("SoSoValue ({}) parsing failed at step 'total_net_inflow': field missing from first row",
+            log.warn("SoSoValue ({}) parsing failed at step 'total_net_inflow': field missing from first row",
                     asset);
             return EtfFlowResponse.invalid();
         }
@@ -176,7 +175,7 @@ public class SosoValueEtfFlowClient extends AbstractExternalIndicator implements
         try {
             date = LocalDate.parse(latest.get("date").asText());
         } catch (DateTimeParseException e) {
-            logger.warn("SoSoValue ({}) parsing failed at step 'date format' on '{}': {}",
+            log.warn("SoSoValue ({}) parsing failed at step 'date format' on '{}': {}",
                     asset, latest.get("date").asText(), e.getMessage());
             return EtfFlowResponse.invalid();
         }
@@ -220,10 +219,10 @@ public class SosoValueEtfFlowClient extends AbstractExternalIndicator implements
 
             return parseHistory(body, asset);
         } catch (ExternalApiException e) {
-            logger.warn("SoSoValue history ({}) unavailable: {}", asset, e.getMessage());
+            log.warn("SoSoValue history ({}) unavailable: {}", asset, e.getMessage());
             return List.of();
         } catch (Exception e) {
-            logger.error("SoSoValue history ({}) unexpected error", asset, e);
+            log.error("SoSoValue history ({}) unexpected error", asset, e);
             return List.of();
         }
     }
@@ -241,25 +240,25 @@ public class SosoValueEtfFlowClient extends AbstractExternalIndicator implements
     static List<EtfFlowResponse> parseHistory(String body, EtfFlowAsset asset) {
         JsonNode root = readTree(body);
         if (root == null || !root.isObject()) {
-            logger.warn("SoSoValue history ({}) parsing failed at step 'envelope': empty/invalid/non-object JSON body", asset);
+            log.warn("SoSoValue history ({}) parsing failed at step 'envelope': empty/invalid/non-object JSON body", asset);
             return List.of();
         }
 
         int code = root.path("code").asInt(0);
         if (code != 0) {
-            logger.warn("SoSoValue history ({}) parsing failed at step 'envelope': code={} message='{}'",
+            log.warn("SoSoValue history ({}) parsing failed at step 'envelope': code={} message='{}'",
                     asset, code, root.path("message").asText(""));
             return List.of();
         }
         if (!root.hasNonNull("data") || !root.get("data").isArray()) {
-            logger.warn("SoSoValue history ({}) parsing failed at step 'body shape': 'data' missing/not an array", asset);
+            log.warn("SoSoValue history ({}) parsing failed at step 'body shape': 'data' missing/not an array", asset);
             return List.of();
         }
 
         List<EtfFlowResponse> results = new ArrayList<>();
         for (JsonNode row : root.get("data")) {
             if (!row.hasNonNull("date") || !row.hasNonNull("total_net_inflow")) {
-                logger.warn("SoSoValue history ({}) : ligne ignorée (date/total_net_inflow manquant) : {}", asset, row);
+                log.warn("SoSoValue history ({}) : ligne ignorée (date/total_net_inflow manquant) : {}", asset, row);
                 continue;
             }
             try {
@@ -267,7 +266,7 @@ public class SosoValueEtfFlowClient extends AbstractExternalIndicator implements
                 double total = row.get("total_net_inflow").asDouble();
                 results.add(EtfFlowResponse.builder().valid(true).date(date).total(total).byIssuer(Map.of()).build());
             } catch (DateTimeParseException e) {
-                logger.warn("SoSoValue history ({}) : ligne ignorée (date illisible '{}')", asset, row.get("date").asText());
+                log.warn("SoSoValue history ({}) : ligne ignorée (date illisible '{}')", asset, row.get("date").asText());
             }
         }
         return results;

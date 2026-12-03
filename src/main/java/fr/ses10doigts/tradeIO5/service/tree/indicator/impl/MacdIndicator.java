@@ -4,16 +4,15 @@ import fr.ses10doigts.tradeIO5.model.dto.tree.indicator.*;
 import fr.ses10doigts.tradeIO5.model.enumerate.tree.indicator.IndicatorType;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.DependentIndicator;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.Indicator;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
 
 @Component
+@Slf4j
 public class MacdIndicator implements Indicator, DependentIndicator {
-    private final Logger logger = LoggerFactory.getLogger(MacdIndicator.class);
 
 
     public static final String P_FAST_PERIOD_NAME = "fastPeriod";
@@ -88,7 +87,7 @@ public class MacdIndicator implements Indicator, DependentIndicator {
         if (fast == null || slow == null ||
                 fast.getResult() == null || slow.getResult() == null ||
                 !fast.getResult().isValid() ||  !slow.getResult().isValid()) {
-            logger.error("Invalid dependency : FAST_EMA or SLOW_EMA");
+            log.error("Invalid dependency : FAST_EMA or SLOW_EMA");
             return IndicatorResult.invalid();
         }
 

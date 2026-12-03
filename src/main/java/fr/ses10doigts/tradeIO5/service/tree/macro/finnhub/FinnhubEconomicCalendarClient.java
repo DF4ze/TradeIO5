@@ -9,8 +9,6 @@ import fr.ses10doigts.tradeIO5.model.enumerate.tree.macro.MacroEventImpact;
 import fr.ses10doigts.tradeIO5.model.enumerate.tree.macro.MacroEventSource;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.external.AbstractExternalIndicator;
 import fr.ses10doigts.tradeIO5.service.tree.macro.MacroEventProvider;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.ClientResponse;
@@ -25,6 +23,7 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Client Finnhub (étude "indicateurs-macro-externes" §14 item G) : base
@@ -41,6 +40,7 @@ import java.util.List;
  * simplement ignorée (jamais d'exception). <b>À revalider dès la création d'une vraie clé.</b>
  */
 @Component
+@Slf4j
 public class FinnhubEconomicCalendarClient extends AbstractExternalIndicator implements MacroEventProvider {
 
     static final String PATH = "/calendar/economic";
@@ -48,7 +48,6 @@ public class FinnhubEconomicCalendarClient extends AbstractExternalIndicator imp
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final DateTimeFormatter DATE_PARAM_FORMAT = DateTimeFormatter.ISO_LOCAL_DATE;
 
-    private final Logger logger = LoggerFactory.getLogger(FinnhubEconomicCalendarClient.class);
 
     @Override
     public List<MacroEvent> fetchEvents(ApiCredentialDTO credential, Instant from, Instant to) {
@@ -68,10 +67,10 @@ public class FinnhubEconomicCalendarClient extends AbstractExternalIndicator imp
 
             return parseEvents(body);
         } catch (ExternalApiException e) {
-            logger.warn("Finnhub (economic calendar) unavailable: {}", e.getMessage());
+            log.warn("Finnhub (economic calendar) unavailable: {}", e.getMessage());
             return List.of();
         } catch (Exception e) {
-            logger.error("Finnhub (economic calendar) unexpected error", e);
+            log.error("Finnhub (economic calendar) unexpected error", e);
             return List.of();
         }
     }

@@ -12,14 +12,13 @@ import fr.ses10doigts.tradeIO5.service.tree.event.engine.EventBus;
 import fr.ses10doigts.tradeIO5.service.tree.helper.MarketOpinionHelper;
 import fr.ses10doigts.tradeIO5.service.tree.opinion.MarketOpinion;
 import fr.ses10doigts.tradeIO5.service.tree.opinion.advisor.DecisionAdvisor;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Opinion {@code EXTERNAL} (étude "extension-risk-macro-external" §4) : avis d'un
@@ -33,8 +32,8 @@ import java.util.Set;
  * pas de sens ici — il n'y a qu'un seul appel direct au {@code DecisionAdvisor}, rien à agréger.
  */
 @Component
+@Slf4j
 public class ExternalMarketOpinion implements MarketOpinion {
-    private final Logger logger = LoggerFactory.getLogger(ExternalMarketOpinion.class);
 
     private final DecisionAdvisor advisor;
 
@@ -66,7 +65,7 @@ public class ExternalMarketOpinion implements MarketOpinion {
             // Fallback déjà géré par AbstractAdvisor (timeout/erreur -> LlmAdvice.invalid()) :
             // on ne publie pas d'OpinionEvent plutôt que de publier un signal NEUTRAL qui
             // pourrait être classifié à tort en scénario RANGE par ScenarioFactory.
-            logger.warn("{} : LlmAdvice invalide (timeout/erreur), aucun OpinionEvent publié", getName());
+            log.warn("{} : LlmAdvice invalide (timeout/erreur), aucun OpinionEvent publié", getName());
             return;
         }
 

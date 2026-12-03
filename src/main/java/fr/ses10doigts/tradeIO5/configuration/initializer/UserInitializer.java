@@ -6,8 +6,6 @@ import fr.ses10doigts.tradeIO5.security.model.User;
 import fr.ses10doigts.tradeIO5.security.repository.RoleRepository;
 import fr.ses10doigts.tradeIO5.security.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.core.annotation.Order;
 import org.springframework.core.env.Environment;
@@ -15,13 +13,14 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
+import lombok.extern.slf4j.Slf4j;
 
 @Component
 @RequiredArgsConstructor
 @Order(20)
+@Slf4j
 public class UserInitializer implements CommandLineRunner {
 
-	private static final Logger logger = LoggerFactory.getLogger(UserInitializer.class);
 
 	private final UserRepository userRepository;
     private final RoleRepository roleRepository;
@@ -48,7 +47,7 @@ public class UserInitializer implements CommandLineRunner {
 
             userRepository.save(user);
 
-			logger.info("✅ Utilisateur OKlm créé avec tous les rôles.");
+			log.info("✅ Utilisateur OKlm créé avec tous les rôles.");
         }
 
         existing = userRepository.findByUsername("System");
@@ -67,17 +66,17 @@ public class UserInitializer implements CommandLineRunner {
 
             userRepository.save(user);
 
-            logger.info("✅ Utilisateur System créé.");
+            log.info("✅ Utilisateur System créé.");
         }else{
-            logger.debug("✅ Utilisateur System déjà créé.");
+            log.debug("✅ Utilisateur System déjà créé.");
         }
 
 		List<String> activeProfiles = Arrays.asList(environment.getActiveProfiles());
 		if (activeProfiles.contains("dev")) {
-			logger.debug("🔐 Compte de test :");
-			logger.debug("URL       : http://localhost:8080/login");
-			logger.debug("Utilisateur : OKlm");
-			logger.debug("Mot de passe : V!veLaV!e31!");
+			log.debug("🔐 Compte de test :");
+			log.debug("URL       : http://localhost:8080/login");
+			log.debug("Utilisateur : OKlm");
+			log.debug("Mot de passe : V!veLaV!e31!");
 		}
     }
 }

@@ -26,8 +26,10 @@ Règles de développement pour ce projet, à respecter par tout contributeur (hu
   2026-09-13) et `MacroMarketOpinion` (rate-limit Twelve Data sur DXY, 17/08) pour deux précédents
   concrets sur ce projet.
 - **Utiliser Lombok**
+- **Logger via `@Slf4j`** (Lombok) : jamais de `LoggerFactory.getLogger(...)` ni de champ `Logger` déclaré à la main ; utiliser le champ `log` généré. Exception : logger nommé dynamiquement/logback (tests qui attachent un appender).
 - **Loguer** Mettre en INFO les points clés comme les changements d'état, mettre en DEBUG les valeurs clés.
 - **Utiliser getFirst()/getLast() sur les List/Collection**, ne pas faire de .get(0) ou autre pour récupérer ces valeurs.
+- **Sécurité** : `WebSecurityConfig` laisse `/**` en `permitAll` (choix assumé, pas de deny-by-default) => tout nouvel endpoint non public doit porter `@PreAuthorize`. Cookie JWT : `HttpOnly` + `SameSite=Lax`. XML externe : parseurs durcis anti-XXE. Décision de Clem (2026-12-03) : pas de durcissement qui gêne le dev (pas de flag `Secure`, CORS et messages d'erreur inchangés).
 - **Rester dans les clous fiscaux (France)** : aucun chemin d'ordre ni fonctionnalité ne doit créer un événement taxable (pas de nœud fiat, cf. `ExecutionDefaults.FIAT_CURRENCIES`). Ne le signaler au propriétaire que si une demande fait sortir des clous.
 - Collections : `isEmpty()` plutôt que `size()==0` ; `getFirst()`/`getLast()` plutôt que `get(0)`/`get(size-1)` (prod ET tests).
 - JUnit : `assertTrue(x)`/`assertFalse(x)` directs, pas `assertEquals(true,x)` ni `assertTrue(!x)`.

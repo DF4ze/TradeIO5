@@ -11,8 +11,6 @@ import fr.ses10doigts.tradeIO5.model.dto.tree.indicator.IndicatorSnapshot;
 import fr.ses10doigts.tradeIO5.model.enumerate.tree.indicator.IndicatorType;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.DependentIndicator;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.Indicator;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -20,6 +18,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Zones de rejet (étude "indicateurs-macro-externes", §14, item J) : détecte les bougies qui
@@ -49,9 +48,9 @@ import java.util.Map;
  * une {@code Strategy}/{@code Opinion}.
  */
 @Component
+@Slf4j
 public class RejectionZoneIndicator implements Indicator, DependentIndicator {
 
-    private final Logger logger = LoggerFactory.getLogger(RejectionZoneIndicator.class);
 
     public static final String P_K1 = "k1";
     public static final String P_K2 = "k2";
@@ -142,12 +141,12 @@ public class RejectionZoneIndicator implements Indicator, DependentIndicator {
         IndicatorSnapshot atrSnapshot = context.dependencies().get(K_ATR);
         if (atrSnapshot == null || atrSnapshot.getResult() == null || !atrSnapshot.getResult().isValid()
                 || atrSnapshot.getResult().getValue() == null) {
-            logger.error("Invalid dependency : ATR");
+            log.error("Invalid dependency : ATR");
             return IndicatorResult.invalid();
         }
         double atr = atrSnapshot.getResult().getValue();
         if (atr <= 0) {
-            logger.error("Invalid dependency : ATR is zero or negative, cannot detect rejections");
+            log.error("Invalid dependency : ATR is zero or negative, cannot detect rejections");
             return IndicatorResult.invalid();
         }
 
@@ -161,7 +160,7 @@ public class RejectionZoneIndicator implements Indicator, DependentIndicator {
         List<MarketData> data = series.getMarketDatas();
 
         if (lookback <= 0 || data.size() < lookback) {
-            logger.error("Invalid context : MarketData size too short for RejectionZone lookback={}", lookback);
+            log.error("Invalid context : MarketData size too short for RejectionZone lookback={}", lookback);
             return IndicatorResult.invalid();
         }
 
@@ -175,7 +174,7 @@ public class RejectionZoneIndicator implements Indicator, DependentIndicator {
             MarketData candle = window.get(i);
             if (candle.getOpen() == null || candle.getHigh() == null
                     || candle.getLow() == null || candle.getClose() == null) {
-                logger.error("Invalid context : open/high/low/close required for RejectionZone");
+                log.error("Invalid context : open/high/low/close required for RejectionZone");
                 return IndicatorResult.invalid();
             }
 
@@ -230,7 +229,7 @@ public class RejectionZoneIndicator implements Indicator, DependentIndicator {
             values.put(V_NEAREST_RESISTANCE_TOUCHES, (double) nearestResistance.touches);
         }
 
-        logger.debug("{} indicator on TF {} returns support={}, resistance={}",
+        log.debug("{} indicator on TF {} returns support={}, resistance={}",
                 getType(), series.getTimeFrame(), nearestSupport, nearestResistance);
 
         return IndicatorResult.builder()

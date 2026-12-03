@@ -8,14 +8,13 @@ import fr.ses10doigts.tradeIO5.model.dto.tree.indicator.IndicatorResult;
 import fr.ses10doigts.tradeIO5.model.enumerate.tree.indicator.IndicatorType;
 import fr.ses10doigts.tradeIO5.service.connector.apiclient.marketdata.BinanceOrderBookApiClient;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.Indicator;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.util.List;
 import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Carnet d'ordres Binance ("market", sans levier) — étude "indicateurs-macro-externes" §6a.
@@ -33,6 +32,7 @@ import java.util.Map;
  * liquidité" (traité plus tard, Lot 3).
  */
 @Component
+@Slf4j
 public class OrderBookIndicator implements Indicator {
 
     public static final String P_PRICE_BAND_PERCENT = "priceBandPercent";
@@ -45,7 +45,6 @@ public class OrderBookIndicator implements Indicator {
     public static final String V_ASK_VOLUME = "askVolume";
     public static final String V_IMBALANCE = "imbalance";
 
-    private final Logger logger = LoggerFactory.getLogger(OrderBookIndicator.class);
 
     private final BinanceOrderBookApiClient client;
 
@@ -74,7 +73,7 @@ public class OrderBookIndicator implements Indicator {
     public IndicatorResult compute(IndicatorContext context, IndicatorParameters parameters) {
         String symbol = context.symbol();
         if (symbol == null) {
-            logger.warn("{} : aucun symbole dans le contexte, indicateur invalid", getType());
+            log.warn("{} : aucun symbole dans le contexte, indicateur invalid", getType());
             return IndicatorResult.invalid();
         }
 
@@ -91,7 +90,7 @@ public class OrderBookIndicator implements Indicator {
             return IndicatorResult.invalid();
         }
 
-        logger.debug("{} : {} (band={}%) => bidVolume={}, askVolume={}, imbalance={}",
+        log.debug("{} : {} (band={}%) => bidVolume={}, askVolume={}, imbalance={}",
                 getType(), symbol, bandPercent,
                 volumes.get(V_BID_VOLUME), volumes.get(V_ASK_VOLUME), volumes.get(V_IMBALANCE));
 

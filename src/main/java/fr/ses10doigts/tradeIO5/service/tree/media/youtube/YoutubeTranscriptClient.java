@@ -7,8 +7,6 @@ import fr.ses10doigts.tradeIO5.exceptions.ExternalApiException;
 import fr.ses10doigts.tradeIO5.model.dto.provider.web.ApiCredentialDTO;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.external.AbstractExternalIndicator;
 import org.jsoup.parser.Parser;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
@@ -31,6 +29,7 @@ import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Client transcript générique pour une vidéo YouTube (docs/archive/etudes/etude-veille-media-youtube.md §4, Lot 1).
@@ -85,6 +84,7 @@ import java.util.stream.Collectors;
  * {@link Optional#empty()}, jamais d'exception qui remonte jusqu'au job planifié.
  */
 @Component
+@Slf4j
 public class YoutubeTranscriptClient extends AbstractExternalIndicator {
 
     private static final String WATCH_PATH = "/watch";
@@ -97,7 +97,6 @@ public class YoutubeTranscriptClient extends AbstractExternalIndicator {
 
     private static final Pattern API_KEY_PATTERN = Pattern.compile("\"INNERTUBE_API_KEY\"\\s*:\\s*\"([a-zA-Z0-9_-]+)\"");
 
-    private final Logger logger = LoggerFactory.getLogger(YoutubeTranscriptClient.class);
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     public Optional<List<TranscriptSegment>> fetchTranscript(ApiCredentialDTO credential, String videoId) {
@@ -108,7 +107,7 @@ public class YoutubeTranscriptClient extends AbstractExternalIndicator {
 
             Optional<String> apiKey = extractInnertubeApiKey(html);
             if (apiKey.isEmpty()) {
-                logger.info("YoutubeTranscriptClient: INNERTUBE_API_KEY introuvable pour videoId={}", videoId);
+                log.info("YoutubeTranscriptClient: INNERTUBE_API_KEY introuvable pour videoId={}", videoId);
                 return Optional.empty();
             }
 
@@ -117,7 +116,7 @@ public class YoutubeTranscriptClient extends AbstractExternalIndicator {
 
             Optional<String> captionBaseUrl = extractCaptionBaseUrl(playerResponse);
             if (captionBaseUrl.isEmpty()) {
-                logger.info("YoutubeTranscriptClient: aucune piste de sous-titres pour videoId={}", videoId);
+                log.info("YoutubeTranscriptClient: aucune piste de sous-titres pour videoId={}", videoId);
                 return Optional.empty();
             }
 
@@ -126,10 +125,10 @@ public class YoutubeTranscriptClient extends AbstractExternalIndicator {
             return segments.isEmpty() ? Optional.empty() : Optional.of(segments);
 
         } catch (ExternalApiException e) {
-            logger.warn("YoutubeTranscriptClient: source indisponible pour videoId={} : {}", videoId, e.getMessage());
+            log.warn("YoutubeTranscriptClient: source indisponible pour videoId={} : {}", videoId, e.getMessage());
             return Optional.empty();
         } catch (Exception e) {
-            logger.error("YoutubeTranscriptClient: erreur inattendue pour videoId={}", videoId, e);
+            log.error("YoutubeTranscriptClient: erreur inattendue pour videoId={}", videoId, e);
             return Optional.empty();
         }
     }
@@ -296,6 +295,11 @@ public class YoutubeTranscriptClient extends AbstractExternalIndicator {
 
         try {
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            // Anti-XXE : le XML vient d'un tiers (YouTube), jamais de DTD/entités externes.
+            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+            factory.setFeature(javax.xml.XMLConstants.FEATURE_SECURE_PROCESSING, true);
+            factory.setXIncludeAware(false);
+            factory.setExpandEntityReferences(false);
             DocumentBuilder builder = factory.newDocumentBuilder();
             Document doc = builder.parse(new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8)));
 

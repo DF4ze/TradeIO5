@@ -2,19 +2,18 @@ package fr.ses10doigts.tradeIO5.service.tree.strategy;
 
 import fr.ses10doigts.tradeIO5.model.dto.tree.strategy.StrategyParameters;
 import fr.ses10doigts.tradeIO5.model.enumerate.tree.strategy.StrategyType;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import lombok.extern.slf4j.Slf4j;
 
 @Component
+@Slf4j
 public class StrategyRegistry {
 
-    private static final Logger logger = LoggerFactory.getLogger(StrategyRegistry.class);
 
     private final Map<String, Strategy> strategies;
 
@@ -66,7 +65,7 @@ public class StrategyRegistry {
         }
 
         if (accepted.size() > 1) {
-            logger.warn("Several strategies of type {} accept these parameters ({}), using the first one: {}",
+            log.warn("Several strategies of type {} accept these parameters ({}), using the first one: {}",
                     type, accepted, accepted.get(0).getName());
             return accepted.get(0);
         }
@@ -75,7 +74,7 @@ public class StrategyRegistry {
         // surcharge pas accepts(), ou paramètres ne correspondant à aucune Strategy connue) :
         // on retombe sur l'ancien comportement (premier match par type) plutôt que d'échouer,
         // pour ne pas casser un appelant existant qui fonctionnait déjà ainsi.
-        logger.warn("No strategy of type {} explicitly accepts these parameters ; falling back to the first match: {}",
+        log.warn("No strategy of type {} explicitly accepts these parameters ; falling back to the first match: {}",
                 type, matches.get(0).getName());
         return matches.get(0);
     }

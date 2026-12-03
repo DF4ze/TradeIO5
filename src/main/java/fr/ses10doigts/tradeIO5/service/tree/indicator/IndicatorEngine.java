@@ -2,12 +2,11 @@ package fr.ses10doigts.tradeIO5.service.tree.indicator;
 
 import fr.ses10doigts.tradeIO5.model.dto.tree.indicator.*;
 import lombok.RequiredArgsConstructor;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.util.HashMap;
 import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
 
 
 /**
@@ -21,8 +20,8 @@ import java.util.Map;
  */
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class IndicatorEngine {
-    private static final Logger logger = LoggerFactory.getLogger(IndicatorEngine.class);
 
     private final IndicatorRegistry indicatorRegistry;
     private final IndicatorCache indicatorCache;
@@ -35,7 +34,7 @@ public class IndicatorEngine {
         Indicator indicator = indicatorRegistry.get(parameters.getIndicatorType());
 
         if( !indicator.checkParameters(parameters) ) {
-            logger.error("Indicator {}, mandatory parameter missing in {}", indicator.getType(), parameters);
+            log.error("Indicator {}, mandatory parameter missing in {}", indicator.getType(), parameters);
 
             return IndicatorSnapshot.builder()
                     .indicatorType(indicator.getType())

@@ -10,12 +10,11 @@ import fr.ses10doigts.tradeIO5.model.enumerate.media.ClaimHorizon;
 import fr.ses10doigts.tradeIO5.model.enumerate.tree.SignalType;
 import fr.ses10doigts.tradeIO5.service.connector.OpenAIService;
 import fr.ses10doigts.tradeIO5.service.tree.media.youtube.TranscriptSegment;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.stream.Collectors;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Passe 2 du pipeline de veille média (docs/archive/etudes/etude-veille-media-youtube.md §2, Lot 2 item B) :
@@ -24,11 +23,11 @@ import java.util.stream.Collectors;
  * vidéos jugées pertinentes par la passe 1.
  */
 @Service
+@Slf4j
 public class TranscriptClaimExtractionService {
 
     private static final String CALL_SITE = "media-watch:extraction";
 
-    private final Logger logger = LoggerFactory.getLogger(TranscriptClaimExtractionService.class);
 
     private final OpenAIService openAIService;
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -88,7 +87,7 @@ public class TranscriptClaimExtractionService {
         try {
             return objectMapper.readValue(transcriptJson, new TypeReference<List<TranscriptSegment>>() {});
         } catch (JsonProcessingException e) {
-            logger.error("TranscriptClaimExtractionService: transcript JSON illisible", e);
+            log.error("TranscriptClaimExtractionService: transcript JSON illisible", e);
             return List.of();
         }
     }

@@ -10,8 +10,6 @@ import fr.ses10doigts.tradeIO5.service.connector.apiclient.marketdata.exception.
 import fr.ses10doigts.tradeIO5.service.connector.apiclient.marketdata.exception.ProviderUnavailableException;
 import fr.ses10doigts.tradeIO5.service.connector.apiclient.marketdata.exception.SymbolNotFoundException;
 import fr.ses10doigts.tradeIO5.service.market.DomainClock;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -20,6 +18,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * {@link MarketDataApiClient} Revolut X : {@code GET /1.0/public/candles/{symbol}} (sans clé, sans {@code ApiCredential}),
@@ -27,9 +26,9 @@ import java.util.Map;
  * en millisecondes. Pagination vers l'avant ({@link CandlePaginator}) à 1 requête/s (limite publique).
  */
 @Component
+@Slf4j
 public class RevolutXMarketDataApiClient implements MarketDataApiClient {
 
-    private static final Logger logger = LoggerFactory.getLogger(RevolutXMarketDataApiClient.class);
 
     private static final String CANDLES_PATH = "/1.0/public/candles/";
     private static final Map<TimeFrame, Integer> NATIVE_INTERVAL_MINUTES = Map.of(TimeFrame.H1, 60, TimeFrame.D1, 1440);
@@ -54,10 +53,10 @@ public class RevolutXMarketDataApiClient implements MarketDataApiClient {
                     MarketDataProviderLimits.MAX_PAGES_PER_FETCH, MarketDataProviderLimits.REVOLUT_X_PAGE_PAUSE_MILLIS,
                     (start, pageLimit) -> fetchPage(symbol, timeFrame, minutes, start, until, pageLimit));
         } catch (MarketDataProviderException e) {
-            logger.warn("Failed to fetch Revolut X candles for {} ({} min) : {}", symbol, minutes, e.getMessage());
+            log.warn("Failed to fetch Revolut X candles for {} ({} min) : {}", symbol, minutes, e.getMessage());
             throw e;
         } catch (Exception e) {
-            logger.warn("Failed to fetch Revolut X candles for {} ({} min) : {}", symbol, minutes, e.getMessage());
+            log.warn("Failed to fetch Revolut X candles for {} ({} min) : {}", symbol, minutes, e.getMessage());
             throw new ProviderUnavailableException(MarketDataSource.REVOLUT_X, symbol, e.getMessage(), e);
         }
     }

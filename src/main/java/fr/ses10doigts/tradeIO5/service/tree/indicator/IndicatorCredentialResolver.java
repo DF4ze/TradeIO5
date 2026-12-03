@@ -5,9 +5,8 @@ import fr.ses10doigts.tradeIO5.model.enumerate.WebProviderCode;
 import fr.ses10doigts.tradeIO5.model.enumerate.tree.indicator.IndicatorType;
 import fr.ses10doigts.tradeIO5.repository.ApiCredentialRepository;
 import fr.ses10doigts.tradeIO5.security.repository.UserRepository;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Résout la {@link ApiCredentialDTO} nécessaire aux indicateurs externes (ex: FEAR_GREED via
@@ -22,9 +21,9 @@ import org.springframework.stereotype.Service;
  * plutôt que via une {@code Strategy} intermédiaire.
  */
 @Service
+@Slf4j
 public class IndicatorCredentialResolver {
 
-    private static final Logger log = LoggerFactory.getLogger(IndicatorCredentialResolver.class);
 
     /** Utilisateur technique portant les credentials des indicateurs externes, qui ne sont
      *  rattachés à aucun wallet utilisateur. Voir {@code UserInitializer}/{@code ApiCredentialInitializer}. */

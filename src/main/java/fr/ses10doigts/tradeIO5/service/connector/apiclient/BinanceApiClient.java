@@ -14,8 +14,6 @@ import fr.ses10doigts.tradeIO5.service.market.DomainClock;
 import fr.ses10doigts.tradeIO5.service.tool.StringTool;
 import org.json.JSONArray;
 import org.json.JSONObject;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -23,11 +21,12 @@ import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.*;
+import lombok.extern.slf4j.Slf4j;
 
 @Component
+@Slf4j
 public class BinanceApiClient implements ProviderApiClient, ReadOnlyBalanceReader {
 
-	private static final Logger logger = LoggerFactory.getLogger(BinanceApiClient.class);
 
 	private static final String USDC = "USDC";
 	private static final String USDT = "USDT";
@@ -65,7 +64,7 @@ public class BinanceApiClient implements ProviderApiClient, ReadOnlyBalanceReade
 		}
 
 		if( price == null || BigDecimal.ZERO.compareTo(price) == 0 )
-            logger.warn("Unable to retrieve price with pair : {} {}", baseAsset, quoteCurrency);
+            log.warn("Unable to retrieve price with pair : {} {}", baseAsset, quoteCurrency);
 
 		return price;
 	}
@@ -86,7 +85,7 @@ public class BinanceApiClient implements ProviderApiClient, ReadOnlyBalanceReade
 			JSONObject json = new JSONObject(response);
 			result = new BigDecimal(json.getString("price"));
 		} catch (Exception e) {
-            logger.warn("{} cannot be retrieve from tickerSymbol()", pair);
+            log.warn("{} cannot be retrieve from tickerSymbol()", pair);
 		}
 
 		return result;
@@ -110,7 +109,7 @@ public class BinanceApiClient implements ProviderApiClient, ReadOnlyBalanceReade
     @Override
 	public Map<String, BigDecimal> getAllBalances(ApiCredential credential) {
 		if( credential == null ) {
-			logger.warn("Credential is null");
+			log.warn("Credential is null");
 			return new HashMap<>();
 		}
 
@@ -139,7 +138,7 @@ public class BinanceApiClient implements ProviderApiClient, ReadOnlyBalanceReade
 			throw new BalanceUnavailableException("Binance : lecture des soldes impossible (" + e.getClass().getSimpleName() + ")", e);
 		}
 
-        logger.info("\uD83D\uDCE6 [{}] {} balances récupérées pour {}", credential.getWebProvider().getCode(), result.size(), credential.getUser().getUsername());
+        log.info("\uD83D\uDCE6 [{}] {} balances récupérées pour {}", credential.getWebProvider().getCode(), result.size(), credential.getUser().getUsername());
         return result;
     }
 
@@ -206,7 +205,7 @@ public class BinanceApiClient implements ProviderApiClient, ReadOnlyBalanceReade
 					myTrades = client.createTrade().myTrades(parameters);
 
 				} catch (BinanceClientException e) {
-					logger.warn("Exception on trades for pair {} : {}", pair, e.getMessage());
+					log.warn("Exception on trades for pair {} : {}", pair, e.getMessage());
 					continue;
 				}
 
@@ -214,7 +213,7 @@ public class BinanceApiClient implements ProviderApiClient, ReadOnlyBalanceReade
 					// logger.debug(pair + " ok but empty");
 					continue;
 				}
-                logger.debug("Text received : {}", myTrades);
+                log.debug("Text received : {}", myTrades);
 
 				JSONArray jsonArray = new JSONArray(myTrades);
 				List<Object> rawList = jsonArray.toList();

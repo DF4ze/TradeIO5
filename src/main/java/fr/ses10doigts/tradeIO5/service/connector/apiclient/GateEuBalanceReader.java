@@ -7,8 +7,7 @@ import fr.ses10doigts.tradeIO5.service.connector.balance.BalanceCacheManager;
 import fr.ses10doigts.tradeIO5.service.connector.balance.BalanceUnavailableException;
 import fr.ses10doigts.tradeIO5.service.connector.balance.ReadOnlyBalanceReader;
 import fr.ses10doigts.tradeIO5.service.market.DomainClock;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -19,10 +18,9 @@ import java.util.Map;
  * Soldes Gate EU en lecture seule : {@code GET /spot/accounts}, solde {@code available} par {@code currency} (soldes nuls
  * absents), mis en cache. Clé API de portée lecture suffisante.
  */
+@Slf4j
 @Component
 public class GateEuBalanceReader implements ReadOnlyBalanceReader {
-
-    private static final Logger logger = LoggerFactory.getLogger(GateEuBalanceReader.class);
 
     static final String ACCOUNTS_PATH = "/spot/accounts";
 
@@ -46,7 +44,7 @@ public class GateEuBalanceReader implements ReadOnlyBalanceReader {
     public Map<String, BigDecimal> fetchAvailableBalances(ApiCredential credential) {
         GateEuRequests.requireComplete(credential);
         Map<String, BigDecimal> balances = parse(GateEuRequests.get(credential, ACCOUNTS_PATH));
-        logger.info("📦 [GATE_EU] {} soldes disponibles lus", balances.size());
+        log.info("📦 [GATE_EU] {} soldes disponibles lus", balances.size());
         return balances;
     }
 

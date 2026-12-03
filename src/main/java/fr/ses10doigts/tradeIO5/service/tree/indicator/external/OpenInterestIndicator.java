@@ -9,8 +9,6 @@ import fr.ses10doigts.tradeIO5.model.enumerate.tree.indicator.IndicatorType;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.Indicator;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.external.coinalyze.CoinalyzeClient;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.external.coinalyze.CoinalyzeSymbolResolver;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
@@ -19,6 +17,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Open Interest (Coinalyze, agrégé sur ~25 exchanges), étude "indicateurs-macro-externes" §9.
@@ -37,6 +36,7 @@ import java.util.Objects;
  * change pratique.
  */
 @Component
+@Slf4j
 public class OpenInterestIndicator implements Indicator {
 
     public static final String P_INTERVAL_HOURS = "intervalHours";
@@ -45,7 +45,6 @@ public class OpenInterestIndicator implements Indicator {
     public static final String V_CURRENT = "current";
     public static final String V_PREVIOUS = "previous";
 
-    private final Logger logger = LoggerFactory.getLogger(OpenInterestIndicator.class);
 
     private final CoinalyzeClient client;
     private final CoinalyzeSymbolResolver symbolResolver;
@@ -75,7 +74,7 @@ public class OpenInterestIndicator implements Indicator {
     @Override
     public IndicatorResult compute(IndicatorContext context, IndicatorParameters parameters) {
         if (context.symbol() == null) {
-            logger.warn("{} : aucun symbole dans le contexte, indicateur invalid", getType());
+            log.warn("{} : aucun symbole dans le contexte, indicateur invalid", getType());
             return IndicatorResult.invalid();
         }
 
@@ -89,7 +88,7 @@ public class OpenInterestIndicator implements Indicator {
         Double intervalHoursParam = parameters.getNumeric(P_INTERVAL_HOURS);
         double intervalHours = intervalHoursParam != null ? intervalHoursParam : DEFAULT_INTERVAL_HOURS;
         if (intervalHours <= 0) {
-            logger.error("{} : intervalHours invalide ({})", getType(), intervalHours);
+            log.error("{} : intervalHours invalide ({})", getType(), intervalHours);
             return IndicatorResult.invalid();
         }
 
@@ -108,7 +107,7 @@ public class OpenInterestIndicator implements Indicator {
 
         Map<String, Double> currentPrevious = extractCurrentPrevious(response.getEntries().getFirst().getHistory());
         if (currentPrevious == null) {
-            logger.warn("{} : historique insuffisant pour {} (2 points minimum requis)", getType(), coinalyzeSymbol);
+            log.warn("{} : historique insuffisant pour {} (2 points minimum requis)", getType(), coinalyzeSymbol);
             return IndicatorResult.invalid();
         }
 

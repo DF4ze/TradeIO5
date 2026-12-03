@@ -6,8 +6,6 @@ import fr.ses10doigts.tradeIO5.model.enumerate.market.MarketDataSource;
 import fr.ses10doigts.tradeIO5.model.enumerate.market.TimeFrame;
 import fr.ses10doigts.tradeIO5.repository.market.CandleRepository;
 import fr.ses10doigts.tradeIO5.service.market.DomainClock;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 
 import java.time.Duration;
@@ -22,6 +20,7 @@ import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Décorateur transparent devant un {@link MarketDataApiClient} réel (Binance/Kraken/OKX) :
@@ -54,9 +53,9 @@ import java.util.stream.Collectors;
  * dernière bougie n'est pas encore close (la "bougie en cours") — ses valeurs peuvent encore
  * bouger d'un appel à l'autre, la mémoïser romprait la fraîcheur des données en usage live.
  */
+@Slf4j
 public class CachingMarketDataApiClient implements MarketDataApiClient {
 
-    private static final Logger log = LoggerFactory.getLogger(CachingMarketDataApiClient.class);
 
     private final MarketDataApiClient delegate;
     private final CandleRepository repository;

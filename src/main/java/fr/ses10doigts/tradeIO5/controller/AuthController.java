@@ -6,8 +6,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -39,10 +37,12 @@ import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import lombok.extern.slf4j.Slf4j;
 
 @CrossOrigin(origins = "*", maxAge = 3600)
 @RestController
 @RequestMapping("/api/auth")
+@Slf4j
 public class AuthController {
     @Autowired
     AuthenticationManager authenticationManager;
@@ -66,7 +66,6 @@ public class AuthController {
     @Autowired
     DecisionScenarioRestoreService restoreService;
 
-    private static final Logger	logger = LoggerFactory.getLogger(AuthController.class);
 
 //    @GetMapping("/registerRoles")
 //    public String allAccess() {
@@ -143,7 +142,7 @@ public class AuthController {
 		if (u.getArchivedAt() != null) {
 		    restoreService.restoreOwner(ScenarioOwner.of(u));
 		    u.setArchivedAt(null);
-		    logger.info("User '" + u.getUsername() + "' restauré depuis l'archive à la reconnexion");
+		    log.info("User '" + u.getUsername() + "' restauré depuis l'archive à la reconnexion");
 		}
 
 		userRepository.save(u);
@@ -153,10 +152,10 @@ public class AuthController {
 
 	    response.addCookie(jwtCookie);
 
-	    logger.info("User '" + loginRequest.getUserName() + "' signs in");
+	    log.info("User '" + loginRequest.getUserName() + "' signs in");
 
 	} catch (RuntimeException e) {
-	    logger.error("Bad credentials : " + e.getMessage());
+	    log.error("Bad credentials : " + e.getMessage());
 
 	    ModelAndView mav = new ModelAndView("redirect:/login");
 	    mav.addObject("error", true);
@@ -242,15 +241,15 @@ public class AuthController {
     @PostMapping("/signupForm")
     public ModelAndView registerUserForm(@Valid @ModelAttribute SignupRequest signUpRequest) {
 	if (!signupEnabled) {
-	    logger.warn("SIGNUP refusé : inscription publique fermée (tradeio.signup.enabled=false)");
+	    log.warn("SIGNUP refusé : inscription publique fermée (tradeio.signup.enabled=false)");
 	    return new ModelAndView("redirect:/login");
 	}
-	logger.info("Entering SIGNUP");
+	log.info("Entering SIGNUP");
 
 	ModelAndView mav = new ModelAndView("redirect:/register");
 	// mav.setViewName();
 	if (userRepository.existsByUsername(signUpRequest.getUsername())) {
-	    logger.info("Bad request : Username '" + signUpRequest.getUsername() + "' is already taken!");
+	    log.info("Bad request : Username '" + signUpRequest.getUsername() + "' is already taken!");
 
 	    mav.addObject("exception", "Username is already taken!");
 	    mav.addObject("signUpRequest", signUpRequest);
@@ -259,7 +258,7 @@ public class AuthController {
 	}
 
 	if (userRepository.existsByEmail(signUpRequest.getEmail())) {
-	    logger.info("Bad request : Email '" + signUpRequest.getEmail() + "' is already in use!");
+	    log.info("Bad request : Email '" + signUpRequest.getEmail() + "' is already in use!");
 
 	    mav.addObject("exception", "Email is already in use!");
 	    mav.addObject("signUpRequest", signUpRequest);
@@ -277,7 +276,7 @@ public class AuthController {
 
 	userRepository.save(user);
 
-	logger.info("User Created: " + user);
+	log.info("User Created: " + user);
 
 	mav.addObject("ok", true);
 	mav.addObject("signUpRequest", signUpRequest);
@@ -309,7 +308,7 @@ public class AuthController {
 
     @ExceptionHandler(BindException.class)
     public ModelAndView handleBindError(HttpServletRequest req, BindException ex) {
-	logger.info("Request: " + req.getRequestURL() + " raised BindException: " + ex);
+	log.info("Request: " + req.getRequestURL() + " raised BindException: " + ex);
 
 	Map<String, String> errors = new HashMap<>();
 	List<ObjectError> allErrors = ex.getBindingResult().getAllErrors();

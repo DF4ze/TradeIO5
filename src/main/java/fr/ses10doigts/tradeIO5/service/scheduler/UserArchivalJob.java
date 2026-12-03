@@ -8,10 +8,9 @@ import fr.ses10doigts.tradeIO5.service.doctor.JobRunRecorder;
 import fr.ses10doigts.tradeIO5.service.tree.decision.ArchivalResult;
 import fr.ses10doigts.tradeIO5.service.tree.decision.UserArchivalService;
 import lombok.RequiredArgsConstructor;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Archivage planifié (Palier 3, étape 6). <b>Désactivé par défaut en prod</b> — même patron que
@@ -24,9 +23,9 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class UserArchivalJob {
 
-    private static final Logger log = LoggerFactory.getLogger(UserArchivalJob.class);
 
     private final UserArchivalService archivalService;
     private final JobRunRecorder recorder;

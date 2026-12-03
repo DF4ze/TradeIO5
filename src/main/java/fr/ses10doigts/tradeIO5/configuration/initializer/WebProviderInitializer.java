@@ -4,8 +4,6 @@ import fr.ses10doigts.tradeIO5.model.entity.exchange.WebProvider;
 import fr.ses10doigts.tradeIO5.model.enumerate.WebProviderCode;
 import fr.ses10doigts.tradeIO5.repository.ProviderRepository;
 import lombok.RequiredArgsConstructor;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -13,13 +11,14 @@ import org.springframework.stereotype.Component;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import lombok.extern.slf4j.Slf4j;
 
 @Component
 @RequiredArgsConstructor
 @Order(30)
+@Slf4j
 public class WebProviderInitializer implements CommandLineRunner {
 
-    private static final Logger logger = LoggerFactory.getLogger(WebProviderInitializer.class);
 
     private final ProviderRepository providerRepository;
 
@@ -134,10 +133,10 @@ public class WebProviderInitializer implements CommandLineRunner {
             providerRepository.findByCode(wp.getCode())
                     .or(() -> {
                         providerRepository.save(wp);
-                        logger.info("🏦 Trade-Provider initialisé : {}", wp.getCode());
+                        log.info("🏦 Trade-Provider initialisé : {}", wp.getCode());
                         return Optional.of(wp);
                     });
         }
-        logger.info("🏦 Tous les Trade-Providers sont initialisés.");
+        log.info("🏦 Tous les Trade-Providers sont initialisés.");
     }
 }

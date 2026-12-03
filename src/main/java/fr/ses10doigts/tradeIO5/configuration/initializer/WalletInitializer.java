@@ -11,8 +11,6 @@ import fr.ses10doigts.tradeIO5.repository.WalletRepository;
 import fr.ses10doigts.tradeIO5.security.model.User;
 import fr.ses10doigts.tradeIO5.security.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -20,13 +18,14 @@ import org.springframework.stereotype.Component;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import lombok.extern.slf4j.Slf4j;
 
 @Component
 @RequiredArgsConstructor
 @Order(45)
+@Slf4j
 public class WalletInitializer implements CommandLineRunner {
 
-    private static final Logger logger = LoggerFactory.getLogger(WalletInitializer.class);
 
     private final UserRepository userRepository;
     private final WalletRepository walletRepository;
@@ -63,7 +62,7 @@ public class WalletInitializer implements CommandLineRunner {
                 case OKX :                credOkx = credential; break;
                 case BINANCE_TESTNET :    credBnb_tst = credential; break;
                 case KRAKEN :             credKrk = credential; break;
-                default: logger.warn("Credential unaffected : {}", credential.getWebProvider().getName());
+                default: log.warn("Credential unaffected : {}", credential.getWebProvider().getName());
             };
         }
 
@@ -142,7 +141,7 @@ public class WalletInitializer implements CommandLineRunner {
                 .ifPresent(w -> {
                     w.setCredential(credential);
                     walletRepository.save(w);
-                    logger.info("🔗 Wallet {} relié à sa credential", walletName);
+                    log.info("🔗 Wallet {} relié à sa credential", walletName);
                 });
     }
 }

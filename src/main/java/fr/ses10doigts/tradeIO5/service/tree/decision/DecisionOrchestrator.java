@@ -11,13 +11,12 @@ import fr.ses10doigts.tradeIO5.service.market.DomainClock;
 import fr.ses10doigts.tradeIO5.service.tree.api.mcp.TreeAnalysisFacade;
 import fr.ses10doigts.tradeIO5.service.tree.scenario.ScenarioEngine;
 import lombok.RequiredArgsConstructor;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Orchestrateur du cycle Opinion → Scenario → Decision (Palier 3, étape 7,
@@ -34,9 +33,9 @@ import java.util.List;
  */
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class DecisionOrchestrator {
 
-    private static final Logger log = LoggerFactory.getLogger(DecisionOrchestrator.class);
 
     // TODO parametrize — périmètre DCA actuel (roadmap Palier 3, étape 7), pas une liste figée
     // définitivement (exclut à tort un utilisateur qui veut démarrer un DCA sur un actif qu'il ne

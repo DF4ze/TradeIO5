@@ -16,14 +16,13 @@ import fr.ses10doigts.tradeIO5.service.tree.indicator.IndicatorRegistry;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.impl.LinearRegressionIndicator;
 import fr.ses10doigts.tradeIO5.service.tree.strategy.AbstractStrategy;
 import fr.ses10doigts.tradeIO5.service.tree.trend.RegressiveTrendScoreCalculator;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * "Tendances régressives" — piste proposée par Clem (2026-09-19) en complément de
@@ -65,8 +64,8 @@ import java.util.Set;
  * de {@link RegressiveTrendScoreCalculator}).
  */
 @Component
+@Slf4j
 public class RegressiveTrendStrategy extends AbstractStrategy {
-    private static final Logger logger = LoggerFactory.getLogger(RegressiveTrendStrategy.class);
 
     public static final String P_TIME_FRAME_NAME = "timeframe";
 
@@ -96,7 +95,7 @@ public class RegressiveTrendStrategy extends AbstractStrategy {
     public StrategySignal evaluate(MarketContext context, StrategyParameters parameters) {
 
         if (parameters.getIndicatorParameters().size() != 3) {
-            logger.error("Strategy {} needs 3 LINEAR_REGRESSION indicators (short/medium/long)", getName());
+            log.error("Strategy {} needs 3 LINEAR_REGRESSION indicators (short/medium/long)", getName());
             return StrategySignal.notValid(getName(), "Strategy needs 3 LINEAR_REGRESSION indicators");
         }
 
@@ -108,7 +107,7 @@ public class RegressiveTrendStrategy extends AbstractStrategy {
             IndicatorParameters indicatorParams = entry.getValue();
 
             if (indicatorKey.getType() != IndicatorType.LINEAR_REGRESSION) {
-                logger.warn("{} : unexpected indicator type {} in indicatorParameters", getName(), indicatorKey.getType());
+                log.warn("{} : unexpected indicator type {} in indicatorParameters", getName(), indicatorKey.getType());
                 hasError = true;
                 continue;
             }
@@ -126,7 +125,7 @@ public class RegressiveTrendStrategy extends AbstractStrategy {
             IndicatorSnapshot snapshot = indicatorEngine.execute(indicatorContext, indicatorParams);
 
             if (!snapshot.getResult().isValid()) {
-                logger.error("!---- LINEAR_REGRESSION (period={}) snapshot considered as INVALID --- Skipping!",
+                log.error("!---- LINEAR_REGRESSION (period={}) snapshot considered as INVALID --- Skipping!",
                         indicatorParams.getNumeric(LinearRegressionIndicator.P_PERIOD_NAME));
                 hasError = true;
                 continue;
@@ -142,7 +141,7 @@ public class RegressiveTrendStrategy extends AbstractStrategy {
         }
 
         if (windows.size() < 3) {
-            logger.error("{} : fewer than 3 valid LINEAR_REGRESSION windows ({}), cannot compute score", getName(), windows.size());
+            log.error("{} : fewer than 3 valid LINEAR_REGRESSION windows ({}), cannot compute score", getName(), windows.size());
             return StrategySignal.notValid(getName(), "fewer than 3 valid LINEAR_REGRESSION windows");
         }
 
@@ -161,7 +160,7 @@ public class RegressiveTrendStrategy extends AbstractStrategy {
                 slopeScaleFactor, weightShort, weightMedium, weightLong, alignmentEnabled
         );
 
-        logger.debug("{} : windows(period,normSlope,r2)={} alignmentEnabled={} => score={}",
+        log.debug("{} : windows(period,normSlope,r2)={} alignmentEnabled={} => score={}",
                 getName(), windows, alignmentEnabled, score);
 
         MarketOpinionHelper.ConfidenceSignal confidenceSignal = MarketOpinionHelper.scoreToConfidenceAndSignalType(score);

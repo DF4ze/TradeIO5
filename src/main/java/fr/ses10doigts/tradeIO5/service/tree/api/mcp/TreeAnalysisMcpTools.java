@@ -21,8 +21,6 @@ import fr.ses10doigts.tradeIO5.service.tree.strategy.StrategyRegistry;
 import fr.ses10doigts.tradeIO5.service.tree.strategy.impl.TrendConfirmationStrategy;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.core.JsonProcessingException;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
@@ -32,6 +30,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Tools MCP exposant la chaîne Indicator → Strategy → Opinion à un appelant LLM.
@@ -50,9 +49,9 @@ import java.util.Map;
  * String garantit un {@code content: [{type: "text", text: ...}]} conforme.
  */
 @Component
+@Slf4j
 public class TreeAnalysisMcpTools {
 
-    private static final Logger logger = LoggerFactory.getLogger(TreeAnalysisMcpTools.class);
 
     private final TreeAnalysisFacade treeAnalysisFacade;
     private final StrategyRegistry strategyRegistry;
@@ -87,7 +86,7 @@ public class TreeAnalysisMcpTools {
         try {
             return toJson(supplier.get());
         } catch (Exception e) {
-            logger.error("❌ Tool MCP '{}' a échoué", toolName, e);
+            log.error("❌ Tool MCP '{}' a échoué", toolName, e);
             Map<String, Object> error = new LinkedHashMap<>();
             error.put("error", true);
             error.put("tool", toolName);
@@ -136,7 +135,7 @@ public class TreeAnalysisMcpTools {
         // lui-même démarre normalement (donc le blocage est plus bas) ou ne démarre jamais
         // (donc le blocage est en amont, ex: résolution Spring/MCP).
         long startNanos = System.nanoTime();
-        logger.info("get_indicator : appel reçu symbol={} timeFrame={} type={}", symbol, timeFrame, type);
+        log.info("get_indicator : appel reçu symbol={} timeFrame={} type={}", symbol, timeFrame, type);
         try {
             return toJsonOrError("get_indicator", () -> {
                 assetSymbolValidator.requireKnownAsset(symbol);
@@ -145,7 +144,7 @@ public class TreeAnalysisMcpTools {
                 return indicatorResponse(symbol, timeFrame, snapshot);
             });
         } finally {
-            logger.info("get_indicator : terminé pour symbol={} timeFrame={} type={} en {} ms",
+            log.info("get_indicator : terminé pour symbol={} timeFrame={} type={} en {} ms",
                     symbol, timeFrame, type, (System.nanoTime() - startNanos) / 1_000_000);
         }
     }

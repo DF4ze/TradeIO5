@@ -20,13 +20,12 @@ import fr.ses10doigts.tradeIO5.service.tree.media.youtube.YoutubeRssClient;
 import fr.ses10doigts.tradeIO5.service.tree.media.youtube.YoutubeTranscriptClient;
 import fr.ses10doigts.tradeIO5.service.tree.media.youtube.YoutubeVideoRef;
 import lombok.RequiredArgsConstructor;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Optional;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Premier job planifié du projet (package {@code service/scheduler/} vide jusqu'ici) — poll
@@ -47,11 +46,11 @@ import java.util.Optional;
  */
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class MediaWatchIngestionJob {
 
     private static final String NO_TRANSCRIPT_ERROR = "no_transcript_available";
 
-    private final Logger logger = LoggerFactory.getLogger(MediaWatchIngestionJob.class);
 
     private final ContentSourceRepository contentSourceRepository;
     private final VideoContentRepository videoContentRepository;
@@ -71,7 +70,7 @@ public class MediaWatchIngestionJob {
 
         ApiCredentialDTO credential = credentialResolver.resolve(WebProviderCode.YOUTUBE);
         if (credential == null) {
-            logger.warn("MediaWatchIngestionJob: aucune credential YOUTUBE résolue, exécution ignorée.");
+            log.warn("MediaWatchIngestionJob: aucune credential YOUTUBE résolue, exécution ignorée.");
             return new JobOutcome(1, "aucune credential YOUTUBE résolue");
         }
 
@@ -89,12 +88,12 @@ public class MediaWatchIngestionJob {
                 alreadyKnown += counts[1];
             } catch (Exception e) {
                 errorSources++;
-                logger.error("MediaWatchIngestionJob: échec de traitement de la source '{}' ({})",
+                log.error("MediaWatchIngestionJob: échec de traitement de la source '{}' ({})",
                         source.getDisplayName(), source.getChannelId(), e);
             }
         }
 
-        logger.info("MediaWatchIngestionJob: exécution terminée — {} nouvelle(s) vidéo(s), "
+        log.info("MediaWatchIngestionJob: exécution terminée — {} nouvelle(s) vidéo(s), "
                         + "{} déjà connue(s), {} source(s) en erreur (sur {} source(s) active(s)).",
                 discovered, alreadyKnown, errorSources, sources.size());
         return new JobOutcome(errorSources, discovered + " nouvelle(s), " + alreadyKnown + " connue(s), " + errorSources
@@ -159,7 +158,7 @@ public class MediaWatchIngestionJob {
         try {
             return Optional.of(objectMapper.writeValueAsString(segments));
         } catch (JsonProcessingException e) {
-            logger.error("MediaWatchIngestionJob: échec de sérialisation du transcript", e);
+            log.error("MediaWatchIngestionJob: échec de sérialisation du transcript", e);
             return Optional.empty();
         }
     }

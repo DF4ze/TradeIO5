@@ -8,8 +8,6 @@ import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatusCode;
 
 import java.time.Duration;
@@ -18,6 +16,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.*;
 import java.util.regex.Pattern;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Scraping de la page Farside (étude "indicateurs-macro-externes", §14, item I) : page HTML
@@ -48,9 +47,9 @@ import java.util.regex.Pattern;
  * continue de ne router {@code ETF_FLOW} que vers SOSOVALUE ; c'est {@code resolveWebProvider}
  * (résolution directe par provider) qui va chercher la credential FARSIDE pour ce seul usage.
  */
+@Slf4j
 public class FarsideEtfFlowClient extends AbstractExternalIndicator implements EtfFlowProvider {
 
-    private static final Logger logger = LoggerFactory.getLogger(FarsideEtfFlowClient.class);
 
     // Format observé sur la page réelle : "22 Jun 2026".
     private static final DateTimeFormatter DATE_FORMAT =
@@ -71,10 +70,10 @@ public class FarsideEtfFlowClient extends AbstractExternalIndicator implements E
             String html = getHtml(credential, asset);
             return parse(html);
         } catch (ExternalApiException e) {
-            logger.warn("Farside ({}) unavailable: {}", asset, e.getMessage());
+            log.warn("Farside ({}) unavailable: {}", asset, e.getMessage());
             return EtfFlowResponse.invalid();
         } catch (Exception e) {
-            logger.error("Farside ({}) unexpected error", asset, e);
+            log.error("Farside ({}) unexpected error", asset, e);
             return EtfFlowResponse.invalid();
         }
     }
@@ -108,10 +107,10 @@ public class FarsideEtfFlowClient extends AbstractExternalIndicator implements E
             String html = getHistoryHtml(credential, asset);
             return parseHistory(html);
         } catch (ExternalApiException e) {
-            logger.warn("Farside history ({}) unavailable: {}", asset, e.getMessage());
+            log.warn("Farside history ({}) unavailable: {}", asset, e.getMessage());
             return List.of();
         } catch (Exception e) {
-            logger.error("Farside history ({}) unexpected error", asset, e);
+            log.error("Farside history ({}) unexpected error", asset, e);
             return List.of();
         }
     }
@@ -147,20 +146,20 @@ public class FarsideEtfFlowClient extends AbstractExternalIndicator implements E
      */
     static EtfFlowResponse parse(String html) {
         if (html == null || html.isBlank()) {
-            logger.warn("Farside parsing failed at step 'fetch': empty HTML body");
+            log.warn("Farside parsing failed at step 'fetch': empty HTML body");
             return EtfFlowResponse.invalid();
         }
 
         Document doc = Jsoup.parse(html);
         Elements tables = doc.select("table");
         if (tables.isEmpty()) {
-            logger.warn("Farside parsing failed at step 'table lookup': no <table> found on page");
+            log.warn("Farside parsing failed at step 'table lookup': no <table> found on page");
             return EtfFlowResponse.invalid();
         }
 
         Elements rows = Objects.requireNonNull(tables.first()).select("tr");
         if (rows.isEmpty()) {
-            logger.warn("Farside parsing failed at step 'table lookup': table has no row");
+            log.warn("Farside parsing failed at step 'table lookup': table has no row");
             return EtfFlowResponse.invalid();
         }
 
@@ -180,7 +179,7 @@ public class FarsideEtfFlowClient extends AbstractExternalIndicator implements E
 
             if (DATE_PATTERN.matcher(firstCell).matches()) {
                 if (headerCells == null) {
-                    logger.warn("Farside parsing failed at step 'header lookup': data row '{}' "
+                    log.warn("Farside parsing failed at step 'header lookup': data row '{}' "
                             + "encountered before any header row", firstCell);
                     return EtfFlowResponse.invalid();
                 }
@@ -195,12 +194,12 @@ public class FarsideEtfFlowClient extends AbstractExternalIndicator implements E
         }
 
         if (headerCells == null) {
-            logger.warn("Farside parsing failed at step 'header lookup': no header row found before "
+            log.warn("Farside parsing failed at step 'header lookup': no header row found before "
                     + "any data row");
             return EtfFlowResponse.invalid();
         }
         if (headerCells.size() < 3) {
-            logger.warn("Farside parsing failed at step 'header lookup': header row has only {} "
+            log.warn("Farside parsing failed at step 'header lookup': header row has only {} "
                     + "column(s), expected at least date + 1 issuer + total", headerCells.size());
             return EtfFlowResponse.invalid();
         }
@@ -210,13 +209,13 @@ public class FarsideEtfFlowClient extends AbstractExternalIndicator implements E
             tickers.add(headerCells.get(i).text().trim());
         }
         if (tickers.isEmpty()) {
-            logger.warn("Farside parsing failed at step 'header lookup': no issuer column detected "
+            log.warn("Farside parsing failed at step 'header lookup': no issuer column detected "
                     + "in header row");
             return EtfFlowResponse.invalid();
         }
 
         if (dataRows.isEmpty()) {
-            logger.warn("Farside parsing failed at step 'data rows': no row parsed as a date "
+            log.warn("Farside parsing failed at step 'data rows': no row parsed as a date "
                     + "('DD Mon YYYY')");
             return EtfFlowResponse.invalid();
         }
@@ -234,7 +233,7 @@ public class FarsideEtfFlowClient extends AbstractExternalIndicator implements E
         }
 
         if (latestPublished == null) {
-            logger.warn("Farside parsing failed at step 'data rows': every parsed row is "
+            log.warn("Farside parsing failed at step 'data rows': every parsed row is "
                     + "unpublished ('-' on every issuer)");
             return EtfFlowResponse.invalid();
         }
@@ -271,12 +270,12 @@ public class FarsideEtfFlowClient extends AbstractExternalIndicator implements E
         try {
             date = LocalDate.parse(dateText, DATE_FORMAT);
         } catch (DateTimeParseException e) {
-            logger.warn("Farside parsing failed at step 'date format' on '{}': {}", dateText, e.getMessage());
+            log.warn("Farside parsing failed at step 'date format' on '{}': {}", dateText, e.getMessage());
             return null;
         }
 
         if (cells.size() < 3) {
-            logger.warn("Farside parsing failed at step 'row shape' on {}: only {} column(s), "
+            log.warn("Farside parsing failed at step 'row shape' on {}: only {} column(s), "
                     + "expected at least date + 1 issuer + total", date, cells.size());
             return null;
         }
@@ -316,7 +315,7 @@ public class FarsideEtfFlowClient extends AbstractExternalIndicator implements E
             double value = Double.parseDouble(text);
             return negative ? -value : value;
         } catch (NumberFormatException e) {
-            logger.warn("Farside parsing failed at step 'number format' on cell '{}': {}", rawText, e.getMessage());
+            log.warn("Farside parsing failed at step 'number format' on cell '{}': {}", rawText, e.getMessage());
             return null;
         }
     }
@@ -339,20 +338,20 @@ public class FarsideEtfFlowClient extends AbstractExternalIndicator implements E
      */
     static List<EtfFlowResponse> parseHistory(String html) {
         if (html == null || html.isBlank()) {
-            logger.warn("Farside parseHistory failed at step 'fetch': empty HTML body");
+            log.warn("Farside parseHistory failed at step 'fetch': empty HTML body");
             return List.of();
         }
 
         Document doc = Jsoup.parse(html);
         Elements tables = doc.select("table");
         if (tables.isEmpty()) {
-            logger.warn("Farside parseHistory failed at step 'table lookup': no <table> found on page");
+            log.warn("Farside parseHistory failed at step 'table lookup': no <table> found on page");
             return List.of();
         }
 
         Elements rows = Objects.requireNonNull(tables.first()).select("tr");
         if (rows.isEmpty()) {
-            logger.warn("Farside parseHistory failed at step 'table lookup': table has no row");
+            log.warn("Farside parseHistory failed at step 'table lookup': table has no row");
             return List.of();
         }
 
@@ -368,7 +367,7 @@ public class FarsideEtfFlowClient extends AbstractExternalIndicator implements E
 
             if (DATE_PATTERN.matcher(firstCell).matches()) {
                 if (headerCells == null) {
-                    logger.warn("Farside parseHistory: data row '{}' encountered before any header "
+                    log.warn("Farside parseHistory: data row '{}' encountered before any header "
                             + "row, skipped", firstCell);
                     continue;
                 }
@@ -382,7 +381,7 @@ public class FarsideEtfFlowClient extends AbstractExternalIndicator implements E
         }
 
         if (headerCells == null || headerCells.size() < 3) {
-            logger.warn("Farside parseHistory failed at step 'header lookup': no usable header row found");
+            log.warn("Farside parseHistory failed at step 'header lookup': no usable header row found");
             return List.of();
         }
 
@@ -391,11 +390,11 @@ public class FarsideEtfFlowClient extends AbstractExternalIndicator implements E
             tickers.add(headerCells.get(i).text().trim());
         }
         if (tickers.isEmpty()) {
-            logger.warn("Farside parseHistory failed at step 'header lookup': no issuer column detected");
+            log.warn("Farside parseHistory failed at step 'header lookup': no issuer column detected");
             return List.of();
         }
         if (dataRows.isEmpty()) {
-            logger.warn("Farside parseHistory failed at step 'data rows': no row parsed as a date "
+            log.warn("Farside parseHistory failed at step 'data rows': no row parsed as a date "
                     + "('DD Mon YYYY')");
             return List.of();
         }

@@ -7,8 +7,6 @@ import fr.ses10doigts.tradeIO5.model.dto.tree.indicator.IndicatorParameters;
 import fr.ses10doigts.tradeIO5.model.dto.tree.indicator.IndicatorResult;
 import fr.ses10doigts.tradeIO5.model.enumerate.tree.indicator.IndicatorType;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.Indicator;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -16,6 +14,7 @@ import java.math.MathContext;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * ADX (Average Directional Index), méthode standard de Wilder.
@@ -24,8 +23,8 @@ import java.util.Map;
  * MarketData (high/low/close) du contexte, comme RsiIndicator.
  */
 @Component
+@Slf4j
 public class AdxIndicator implements Indicator {
-    private final Logger logger = LoggerFactory.getLogger(AdxIndicator.class);
 
     public static final String P_PERIOD_NAME = "period";
 
@@ -62,7 +61,7 @@ public class AdxIndicator implements Indicator {
         List<MarketData> data = series.getMarketDatas();
 
         if (period <= 0 || data.size() < 2 * period) {
-            logger.error("Invalid context : MarketData size too short for ADX");
+            log.error("Invalid context : MarketData size too short for ADX");
             return IndicatorResult.invalid();
         }
 
@@ -79,7 +78,7 @@ public class AdxIndicator implements Indicator {
 
             if (curr.getHigh() == null || curr.getLow() == null || curr.getClose() == null
                     || prev.getHigh() == null || prev.getLow() == null || prev.getClose() == null) {
-                logger.error("Invalid context : high/low/close required for ADX");
+                log.error("Invalid context : high/low/close required for ADX");
                 return IndicatorResult.invalid();
             }
 
@@ -127,7 +126,7 @@ public class AdxIndicator implements Indicator {
             }
 
             if (smoothedTr.signum() == 0) {
-                logger.error("Invalid context : smoothed TR is zero, cannot compute ADX");
+                log.error("Invalid context : smoothed TR is zero, cannot compute ADX");
                 return IndicatorResult.invalid();
             }
 
@@ -149,7 +148,7 @@ public class AdxIndicator implements Indicator {
         }
 
         if (dxValues.size() < period) {
-            logger.error("Invalid context : not enough DX values to smooth ADX");
+            log.error("Invalid context : not enough DX values to smooth ADX");
             return IndicatorResult.invalid();
         }
 
@@ -164,7 +163,7 @@ public class AdxIndicator implements Indicator {
             adx = (adx * (period - 1) + dxValues.get(k)) / period;
         }
 
-        logger.debug("{} indicator with {} = {} on TF {} returns {}", getType(), P_PERIOD_NAME, period, series.getTimeFrame(), adx);
+        log.debug("{} indicator with {} = {} on TF {} returns {}", getType(), P_PERIOD_NAME, period, series.getTimeFrame(), adx);
 
         return IndicatorResult.builder()
                 .value(adx)

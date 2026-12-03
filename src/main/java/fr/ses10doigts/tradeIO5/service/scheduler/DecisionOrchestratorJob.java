@@ -3,8 +3,7 @@ package fr.ses10doigts.tradeIO5.service.scheduler;
 import fr.ses10doigts.tradeIO5.service.tree.decision.DecisionOrchestrator;
 import fr.ses10doigts.tradeIO5.service.tree.decision.OrchestrationResult;
 import lombok.RequiredArgsConstructor;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -17,11 +16,10 @@ import org.springframework.stereotype.Component;
  * {@link fr.ses10doigts.tradeIO5.controller.DecisionOrchestratorAdminController} (même patron que
  * {@code UserArchivalAdminController}).
  */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class DecisionOrchestratorJob {
-
-    private static final Logger log = LoggerFactory.getLogger(DecisionOrchestratorJob.class);
 
     private final DecisionOrchestrator orchestrator;
 

@@ -25,8 +25,6 @@ import fr.ses10doigts.tradeIO5.service.tree.opinion.modulator.ConfidenceModulati
 import fr.ses10doigts.tradeIO5.service.tree.opinion.modulator.MacroRiskWindowModulator;
 import fr.ses10doigts.tradeIO5.service.tree.opinion.modulator.ModulationResult;
 import fr.ses10doigts.tradeIO5.service.tree.opinion.modulator.StalenessModulator;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -36,6 +34,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Opinion {@code MACRO} (étude "nouvelles-opinions-indicateurs-non-branches" §1/§2) : toile de fond
@@ -73,8 +72,8 @@ import java.util.Set;
  * ce changement est fait).
  */
 @Component
+@Slf4j
 public class MacroMarketOpinion implements MarketOpinion {
-    private static final Logger logger = LoggerFactory.getLogger(MacroMarketOpinion.class);
 
     public static final String P_TIME_FRAME_NAME = "timeframe";
     public static final String P_DXY_WEIGHT = "dxyWeight";
@@ -166,7 +165,7 @@ public class MacroMarketOpinion implements MarketOpinion {
         if (dxyCurrent == null || dxyPrevious == null
                 || sp500Current == null || sp500Previous == null
                 || nasdaqCurrent == null || nasdaqPrevious == null) {
-            logger.warn("{} : DXY/SP500/NASDAQ incomplet (valeur courante ou previous manquante), "
+            log.warn("{} : DXY/SP500/NASDAQ incomplet (valeur courante ou previous manquante), "
                     + "aucun OpinionEvent publié (dxy={}/{}, sp500={}/{}, nasdaq={}/{})",
                     getName(), dxyCurrent, dxyPrevious, sp500Current, sp500Previous, nasdaqCurrent, nasdaqPrevious);
             return;
@@ -204,7 +203,7 @@ public class MacroMarketOpinion implements MarketOpinion {
         double stalenessFactor = ConfidenceModulation.combinedFactor(modulationResults);
         double confidence = confidenceSignal.confidence * stalenessFactor;
 
-        logger.debug("{} : dxyChangePct={}, sp500ChangePct={}, nasdaqChangePct={} => score={}, signal={}, "
+        log.debug("{} : dxyChangePct={}, sp500ChangePct={}, nasdaqChangePct={} => score={}, signal={}, "
                         + "confidence(raw)={}, stalenessFactor={}, confidence(final)={}",
                 getName(), dxyChangePct, sp500ChangePct, nasdaqChangePct, score, confidenceSignal.signal,
                 confidenceSignal.confidence, stalenessFactor, confidence);

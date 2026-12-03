@@ -8,8 +8,6 @@ import fr.ses10doigts.tradeIO5.model.enumerate.market.TimeFrame;
 import fr.ses10doigts.tradeIO5.service.connector.apiclient.marketdata.exception.MarketDataProviderException;
 import fr.ses10doigts.tradeIO5.service.connector.apiclient.marketdata.exception.ProviderUnavailableException;
 import fr.ses10doigts.tradeIO5.service.connector.apiclient.marketdata.exception.SymbolNotFoundException;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -21,6 +19,7 @@ import java.util.Comparator;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Implémentation {@link MarketDataApiClient} pour Kraken.
@@ -31,9 +30,9 @@ import java.util.Map;
  * qu'à résoudre l'URL de base, remplacée ici par la constante publique {@link #API_URL}.
  */
 @Component
+@Slf4j
 public class KrakenMarketDataApiClient implements MarketDataApiClient {
 
-    private static final Logger logger = LoggerFactory.getLogger(KrakenMarketDataApiClient.class);
 
     // Équivalent de KrakenApiClient.API_URL, mais sans dépendre d'un ApiCredential
     private static final String API_URL = "https://api.kraken.com";
@@ -85,10 +84,10 @@ public class KrakenMarketDataApiClient implements MarketDataApiClient {
             }
             return candles;
         } catch (MarketDataProviderException e) {
-            logger.warn("Failed to fetch Kraken OHLC for {} ({}) : {}", symbol, interval, e.getMessage());
+            log.warn("Failed to fetch Kraken OHLC for {} ({}) : {}", symbol, interval, e.getMessage());
             throw e;
         } catch (Exception e) {
-            logger.warn("Failed to fetch Kraken OHLC for {} ({}) : {}", symbol, interval, e.getMessage());
+            log.warn("Failed to fetch Kraken OHLC for {} ({}) : {}", symbol, interval, e.getMessage());
             throw new ProviderUnavailableException(MarketDataSource.KRAKEN, symbol, e.getMessage(), e);
         }
     }

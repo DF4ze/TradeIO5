@@ -9,18 +9,17 @@ import fr.ses10doigts.tradeIO5.model.enumerate.market.TimeFrame;
 import fr.ses10doigts.tradeIO5.service.market.dataset.execution.BacktestExecutionPolicy;
 import fr.ses10doigts.tradeIO5.service.market.dataset.execution.ExecutionPolicy;
 import fr.ses10doigts.tradeIO5.service.market.dataset.execution.LiveExecutionPolicy;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
+import lombok.extern.slf4j.Slf4j;
 
 @Component
+@Slf4j
 public class MarketDatasetManager {
 
-    private static final Logger log = LoggerFactory.getLogger(MarketDatasetManager.class);
 
     private final Map<MarketDataSourceType, ExecutionPolicy> executionPolicies = new HashMap<>();
 

@@ -9,13 +9,12 @@ import fr.ses10doigts.tradeIO5.model.enumerate.tree.indicator.IndicatorType;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.Indicator;
 import fr.ses10doigts.tradeIO5.service.tree.trend.LinearRegressionCalculator;
 import fr.ses10doigts.tradeIO5.service.tree.trend.LinearRegressionResult;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Adaptateur fin autour de {@link LinearRegressionCalculator} (couche calculateur, service pur) —
@@ -31,9 +30,9 @@ import java.util.Map;
  * dernière bougie — utile pour tracer la courbe sur un graphique).
  */
 @Component
+@Slf4j
 public class LinearRegressionIndicator implements Indicator {
 
-    private final Logger logger = LoggerFactory.getLogger(LinearRegressionIndicator.class);
 
     public static final String P_PERIOD_NAME = "period";
     public static final String V_R2 = "r2";
@@ -65,7 +64,7 @@ public class LinearRegressionIndicator implements Indicator {
     ) {
         Double periodParam = parameters.getNumeric(P_PERIOD_NAME);
         if (periodParam == null || periodParam.intValue() < 2) {
-            logger.error("Invalid parameters : missing/invalid '{}' parameter", P_PERIOD_NAME);
+            log.error("Invalid parameters : missing/invalid '{}' parameter", P_PERIOD_NAME);
             return IndicatorResult.invalid();
         }
         int period = periodParam.intValue();
@@ -74,7 +73,7 @@ public class LinearRegressionIndicator implements Indicator {
         List<MarketData> candles = dataset == null ? null : dataset.getMarketDatas();
 
         if (candles == null || candles.size() < period) {
-            logger.error("Invalid context : MarketData size too short for period {}", period);
+            log.error("Invalid context : MarketData size too short for period {}", period);
             return IndicatorResult.invalid();
         }
 
@@ -85,7 +84,7 @@ public class LinearRegressionIndicator implements Indicator {
         values.put(V_SLOPE, result.slope());
         values.put(V_REGRESSION_VALUE, result.regressionValue());
 
-        logger.debug("{} (period={}) on TF {} : normalizedSlope={}, r2={}",
+        log.debug("{} (period={}) on TF {} : normalizedSlope={}, r2={}",
                 getType(), period, dataset.getTimeFrame(), result.normalizedSlope(), result.r2());
 
         return IndicatorResult.builder()

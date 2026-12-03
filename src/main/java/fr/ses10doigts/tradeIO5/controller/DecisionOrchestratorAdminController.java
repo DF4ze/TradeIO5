@@ -3,8 +3,7 @@ package fr.ses10doigts.tradeIO5.controller;
 import fr.ses10doigts.tradeIO5.service.tree.decision.DecisionOrchestrator;
 import fr.ses10doigts.tradeIO5.service.tree.decision.OrchestrationResult;
 import lombok.RequiredArgsConstructor;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -20,19 +19,18 @@ import org.springframework.web.bind.annotation.RestController;
  * {@code DecisionScenarioSnapshotAdminController}/{@code UserArchivalAdminController}, chemin
  * distinct {@code /orchestrate}.
  */
+@Slf4j
 @RestController
 @RequestMapping("/api/admin/decision")
 @PreAuthorize("hasRole('ADMIN')")
 @RequiredArgsConstructor
 public class DecisionOrchestratorAdminController {
 
-    private static final Logger logger = LoggerFactory.getLogger(DecisionOrchestratorAdminController.class);
-
     private final DecisionOrchestrator orchestrator;
 
     @PostMapping("/orchestrate")
     public ResponseEntity<OrchestrationResult> triggerCycle() {
-        logger.info("DecisionOrchestratorAdminController: déclenchement manuel du cycle d'orchestration.");
+        log.info("DecisionOrchestratorAdminController: déclenchement manuel du cycle d'orchestration.");
         return ResponseEntity.ok(orchestrator.runCycle());
     }
 }

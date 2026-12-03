@@ -5,8 +5,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import fr.ses10doigts.tradeIO5.exceptions.ExternalApiException;
 import fr.ses10doigts.tradeIO5.model.dto.provider.web.ApiCredentialDTO;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.external.AbstractExternalIndicator;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.ClientResponse;
@@ -17,6 +15,7 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Client Twelve Data (étude "indicateurs-macro-externes" §14, items E/F) : un seul provider pour
@@ -38,11 +37,11 @@ import java.util.Map;
  * vide en cas de panne/timeout/erreur HTTP.
  */
 @Component
+@Slf4j
 public class TwelveDataQuoteClient extends AbstractExternalIndicator implements TwelveDataQuoteProvider {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
-    private final Logger logger = LoggerFactory.getLogger(TwelveDataQuoteClient.class);
 
     @Override
     public Map<String, Double> fetchPrices(ApiCredentialDTO credential, List<String> symbols) {
@@ -65,10 +64,10 @@ public class TwelveDataQuoteClient extends AbstractExternalIndicator implements 
 
             return parsePrices(body, symbols);
         } catch (ExternalApiException e) {
-            logger.warn("Twelve Data (price) unavailable for {}: {}", symbols, e.getMessage());
+            log.warn("Twelve Data (price) unavailable for {}: {}", symbols, e.getMessage());
             return Map.of();
         } catch (Exception e) {
-            logger.error("Twelve Data (price) unexpected error for {}", symbols, e);
+            log.error("Twelve Data (price) unexpected error for {}", symbols, e);
             return Map.of();
         }
     }
@@ -94,10 +93,10 @@ public class TwelveDataQuoteClient extends AbstractExternalIndicator implements 
 
             return parseQuotes(body, symbols);
         } catch (ExternalApiException e) {
-            logger.warn("Twelve Data (quote) unavailable for {}: {}", symbols, e.getMessage());
+            log.warn("Twelve Data (quote) unavailable for {}: {}", symbols, e.getMessage());
             return Map.of();
         } catch (Exception e) {
-            logger.error("Twelve Data (quote) unexpected error for {}", symbols, e);
+            log.error("Twelve Data (quote) unexpected error for {}", symbols, e);
             return Map.of();
         }
     }

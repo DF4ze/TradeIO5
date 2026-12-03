@@ -4,8 +4,6 @@ import java.util.Date;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.lang.NonNull;
@@ -22,7 +20,9 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 public class AuthTokenFilter extends OncePerRequestFilter {
     @Autowired
     private JwtUtils jwtUtils;
@@ -40,7 +40,6 @@ public class AuthTokenFilter extends OncePerRequestFilter {
     @Value("${tradeio.auth.jwt-renew-threshold-hours:12}")
     private long jwtRenewThresholdHours;
 
-    private static final Logger logger = LoggerFactory.getLogger(AuthTokenFilter.class);
 
     @Override
     protected void doFilterInternal(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response,
@@ -65,7 +64,7 @@ public class AuthTokenFilter extends OncePerRequestFilter {
 		renewJwtIfNeeded(jwt, userDetails, response);
 	    }
 	} catch (Exception e) {
-	    logger.error("Cannot set user authentication " + e.getMessage());
+	    log.error("Cannot set user authentication " + e.getMessage());
 	}
 
 	filterChain.doFilter(request, response);
@@ -83,7 +82,7 @@ public class AuthTokenFilter extends OncePerRequestFilter {
 	if (expiration != null
 		&& expiration.toInstant().isBefore(Instant.now().plus(jwtRenewThresholdHours, ChronoUnit.HOURS))) {
 	    response.addCookie(jwtUtils.generateJwtCookie(userDetails));
-	    logger.debug("Cookie JWT renouvelé pour '{}'", userDetails.getUsername());
+	    log.debug("Cookie JWT renouvelé pour '{}'", userDetails.getUsername());
 	}
     }
 

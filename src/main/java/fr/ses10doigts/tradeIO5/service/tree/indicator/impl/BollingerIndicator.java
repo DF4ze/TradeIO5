@@ -7,14 +7,13 @@ import fr.ses10doigts.tradeIO5.model.dto.tree.indicator.IndicatorParameters;
 import fr.ses10doigts.tradeIO5.model.dto.tree.indicator.IndicatorResult;
 import fr.ses10doigts.tradeIO5.model.enumerate.tree.indicator.IndicatorType;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.Indicator;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.util.List;
 import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Bollinger Bands : SMA(period) des clôtures +/- (stdDevMultiplier x écart-type des
@@ -24,8 +23,8 @@ import java.util.Map;
  * (close) du contexte, comme {@link SmaIndicator}.
  */
 @Component
+@Slf4j
 public class BollingerIndicator implements Indicator {
-    private final Logger logger = LoggerFactory.getLogger(BollingerIndicator.class);
 
     public static final String P_PERIOD_NAME = "period";
     public static final String P_STD_DEV_MULTIPLIER_NAME = "stdDevMultiplier";
@@ -65,7 +64,7 @@ public class BollingerIndicator implements Indicator {
         List<MarketData> data = series.getMarketDatas();
 
         if (period <= 0 || data.size() < period) {
-            logger.error("Invalid context : MarketData size too short for Bollinger");
+            log.error("Invalid context : MarketData size too short for Bollinger");
             return IndicatorResult.invalid();
         }
 
@@ -75,7 +74,7 @@ public class BollingerIndicator implements Indicator {
         BigDecimal sum = BigDecimal.ZERO;
         for (MarketData candle : window) {
             if (candle.getClose() == null) {
-                logger.error("Invalid context : close required for Bollinger");
+                log.error("Invalid context : close required for Bollinger");
                 return IndicatorResult.invalid();
             }
             sum = sum.add(candle.getClose());
@@ -94,7 +93,7 @@ public class BollingerIndicator implements Indicator {
         double upper = middle + multiplier * stdDev;
         double lower = middle - multiplier * stdDev;
 
-        logger.debug("{} indicator with {}={}, {}={} on TF {} returns middle={}, upper={}, lower={}",
+        log.debug("{} indicator with {}={}, {}={} on TF {} returns middle={}, upper={}, lower={}",
                 getType(), P_PERIOD_NAME, period, P_STD_DEV_MULTIPLIER_NAME, multiplier, series.getTimeFrame(), middle, upper, lower);
 
         return IndicatorResult.builder()

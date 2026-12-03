@@ -7,17 +7,16 @@ import fr.ses10doigts.tradeIO5.model.dto.tree.indicator.IndicatorParameters;
 import fr.ses10doigts.tradeIO5.model.dto.tree.indicator.IndicatorResult;
 import fr.ses10doigts.tradeIO5.model.enumerate.tree.indicator.IndicatorType;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.Indicator;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.util.List;
+import lombok.extern.slf4j.Slf4j;
 
 @Component
+@Slf4j
 public class RsiIndicator implements Indicator {
-    private final Logger logger = LoggerFactory.getLogger(RsiIndicator.class);
 
     public static final String P_PERIOD_NAME = "period";
 
@@ -90,7 +89,7 @@ public class RsiIndicator implements Indicator {
                     );
         }
 
-        logger.debug("{} indicator with {} = {} on TF {} returns {}", getType(), P_PERIOD_NAME, period, series.getTimeFrame(), rsi);
+        log.debug("{} indicator with {} = {} on TF {} returns {}", getType(), P_PERIOD_NAME, period, series.getTimeFrame(), rsi);
 
         return IndicatorResult.builder()
                 .value(rsi.doubleValue())

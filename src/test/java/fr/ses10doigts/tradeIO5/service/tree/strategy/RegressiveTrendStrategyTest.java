@@ -16,8 +16,6 @@ import fr.ses10doigts.tradeIO5.service.tree.strategy.impl.RegressiveTrendStrateg
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
@@ -30,6 +28,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Piste "Tendances régressives" proposée par Clem (2026-09-19), cf. javadoc de
@@ -40,8 +39,8 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 @DisplayName("Strategy - RegressiveTrend")
 @SpringBootTest
+@Slf4j
 class RegressiveTrendStrategyTest {
-    private static final Logger logger = LoggerFactory.getLogger(RegressiveTrendStrategyTest.class);
 
     private static final TimeFrame TF = TimeFrame.D1;
 
@@ -108,7 +107,7 @@ class RegressiveTrendStrategyTest {
 
         Strategy strategy = strategyRegistry.get(RegressiveTrendStrategy.class.getSimpleName());
         StrategySignal signal = strategy.evaluate(context(closes), strategyParameters);
-        logger.debug("signal={}", signal);
+        log.debug("signal={}", signal);
         return signal;
     }
 

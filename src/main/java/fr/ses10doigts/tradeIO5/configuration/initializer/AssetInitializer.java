@@ -7,8 +7,6 @@ import fr.ses10doigts.tradeIO5.repository.AssetProviderRepository;
 import fr.ses10doigts.tradeIO5.repository.AssetRepository;
 import fr.ses10doigts.tradeIO5.service.connector.apiclient.marketdata.MarketDataProviderLimits;
 import lombok.RequiredArgsConstructor;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -17,6 +15,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Seed des {@link Asset} et de leur table de jointure {@link AssetProvider} (fallback
@@ -39,9 +38,9 @@ import java.util.Optional;
 @Component
 @RequiredArgsConstructor
 @Order(1)
+@Slf4j
 public class AssetInitializer implements CommandLineRunner {
 
-    private static final Logger logger = LoggerFactory.getLogger(AssetInitializer.class);
 
     private final AssetRepository assetRepository;
     private final AssetProviderRepository assetProviderRepository;
@@ -157,7 +156,7 @@ public class AssetInitializer implements CommandLineRunner {
                     .name(seed.name())
                     .decimals(seed.decimals())
                     .build());
-            logger.info("✅ Asset créé : {}", seed.symbol());
+            log.info("✅ Asset créé : {}", seed.symbol());
             assetsBySymbol.put(seed.symbol(), created);
         }
         return assetsBySymbol;
@@ -167,7 +166,7 @@ public class AssetInitializer implements CommandLineRunner {
         for (ProviderSeed seed : PROVIDER_SEEDS) {
             Asset asset = assetsBySymbol.get(seed.assetSymbol());
             if (asset == null) {
-                logger.warn("Aucun Asset '{}' résolu, AssetProvider {} ignoré.", seed.assetSymbol(), seed.source());
+                log.warn("Aucun Asset '{}' résolu, AssetProvider {} ignoré.", seed.assetSymbol(), seed.source());
                 continue;
             }
 
@@ -190,7 +189,7 @@ public class AssetInitializer implements CommandLineRunner {
                         .maxHorizonDays(seed.maxHorizonDays())
                         .enabled(true)
                         .build());
-                logger.info("✅ AssetProvider créé : {} / {}", seed.assetSymbol(), seed.source());
+                log.info("✅ AssetProvider créé : {} / {}", seed.assetSymbol(), seed.source());
             }
         }
     }

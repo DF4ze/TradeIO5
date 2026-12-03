@@ -18,18 +18,17 @@ import fr.ses10doigts.tradeIO5.model.dto.event.scenario.InvalidityCause;
 import fr.ses10doigts.tradeIO5.model.dto.event.scenario.OpinionCause;
 import fr.ses10doigts.tradeIO5.model.dto.event.scenario.TimeCause;
 import fr.ses10doigts.tradeIO5.model.dto.tree.scenario.ScenarioOwner;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 public class DefaultMarketScenario implements MarketScenario {
 
-    private final Logger logger = LoggerFactory.getLogger(DefaultMarketScenario.class);
 
     private static final double CONFIRMATION_THRESHOLD = 0.7; // pour passer EMERGING → CONFIRMING
     private static final double VALIDATION_THRESHOLD = 0.9;   // pour passer CONFIRMING → VALIDATED
@@ -108,7 +107,7 @@ public class DefaultMarketScenario implements MarketScenario {
     public void observe(OpinionSignal opinion, ScenarioContext context) {
 
         if (!state.isActive()) {
-            logger.debug("Observe : State isn't active : return");
+            log.debug("Observe : State isn't active : return");
             return;
         }
 
@@ -120,34 +119,34 @@ public class DefaultMarketScenario implements MarketScenario {
 
         switch (state.getStatus()) {
             case INITIAL -> {
-                logger.debug("INITIAL => EMERGING <{}>", confidence);
+                log.debug("INITIAL => EMERGING <{}>", confidence);
                 state.setStatus(ScenarioStatus.EMERGING);
                 state.setStable(false);
             }
             case EMERGING -> {
                 if (confidence >= CONFIRMATION_THRESHOLD) {
-                    logger.debug("EMERGING => CONFIRMING (confidence <{}>)", confidence);
+                    log.debug("EMERGING => CONFIRMING (confidence <{}>)", confidence);
                     state.setStatus(ScenarioStatus.CONFIRMING);
                     state.setStable(false);
                 }else{
-                    logger.debug("EMERGING but new confidence not high enough <{}> to grow more (< {})",confidence, CONFIRMATION_THRESHOLD);
+                    log.debug("EMERGING but new confidence not high enough <{}> to grow more (< {})",confidence, CONFIRMATION_THRESHOLD);
                 }
             }
             case CONFIRMING -> {
                 if (confidence >= VALIDATION_THRESHOLD) {
-                    logger.debug("CONFIRMING, confidence <{}> > Validation <{}> : stable)", confidence, VALIDATION_THRESHOLD);
+                    log.debug("CONFIRMING, confidence <{}> > Validation <{}> : stable)", confidence, VALIDATION_THRESHOLD);
                     state.setStatus(ScenarioStatus.VALIDATED);
                     state.setStable(true);
 
                 } else if (confidence < CONFIRMATION_THRESHOLD / 2) {
-                    logger.debug("CONFIRMING, confidence <{}> < Confirmation/2 <{}> => INVALIDATED)", confidence, CONFIRMATION_THRESHOLD);
+                    log.debug("CONFIRMING, confidence <{}> < Confirmation/2 <{}> => INVALIDATED)", confidence, CONFIRMATION_THRESHOLD);
                     state.setStatus(ScenarioStatus.INVALIDATED);
                     state.setStable(false);
                 }
             }
             case VALIDATED -> {
                 if (confidence < CONFIRMATION_THRESHOLD) {
-                    logger.debug("VALIDATED but confidence <{}> < Confirmation <{}> => downgrade CONFIRMING)", confidence, CONFIRMATION_THRESHOLD);
+                    log.debug("VALIDATED but confidence <{}> < Confirmation <{}> => downgrade CONFIRMING)", confidence, CONFIRMATION_THRESHOLD);
                     state.setStatus(ScenarioStatus.CONFIRMING);
                     state.setStable(false);
                 }
@@ -171,22 +170,22 @@ public class DefaultMarketScenario implements MarketScenario {
     public Optional<ActionIntent> proposeIntent(Instant now) {
 
         if( symbol == null ){
-            logger.debug("Global scenario : no ActionIntent");
+            log.debug("Global scenario : no ActionIntent");
             return Optional.empty();
         }
 
         if (!state.isStable()) {
-            logger.debug("Not stable: no intent");
+            log.debug("Not stable: no intent");
             return Optional.empty();
         }
 
         if (state.getStatus() != ScenarioStatus.VALIDATED) {
-            logger.debug("Stable but not validated: no intent");
+            log.debug("Stable but not validated: no intent");
             return Optional.empty();
         }
 
         if (state.getConfidence() < ACTION_THRESHOLD) {
-            logger.debug("Validated but confidence too low: no intent (normally this log would never show...! filtered by state evolution)");
+            log.debug("Validated but confidence too low: no intent (normally this log would never show...! filtered by state evolution)");
             return Optional.empty();
         }
 
@@ -197,11 +196,11 @@ public class DefaultMarketScenario implements MarketScenario {
         };
 
         if (action == MarketIntentAction.HOLD) {
-            logger.debug("Stable, Validated but HOLD : no intent");
+            log.debug("Stable, Validated but HOLD : no intent");
             return Optional.empty();
         }
 
-        logger.debug("Stable, Validated : Building intent <{}>", action);
+        log.debug("Stable, Validated : Building intent <{}>", action);
         return Optional.of(
                 new ActionIntent(
                         action,
@@ -218,13 +217,13 @@ public class DefaultMarketScenario implements MarketScenario {
     @Override
     public void enrichFrom(MarketScenario other, Instant now) {
         if(other.getSymbol().isPresent()){
-            logger.debug("Enrichment only possible with GLOBAL scenario");
+            log.debug("Enrichment only possible with GLOBAL scenario");
             return;
         }
 
         ScenarioState incoming = other.getState();
         ScenarioState current = this.state;
-        logger.debug("Starting enrichment, base {}, other {} ", current, incoming);
+        log.debug("Starting enrichment, base {}, other {} ", current, incoming);
 
         double newConfidence = (current.getConfidence() * 0.7 + incoming.getConfidence() * 0.3); // TODO : Parametrize
 
@@ -263,7 +262,7 @@ public class DefaultMarketScenario implements MarketScenario {
                 before,
                 now
         ));
-        logger.debug("Enrichment result : {}", state);
+        log.debug("Enrichment result : {}", state);
     }
 
     private void mutateScenario(OpinionSignal opinion, Instant now) {
@@ -288,13 +287,13 @@ public class DefaultMarketScenario implements MarketScenario {
         }else {
             double delta;
             if (state.getSignal() == opinion.weightedSignal()) {
-                logger.debug("Mutation ++");
+                log.debug("Mutation ++");
                 delta = REINFORCE_DELTA;
             } else if (state.getSignal().isOpposite(opinion.weightedSignal())) {
-                logger.debug("Mutation --");
+                log.debug("Mutation --");
                 delta = WEAKEN_DELTA;
             } else {
-                logger.debug("Mutation neutral");
+                log.debug("Mutation neutral");
                 delta = NEUTRAL_DELTA;
             }
 
@@ -311,7 +310,7 @@ public class DefaultMarketScenario implements MarketScenario {
                     before,
                     now
             ));
-            logger.debug("Mutate result : {}", state);
+            log.debug("Mutate result : {}", state);
         }
     }
 
@@ -331,7 +330,7 @@ public class DefaultMarketScenario implements MarketScenario {
             ));
         }
 
-        logger.debug("Invalidation result : {}", state);
+        log.debug("Invalidation result : {}", state);
     }
 
     private void checkExpiration( Instant now ) {
@@ -353,7 +352,7 @@ public class DefaultMarketScenario implements MarketScenario {
                     now
             ));
         }
-        logger.debug("checkExpiration {} : LastUpdated: {} - ContextDate: {} - max Duration: {}",
+        log.debug("checkExpiration {} : LastUpdated: {} - ContextDate: {} - max Duration: {}",
                 state.getStatus() == ScenarioStatus.EXPIRED ? "KO" : "OK",
                 state.getLastUpdated(),
                 now,

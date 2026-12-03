@@ -11,8 +11,6 @@ import fr.ses10doigts.tradeIO5.service.tree.trend.SwingPivot;
 import fr.ses10doigts.tradeIO5.service.tree.trend.SwingStructureCalculator;
 import fr.ses10doigts.tradeIO5.service.tree.trend.SwingStructureRegimeScore;
 import fr.ses10doigts.tradeIO5.service.tree.trend.SwingStructureState;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -21,6 +19,7 @@ import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Adaptateur fin autour de {@link SwingStructureCalculator} (couche calculateur, service pur).
@@ -34,9 +33,9 @@ import java.util.Map;
  * plus besoin d'implémenter {@code DependentIndicator} : elle se contente des bougies du contexte.
  */
 @Component
+@Slf4j
 public class SwingStructureIndicator implements Indicator {
 
-    private final Logger logger = LoggerFactory.getLogger(SwingStructureIndicator.class);
 
     public static final String V_LAST_SWING_HIGH = "lastSwingHigh";
     public static final String V_LAST_SWING_HIGH_EPOCH_DAY = "lastSwingHighEpochDay";
@@ -74,7 +73,7 @@ public class SwingStructureIndicator implements Indicator {
         List<MarketData> candles = series.getMarketDatas();
 
         if (candles == null || candles.isEmpty()) {
-            logger.error("Invalid context : no MarketData for SWING_STRUCTURE");
+            log.error("Invalid context : no MarketData for SWING_STRUCTURE");
             return IndicatorResult.invalid();
         }
 
@@ -93,8 +92,8 @@ public class SwingStructureIndicator implements Indicator {
             values.put(V_SR_PREFIX + (i + 1), sr.get(i).doubleValue());
         }
 
-        logger.info("{} indicator on TF {} returns regime={}", getType(), series.getTimeFrame(), state.regime());
-        logger.debug("{} state detail : {}", getType(), state);
+        log.info("{} indicator on TF {} returns regime={}", getType(), series.getTimeFrame(), state.regime());
+        log.debug("{} state detail : {}", getType(), state);
 
         return IndicatorResult.builder()
                 .value(value)

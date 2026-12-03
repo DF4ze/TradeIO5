@@ -23,8 +23,6 @@ import fr.ses10doigts.tradeIO5.service.tree.opinion.modulator.ConfidenceModulati
 import fr.ses10doigts.tradeIO5.service.tree.opinion.modulator.MacroRiskWindowModulator;
 import fr.ses10doigts.tradeIO5.service.tree.opinion.modulator.ModulationResult;
 import fr.ses10doigts.tradeIO5.service.tree.opinion.modulator.SentimentShiftModulator;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -33,6 +31,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Opinion {@code GLOBAL} (étude "extension-risk-macro-external" §3, scindée de {@code MACRO} par
@@ -63,8 +62,8 @@ import java.util.Set;
  * composante Fear &amp; Greed (pas de raison empirique d'étendre ce comportement au stablecoin score).
  */
 @Component
+@Slf4j
 public class GlobalMarketOpinion implements MarketOpinion {
-    private static final Logger logger = LoggerFactory.getLogger(GlobalMarketOpinion.class);
 
     public static final String P_TIME_FRAME_NAME = "timeframe";
     public static final String P_BUY_THRESHOLD = "fearGreedBuyThreshold";
@@ -147,13 +146,13 @@ public class GlobalMarketOpinion implements MarketOpinion {
         IndicatorSnapshot snapshot = indicatorEngine.execute(indicatorContext, fgParams);
 
         if (!snapshot.getResult().isValid() || snapshot.getResult().getValues() == null) {
-            logger.warn("{} : FEAR_GREED snapshot invalide, aucun OpinionEvent publié", getName());
+            log.warn("{} : FEAR_GREED snapshot invalide, aucun OpinionEvent publié", getName());
             return;
         }
 
         Double now = snapshot.getResult().getValues().get("now");
         if (now == null) {
-            logger.warn("{} : FEAR_GREED snapshot sans valeur 'now', aucun OpinionEvent publié", getName());
+            log.warn("{} : FEAR_GREED snapshot sans valeur 'now', aucun OpinionEvent publié", getName());
             return;
         }
         // "yesterday" (voire "lastWeek") est déjà présent dans la même réponse externe que "now"
@@ -227,7 +226,7 @@ public class GlobalMarketOpinion implements MarketOpinion {
         double confidence = confidenceSignal.confidence * dampeningFactor;
 
         double delta = yesterday != null ? now - yesterday : 0.0;
-        logger.debug("{} : Fear&Greed(now={}, yesterday={}, delta={}, score={}), stablecoinScore={} "
+        log.debug("{} : Fear&Greed(now={}, yesterday={}, delta={}, score={}), stablecoinScore={} "
                         + "=> combinedScore={}, signal={}, confidence(raw)={}, dampeningFactor={}, confidence(final)={}",
                 getName(), now, yesterday, delta, fearGreedScore, stablecoinScore, score, confidenceSignal.signal,
                 confidenceSignal.confidence, dampeningFactor, confidence);

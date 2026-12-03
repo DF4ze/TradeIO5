@@ -14,20 +14,19 @@ import fr.ses10doigts.tradeIO5.service.tree.opinion.modulator.ModulationResult;
 import fr.ses10doigts.tradeIO5.service.tree.opinion.modulator.StrategyConfidenceModulator;
 import fr.ses10doigts.tradeIO5.service.tree.strategy.Strategy;
 import fr.ses10doigts.tradeIO5.service.tree.strategy.StrategyAggregator;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Classe de base pour les décisions concrètes.
  * Fournit l'orchestration standard des stratégies.
  */
+@Slf4j
 public abstract class AbstractMarketOpinion implements MarketOpinion {
-    private final Logger logger = LoggerFactory.getLogger(AbstractMarketOpinion.class);
 
     @Override
     public Map<TimeFrame, Integer> getRequiredCandles(MarketOpinionParameters parameters) {
@@ -118,7 +117,7 @@ public abstract class AbstractMarketOpinion implements MarketOpinion {
             if (result.applied()) {
                 factor *= result.factor();
             } else {
-                logger.warn("Confidence modulator {} invalide ({}), ignorée (aucune atténuation appliquée)",
+                log.warn("Confidence modulator {} invalide ({}), ignorée (aucune atténuation appliquée)",
                         modulator.getStrategy().getName(), result.reason());
             }
         }

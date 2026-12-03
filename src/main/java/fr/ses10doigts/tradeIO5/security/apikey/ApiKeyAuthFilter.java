@@ -1,7 +1,6 @@
 package fr.ses10doigts.tradeIO5.security.apikey;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.lang.NonNull;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -38,13 +37,12 @@ import java.util.List;
  * si une authentification est déjà présente dans le contexte (ex: cookie JWT valide) — n'écrase
  * jamais une authentification existante.
  */
+@Slf4j
 public class ApiKeyAuthFilter extends OncePerRequestFilter {
 
     public static final String HEADER_NAME = "X-Api-Key";
     public static final String ROLE_API_AGENT = "API_AGENT";
     public static final String RECETTE_PROFILE = "recette";
-
-    private static final Logger log = LoggerFactory.getLogger(ApiKeyAuthFilter.class);
 
     @Value("${tradeio.security.agent-api-key:}")
     private String configuredApiKey;

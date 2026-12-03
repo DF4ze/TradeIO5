@@ -33,8 +33,6 @@ import fr.ses10doigts.tradeIO5.service.tree.opinion.MarketOpinion;
 import fr.ses10doigts.tradeIO5.service.tree.opinion.MarketOpinionRegistry;
 import fr.ses10doigts.tradeIO5.service.tree.strategy.Strategy;
 import fr.ses10doigts.tradeIO5.service.tree.strategy.StrategyRegistry;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -46,6 +44,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Façade d'orchestration Indicator → Strategy → Opinion.
@@ -75,9 +74,9 @@ import java.util.function.Function;
  * {@link MarketDatasetEngine#getDataset(MarketDatasetRequest)} directement.
  */
 @Service
+@Slf4j
 public class TreeAnalysisFacade {
 
-    private static final Logger log = LoggerFactory.getLogger(TreeAnalysisFacade.class);
 
     private final MarketDatasetEngine marketDatasetEngine;
     private final IndicatorEngine indicatorEngine;

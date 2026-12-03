@@ -7,8 +7,7 @@ import fr.ses10doigts.tradeIO5.service.connector.balance.BalanceCacheManager;
 import fr.ses10doigts.tradeIO5.service.connector.balance.BalanceUnavailableException;
 import fr.ses10doigts.tradeIO5.service.connector.balance.ReadOnlyBalanceReader;
 import fr.ses10doigts.tradeIO5.service.market.DomainClock;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -19,10 +18,9 @@ import java.util.Map;
  * Soldes Bitvavo en lecture seule : {@code GET /balance}, {@code available} par {@code symbol} (soldes nuls absents), mis en
  * cache. Clé API avec le droit « Voir » suffisante.
  */
+@Slf4j
 @Component
 public class BitvavoBalanceReader implements ReadOnlyBalanceReader {
-
-    private static final Logger logger = LoggerFactory.getLogger(BitvavoBalanceReader.class);
 
     static final String BALANCE_PATH = "/balance";
 
@@ -46,7 +44,7 @@ public class BitvavoBalanceReader implements ReadOnlyBalanceReader {
     public Map<String, BigDecimal> fetchAvailableBalances(ApiCredential credential) {
         BitvavoRequests.requireComplete(credential);
         Map<String, BigDecimal> balances = parse(BitvavoRequests.get(credential, BALANCE_PATH));
-        logger.info("📦 [BITVAVO] {} soldes disponibles lus", balances.size());
+        log.info("📦 [BITVAVO] {} soldes disponibles lus", balances.size());
         return balances;
     }
 

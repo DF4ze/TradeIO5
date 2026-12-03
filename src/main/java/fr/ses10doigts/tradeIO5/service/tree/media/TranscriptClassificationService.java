@@ -8,12 +8,11 @@ import fr.ses10doigts.tradeIO5.model.entity.media.VideoContentEntity;
 import fr.ses10doigts.tradeIO5.model.enumerate.LlmTier;
 import fr.ses10doigts.tradeIO5.service.connector.OpenAIService;
 import fr.ses10doigts.tradeIO5.service.tree.media.youtube.TranscriptSegment;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.stream.Collectors;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Passe 1 du pipeline de veille média (docs/archive/etudes/etude-veille-media-youtube.md §2, Lot 2 item A) :
@@ -25,6 +24,7 @@ import java.util.stream.Collectors;
  * prompt, c'est la responsabilité de chaque site d'appel.
  */
 @Service
+@Slf4j
 public class TranscriptClassificationService {
 
     /**
@@ -44,7 +44,6 @@ public class TranscriptClassificationService {
 
     private static final String CALL_SITE = "media-watch:classification";
 
-    private final Logger logger = LoggerFactory.getLogger(TranscriptClassificationService.class);
 
     private final OpenAIService openAIService;
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -130,7 +129,7 @@ public class TranscriptClassificationService {
         try {
             return objectMapper.readValue(transcriptJson, new TypeReference<List<TranscriptSegment>>() {});
         } catch (JsonProcessingException e) {
-            logger.error("TranscriptClassificationService: transcript JSON illisible", e);
+            log.error("TranscriptClassificationService: transcript JSON illisible", e);
             return List.of();
         }
     }

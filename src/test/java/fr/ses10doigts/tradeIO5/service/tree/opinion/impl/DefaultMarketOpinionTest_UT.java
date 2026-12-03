@@ -29,8 +29,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.annotation.DirtiesContext;
@@ -45,6 +43,7 @@ import java.util.function.Consumer;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import lombok.extern.slf4j.Slf4j;
 
 // Cf. MarketDatasetEngineSpringTest : le MarketDatasetCache (singleton Spring) est indexé
 // par flux natif (symbol + timeFrame + source + providerParam) et partagé entre toutes les
@@ -53,8 +52,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
 @DisplayName("Decision - Risk Management - UT")
 @SpringBootTest
+@Slf4j
 class DefaultMarketOpinionTest_UT {
-    private static final Logger logger = LoggerFactory.getLogger(DefaultMarketOpinionTest_UT.class);
 
     // Marge au-dessus de TrendAnalyzer.MIN_CANDLES (60) : le générateur MEMORY produit des séries
     // parfaitement linéaires (r²=1 dès la première fenêtre calculable), donc l'hystérésis franchit

@@ -29,6 +29,7 @@ import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Runner manuel (réseau + DB réels) — Étape 5 de la roadmap "Trend unifié" : gate d'infrastructure
@@ -84,9 +85,9 @@ import java.util.List;
 })
 @DisplayName("Étape 5 Trend unifié — profondeur/fiabilité historique D1/H1 BTCUSDT (réseau + DB dev réels, décommenter pour lancer)")
 @org.junit.jupiter.api.Disabled("Runner manuel réseau+DB dev réels — commenter cette annotation pour lancer le diagnostic Étape 5.")
+@Slf4j
 class HistoricalDataDepthManualRunnerTest {
 
-    private static final org.slf4j.Logger log = LoggerFactory.getLogger(HistoricalDataDepthManualRunnerTest.class);
 
     private static final String SYMBOL = "BTC";
     private static final MarketDataSource SOURCE = MarketDataSource.BINANCE;

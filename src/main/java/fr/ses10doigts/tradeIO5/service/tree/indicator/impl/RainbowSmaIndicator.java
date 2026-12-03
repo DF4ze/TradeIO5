@@ -4,16 +4,15 @@ import fr.ses10doigts.tradeIO5.model.dto.tree.indicator.*;
 import fr.ses10doigts.tradeIO5.model.enumerate.tree.indicator.IndicatorType;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.DependentIndicator;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.Indicator;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
 
 @Component
+@Slf4j
 public class RainbowSmaIndicator implements Indicator, DependentIndicator {
-    private final Logger logger = LoggerFactory.getLogger(RainbowSmaIndicator.class);
 
     public static final String P_PERIOD_NAME = "period";
 
@@ -75,7 +74,7 @@ public class RainbowSmaIndicator implements Indicator, DependentIndicator {
 
 
         if (smaIndic == null  || smaIndic.getResult() == null || !smaIndic.getResult().isValid() ) {
-            logger.error("Invalid dependency : SMA");
+            log.error("Invalid dependency : SMA");
             return IndicatorResult.invalid();
         }
 

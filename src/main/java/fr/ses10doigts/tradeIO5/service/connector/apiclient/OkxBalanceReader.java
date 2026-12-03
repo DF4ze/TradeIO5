@@ -7,8 +7,7 @@ import fr.ses10doigts.tradeIO5.service.connector.balance.BalanceCacheManager;
 import fr.ses10doigts.tradeIO5.service.connector.balance.BalanceUnavailableException;
 import fr.ses10doigts.tradeIO5.service.connector.balance.ReadOnlyBalanceReader;
 import fr.ses10doigts.tradeIO5.service.market.DomainClock;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -23,10 +22,9 @@ import java.util.Map;
  * Authentification : {@code OK-ACCESS-SIGN = base64(HMAC-SHA256(secret, timestamp + "GET" + chemin + corps))}, timestamp
  * ISO 8601 UTC à la milliseconde (écart toléré par OKX : 30 s). Aucun secret n'est loggué ni mis dans une exception.
  */
+@Slf4j
 @Component
 public class OkxBalanceReader implements ReadOnlyBalanceReader {
-
-    private static final Logger logger = LoggerFactory.getLogger(OkxBalanceReader.class);
 
     static final String BALANCE_PATH = "/api/v5/account/balance";
 
@@ -52,7 +50,7 @@ public class OkxBalanceReader implements ReadOnlyBalanceReader {
     public Map<String, BigDecimal> fetchAvailableBalances(ApiCredential credential) {
         String body = OkxSignedRequests.signedGet(clock, credential, BALANCE_PATH);
         Map<String, BigDecimal> balances = parseBalances(body);
-        logger.info("📦 [OKX] {} soldes disponibles lus (compte Trading)", balances.size());
+        log.info("📦 [OKX] {} soldes disponibles lus (compte Trading)", balances.size());
         return balances;
     }
 

@@ -2,12 +2,11 @@ package fr.ses10doigts.tradeIO5.service.connector.apiclient.marketdata;
 
 import fr.ses10doigts.tradeIO5.model.dto.market.MarketData;
 import fr.ses10doigts.tradeIO5.model.enumerate.market.TimeFrame;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Pagination vers l'avant (par {@code startTime}) d'un endpoint de bougies plafonné par appel.
@@ -17,9 +16,9 @@ import java.util.List;
  * si la pagination s'arrête avant {@code until} (garde-fou {@code maxPages}, ou erreur après au moins
  * une page), le reste du trou sera détecté et refetché par le cache DB au prochain appel.
  */
+@Slf4j
 final class CandlePaginator {
 
-    private static final Logger log = LoggerFactory.getLogger(CandlePaginator.class);
 
     @FunctionalInterface
     interface PageFetcher {

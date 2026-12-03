@@ -6,8 +6,6 @@ import fr.ses10doigts.tradeIO5.exceptions.MacroCalendarException;
 import fr.ses10doigts.tradeIO5.model.dto.tree.macro.MacroEvent;
 import fr.ses10doigts.tradeIO5.model.enumerate.tree.macro.MacroEventImpact;
 import fr.ses10doigts.tradeIO5.service.market.DomainClock;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
@@ -21,6 +19,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Tool MCP exposant {@link MacroEventCalendarService} : calendrier macro-économique agrégé
@@ -39,9 +38,9 @@ import java.util.Map;
  * plutôt que d'extraire une classe utilitaire partagée pour 2 méthodes.
  */
 @Component
+@Slf4j
 public class MacroCalendarMcpTools {
 
-    private static final Logger logger = LoggerFactory.getLogger(MacroCalendarMcpTools.class);
 
     private final MacroEventCalendarService macroEventCalendarService;
     private final DomainClock clock;
@@ -65,7 +64,7 @@ public class MacroCalendarMcpTools {
         try {
             return toJson(supplier.get());
         } catch (Exception e) {
-            logger.error("❌ Tool MCP '{}' a échoué", toolName, e);
+            log.error("❌ Tool MCP '{}' a échoué", toolName, e);
             Map<String, Object> error = new LinkedHashMap<>();
             error.put("error", true);
             error.put("tool", toolName);

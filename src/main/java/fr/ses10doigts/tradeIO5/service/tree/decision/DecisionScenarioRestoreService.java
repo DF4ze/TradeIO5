@@ -26,8 +26,6 @@ import fr.ses10doigts.tradeIO5.service.tree.scenario.DefaultMarketScenario;
 import fr.ses10doigts.tradeIO5.service.tree.scenario.MarketScenario;
 import fr.ses10doigts.tradeIO5.service.tree.scenario.ScenarioEngine;
 import lombok.RequiredArgsConstructor;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
@@ -43,6 +41,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Reconstruction de l'état {@code ScenarioEngine}/{@code DecisionEngine} depuis photo + rejeu delta
@@ -59,9 +58,9 @@ import java.util.stream.Collectors;
  */
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class DecisionScenarioRestoreService {
 
-    private static final Logger log = LoggerFactory.getLogger(DecisionScenarioRestoreService.class);
 
     private final ScenarioSnapshotRepository scenarioSnapshotRepository;
     private final DecisionSnapshotRepository decisionSnapshotRepository;

@@ -9,12 +9,11 @@ import fr.ses10doigts.tradeIO5.model.enumerate.media.VideoContentStatus;
 import fr.ses10doigts.tradeIO5.exceptions.LlmResponseParsingException;
 import fr.ses10doigts.tradeIO5.repository.MediaClaimRepository;
 import fr.ses10doigts.tradeIO5.repository.VideoContentRepository;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Orchestrateur des 2 passes du pipeline de veille média
@@ -27,9 +26,9 @@ import java.util.List;
  * sentiment/horizon invalide ne bloque jamais la persistance des autres claims de la même vidéo.
  */
 @Service
+@Slf4j
 public class TranscriptExtractionService {
 
-    private final Logger logger = LoggerFactory.getLogger(TranscriptExtractionService.class);
 
     private final VideoContentRepository videoContentRepository;
     private final MediaClaimRepository mediaClaimRepository;
@@ -66,12 +65,12 @@ public class TranscriptExtractionService {
                 video.setStatus(VideoContentStatus.ERROR);
                 video.setErrorReason(describeError(e));
                 videoContentRepository.save(video);
-                logger.error("TranscriptExtractionService: échec de traitement de la vidéo '{}' ({})",
+                log.error("TranscriptExtractionService: échec de traitement de la vidéo '{}' ({})",
                         video.getTitle(), video.getVideoId(), e);
             }
         }
 
-        logger.info("TranscriptExtractionService: exécution terminée — {} traitée(s), {} hors-sujet, "
+        log.info("TranscriptExtractionService: exécution terminée — {} traitée(s), {} hors-sujet, "
                         + "{} erreur(s) (sur {} vidéo(s) en attente).",
                 processed, irrelevant, errors, pending.size());
     }
@@ -117,7 +116,7 @@ public class TranscriptExtractionService {
             } catch (IllegalArgumentException | NullPointerException e) {
                 // sentiment/horizon invalide (valueOf) sur CE claim précis uniquement : on
                 // l'ignore plutôt que de faire échouer toute la liste de claims de la vidéo.
-                logger.warn("TranscriptExtractionService: claim ignoré (sentiment/horizon invalide) pour la vidéo '{}' : {}",
+                log.warn("TranscriptExtractionService: claim ignoré (sentiment/horizon invalide) pour la vidéo '{}' : {}",
                         video.getVideoId(), e.getMessage());
             }
         }

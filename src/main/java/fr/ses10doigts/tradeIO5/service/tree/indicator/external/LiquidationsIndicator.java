@@ -9,14 +9,13 @@ import fr.ses10doigts.tradeIO5.model.enumerate.tree.indicator.IndicatorType;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.Indicator;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.external.coinalyze.CoinalyzeClient;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.external.coinalyze.CoinalyzeSymbolResolver;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Historique de liquidations (Coinalyze), étude "indicateurs-macro-externes" §6b : il n'existe pas
@@ -26,6 +25,7 @@ import java.util.Map;
  * somme les volumes long/short sur cette fenêtre.
  */
 @Component
+@Slf4j
 public class LiquidationsIndicator implements Indicator {
 
     public static final String P_WINDOW_HOURS = "windowHours";
@@ -35,7 +35,6 @@ public class LiquidationsIndicator implements Indicator {
     public static final String V_SHORT = "short";
     public static final String V_TOTAL = "total";
 
-    private final Logger logger = LoggerFactory.getLogger(LiquidationsIndicator.class);
 
     private final CoinalyzeClient client;
     private final CoinalyzeSymbolResolver symbolResolver;
@@ -66,7 +65,7 @@ public class LiquidationsIndicator implements Indicator {
     @Override
     public IndicatorResult compute(IndicatorContext context, IndicatorParameters parameters) {
         if (context.symbol() == null) {
-            logger.warn("{} : aucun symbole dans le contexte, indicateur invalid", getType());
+            log.warn("{} : aucun symbole dans le contexte, indicateur invalid", getType());
             return IndicatorResult.invalid();
         }
 
@@ -80,7 +79,7 @@ public class LiquidationsIndicator implements Indicator {
         Double windowHoursParam = parameters.getNumeric(P_WINDOW_HOURS);
         double windowHours = windowHoursParam != null ? windowHoursParam : DEFAULT_WINDOW_HOURS;
         if (windowHours <= 0) {
-            logger.error("{} : windowHours invalide ({})", getType(), windowHours);
+            log.error("{} : windowHours invalide ({})", getType(), windowHours);
             return IndicatorResult.invalid();
         }
 
@@ -99,7 +98,7 @@ public class LiquidationsIndicator implements Indicator {
             return IndicatorResult.invalid();
         }
 
-        logger.debug("{} : fenêtre {}h sur {} => long={}, short={}, total={}",
+        log.debug("{} : fenêtre {}h sur {} => long={}, short={}, total={}",
                 getType(), windowHours, coinalyzeSymbol,
                 totals.get(V_LONG), totals.get(V_SHORT), totals.get(V_TOTAL));
 

@@ -4,11 +4,10 @@ import fr.ses10doigts.tradeIO5.model.entity.media.ContentSourceEntity;
 import fr.ses10doigts.tradeIO5.model.enumerate.media.ContentPlatform;
 import fr.ses10doigts.tradeIO5.repository.ContentSourceRepository;
 import lombok.RequiredArgsConstructor;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Seed initial des {@link ContentSourceEntity} suivies par la veille média
@@ -33,9 +32,9 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 @Order(50)
+@Slf4j
 public class ContentSourceInitializer implements CommandLineRunner {
 
-    private static final Logger logger = LoggerFactory.getLogger(ContentSourceInitializer.class);
 
     private final ContentSourceRepository contentSourceRepository;
 
@@ -47,7 +46,7 @@ public class ContentSourceInitializer implements CommandLineRunner {
         seedIfAbsent("UC7qnB0XxzOEwWWn9Q6HPmCw", "JournalDuCoin", 0.6);
         seedIfAbsent("UC0DITweI6K01RpfrJDMQWFw", "MonsieurTK", 0.5);
 
-        logger.info("📺 Toutes les ContentSource de veille média sont initialisées.");
+        log.info("📺 Toutes les ContentSource de veille média sont initialisées.");
     }
 
     private void seedIfAbsent(String channelId, String displayName, double credibilityWeight) {
@@ -55,7 +54,7 @@ public class ContentSourceInitializer implements CommandLineRunner {
                 .anyMatch(source -> channelId.equals(source.getChannelId()));
 
         if (exists) {
-            logger.debug("📺 ContentSource déjà présente pour channelId={}", channelId);
+            log.debug("📺 ContentSource déjà présente pour channelId={}", channelId);
             return;
         }
 
@@ -68,6 +67,6 @@ public class ContentSourceInitializer implements CommandLineRunner {
                 .build();
 
         contentSourceRepository.save(source);
-        logger.info("📺 ContentSource initialisée : {} ({})", displayName, channelId);
+        log.info("📺 ContentSource initialisée : {} ({})", displayName, channelId);
     }
 }

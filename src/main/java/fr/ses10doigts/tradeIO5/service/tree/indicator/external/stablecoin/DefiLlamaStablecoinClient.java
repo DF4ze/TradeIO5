@@ -4,14 +4,13 @@ import fr.ses10doigts.tradeIO5.exceptions.ExternalApiException;
 import fr.ses10doigts.tradeIO5.model.dto.provider.web.ApiCredentialDTO;
 import fr.ses10doigts.tradeIO5.model.dto.tree.indicator.external.StablecoinMarketCapResponse;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.external.AbstractExternalIndicator;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Client DefiLlama pour la capitalisation totale des stablecoins (étude "indicateurs-macro-externes",
@@ -21,11 +20,11 @@ import java.util.Map;
  * en cas de panne/timeout/erreur HTTP.
  */
 @Component
+@Slf4j
 public class DefiLlamaStablecoinClient extends AbstractExternalIndicator implements StablecoinMarketCapProvider {
 
     private static final String PEGGED_USD = "peggedUSD";
 
-    private final Logger logger = LoggerFactory.getLogger(DefiLlamaStablecoinClient.class);
 
     @Override
     public StablecoinMarketCapResponse fetch(ApiCredentialDTO credential) {
@@ -33,10 +32,10 @@ public class DefiLlamaStablecoinClient extends AbstractExternalIndicator impleme
             DefiLlamaStablecoinsRawResponse raw = getStablecoins(credential);
             return aggregate(raw);
         } catch (ExternalApiException e) {
-            logger.warn("{} unavailable: {}", credential.provider(), e.getMessage());
+            log.warn("{} unavailable: {}", credential.provider(), e.getMessage());
             return StablecoinMarketCapResponse.invalid();
         } catch (Exception e) {
-            logger.error("{} unexpected error", credential.provider(), e);
+            log.error("{} unexpected error", credential.provider(), e);
             return StablecoinMarketCapResponse.invalid();
         }
     }

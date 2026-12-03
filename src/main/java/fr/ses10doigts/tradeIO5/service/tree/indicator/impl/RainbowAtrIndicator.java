@@ -9,13 +9,12 @@ import fr.ses10doigts.tradeIO5.service.dca.atr.RainbowAtrDataset;
 import fr.ses10doigts.tradeIO5.service.dca.atr.RainbowAtrBand;
 import fr.ses10doigts.tradeIO5.service.dca.atr.RainbowAtrTuning;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.Indicator;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Rainbow DCA "bornes ATR" — L1 « bête » : calcul pur sur la fenêtre D1 fournie (SMA, ATR, bornes, zone de la
@@ -34,9 +33,9 @@ import java.util.Map;
  * Paramètres : les 7 bornes ({@link #getParametersNames()}).
  */
 @Component
+@Slf4j
 public class RainbowAtrIndicator implements Indicator {
 
-    private final Logger logger = LoggerFactory.getLogger(RainbowAtrIndicator.class);
 
     public static final String P_SMA_PERIOD = "smaPeriod";
     public static final String P_ATR_PERIOD = "atrPeriod";
@@ -67,17 +66,17 @@ public class RainbowAtrIndicator implements Indicator {
         List<MarketData> data = context.marketDataset().getMarketDatas();
         RainbowAtrTuning tuning = tuning(parameters);
         if (!tuning.isValid()) {
-            logger.error("Invalid parameters : ATR multipliers must satisfy down2>=down1>=0 and 0<=up1<=up2<=up3");
+            log.error("Invalid parameters : ATR multipliers must satisfy down2>=down1>=0 and 0<=up1<=up2<=up3");
             return IndicatorResult.invalid();
         }
         int start = RainbowAtrDataset.warmup(tuning.smaPeriod(), tuning.atrPeriod());
         if (data == null || data.size() <= start + 1) {
-            logger.error("Invalid context : MarketData size too short for RAINBOW_ATR");
+            log.error("Invalid context : MarketData size too short for RAINBOW_ATR");
             return IndicatorResult.invalid();
         }
         for (MarketData m : data) {
             if (m.getHigh() == null || m.getLow() == null || m.getClose() == null || m.getTimestamp() == null) {
-                logger.error("Invalid context : timestamp/high/low/close required for RAINBOW_ATR");
+                log.error("Invalid context : timestamp/high/low/close required for RAINBOW_ATR");
                 return IndicatorResult.invalid();
             }
         }

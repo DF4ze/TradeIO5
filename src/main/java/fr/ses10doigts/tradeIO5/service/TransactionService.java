@@ -12,20 +12,19 @@ import fr.ses10doigts.tradeIO5.service.connector.ProviderApiService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.hibernate.Hibernate;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.*;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class TransactionService {
 
-	private final Logger logger = LoggerFactory.getLogger(TransactionService.class);
 
     private final TransactionRepository repository;
 	private final ProviderApiService apiClientService;
@@ -144,11 +143,11 @@ public class TransactionService {
 		// Force le chargement de l'User avant usage
 		Hibernate.initialize(wallet.getUser());
 
-		logger.info("⏳ Incremental sync started for wallet={} of user={} on provider={}", wallet.getName(), wallet.getUser().getUsername(), wallet.getWebProviderCode());
+		log.info("⏳ Incremental sync started for wallet={} of user={} on provider={}", wallet.getName(), wallet.getUser().getUsername(), wallet.getWebProviderCode());
 
         ApiCredential credential = wallet.getCredential();
 		if( credential == null ){
-			logger.warn("Wallet '{}' for user {} doesn't have credential...", wallet.getName(), wallet.getUser().getUsername());
+			log.warn("Wallet '{}' for user {} doesn't have credential...", wallet.getName(), wallet.getUser().getUsername());
 			return;
 		}
 
@@ -168,14 +167,14 @@ public class TransactionService {
 			List<TradeDto> trades;
 
 			if (lastSync.isPresent()) {
-				logger.debug("last trades since : {}",lastSync.get());
+				log.debug("last trades since : {}",lastSync.get());
 				trades = apiClientService.getTradesSince( wallet, lastSync.get(), pairs);
 			} else {
-				logger.debug("Retrieving all trades");
+				log.debug("Retrieving all trades");
 				trades = apiClientService.getHistoricalTrades( wallet, pairs, wallet.getCredential());
 			}
 
-            logger.debug("{} trades received", trades.size());
+            log.debug("{} trades received", trades.size());
 			int inserted = 0;
 			for (TradeDto trade : trades) {
 				if (repository.existsByExternalTransactionId(trade.getTradeId())) {
@@ -186,10 +185,10 @@ public class TransactionService {
 				inserted++;
 			}
 
-			logger.info("✅ Incremental sync completed: {} new positions imported", inserted);
+			log.info("✅ Incremental sync completed: {} new positions imported", inserted);
 
 		} catch (Exception e) {
-			logger.error("❌ Error during incremental sync for user={} exchange={}", credential.getUser().getUsername(), credential.getWebProvider().getCode(), e);
+			log.error("❌ Error during incremental sync for user={} exchange={}", credential.getUser().getUsername(), credential.getWebProvider().getCode(), e);
 			throw new RuntimeException("Incremental sync failed", e);
 		}
 	}

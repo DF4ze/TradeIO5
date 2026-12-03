@@ -4,16 +4,15 @@ import fr.ses10doigts.tradeIO5.model.dto.market.MarketData;
 import fr.ses10doigts.tradeIO5.model.dto.market.MarketDatasetRequest;
 import fr.ses10doigts.tradeIO5.model.dto.market.MarketDataset;
 import fr.ses10doigts.tradeIO5.model.enumerate.market.TimeFrame;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 public final class InMemoryMarketDataGenerator {
-    private static final Logger logger = LoggerFactory.getLogger(InMemoryMarketDataGenerator.class);
 
     private InMemoryMarketDataGenerator() {}
 
@@ -53,9 +52,9 @@ public final class InMemoryMarketDataGenerator {
         }
 
         if( data.isEmpty() )
-            logger.error("Error generating data!!!");
+            log.error("Error generating data!!!");
         else
-            logger.debug("UP_TREND : Generated values startTime at {} end at {}", data.get(0).getClose(), data.get(data.size()-1).getClose());
+            log.debug("UP_TREND : Generated values startTime at {} end at {}", data.get(0).getClose(), data.get(data.size()-1).getClose());
 
         return MarketDataset.builder()
                 .timeFrame(timeFrame)
@@ -95,9 +94,9 @@ public final class InMemoryMarketDataGenerator {
         }
 
         if( data.isEmpty() )
-            logger.error("Error generating data!!!");
+            log.error("Error generating data!!!");
         else
-            logger.debug("FLAT_MARKET : Generated values start at {} end at {}", data.get(0).getClose(), data.get(data.size()-1).getClose());
+            log.debug("FLAT_MARKET : Generated values start at {} end at {}", data.get(0).getClose(), data.get(data.size()-1).getClose());
 
         return MarketDataset.builder()
                 .timeFrame(timeFrame)
@@ -137,9 +136,9 @@ public final class InMemoryMarketDataGenerator {
         }
 
         if( data.isEmpty() )
-            logger.error("Error generating data!!!");
+            log.error("Error generating data!!!");
         else
-            logger.debug("DOWN_TREND : Generated values start at {} end at {}", data.get(0).getClose(), data.get(data.size()-1).getClose());
+            log.debug("DOWN_TREND : Generated values start at {} end at {}", data.get(0).getClose(), data.get(data.size()-1).getClose());
 
         return MarketDataset.builder()
                 .timeFrame(timeFrame)

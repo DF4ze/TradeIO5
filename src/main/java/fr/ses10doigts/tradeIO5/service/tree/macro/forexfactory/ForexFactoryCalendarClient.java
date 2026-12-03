@@ -7,8 +7,6 @@ import fr.ses10doigts.tradeIO5.model.enumerate.tree.macro.MacroEventImpact;
 import fr.ses10doigts.tradeIO5.model.enumerate.tree.macro.MacroEventSource;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.external.AbstractExternalIndicator;
 import fr.ses10doigts.tradeIO5.service.tree.macro.MacroEventProvider;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Component;
@@ -22,6 +20,7 @@ import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReference;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Client ForexFactory (étude "indicateurs-macro-externes" §14 item G) :
@@ -40,12 +39,12 @@ import java.util.concurrent.atomic.AtomicReference;
  * ici et dans {@link fr.ses10doigts.tradeIO5.service.tree.macro.MacroEventProvider}).
  */
 @Component
+@Slf4j
 public class ForexFactoryCalendarClient extends AbstractExternalIndicator implements MacroEventProvider {
 
     private static final String PATH = "/ff_calendar_thisweek.json";
     private static final Duration THROTTLE_WINDOW = Duration.ofMinutes(2);
 
-    private final Logger logger = LoggerFactory.getLogger(ForexFactoryCalendarClient.class);
 
     private final AtomicReference<CacheEntry> cache = new AtomicReference<>();
 
@@ -78,10 +77,10 @@ public class ForexFactoryCalendarClient extends AbstractExternalIndicator implem
             cache.set(new CacheEntry(events, now));
             return events;
         } catch (ExternalApiException e) {
-            logger.warn("ForexFactory unavailable: {}", e.getMessage());
+            log.warn("ForexFactory unavailable: {}", e.getMessage());
             return cached != null ? cached.events : List.of();
         } catch (Exception e) {
-            logger.error("ForexFactory unexpected error", e);
+            log.error("ForexFactory unexpected error", e);
             return cached != null ? cached.events : List.of();
         }
     }

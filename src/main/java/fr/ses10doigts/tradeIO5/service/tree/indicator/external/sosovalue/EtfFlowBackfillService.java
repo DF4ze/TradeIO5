@@ -9,8 +9,6 @@ import fr.ses10doigts.tradeIO5.service.tree.indicator.IndicatorCredentialResolve
 import fr.ses10doigts.tradeIO5.service.tree.indicator.external.etfflow.EtfFlowAsset;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.external.etfflow.FarsideEtfFlowClient;
 import lombok.RequiredArgsConstructor;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -19,6 +17,7 @@ import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Backfill historique ETF_FLOW à la demande (docs/archive/etudes/etude-cache-etf-flow-historisation.md, addendum
@@ -66,9 +65,9 @@ import java.util.Map;
  */
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class EtfFlowBackfillService {
 
-    private static final Logger logger = LoggerFactory.getLogger(EtfFlowBackfillService.class);
 
     /** Plafond dur de l'API SoSoValue (cf. javadoc de classe) — pas un choix arbitraire. */
     static final int BACKFILL_LIMIT = 300;
@@ -93,7 +92,7 @@ public class EtfFlowBackfillService {
         ApiCredentialDTO farsideCredential = credentialResolver.resolveWebProvider(WebProviderCode.FARSIDE);
 
         if (sosoValueCredential == null && farsideCredential == null) {
-            logger.warn("EtfFlowBackfillService: aucune credential (SOSOVALUE ni FARSIDE) résolue, backfill ignoré.");
+            log.warn("EtfFlowBackfillService: aucune credential (SOSOVALUE ni FARSIDE) résolue, backfill ignoré.");
             return Map.of();
         }
 
@@ -102,7 +101,7 @@ public class EtfFlowBackfillService {
             try {
                 upsertedByAsset.put(asset, backfillAsset(farsideCredential, sosoValueCredential, asset));
             } catch (Exception e) {
-                logger.error("EtfFlowBackfillService: échec du backfill pour {}", asset, e);
+                log.error("EtfFlowBackfillService: échec du backfill pour {}", asset, e);
                 upsertedByAsset.put(asset, 0);
             }
         }
@@ -117,7 +116,7 @@ public class EtfFlowBackfillService {
                 List<EtfFlowResponse> farsideHistoryRawUsd = toRawUsd(farsideEtfFlowClient.fetchHistory(farsideCredential, asset));
                 upserted += upsertHistory(asset, farsideHistoryRawUsd, "FARSIDE");
             } catch (Exception e) {
-                logger.error("EtfFlowBackfillService: échec Farside pour {}", asset, e);
+                log.error("EtfFlowBackfillService: échec Farside pour {}", asset, e);
             }
         }
 
@@ -126,11 +125,11 @@ public class EtfFlowBackfillService {
                 upserted += upsertHistory(asset,
                         sosoValueEtfFlowClient.fetchHistory(sosoValueCredential, asset, BACKFILL_LIMIT), "SOSOVALUE");
             } catch (Exception e) {
-                logger.error("EtfFlowBackfillService: échec SoSoValue pour {}", asset, e);
+                log.error("EtfFlowBackfillService: échec SoSoValue pour {}", asset, e);
             }
         }
 
-        logger.info("EtfFlowBackfillService: {} opération(s) d'upsert au total pour {}, {} ligne(s) distincte(s) "
+        log.info("EtfFlowBackfillService: {} opération(s) d'upsert au total pour {}, {} ligne(s) distincte(s) "
                         + "en base désormais.",
                 upserted, asset, repository.countByAsset(asset));
         return upserted;
@@ -186,7 +185,7 @@ public class EtfFlowBackfillService {
             }
         }
 
-        logger.info("EtfFlowBackfillService [{}]: {} ligne(s) rétro-remplie(s) pour {} (couverture {} -> {}).",
+        log.info("EtfFlowBackfillService [{}]: {} ligne(s) rétro-remplie(s) pour {} (couverture {} -> {}).",
                 sourceLabel, upserted, asset, min, max);
         return upserted;
     }

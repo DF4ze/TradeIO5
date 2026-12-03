@@ -4,9 +4,8 @@ import fr.ses10doigts.tradeIO5.model.dto.provider.web.ApiCredentialDTO;
 import fr.ses10doigts.tradeIO5.model.enumerate.WebProviderCode;
 import fr.ses10doigts.tradeIO5.repository.ApiCredentialRepository;
 import fr.ses10doigts.tradeIO5.security.repository.UserRepository;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Résout la {@link ApiCredentialDTO} YouTube pour le compte de l'utilisateur technique "System" —
@@ -14,9 +13,9 @@ import org.springframework.stereotype.Service;
  * résolveur générique partagé qui coupleraient des modules qui n'ont pas à se connaître).
  */
 @Service
+@Slf4j
 public class MediaCredentialResolver {
 
-    private static final Logger log = LoggerFactory.getLogger(MediaCredentialResolver.class);
 
     private static final String SYSTEM_USERNAME = "System";
 

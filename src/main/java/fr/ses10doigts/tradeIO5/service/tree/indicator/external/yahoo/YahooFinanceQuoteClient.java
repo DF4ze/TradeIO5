@@ -5,8 +5,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import fr.ses10doigts.tradeIO5.exceptions.ExternalApiException;
 import fr.ses10doigts.tradeIO5.model.dto.provider.web.ApiCredentialDTO;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.external.AbstractExternalIndicator;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Component;
@@ -17,6 +15,7 @@ import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Client Yahoo Finance pour SP500/NASDAQ (endpoint {@code /v8/finance/chart/{symbol}}, public,
@@ -45,6 +44,7 @@ import java.util.Map;
  * qu'une valeur par défaut) — même garde-fou que {@code TwelveDataQuoteClient}.
  */
 @Component
+@Slf4j
 public class YahooFinanceQuoteClient extends AbstractExternalIndicator implements YahooFinanceQuoteProvider {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
@@ -53,7 +53,6 @@ public class YahooFinanceQuoteClient extends AbstractExternalIndicator implement
     private static final String BROWSER_USER_AGENT =
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
 
-    private final Logger logger = LoggerFactory.getLogger(YahooFinanceQuoteClient.class);
 
     @Override
     public Map<String, YahooFinanceQuote> fetchQuotes(ApiCredentialDTO credential, List<String> symbols) {
@@ -88,10 +87,10 @@ public class YahooFinanceQuoteClient extends AbstractExternalIndicator implement
 
             return parseQuote(body);
         } catch (ExternalApiException e) {
-            logger.warn("Yahoo Finance unavailable for {}: {}", symbol, e.getMessage());
+            log.warn("Yahoo Finance unavailable for {}: {}", symbol, e.getMessage());
             return null;
         } catch (Exception e) {
-            logger.error("Yahoo Finance unexpected error for {}", symbol, e);
+            log.error("Yahoo Finance unexpected error for {}", symbol, e);
             return null;
         }
     }

@@ -17,18 +17,17 @@ import fr.ses10doigts.tradeIO5.model.enumerate.LlmTier;
 import fr.ses10doigts.tradeIO5.model.enumerate.OpenAIModel;
 import fr.ses10doigts.tradeIO5.repository.LlmCallLogRepository;
 import lombok.RequiredArgsConstructor;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class OpenAIService {
-    private final Logger logger = LoggerFactory.getLogger(OpenAIService.class);
 
     private final OpenAIClient client;
     private final OpenAIProperties props;
@@ -52,7 +51,7 @@ public class OpenAIService {
             advice.setValid(true);
             return advice;
         } catch (LlmResponseParsingException e) {
-            logger.error("Error mapping OpenAI response: {}\nPrompt: \n{}", e.getMessage(), userInput);
+            log.error("Error mapping OpenAI response: {}\nPrompt: \n{}", e.getMessage(), userInput);
             return LlmAdvice.invalid();
         }
     }
@@ -79,8 +78,8 @@ public class OpenAIService {
                         .build()
         );
 
-        logger.debug("Input : {}", userInput);
-        logger.debug("Response : {}", response);
+        log.debug("Input : {}", userInput);
+        log.debug("Response : {}", response);
 
         logUsage(response, tier, model, callSite);
 
@@ -109,23 +108,23 @@ public class OpenAIService {
         Optional<ResponseUsage> usage = response.usage();
 
         if (usage.isEmpty()) {
-            logger.warn("Pas d'usage token remonté par l'API OpenAI (callSite={}, tier={}, model={}) — rien persisté",
+            log.warn("Pas d'usage token remonté par l'API OpenAI (callSite={}, tier={}, model={}) — rien persisté",
                     callSite, tier, model);
             return;
         }
 
         ResponseUsage responseUsage = usage.get();
 
-        LlmCallLogEntity log = new LlmCallLogEntity();
-        log.setCallSite(callSite);
-        log.setTier(tier);
-        log.setModel(model.name());
-        log.setInputTokens(responseUsage.inputTokens());
-        log.setOutputTokens(responseUsage.outputTokens());
-        log.setTotalTokens(responseUsage.totalTokens());
-        log.setOccurredAt(Instant.now());
+        LlmCallLogEntity callLog = new LlmCallLogEntity();
+        callLog.setCallSite(callSite);
+        callLog.setTier(tier);
+        callLog.setModel(model.name());
+        callLog.setInputTokens(responseUsage.inputTokens());
+        callLog.setOutputTokens(responseUsage.outputTokens());
+        callLog.setTotalTokens(responseUsage.totalTokens());
+        callLog.setOccurredAt(Instant.now());
 
-        llmCallLogRepository.save(log);
+        llmCallLogRepository.save(callLog);
     }
 
     /**
@@ -149,11 +148,11 @@ public class OpenAIService {
 
         return switch (tier) {
             case HIGH -> {
-                logger.warn("Aucun modèle OpenAI configuré pour le niveau HIGH (tradeio.openai.model.high), fallback vers MEDIUM");
+                log.warn("Aucun modèle OpenAI configuré pour le niveau HIGH (tradeio.openai.model.high), fallback vers MEDIUM");
                 yield resolveModel(LlmTier.MEDIUM);
             }
             case MEDIUM -> {
-                logger.warn("Aucun modèle OpenAI configuré pour le niveau MEDIUM (tradeio.openai.model.medium), fallback vers LOW");
+                log.warn("Aucun modèle OpenAI configuré pour le niveau MEDIUM (tradeio.openai.model.medium), fallback vers LOW");
                 yield resolveModel(LlmTier.LOW);
             }
             case LOW -> throw new IllegalStateException(

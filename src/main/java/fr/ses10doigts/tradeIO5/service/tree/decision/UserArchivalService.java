@@ -6,13 +6,12 @@ import fr.ses10doigts.tradeIO5.security.repository.UserRepository;
 import fr.ses10doigts.tradeIO5.service.market.DomainClock;
 import fr.ses10doigts.tradeIO5.service.tree.scenario.ScenarioEngine;
 import lombok.RequiredArgsConstructor;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Archivage sur inactivité prolongée (Palier 3, étape 6,
@@ -31,9 +30,9 @@ import java.util.List;
  */
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class UserArchivalService {
 
-    private static final Logger log = LoggerFactory.getLogger(UserArchivalService.class);
 
     // TODO parametrize — valeur de départ actée par Clem (2026-08-13), à externaliser en
     // property Spring quand ce palier sera éprouvé en usage réel.

@@ -7,14 +7,13 @@ import fr.ses10doigts.tradeIO5.service.tree.decision.DefaultLocalOpinionParamsPr
 import fr.ses10doigts.tradeIO5.service.tree.decision.DecisionOrchestrator;
 import fr.ses10doigts.tradeIO5.service.tree.decision.OpinionSignalResponse;
 import lombok.RequiredArgsConstructor;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Déclenchement manuel d'une Opinion (plan de test manuel Palier 3 — Clem, 2026-08-17 : "tout vient
@@ -36,9 +35,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/admin/decision")
 @PreAuthorize("hasRole('ADMIN')")
 @RequiredArgsConstructor
+@Slf4j
 public class OpinionAdminController {
 
-    private static final Logger logger = LoggerFactory.getLogger(OpinionAdminController.class);
 
     private final TreeAnalysisFacade treeAnalysisFacade;
     private final DefaultLocalOpinionParamsProvider localOpinionParamsProvider;
@@ -48,7 +47,7 @@ public class OpinionAdminController {
             @RequestParam String symbol,
             @RequestParam OpinionScope scope
     ) {
-        logger.info("OpinionAdminController: déclenchement manuel d'une Opinion (symbol={}, scope={}).", symbol, scope);
+        log.info("OpinionAdminController: déclenchement manuel d'une Opinion (symbol={}, scope={}).", symbol, scope);
         MarketOpinionParameters params = scope == OpinionScope.LOCAL
                 ? localOpinionParamsProvider.build()
                 : MarketOpinionParameters.builder().build();

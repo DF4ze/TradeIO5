@@ -3,8 +3,6 @@ package fr.ses10doigts.tradeIO5.service.tree.media.youtube;
 import fr.ses10doigts.tradeIO5.exceptions.ExternalApiException;
 import fr.ses10doigts.tradeIO5.model.dto.provider.web.ApiCredentialDTO;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.external.AbstractExternalIndicator;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.ClientResponse;
@@ -23,6 +21,7 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Client RSS générique pour une chaîne YouTube (docs/archive/etudes/etude-veille-media-youtube.md §4, Lot 1).
@@ -33,11 +32,11 @@ import java.util.List;
  * (déjà dans le JDK) plutôt qu'une lib RSS dédiée, pour un besoin aussi simple.
  */
 @Component
+@Slf4j
 public class YoutubeRssClient extends AbstractExternalIndicator {
 
     private static final String PATH = "/feeds/videos.xml";
 
-    private final Logger logger = LoggerFactory.getLogger(YoutubeRssClient.class);
 
     public List<YoutubeVideoRef> fetchLatestVideos(ApiCredentialDTO credential, String channelId) {
         try {
@@ -56,10 +55,10 @@ public class YoutubeRssClient extends AbstractExternalIndicator {
 
             return parseFeed(xml);
         } catch (ExternalApiException e) {
-            logger.warn("YoutubeRssClient: flux RSS indisponible pour channelId={} : {}", channelId, e.getMessage());
+            log.warn("YoutubeRssClient: flux RSS indisponible pour channelId={} : {}", channelId, e.getMessage());
             return List.of();
         } catch (Exception e) {
-            logger.error("YoutubeRssClient: erreur inattendue pour channelId={}", channelId, e);
+            log.error("YoutubeRssClient: erreur inattendue pour channelId={}", channelId, e);
             return List.of();
         }
     }
@@ -75,6 +74,11 @@ public class YoutubeRssClient extends AbstractExternalIndicator {
 
         try {
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            // Anti-XXE : le XML vient d'un tiers (YouTube), jamais de DTD/entités externes.
+            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+            factory.setFeature(javax.xml.XMLConstants.FEATURE_SECURE_PROCESSING, true);
+            factory.setXIncludeAware(false);
+            factory.setExpandEntityReferences(false);
             factory.setNamespaceAware(true);
             DocumentBuilder builder = factory.newDocumentBuilder();
             Document doc = builder.parse(new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8)));

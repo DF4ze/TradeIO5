@@ -11,8 +11,6 @@ import fr.ses10doigts.tradeIO5.service.connector.balance.BalanceUnavailableExcep
 import fr.ses10doigts.tradeIO5.service.connector.balance.CredentialRejectedException;
 import fr.ses10doigts.tradeIO5.service.connector.balance.ReadOnlyBalanceReader;
 import fr.ses10doigts.tradeIO5.service.market.DomainClock;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -21,11 +19,12 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.*;
+import lombok.extern.slf4j.Slf4j;
 
 
 @Component
+@Slf4j
 public class KrakenApiClient implements ProviderApiClient, ReadOnlyBalanceReader {
-    private static final Logger logger = LoggerFactory.getLogger(KrakenApiClient.class);
 
     private final BalanceCacheManager balanceCacheManager;
     private final DomainClock clock;
@@ -89,7 +88,7 @@ public class KrakenApiClient implements ProviderApiClient, ReadOnlyBalanceReader
             throw new BalanceUnavailableException("Kraken : appel BalanceEx impossible (" + e.getClass().getSimpleName() + ")", e);
         }
         Map<String, BigDecimal> balances = parseAvailableBalances(response);
-        logger.info("📦 [KRAKEN] {} soldes disponibles lus", balances.size());
+        log.info("📦 [KRAKEN] {} soldes disponibles lus", balances.size());
         return balances;
     }
 
@@ -114,7 +113,7 @@ public class KrakenApiClient implements ProviderApiClient, ReadOnlyBalanceReader
             for (Map.Entry<String, JsonNode> entry : result.properties()) {
                 Optional<String> symbol = KrakenAssetNames.toSymbol(entry.getKey());
                 if (symbol.isEmpty()) {
-                    logger.debug("[KRAKEN] solde {} ignoré (non disponible immédiatement)", entry.getKey());
+                    log.debug("[KRAKEN] solde {} ignoré (non disponible immédiatement)", entry.getKey());
                     continue;
                 }
                 BigDecimal available = availableOf(entry.getValue());
@@ -169,7 +168,7 @@ public class KrakenApiClient implements ProviderApiClient, ReadOnlyBalanceReader
             String priceStr = ticker.get("c").get(0).asText(); // "c" = last trade closed price
             return new BigDecimal(priceStr);
         } catch (Exception e) {
-            logger.error("Failed to get market price for asset {}/{} (as Krk pair: {}): {}", assetSymbol, quoteCurrency, pair, e.getMessage());
+            log.error("Failed to get market price for asset {}/{} (as Krk pair: {}): {}", assetSymbol, quoteCurrency, pair, e.getMessage());
             //throw new RuntimeException("Failed to get market price for asset "+assetSymbol+"/"+quoteCurrency, e);
         }
         return BigDecimal.ZERO;

@@ -19,14 +19,13 @@ import fr.ses10doigts.tradeIO5.service.tree.indicator.IndicatorRegistry;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.external.EtfFlowIndicator;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.external.etfflow.EtfFlowAsset;
 import fr.ses10doigts.tradeIO5.service.tree.strategy.AbstractStrategy;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.math.MathContext;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Flux ETF institutionnel comme modulateur de confidence (docs/archive/etudes/etude-branchement-etf-flow-confidence-modulator.md,
@@ -98,9 +97,9 @@ import java.util.Set;
  * périmètre était simplement mal cadré dans la calibration, pas le mécanisme lui-même.
  */
 @Component
+@Slf4j
 public class EtfFlowConfidenceStrategy extends AbstractStrategy {
 
-    private static final Logger logger = LoggerFactory.getLogger(EtfFlowConfidenceStrategy.class);
 
     public static final String P_TIME_FRAME_NAME = "timeframe";
     public static final String P_FLOW_SIGNIFICANCE_THRESHOLD_USD = "flowSignificanceThresholdUsd";
@@ -134,7 +133,7 @@ public class EtfFlowConfidenceStrategy extends AbstractStrategy {
     @Override
     public StrategySignal evaluate(MarketContext context, StrategyParameters parameters) {
         if (parameters.getIndicatorParameters().size() != 1) {
-            logger.error("Strategy {} needs 1 param (ETF_FLOW)", getName());
+            log.error("Strategy {} needs 1 param (ETF_FLOW)", getName());
             return StrategySignal.notValid(getName(), "Strategy needs 1 param");
         }
 
@@ -144,7 +143,7 @@ public class EtfFlowConfidenceStrategy extends AbstractStrategy {
         IndicatorParameters suppliedParams = entry.getValue();
 
         if (indicatorKey.getType() != IndicatorType.ETF_FLOW) {
-            logger.error("{} : unexpected indicator type {} in indicatorParameters", getName(), indicatorKey.getType());
+            log.error("{} : unexpected indicator type {} in indicatorParameters", getName(), indicatorKey.getType());
             return StrategySignal.notValid(getName(), "Missing/invalid ETF_FLOW");
         }
 
@@ -172,7 +171,7 @@ public class EtfFlowConfidenceStrategy extends AbstractStrategy {
         IndicatorSnapshot snapshot = indicatorEngine.execute(indicatorContext, etfFlowParams);
 
         if (!snapshot.getResult().isValid() || snapshot.getResult().getValue() == null) {
-            logger.error("!---- {} snapshot indicator value considered as INVALID --- Skipping!", indicatorKey.getType());
+            log.error("!---- {} snapshot indicator value considered as INVALID --- Skipping!", indicatorKey.getType());
             return StrategySignal.notValid(getName(), "Missing/invalid ETF_FLOW");
         }
 
@@ -191,7 +190,7 @@ public class EtfFlowConfidenceStrategy extends AbstractStrategy {
         EtfFlowScore result = computeSignal(
                 total, priceChangePct, flowSignificanceThresholdUsd, magnitudeScaleFactor, priceMoveThreshold);
 
-        logger.debug("{} : total={}, priceChangePct={} => score={} ({})",
+        log.debug("{} : total={}, priceChangePct={} => score={} ({})",
                 getName(), total, priceChangePct, result.score(), result.reason());
 
         MarketOpinionHelper.ConfidenceSignal confidenceSignal =

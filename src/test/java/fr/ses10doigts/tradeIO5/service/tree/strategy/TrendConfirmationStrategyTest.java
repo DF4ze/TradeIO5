@@ -16,8 +16,6 @@ import fr.ses10doigts.tradeIO5.service.tree.trend.TrendAnalyzer;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.annotation.DirtiesContext;
@@ -32,6 +30,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Réécrite le 2026-09-24 pour l'Étape 8 de la roadmap Trend unifié (cf.
@@ -43,8 +42,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
 @DisplayName("Strategy - TrendConfirmation")
 @SpringBootTest
+@Slf4j
 class TrendConfirmationStrategyTest {
-    private static final Logger logger = LoggerFactory.getLogger(TrendConfirmationStrategyTest.class);
 
     private static final TimeFrame TF = TimeFrame.D1;
 
@@ -101,7 +100,7 @@ class TrendConfirmationStrategyTest {
 
         Strategy strategy = strategyRegistry.get(TrendConfirmationStrategy.class.getSimpleName());
         StrategySignal signal = strategy.evaluate(context(closes), strategyParameters);
-        logger.debug("signal={}", signal);
+        log.debug("signal={}", signal);
         return signal;
     }
 

@@ -9,11 +9,10 @@ import fr.ses10doigts.tradeIO5.model.enumerate.tree.indicator.IndicatorType;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.Indicator;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.external.coinalyze.CoinalyzeClient;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.external.coinalyze.CoinalyzeSymbolResolver;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Funding Rate des perpétuels (Coinalyze), étude "indicateurs-macro-externes" §12 : troisième
@@ -22,9 +21,9 @@ import java.util.List;
  * ce lot, seul l'indicateur brut est livré ici. Par symbole, comme {@link OpenInterestIndicator}.
  */
 @Component
+@Slf4j
 public class FundingRateIndicator implements Indicator {
 
-    private final Logger logger = LoggerFactory.getLogger(FundingRateIndicator.class);
 
     private final CoinalyzeClient client;
     private final CoinalyzeSymbolResolver symbolResolver;
@@ -52,7 +51,7 @@ public class FundingRateIndicator implements Indicator {
     @Override
     public IndicatorResult compute(IndicatorContext context, IndicatorParameters parameters) {
         if (context.symbol() == null) {
-            logger.warn("{} : aucun symbole dans le contexte, indicateur invalid", getType());
+            log.warn("{} : aucun symbole dans le contexte, indicateur invalid", getType());
             return IndicatorResult.invalid();
         }
 

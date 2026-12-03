@@ -9,18 +9,17 @@ import fr.ses10doigts.tradeIO5.model.dto.tree.strategy.StrategySignal;
 import fr.ses10doigts.tradeIO5.model.enumerate.tree.opinion.OpinionScope;
 import fr.ses10doigts.tradeIO5.service.tree.event.engine.EventBus;
 import fr.ses10doigts.tradeIO5.service.tree.opinion.AbstractMarketOpinion;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import lombok.extern.slf4j.Slf4j;
 
 @Component
+@Slf4j
 public class DefaultMarketOpinion extends AbstractMarketOpinion {
-    private final Logger logger = LoggerFactory.getLogger(DefaultMarketOpinion.class);
 
     @Autowired
     private EventBus eventBus;
@@ -37,7 +36,7 @@ public class DefaultMarketOpinion extends AbstractMarketOpinion {
             AggregatedStrategySignal aggregatedSignal
     ) {
         for (StrategySignal signal : aggregatedSignal.getSignals()){
-            logger.debug("s:{}, t:{}, c:{}", signal.getScore(), signal.getType(), signal.getConfidence());
+            log.debug("s:{}, t:{}, c:{}", signal.getScore(), signal.getType(), signal.getConfidence());
         }
 
         Optional<String> symbol = Optional.empty();

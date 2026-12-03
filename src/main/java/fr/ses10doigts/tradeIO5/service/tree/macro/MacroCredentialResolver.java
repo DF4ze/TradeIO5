@@ -4,9 +4,8 @@ import fr.ses10doigts.tradeIO5.model.dto.provider.web.ApiCredentialDTO;
 import fr.ses10doigts.tradeIO5.model.enumerate.WebProviderCode;
 import fr.ses10doigts.tradeIO5.repository.ApiCredentialRepository;
 import fr.ses10doigts.tradeIO5.security.repository.UserRepository;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Résout la {@link ApiCredentialDTO} pour un {@link WebProviderCode} donné, pour le compte de
@@ -20,9 +19,9 @@ import org.springframework.stereotype.Service;
  * qui n'en est pas un).
  */
 @Service
+@Slf4j
 public class MacroCredentialResolver {
 
-    private static final Logger log = LoggerFactory.getLogger(MacroCredentialResolver.class);
 
     private static final String SYSTEM_USERNAME = "System";
 

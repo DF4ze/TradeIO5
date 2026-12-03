@@ -2,9 +2,8 @@ package fr.ses10doigts.tradeIO5.service.calibration;
 
 import com.binance.connector.client.impl.SpotClientImpl;
 import fr.ses10doigts.tradeIO5.service.calibration.dto.DailyCandle;
+import lombok.extern.slf4j.Slf4j;
 import org.json.JSONArray;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -34,10 +33,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * que le cache a moins de {@link #REFRESH_INTERVAL} d'ancienneté, pour ne pas re-télécharger ~9 ans
  * d'historique à chaque chargement de page.
  */
+@Slf4j
 @Service
 public class BinanceDailyCandleFetcher {
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(BinanceDailyCandleFetcher.class);
 
     private static final String INTERVAL_1D = "1d";
     private static final int MAX_LIMIT = 1000;
@@ -60,7 +58,7 @@ public class BinanceDailyCandleFetcher {
         CachedHistory cached = cache.get(symbol);
 
         if (cached == null) {
-            LOGGER.info("Aucun cache pour {} : fetch complet depuis {}", symbol, DEFAULT_START);
+            log.info("Aucun cache pour {} : fetch complet depuis {}", symbol, DEFAULT_START);
             List<DailyCandle> all = fetchRange(symbol, DEFAULT_START, now);
             cache.put(symbol, new CachedHistory(all, now));
             return all;

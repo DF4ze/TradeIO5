@@ -4,15 +4,14 @@ import fr.ses10doigts.tradeIO5.model.enumerate.market.ExecutionMode;
 import fr.ses10doigts.tradeIO5.model.dto.event.PersistableEvent;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.util.List;
+import lombok.extern.slf4j.Slf4j;
 
 @RequiredArgsConstructor
+@Slf4j
 public class EventLogger {
 
-    private static final Logger log = LoggerFactory.getLogger(EventLogger.class);
 
     private final List<Class<?>> eventTypesToLog;
     private final ExecutionMode mode;   // LIVE, BACKTEST, etc

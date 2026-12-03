@@ -20,14 +20,13 @@ import fr.ses10doigts.tradeIO5.service.tree.indicator.impl.LinearRegressionIndic
 import fr.ses10doigts.tradeIO5.service.tree.strategy.AbstractStrategy;
 import fr.ses10doigts.tradeIO5.service.tree.trend.TrendAnalyzer;
 import fr.ses10doigts.tradeIO5.service.tree.trend.TrendState;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * "Tendance confirmée" (étude {@code docs/etudes/etude-indicateur-trend-unifie.md} §3.1) — consomme
@@ -59,8 +58,8 @@ import java.util.Set;
  * celui déjà déterminé par l'hystérésis.
  */
 @Component
+@Slf4j
 public class TrendConfirmationStrategy extends AbstractStrategy {
-    private static final Logger logger = LoggerFactory.getLogger(TrendConfirmationStrategy.class);
 
     public static final String P_TIME_FRAME_NAME = "timeframe";
 
@@ -76,7 +75,7 @@ public class TrendConfirmationStrategy extends AbstractStrategy {
     public StrategySignal evaluate(MarketContext context, StrategyParameters parameters) {
 
         if (parameters.getIndicatorParameters().size() != 3) {
-            logger.error("Strategy {} needs 3 LINEAR_REGRESSION indicators (short/medium/long)", getName());
+            log.error("Strategy {} needs 3 LINEAR_REGRESSION indicators (short/medium/long)", getName());
             return StrategySignal.notValid(getName(), "Strategy needs 3 LINEAR_REGRESSION indicators");
         }
 
@@ -88,7 +87,7 @@ public class TrendConfirmationStrategy extends AbstractStrategy {
             IndicatorParameters indicatorParams = entry.getValue();
 
             if (indicatorKey.getType() != IndicatorType.LINEAR_REGRESSION) {
-                logger.warn("{} : unexpected indicator type {} in indicatorParameters", getName(), indicatorKey.getType());
+                log.warn("{} : unexpected indicator type {} in indicatorParameters", getName(), indicatorKey.getType());
                 hasError = true;
                 continue;
             }
@@ -107,7 +106,7 @@ public class TrendConfirmationStrategy extends AbstractStrategy {
             IndicatorSnapshot snapshot = indicatorEngine.execute(indicatorContext, indicatorParams);
 
             if (!snapshot.getResult().isValid()) {
-                logger.error("!---- LINEAR_REGRESSION (period={}) snapshot considered as INVALID --- Skipping!",
+                log.error("!---- LINEAR_REGRESSION (period={}) snapshot considered as INVALID --- Skipping!",
                         indicatorParams.getNumeric(LinearRegressionIndicator.P_PERIOD_NAME));
                 hasError = true;
                 continue;
@@ -120,7 +119,7 @@ public class TrendConfirmationStrategy extends AbstractStrategy {
         }
 
         if (hasError || timeFrame == null) {
-            logger.error("{} : LINEAR_REGRESSION indicator(s) missing/invalid, cannot compute score", getName());
+            log.error("{} : LINEAR_REGRESSION indicator(s) missing/invalid, cannot compute score", getName());
             return StrategySignal.notValid(getName(), "LINEAR_REGRESSION indicator(s) missing/invalid");
         }
 
@@ -142,7 +141,7 @@ public class TrendConfirmationStrategy extends AbstractStrategy {
         try {
             trendState = trendAnalyzer.analyze(candles, slopeScaleFactor, weightShort, weightMedium, weightLong, alignmentEnabled);
         } catch (IllegalArgumentException e) {
-            logger.error("{} : TrendAnalyzer could not compute a TrendState : {}", getName(), e.getMessage());
+            log.error("{} : TrendAnalyzer could not compute a TrendState : {}", getName(), e.getMessage());
             return StrategySignal.notValid(getName(), "not enough candles for TrendAnalyzer : " + e.getMessage());
         }
 
@@ -164,7 +163,7 @@ public class TrendConfirmationStrategy extends AbstractStrategy {
 
         double confidence = MarketOpinionHelper.scoreToConfidenceAndSignalType(score).confidence;
 
-        logger.debug("{} : regime={}, rawScore={}, force={}, hysteresisConfidence={} => score={}, confidence={}",
+        log.debug("{} : regime={}, rawScore={}, force={}, hysteresisConfidence={} => score={}, confidence={}",
                 getName(), trendState.regime(), trendState.score(), trendState.force(), trendState.confidence(),
                 score, confidence);
 

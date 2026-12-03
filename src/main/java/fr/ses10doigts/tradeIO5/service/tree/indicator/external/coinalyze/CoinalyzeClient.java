@@ -7,8 +7,6 @@ import fr.ses10doigts.tradeIO5.model.dto.tree.indicator.external.LiquidationHist
 import fr.ses10doigts.tradeIO5.model.dto.tree.indicator.external.OpenInterestHistoryResponse;
 import fr.ses10doigts.tradeIO5.model.dto.tree.indicator.external.OpenInterestResponse;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.external.AbstractExternalIndicator;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Component;
@@ -18,6 +16,7 @@ import reactor.core.publisher.Mono;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Client Coinalyze (étude "indicateurs-macro-externes", §6b/§9/§12) : un seul provider pour trois
@@ -28,9 +27,9 @@ import java.util.List;
  * remonte, toujours un DTO {@code invalid()} propre en cas de panne/timeout/erreur HTTP.
  */
 @Component
+@Slf4j
 public class CoinalyzeClient extends AbstractExternalIndicator {
 
-    private final Logger logger = LoggerFactory.getLogger(CoinalyzeClient.class);
 
     public OpenInterestResponse fetchOpenInterest(ApiCredentialDTO credential, String coinalyzeSymbol) {
         try {
@@ -51,10 +50,10 @@ public class CoinalyzeClient extends AbstractExternalIndicator {
             response.setValid(true);
             return response;
         } catch (ExternalApiException e) {
-            logger.warn("Coinalyze (open-interest) unavailable for {}: {}", coinalyzeSymbol, e.getMessage());
+            log.warn("Coinalyze (open-interest) unavailable for {}: {}", coinalyzeSymbol, e.getMessage());
             return OpenInterestResponse.invalid();
         } catch (Exception e) {
-            logger.error("Coinalyze (open-interest) unexpected error for {}", coinalyzeSymbol, e);
+            log.error("Coinalyze (open-interest) unexpected error for {}", coinalyzeSymbol, e);
             return OpenInterestResponse.invalid();
         }
     }
@@ -78,10 +77,10 @@ public class CoinalyzeClient extends AbstractExternalIndicator {
             response.setValid(true);
             return response;
         } catch (ExternalApiException e) {
-            logger.warn("Coinalyze (funding-rate) unavailable for {}: {}", coinalyzeSymbol, e.getMessage());
+            log.warn("Coinalyze (funding-rate) unavailable for {}: {}", coinalyzeSymbol, e.getMessage());
             return FundingRateResponse.invalid();
         } catch (Exception e) {
-            logger.error("Coinalyze (funding-rate) unexpected error for {}", coinalyzeSymbol, e);
+            log.error("Coinalyze (funding-rate) unexpected error for {}", coinalyzeSymbol, e);
             return FundingRateResponse.invalid();
         }
     }
@@ -116,10 +115,10 @@ public class CoinalyzeClient extends AbstractExternalIndicator {
             response.setValid(true);
             return response;
         } catch (ExternalApiException e) {
-            logger.warn("Coinalyze (open-interest-history) unavailable for {}: {}", coinalyzeSymbol, e.getMessage());
+            log.warn("Coinalyze (open-interest-history) unavailable for {}: {}", coinalyzeSymbol, e.getMessage());
             return OpenInterestHistoryResponse.invalid();
         } catch (Exception e) {
-            logger.error("Coinalyze (open-interest-history) unexpected error for {}", coinalyzeSymbol, e);
+            log.error("Coinalyze (open-interest-history) unexpected error for {}", coinalyzeSymbol, e);
             return OpenInterestHistoryResponse.invalid();
         }
     }
@@ -153,10 +152,10 @@ public class CoinalyzeClient extends AbstractExternalIndicator {
             response.setValid(true);
             return response;
         } catch (ExternalApiException e) {
-            logger.warn("Coinalyze (liquidation-history) unavailable for {}: {}", coinalyzeSymbol, e.getMessage());
+            log.warn("Coinalyze (liquidation-history) unavailable for {}: {}", coinalyzeSymbol, e.getMessage());
             return LiquidationHistoryResponse.invalid();
         } catch (Exception e) {
-            logger.error("Coinalyze (liquidation-history) unexpected error for {}", coinalyzeSymbol, e);
+            log.error("Coinalyze (liquidation-history) unexpected error for {}", coinalyzeSymbol, e);
             return LiquidationHistoryResponse.invalid();
         }
     }

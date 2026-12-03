@@ -1,18 +1,16 @@
 package fr.ses10doigts.tradeIO5.controller;
 
-import java.util.Map;
-
+import fr.ses10doigts.tradeIO5.service.scheduler.MediaWatchExtractionJob;
+import fr.ses10doigts.tradeIO5.service.scheduler.MediaWatchIngestionJob;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import fr.ses10doigts.tradeIO5.service.scheduler.MediaWatchExtractionJob;
-import fr.ses10doigts.tradeIO5.service.scheduler.MediaWatchIngestionJob;
-import lombok.RequiredArgsConstructor;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import java.util.Map;
 
 /**
  * Déclenchement manuel des jobs de veille média ({@link MediaWatchIngestionJob},
@@ -22,13 +20,12 @@ import org.slf4j.LoggerFactory;
  * appels déclenchent des requêtes réseau (RSS, transcript, LLM) et des écritures en base, pas un
  * simple GET de lecture.
  */
+@Slf4j
 @RestController
 @RequestMapping("/api/admin/media-watch")
 @PreAuthorize("hasRole('ADMIN')")
 @RequiredArgsConstructor
 public class MediaWatchAdminController {
-
-    private static final Logger logger = LoggerFactory.getLogger(MediaWatchAdminController.class);
 
     private final MediaWatchIngestionJob mediaWatchIngestionJob;
     private final MediaWatchExtractionJob mediaWatchExtractionJob;
@@ -41,7 +38,7 @@ public class MediaWatchAdminController {
      */
     @PostMapping("/ingest")
     public ResponseEntity<Map<String, String>> triggerIngestion() {
-        logger.info("MediaWatchAdminController: déclenchement manuel de l'ingestion.");
+        log.info("MediaWatchAdminController: déclenchement manuel de l'ingestion.");
         mediaWatchIngestionJob.pollActiveSources();
         return ResponseEntity.ok(Map.of("status", "done", "job", "ingestion"));
     }
@@ -53,7 +50,7 @@ public class MediaWatchAdminController {
      */
     @PostMapping("/extract")
     public ResponseEntity<Map<String, String>> triggerExtraction() {
-        logger.info("MediaWatchAdminController: déclenchement manuel de l'extraction.");
+        log.info("MediaWatchAdminController: déclenchement manuel de l'extraction.");
         mediaWatchExtractionJob.processPendingVideos();
         return ResponseEntity.ok(Map.of("status", "done", "job", "extraction"));
     }

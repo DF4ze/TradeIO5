@@ -1,11 +1,11 @@
 package fr.ses10doigts.tradeIO5.controller;
 
-import java.util.Map;
-
+import fr.ses10doigts.tradeIO5.security.model.payload.request.LoginRequest;
+import fr.ses10doigts.tradeIO5.security.model.payload.request.SignupRequest;
+import fr.ses10doigts.tradeIO5.security.service.IAuthenticationFacade;
+import fr.ses10doigts.tradeIO5.service.preferences.UserPreferencesService;
 import jakarta.servlet.http.HttpServletResponse;
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -16,12 +16,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestParam;
 
-import fr.ses10doigts.tradeIO5.security.model.User;
-import fr.ses10doigts.tradeIO5.security.model.payload.request.LoginRequest;
-import fr.ses10doigts.tradeIO5.security.model.payload.request.SignupRequest;
-import fr.ses10doigts.tradeIO5.security.service.IAuthenticationFacade;
-import fr.ses10doigts.tradeIO5.service.preferences.UserPreferencesService;
+import java.util.Map;
 
+@Slf4j
 @CrossOrigin(origins = "*", maxAge = 3600)
 @Controller
 public class MainController {
@@ -34,8 +31,6 @@ public class MainController {
     /** Inscription publique ({@code tradeio.signup.enabled}) : fermée par défaut, les comptes sont créés par l'admin. */
     @Value("${tradeio.signup.enabled:false}")
     private boolean signupEnabled;
-
-    private static final Logger	  logger = LoggerFactory.getLogger(MainController.class);
 
     /** Permet aux gabarits publics de masquer les liens d'inscription quand elle est fermée. */
     @ModelAttribute("signupEnabled")
@@ -113,7 +108,7 @@ public class MainController {
 		try {
 			prefs = preferencesService.get(authenticationFacade.getConnectedUser());
 		} catch (RuntimeException e) {
-			logger.warn("Préférences illisibles pour la page {} : valeurs par défaut", page);
+			log.warn("Préférences illisibles pour la page {} : valeurs par défaut", page);
 		}
 		AppShell.populate(model, authenticationFacade.getAuthentication(), prefs, page, title);
     }

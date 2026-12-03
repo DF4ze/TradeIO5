@@ -8,8 +8,6 @@ import fr.ses10doigts.tradeIO5.model.dto.dca.DcaResult;
 import fr.ses10doigts.tradeIO5.model.enumerate.market.MarketDataSource;
 import fr.ses10doigts.tradeIO5.model.enumerate.market.TimeFrame;
 import fr.ses10doigts.tradeIO5.service.market.AssetSymbolValidator;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
@@ -21,6 +19,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Tool MCP exposant une simulation DCA (Dollar-Cost Averaging) : prix moyen d'achat pondéré,
@@ -35,9 +34,9 @@ import java.util.Map;
  * capturer les exceptions (le serveur MCP les avale silencieusement sinon).
  */
 @Component
+@Slf4j
 public class DcaMcpTools {
 
-    private static final Logger logger = LoggerFactory.getLogger(DcaMcpTools.class);
 
     private final DcaCalculatorService dcaCalculatorService;
     private final AssetSymbolValidator assetSymbolValidator;
@@ -61,7 +60,7 @@ public class DcaMcpTools {
         try {
             return toJson(supplier.get());
         } catch (Exception e) {
-            logger.error("❌ Tool MCP '{}' a échoué", toolName, e);
+            log.error("❌ Tool MCP '{}' a échoué", toolName, e);
             Map<String, Object> error = new LinkedHashMap<>();
             error.put("error", true);
             error.put("tool", toolName);

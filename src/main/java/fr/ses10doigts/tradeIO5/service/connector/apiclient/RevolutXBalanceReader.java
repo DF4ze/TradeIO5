@@ -7,8 +7,7 @@ import fr.ses10doigts.tradeIO5.service.connector.balance.BalanceCacheManager;
 import fr.ses10doigts.tradeIO5.service.connector.balance.BalanceUnavailableException;
 import fr.ses10doigts.tradeIO5.service.connector.balance.ReadOnlyBalanceReader;
 import fr.ses10doigts.tradeIO5.service.market.DomainClock;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -19,10 +18,9 @@ import java.util.Map;
  * Soldes Revolut X en lecture seule : {@code GET /1.0/balances} (tableau de {@code {currency, available, reserved, total}}),
  * solde {@code available} par devise (soldes nuls absents), mis en cache. Clé API de portée Read suffisante.
  */
+@Slf4j
 @Component
 public class RevolutXBalanceReader implements ReadOnlyBalanceReader {
-
-    private static final Logger logger = LoggerFactory.getLogger(RevolutXBalanceReader.class);
 
     static final String BALANCES_PATH = "/1.0/balances";
 
@@ -46,7 +44,7 @@ public class RevolutXBalanceReader implements ReadOnlyBalanceReader {
     public Map<String, BigDecimal> fetchAvailableBalances(ApiCredential credential) {
         RevolutXRequests.requireComplete(credential);
         Map<String, BigDecimal> balances = parse(RevolutXRequests.get(credential, BALANCES_PATH, null));
-        logger.info("📦 [REVOLUT_X] {} soldes disponibles lus", balances.size());
+        log.info("📦 [REVOLUT_X] {} soldes disponibles lus", balances.size());
         return balances;
     }
 

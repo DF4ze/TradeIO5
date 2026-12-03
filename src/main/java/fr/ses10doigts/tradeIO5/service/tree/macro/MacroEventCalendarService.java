@@ -6,8 +6,6 @@ import fr.ses10doigts.tradeIO5.model.enumerate.WebProviderCode;
 import fr.ses10doigts.tradeIO5.model.enumerate.tree.macro.MacroEventImpact;
 import fr.ses10doigts.tradeIO5.service.tree.macro.finnhub.FinnhubEconomicCalendarClient;
 import fr.ses10doigts.tradeIO5.service.tree.macro.forexfactory.ForexFactoryCalendarClient;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
@@ -19,6 +17,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Agrège les deux sources de calendrier macro (étude "indicateurs-macro-externes" §14 item G) :
@@ -30,9 +29,9 @@ import java.util.stream.Collectors;
  * qui ne connaissent que la confidence déjà modulée en amont.
  */
 @Service
+@Slf4j
 public class MacroEventCalendarService {
 
-    private static final Logger logger = LoggerFactory.getLogger(MacroEventCalendarService.class);
 
     /**
      * Fenêtre de rapprochement pour {@link #isSameEvent} : deux événements rapportés par les deux
@@ -85,7 +84,7 @@ public class MacroEventCalendarService {
     private List<MacroEvent> fetchFrom(WebProviderCode provider, MacroEventProvider client, Instant from, Instant to) {
         ApiCredentialDTO credential = credentialResolver.resolve(provider);
         if (credential == null) {
-            logger.debug("{} : pas de credential, source ignorée pour cette requête.", provider);
+            log.debug("{} : pas de credential, source ignorée pour cette requête.", provider);
             return List.of();
         }
         return client.fetchEvents(credential, from, to);

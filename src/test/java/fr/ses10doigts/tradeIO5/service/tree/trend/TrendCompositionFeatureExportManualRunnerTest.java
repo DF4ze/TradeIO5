@@ -21,8 +21,6 @@ import fr.ses10doigts.tradeIO5.service.tree.strategy.impl.RegressiveTrendStrateg
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
@@ -34,6 +32,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Runner manuel (DB dev réelle, LECTURE SEULE, aucun appel réseau) — lot d'exécution du walk-forward
@@ -70,9 +69,9 @@ import java.util.Map;
 })
 @DisplayName("Walk-forward composition Trend unifié — export des features D1 BTC (DB dev réelle, lecture seule, décommenter pour lancer)")
 @Disabled("Runner manuel DB dev réelle (lecture seule, aucun réseau) — commenter cette annotation pour exporter les features.")
+@Slf4j
 class TrendCompositionFeatureExportManualRunnerTest {
 
-    private static final Logger log = LoggerFactory.getLogger(TrendCompositionFeatureExportManualRunnerTest.class);
 
     private static final String SYMBOL = "BTC";
     private static final MarketDataSource SOURCE = MarketDataSource.BINANCE;

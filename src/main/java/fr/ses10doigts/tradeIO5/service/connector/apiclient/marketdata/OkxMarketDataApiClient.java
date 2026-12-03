@@ -8,8 +8,6 @@ import fr.ses10doigts.tradeIO5.model.enumerate.market.TimeFrame;
 import fr.ses10doigts.tradeIO5.service.connector.apiclient.marketdata.exception.MarketDataProviderException;
 import fr.ses10doigts.tradeIO5.service.connector.apiclient.marketdata.exception.ProviderUnavailableException;
 import fr.ses10doigts.tradeIO5.service.connector.apiclient.marketdata.exception.SymbolNotFoundException;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -21,6 +19,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Implémentation {@link MarketDataApiClient} pour OKX.
@@ -38,9 +37,9 @@ import java.util.function.Function;
  * routing reste entièrement interne à cette classe.
  */
 @Component
+@Slf4j
 public class OkxMarketDataApiClient implements MarketDataApiClient {
 
-    private static final Logger logger = LoggerFactory.getLogger(OkxMarketDataApiClient.class);
 
     private static final String API_URL = "https://www.okx.com";
     private static final String CANDLES_PATH = "/api/v5/market/candles";
@@ -87,10 +86,10 @@ public class OkxMarketDataApiClient implements MarketDataApiClient {
             }
             return result;
         } catch (MarketDataProviderException e) {
-            logger.warn("Failed to fetch OKX candles for {} ({}) : {}", symbol, bar, e.getMessage());
+            log.warn("Failed to fetch OKX candles for {} ({}) : {}", symbol, bar, e.getMessage());
             throw e;
         } catch (Exception e) {
-            logger.warn("Failed to fetch OKX candles for {} ({}) : {}", symbol, bar, e.getMessage());
+            log.warn("Failed to fetch OKX candles for {} ({}) : {}", symbol, bar, e.getMessage());
             throw new ProviderUnavailableException(MarketDataSource.OKX, symbol, e.getMessage(), e);
         }
     }

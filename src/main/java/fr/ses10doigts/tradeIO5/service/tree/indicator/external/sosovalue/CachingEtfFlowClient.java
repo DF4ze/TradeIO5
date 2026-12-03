@@ -7,14 +7,13 @@ import fr.ses10doigts.tradeIO5.repository.market.EtfFlowSnapshotRepository;
 import fr.ses10doigts.tradeIO5.service.market.DomainClock;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.external.etfflow.EtfFlowAsset;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.external.etfflow.EtfFlowProvider;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Map;
 import java.util.Optional;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Décorateur cache-aside devant {@link SosoValueEtfFlowClient} (docs/archive/etudes/etude-cache-etf-flow-historisation.md) :
@@ -50,9 +49,9 @@ import java.util.Optional;
  * chaque appel tant qu'aucune réponse valide n'a été obtenue ce jour, pour ne pas figer une panne
  * transitoire pour le reste de la journée.
  */
+@Slf4j
 public class CachingEtfFlowClient implements EtfFlowProvider {
 
-    private static final Logger log = LoggerFactory.getLogger(CachingEtfFlowClient.class);
 
     private final EtfFlowProvider delegate;
     private final EtfFlowSnapshotRepository repository;

@@ -14,14 +14,13 @@ import fr.ses10doigts.tradeIO5.model.enumerate.tree.scenario.ScenarioStatus;
 import fr.ses10doigts.tradeIO5.service.market.DomainClock;
 import fr.ses10doigts.tradeIO5.service.tree.event.engine.EventBus;
 import fr.ses10doigts.tradeIO5.service.tree.scenario.factory.ScenarioFactory;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import lombok.extern.slf4j.Slf4j;
 
 
 /**
@@ -33,9 +32,9 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 
 @Service
+@Slf4j
 public class DefaultScenarioEngine implements ScenarioEngine {
 
-    private static final Logger log = LoggerFactory.getLogger(DefaultScenarioEngine.class);
 
     private final DomainClock clock;
     private final EventBus eventBus;

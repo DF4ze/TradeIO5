@@ -8,12 +8,11 @@ import fr.ses10doigts.tradeIO5.model.enumerate.tree.indicator.IndicatorType;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.Indicator;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.external.yahoo.YahooFinanceQuote;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.external.yahoo.YahooFinanceQuoteProvider;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Nasdaq (Composite), étude "indicateurs-macro-externes" §14 item F. Ticker Twelve Data
@@ -26,11 +25,11 @@ import java.util.Map;
  * raisonnement complet, non dupliqué ici.
  */
 @Component
+@Slf4j
 public class NasdaqIndicator implements Indicator {
 
     static final String SYMBOL = "^IXIC";
 
-    private final Logger logger = LoggerFactory.getLogger(NasdaqIndicator.class);
 
     private final YahooFinanceQuoteProvider provider;
 
@@ -67,7 +66,7 @@ public class NasdaqIndicator implements Indicator {
         YahooFinanceQuote quote = quotes.get(SYMBOL);
 
         if (quote == null) {
-            logger.warn("{} : quote Yahoo Finance manquante/invalide pour {}", getType(), SYMBOL);
+            log.warn("{} : quote Yahoo Finance manquante/invalide pour {}", getType(), SYMBOL);
             return IndicatorResult.invalid();
         }
 

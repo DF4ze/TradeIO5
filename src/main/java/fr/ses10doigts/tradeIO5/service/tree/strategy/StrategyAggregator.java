@@ -6,12 +6,11 @@ import fr.ses10doigts.tradeIO5.model.dto.tree.strategy.MarketContext;
 import fr.ses10doigts.tradeIO5.model.dto.tree.strategy.StrategyAggregatorParam;
 import fr.ses10doigts.tradeIO5.model.dto.tree.strategy.StrategySignal;
 import fr.ses10doigts.tradeIO5.service.tree.helper.MarketOpinionHelper;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * <h1>StrategyAggregator</h1>
@@ -33,8 +32,8 @@ import java.util.List;
  */
 
 @Component
+@Slf4j
 public class StrategyAggregator {
-    private static final Logger logger = LoggerFactory.getLogger(StrategyAggregator.class);
 
     public static AggregatedStrategySignal evaluate(MarketContext context, StrategyAggregatorParam param) {
         StrategySignal signal = param.getStrategy().evaluate(context, param.getParameters());
@@ -65,7 +64,7 @@ public class StrategyAggregator {
 
         for (StrategySignal s : signals) {
             if( !s.isValid() ) {
-                logger.error("Strat invalid : {}",s.getReason());
+                log.error("Strat invalid : {}",s.getReason());
                 hasError = true;
                 totalScore = 0;
                 break;

@@ -20,8 +20,6 @@ import fr.ses10doigts.tradeIO5.service.tree.event.engine.EventBus;
 import fr.ses10doigts.tradeIO5.service.tree.scenario.DefaultMarketScenario;
 import fr.ses10doigts.tradeIO5.service.tree.scenario.MarketScenario;
 import fr.ses10doigts.tradeIO5.service.tree.scenario.ScenarioEngine;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
@@ -32,11 +30,12 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
+@Slf4j
 public class DecisionEngine {
 
-    private static final Logger log = LoggerFactory.getLogger(DecisionEngine.class);
 
     // Mutualisé (Palier 3, étape 4, retour Clem du 2026-08-13) : référence directe à
     // DefaultMarketScenario.EXPIRATION_IDLE au lieu d'une copie locale — évite le bug silencieux

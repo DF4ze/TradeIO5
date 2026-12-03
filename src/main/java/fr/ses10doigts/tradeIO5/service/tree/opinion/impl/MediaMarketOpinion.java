@@ -12,8 +12,6 @@ import fr.ses10doigts.tradeIO5.model.enumerate.tree.opinion.OpinionScope;
 import fr.ses10doigts.tradeIO5.repository.MediaClaimRepository;
 import fr.ses10doigts.tradeIO5.service.tree.event.engine.EventBus;
 import fr.ses10doigts.tradeIO5.service.tree.opinion.MarketOpinion;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
@@ -22,6 +20,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Opinion {@code EXTERNAL} qui lit un store (au lieu d'appeler un LLM en live) : consomme les
@@ -34,8 +33,8 @@ import java.util.Set;
  * {@code StrategyAggregator}, rien à faire dans {@link #getRequiredCandles}.
  */
 @Component
+@Slf4j
 public class MediaMarketOpinion implements MarketOpinion {
-    private final Logger logger = LoggerFactory.getLogger(MediaMarketOpinion.class);
 
     /**
      * Demi-vies de décroissance par horizon (docs/archive/etudes/etude-veille-media-youtube.md §5) — valeurs de
@@ -84,7 +83,7 @@ public class MediaMarketOpinion implements MarketOpinion {
         String symbol = context.marketContext() != null ? context.marketContext().symbol() : null;
 
         if (symbol == null) {
-            logger.debug("{} : pas de symbole dans le contexte, aucun OpinionEvent publié", getName());
+            log.debug("{} : pas de symbole dans le contexte, aucun OpinionEvent publié", getName());
             return;
         }
 
@@ -113,7 +112,7 @@ public class MediaMarketOpinion implements MarketOpinion {
         }
 
         if (totalWeight <= 0.0) {
-            logger.debug("{} : aucun claim pertinent pour {} (poids total nul), aucun OpinionEvent publié", getName(), symbol);
+            log.debug("{} : aucun claim pertinent pour {} (poids total nul), aucun OpinionEvent publié", getName(), symbol);
             return;
         }
 

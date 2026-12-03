@@ -1,27 +1,20 @@
 package fr.ses10doigts.tradeIO5.security.jwt;
 
-import java.util.Date;
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import fr.ses10doigts.tradeIO5.security.service.impl.UserDetailsImpl;
+import io.jsonwebtoken.*;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.WebUtils;
 
-import fr.ses10doigts.tradeIO5.security.service.impl.UserDetailsImpl;
-import io.jsonwebtoken.ExpiredJwtException;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.MalformedJwtException;
-import io.jsonwebtoken.SignatureAlgorithm;
-import io.jsonwebtoken.SignatureException;
-import io.jsonwebtoken.UnsupportedJwtException;
-import jakarta.servlet.http.Cookie;
-import jakarta.servlet.http.HttpServletRequest;
+import java.util.Date;
 
+@Slf4j
 @Component
 public class JwtUtils {
-    private static final Logger logger = LoggerFactory.getLogger(JwtUtils.class);
 
     @Value("${bezkoder.app.jwtSecret}")
     private String jwtSecret;
@@ -43,7 +36,7 @@ public class JwtUtils {
 
     public ResponseCookie generateJwtResponseCookie(UserDetailsImpl userPrincipal) {
 	String jwt = generateTokenFromUsername(userPrincipal.getUsername());
-	ResponseCookie cookie = ResponseCookie.from(jwtCookie, jwt).path("/api").maxAge(24 * 60 * 60).httpOnly(true)
+	ResponseCookie cookie = ResponseCookie.from(jwtCookie, jwt).path("/api").maxAge(24 * 60 * 60).httpOnly(true).sameSite("Lax")
 		.build();
 	return cookie;
     }
@@ -53,6 +46,7 @@ public class JwtUtils {
 
 	Cookie cookie = new Cookie(jwtCookie, jwt);
 	cookie.setHttpOnly(true);
+	cookie.setAttribute("SameSite", "Lax");
 	cookie.setMaxAge(24 * 60 * 60);
 	cookie.setPath("/");
 
@@ -60,12 +54,15 @@ public class JwtUtils {
     }
 
     public ResponseCookie getCleanJwtResponseCookie() {
-	ResponseCookie cookie = ResponseCookie.from(jwtCookie, null).path("/").build();
+	ResponseCookie cookie = ResponseCookie.from(jwtCookie, null).path("/").maxAge(0).httpOnly(true).sameSite("Lax").build();
 	return cookie;
     }
 
     public Cookie getCleanJwtCookie() {
 	Cookie cookie = new Cookie(jwtCookie, null);
+	cookie.setHttpOnly(true);
+	cookie.setAttribute("SameSite", "Lax");
+	cookie.setMaxAge(0);
 	cookie.setPath("/");
 	return cookie;
     }
@@ -83,13 +80,13 @@ public class JwtUtils {
 	    Jwts.parser().setSigningKey(jwtSecret).parseClaimsJws(authToken);
 	    return true;
 	} catch (SignatureException e) {
-	    logger.error("Invalid JWT signature: {}", e.getMessage());
+	    log.error("Invalid JWT signature: {}", e.getMessage());
 	} catch (MalformedJwtException e) {
-	    logger.error("Invalid JWT token: {}", e.getMessage());
+	    log.error("Invalid JWT token: {}", e.getMessage());
 	} catch (ExpiredJwtException e) {
-	    logger.error("JWT token is expired: {}", e.getMessage());
+	    log.error("JWT token is expired: {}", e.getMessage());
 	} catch (UnsupportedJwtException e) {
-	    logger.error("JWT token is unsupported: {}", e.getMessage());
+	    log.error("JWT token is unsupported: {}", e.getMessage());
 	} catch (IllegalArgumentException e) {
 	    // logger.error("JWT claims string is empty: {}", e.getMessage());
 	}

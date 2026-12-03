@@ -9,17 +9,16 @@ import fr.ses10doigts.tradeIO5.model.dto.market.MarketData;
 import fr.ses10doigts.tradeIO5.model.enumerate.market.CompletenessLevel;
 import fr.ses10doigts.tradeIO5.model.enumerate.market.TimeFrame;
 import lombok.Getter;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.math.BigDecimal;
 import java.time.*;
 import java.util.*;
+import lombok.extern.slf4j.Slf4j;
 
 
+@Slf4j
 public class Bucket {
 
-    private static final Logger logger = LoggerFactory.getLogger(Bucket.class);
 
     public static final TimeFrame BASE_TIME_FRAME = TimeFrame.H1; // TODO : parametrize
     // ~11-12 ans de H1 (24*365*11 ≈ 96360). Relevé de 5000 (~208j) à 50000 (~5-6 ans) le
@@ -90,7 +89,7 @@ public class Bucket {
         if (order < 0) {
             // Chevauchement normal d'un refetch : pas une anomalie. Les bougies plus anciennes
             // que le début du buffer sont ajoutées via fill(), jamais via append().
-            logger.debug("MarketData {} older than last Bucket data {}, ignored by append", data.getTimestamp(), last.getTimestamp());
+            log.debug("MarketData {} older than last Bucket data {}, ignored by append", data.getTimestamp(), last.getTimestamp());
             return 0;
         }
 
@@ -102,7 +101,7 @@ public class Bucket {
             evicted++;
         }
         if (evicted > 0) {
-            logger.debug("Evicted {} oldest item(s) to respect maxSize({})", evicted, maxSize);
+            log.debug("Evicted {} oldest item(s) to respect maxSize({})", evicted, maxSize);
         }
 
         invalidateViews();
@@ -149,13 +148,13 @@ public class Bucket {
     public BucketView view(TimeFrame targetTimeFrame, Instant now) {
 
         if (buffer.isEmpty()) {
-            logger.debug("Buffer Empty...");
+            log.debug("Buffer Empty...");
             return new BucketView(List.of(), CompletenessLevel.INCOMPLETE, targetTimeFrame);
         }
 
         List<MarketData> data = null;
         if( targetTimeFrame == baseTimeFrame ){
-            logger.debug("Target and Base TF are same.");
+            log.debug("Target and Base TF are same.");
             data = buffer.stream()
                     .sorted(Comparator.comparing(MarketData::getTimestamp))
                     .toList();
@@ -163,10 +162,10 @@ public class Bucket {
         }else {
 
             if (!canAggregate(baseTimeFrame, targetTimeFrame)) {
-                logger.debug("Can't aggregate {} to {}", baseTimeFrame, targetTimeFrame);
+                log.debug("Can't aggregate {} to {}", baseTimeFrame, targetTimeFrame);
                 return new BucketView(List.of(), CompletenessLevel.INCOMPLETE, targetTimeFrame);
             }else{
-                logger.debug("Ok Aggregate.");
+                log.debug("Ok Aggregate.");
             }
 
             // récupération ou calcul de la vue
@@ -187,25 +186,25 @@ public class Bucket {
     private List<MarketData> getOrBuildView(TimeFrame tf) {
 
         if (tf.equals(baseTimeFrame)) {
-            logger.debug("Same TF, just copy...");
+            log.debug("Same TF, just copy...");
             return List.copyOf(buffer);
         }
 
         Instant lastBaseTs = null;
         if (buffer.peekLast() != null) { // for "null warning"
             lastBaseTs = buffer.peekLast().getTimestamp();
-            logger.debug("Retrieve last data ts : {}", lastBaseTs);
+            log.debug("Retrieve last data ts : {}", lastBaseTs);
         }
 
         CachedView cached = viewsCache.get(tf);
         if (cached != null && cached.lastBaseTimestamp.equals(lastBaseTs)) {
-            logger.debug("Data found in cache.");
+            log.debug("Data found in cache.");
             return cached.data;
         }
 
         List<MarketData> aggregated = aggregate(tf);
         viewsCache.put(tf, new CachedView(lastBaseTs, aggregated));
-        logger.debug("Cached ++ : {}", viewsCache.size());
+        log.debug("Cached ++ : {}", viewsCache.size());
 
         return aggregated;
     }
@@ -222,7 +221,7 @@ public class Bucket {
             Instant bucketTs = alignTimestamp(data.getTimestamp(), targetTimeFrame);
             groups.computeIfAbsent(bucketTs, k -> new ArrayList<>()).add(data);
         }
-        logger.debug("AlignTs, nb group: {}", groups.size());
+        log.debug("AlignTs, nb group: {}", groups.size());
 
         List<MarketData> result = new ArrayList<>(groups.size());
 
@@ -257,7 +256,7 @@ public class Bucket {
                     .volume(volume)
                     .build());
         }
-        logger.debug("Aggregated Data : {}", result.size());
+        log.debug("Aggregated Data : {}", result.size());
 
         return result;
     }
@@ -322,24 +321,24 @@ public class Bucket {
     ) {
 
         if (data.isEmpty()) {
-            logger.debug("Completeness : data is empty. -> INCOMPLETE");
+            log.debug("Completeness : data is empty. -> INCOMPLETE");
             return CompletenessLevel.INCOMPLETE;
         }
 
         // 1. alignement du premier
         if (!alignTimestamp(data.getFirst().getTimestamp(), tf)
                 .equals(data.getFirst().getTimestamp())) {
-            logger.debug("Completeness : First data not align -> INCOMPLETE");
+            log.debug("Completeness : First data not align -> INCOMPLETE");
             return CompletenessLevel.INCOMPLETE;
         }else
-            logger.debug("Completeness : First data align.");
+            log.debug("Completeness : First data align.");
 
         // 2. continuité temporelle
         for (int i = 1; i < data.size(); i++) {
             Instant expected = tf.addTo(data.get(i - 1).getTimestamp());
 
             if (!data.get(i).getTimestamp().equals(expected)) {
-                logger.debug("Completeness : Gape in data (data:{}, expected:{} > tf:{}) -> INCOMPLETE",
+                log.debug("Completeness : Gape in data (data:{}, expected:{} > tf:{}) -> INCOMPLETE",
                         data.get(i).getTimestamp(), expected, tf);
                 return CompletenessLevel.INCOMPLETE;
             }
@@ -350,11 +349,11 @@ public class Bucket {
         Instant lastEnd = tf.addTo(last.getTimestamp());
 
         if (lastEnd.isAfter(now)) {
-            logger.debug("Completeness : End before alignment -> PARTIAL_LAST");
+            log.debug("Completeness : End before alignment -> PARTIAL_LAST");
             return CompletenessLevel.PARTIAL_LAST;
         }
 
-        logger.debug("Completeness : Ok -> COMPLETE");
+        log.debug("Completeness : Ok -> COMPLETE");
         return CompletenessLevel.COMPLETE;
     }
 

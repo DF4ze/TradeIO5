@@ -11,13 +11,12 @@ import fr.ses10doigts.tradeIO5.service.tree.scenario.DefaultMarketScenario;
 import fr.ses10doigts.tradeIO5.service.tree.scenario.MarketScenario;
 import fr.ses10doigts.tradeIO5.service.tree.scenario.ScenarioEngine;
 import lombok.RequiredArgsConstructor;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Photo quotidienne de l'état actif de {@link ScenarioEngine}/{@link DecisionEngine} (Palier 3,
@@ -29,9 +28,9 @@ import java.util.List;
  */
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class DecisionScenarioSnapshotService {
 
-    private static final Logger log = LoggerFactory.getLogger(DecisionScenarioSnapshotService.class);
 
     // Mutualisé (Palier 3, étape 4, retour Clem du 2026-08-13) : référence directe à
     // DefaultMarketScenario.EXPIRATION_IDLE au lieu d'une 3e copie locale.

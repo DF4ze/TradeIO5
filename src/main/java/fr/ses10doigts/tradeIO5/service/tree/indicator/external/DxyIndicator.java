@@ -8,13 +8,12 @@ import fr.ses10doigts.tradeIO5.model.enumerate.tree.indicator.IndicatorType;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.Indicator;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.external.twelvedata.TwelveDataQuote;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.external.twelvedata.TwelveDataQuoteProvider;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * DXY (indice dollar), étude "indicateurs-macro-externes" §14 item E : pas de ticker DXY fiable
@@ -39,6 +38,7 @@ import java.util.Map;
  * en un seul ici plutôt que deux.
  */
 @Component
+@Slf4j
 public class DxyIndicator implements Indicator {
 
     /**
@@ -62,7 +62,6 @@ public class DxyIndicator implements Indicator {
 
     private static final double BASE = 50.14348112;
 
-    private final Logger logger = LoggerFactory.getLogger(DxyIndicator.class);
 
     private final TwelveDataQuoteProvider provider;
 
@@ -114,7 +113,7 @@ public class DxyIndicator implements Indicator {
 
         Double dxy = computeDxy(currentPrices);
         if (dxy == null) {
-            logger.warn("{} : au moins une des 6 paires forex manque/est invalide ({}), indicateur invalid",
+            log.warn("{} : au moins une des 6 paires forex manque/est invalide ({}), indicateur invalid",
                     getType(), currentPrices.keySet());
             return IndicatorResult.invalid();
         }

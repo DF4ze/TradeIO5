@@ -7,12 +7,11 @@ import fr.ses10doigts.tradeIO5.model.dto.tree.indicator.IndicatorParameters;
 import fr.ses10doigts.tradeIO5.model.dto.tree.indicator.IndicatorResult;
 import fr.ses10doigts.tradeIO5.model.enumerate.tree.indicator.IndicatorType;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.Indicator;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.util.List;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * OBV (On-Balance Volume) : cumule le volume des bougies dont la clôture progresse dans
@@ -28,8 +27,8 @@ import java.util.List;
  * différent, seule sa variation d'une exécution à l'autre est signifiante.
  */
 @Component
+@Slf4j
 public class ObvIndicator implements Indicator {
-    private final Logger logger = LoggerFactory.getLogger(ObvIndicator.class);
 
     public static final String P_PERIOD_NAME = "period";
 
@@ -63,7 +62,7 @@ public class ObvIndicator implements Indicator {
         List<MarketData> data = series.getMarketDatas();
 
         if (period <= 0 || data.size() < period + 1) {
-            logger.error("Invalid context : MarketData size too short for OBV");
+            log.error("Invalid context : MarketData size too short for OBV");
             return IndicatorResult.invalid();
         }
 
@@ -71,7 +70,7 @@ public class ObvIndicator implements Indicator {
 
         MarketData first = window.get(0);
         if (first.getVolume() == null || first.getClose() == null) {
-            logger.error("Invalid context : close/volume required for OBV");
+            log.error("Invalid context : close/volume required for OBV");
             return IndicatorResult.invalid();
         }
 
@@ -82,7 +81,7 @@ public class ObvIndicator implements Indicator {
             MarketData prev = window.get(i - 1);
 
             if (curr.getVolume() == null || curr.getClose() == null || prev.getClose() == null) {
-                logger.error("Invalid context : close/volume required for OBV");
+                log.error("Invalid context : close/volume required for OBV");
                 return IndicatorResult.invalid();
             }
 
@@ -94,7 +93,7 @@ public class ObvIndicator implements Indicator {
             }
         }
 
-        logger.debug("{} indicator with {} = {} on TF {} returns {}", getType(), P_PERIOD_NAME, period, series.getTimeFrame(), obv);
+        log.debug("{} indicator with {} = {} on TF {} returns {}", getType(), P_PERIOD_NAME, period, series.getTimeFrame(), obv);
 
         return IndicatorResult.builder()
                 .value(obv.doubleValue())

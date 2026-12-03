@@ -8,12 +8,11 @@ import fr.ses10doigts.tradeIO5.model.enumerate.tree.indicator.IndicatorType;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.Indicator;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.external.yahoo.YahooFinanceQuote;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.external.yahoo.YahooFinanceQuoteProvider;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * S&amp;P500, étude "indicateurs-macro-externes" §14 item F. Ticker Twelve Data {@code "SPX"}
@@ -34,6 +33,7 @@ import java.util.Map;
  * valid}.
  */
 @Component
+@Slf4j
 public class Sp500Indicator implements Indicator {
 
     static final String SYMBOL = "^GSPC";
@@ -41,7 +41,6 @@ public class Sp500Indicator implements Indicator {
     public static final String V_LAST_TRADE_TIME = "lastTradeTime";
     public static final String V_PREVIOUS = "previous";
 
-    private final Logger logger = LoggerFactory.getLogger(Sp500Indicator.class);
 
     private final YahooFinanceQuoteProvider provider;
 
@@ -78,7 +77,7 @@ public class Sp500Indicator implements Indicator {
         YahooFinanceQuote quote = quotes.get(SYMBOL);
 
         if (quote == null) {
-            logger.warn("{} : quote Yahoo Finance manquante/invalide pour {}", getType(), SYMBOL);
+            log.warn("{} : quote Yahoo Finance manquante/invalide pour {}", getType(), SYMBOL);
             return IndicatorResult.invalid();
         }
 

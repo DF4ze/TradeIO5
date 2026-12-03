@@ -4,8 +4,6 @@ import fr.ses10doigts.tradeIO5.service.market.dataset.ProviderSymbolMapper;
 import fr.ses10doigts.tradeIO5.exceptions.ExternalApiException;
 import fr.ses10doigts.tradeIO5.model.dto.provider.web.ApiCredentialDTO;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.external.AbstractExternalIndicator;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Component;
@@ -14,6 +12,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Résout le code de marché Coinalyze (ex. {@code "BTCUSDT_PERP.A"}) correspondant à un symbole
@@ -32,6 +31,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * (le mapping symbole -&gt; code Coinalyze ne change pas à l'échelle d'un run applicatif).
  */
 @Component
+@Slf4j
 public class CoinalyzeSymbolResolver extends AbstractExternalIndicator {
 
     // Coinalyze agrège ~25 exchanges ; TradeIO5 ne trade aujourd'hui que sur Binance/Kraken
@@ -39,7 +39,6 @@ public class CoinalyzeSymbolResolver extends AbstractExternalIndicator {
     // marchés futures/perpétuels (Kraken Spot n'a pas d'équivalent futures pertinent ici).
     private static final String DEFAULT_EXCHANGE_HINT = "Binance";
 
-    private final Logger logger = LoggerFactory.getLogger(CoinalyzeSymbolResolver.class);
 
     private final Map<String, String> cache = new ConcurrentHashMap<>();
 
@@ -69,14 +68,14 @@ public class CoinalyzeSymbolResolver extends AbstractExternalIndicator {
             if (resolved != null) {
                 cache.put(cacheKey, resolved);
             } else {
-                logger.warn("Coinalyze : aucun marché future trouvé pour {} sur {}", pair, DEFAULT_EXCHANGE_HINT);
+                log.warn("Coinalyze : aucun marché future trouvé pour {} sur {}", pair, DEFAULT_EXCHANGE_HINT);
             }
             return resolved;
         } catch (ExternalApiException e) {
-            logger.warn("Coinalyze symbol resolution unavailable for {} : {}", tradeIO5Symbol, e.getMessage());
+            log.warn("Coinalyze symbol resolution unavailable for {} : {}", tradeIO5Symbol, e.getMessage());
             return null;
         } catch (Exception e) {
-            logger.error("Coinalyze symbol resolution unexpected error for {}", tradeIO5Symbol, e);
+            log.error("Coinalyze symbol resolution unexpected error for {}", tradeIO5Symbol, e);
             return null;
         }
     }

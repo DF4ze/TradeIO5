@@ -10,17 +10,16 @@ import fr.ses10doigts.tradeIO5.repository.decision.EventRepository;
 import fr.ses10doigts.tradeIO5.model.dto.event.PersistableEvent;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import lombok.extern.slf4j.Slf4j;
 
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class JpaEventStore implements EventStore {
 
-    private static final Logger log = LoggerFactory.getLogger(JpaEventStore.class);
 
     private final EventRepository repository;
     private final ObjectMapper objectMapper;

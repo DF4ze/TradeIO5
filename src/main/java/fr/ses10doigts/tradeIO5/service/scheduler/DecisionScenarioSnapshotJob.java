@@ -2,14 +2,12 @@ package fr.ses10doigts.tradeIO5.service.scheduler;
 
 import fr.ses10doigts.tradeIO5.model.entity.doctor.JobTrigger;
 import fr.ses10doigts.tradeIO5.service.doctor.DoctorDefaults;
-import fr.ses10doigts.tradeIO5.service.doctor.JobOutcome;
 import fr.ses10doigts.tradeIO5.service.doctor.JobRunRecorder;
 
 import fr.ses10doigts.tradeIO5.service.tree.decision.DecisionScenarioSnapshotService;
 import fr.ses10doigts.tradeIO5.service.tree.decision.SnapshotResult;
 import lombok.RequiredArgsConstructor;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -23,11 +21,10 @@ import org.springframework.stereotype.Component;
  * Déclenchement manuel via {@link fr.ses10doigts.tradeIO5.controller.DecisionScenarioSnapshotAdminController}
  * (patron {@code EtfFlowAdminController}).
  */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class DecisionScenarioSnapshotJob {
-
-    private static final Logger log = LoggerFactory.getLogger(DecisionScenarioSnapshotJob.class);
 
     private final DecisionScenarioSnapshotService snapshotService;
     private final JobRunRecorder recorder;

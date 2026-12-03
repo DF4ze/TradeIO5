@@ -18,13 +18,12 @@ import fr.ses10doigts.tradeIO5.service.tree.indicator.IndicatorEngine;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.IndicatorRegistry;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.external.OpenInterestIndicator;
 import fr.ses10doigts.tradeIO5.service.tree.strategy.AbstractStrategy;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Qualification de mouvement (étude "indicateurs-macro-externes" §14 item H, prompt
@@ -47,9 +46,9 @@ import java.util.Set;
  * {@code IndicatorType}, discrimination par {@code IndicatorKey.getType()}).
  */
 @Component
+@Slf4j
 public class MovementQualificationStrategy extends AbstractStrategy {
 
-    private static final Logger logger = LoggerFactory.getLogger(MovementQualificationStrategy.class);
 
     public static final String P_TIME_FRAME_NAME = "timeframe";
 
@@ -93,7 +92,7 @@ public class MovementQualificationStrategy extends AbstractStrategy {
     @Override
     public StrategySignal evaluate(MarketContext context, StrategyParameters parameters) {
         if (parameters.getIndicatorParameters().size() != 3) {
-            logger.error("Strategy {} needs 3 param (OPEN_INTEREST, FUNDING_RATE, OBV)", getName());
+            log.error("Strategy {} needs 3 param (OPEN_INTEREST, FUNDING_RATE, OBV)", getName());
             return StrategySignal.notValid(getName(), "Strategy needs 3 param");
         }
 
@@ -123,7 +122,7 @@ public class MovementQualificationStrategy extends AbstractStrategy {
             IndicatorSnapshot snapshot = indicatorEngine.execute(indicatorContext, indicatorParams);
 
             if (!snapshot.getResult().isValid()) {
-                logger.error("!---- {} snapshot indicator value considered as INVALID --- Skipping!", indicatorKey.getType());
+                log.error("!---- {} snapshot indicator value considered as INVALID --- Skipping!", indicatorKey.getType());
                 hasError = true;
                 continue;
             }
@@ -139,7 +138,7 @@ public class MovementQualificationStrategy extends AbstractStrategy {
                     if (values == null
                             || values.get(OpenInterestIndicator.V_CURRENT) == null
                             || values.get(OpenInterestIndicator.V_PREVIOUS) == null) {
-                        logger.error("{} : OPEN_INTEREST result missing current/previous in values", getName());
+                        log.error("{} : OPEN_INTEREST result missing current/previous in values", getName());
                         hasError = true;
                     } else {
                         oiCurrent = values.get(OpenInterestIndicator.V_CURRENT);
@@ -148,7 +147,7 @@ public class MovementQualificationStrategy extends AbstractStrategy {
                 }
                 case FUNDING_RATE -> funding = result.getValue();
                 case OBV -> obv = result.getValue();
-                default -> logger.warn("{} : unexpected indicator type {} in indicatorParameters", getName(), type);
+                default -> log.warn("{} : unexpected indicator type {} in indicatorParameters", getName(), type);
             }
         }
 
@@ -173,7 +172,7 @@ public class MovementQualificationStrategy extends AbstractStrategy {
                 priceMoveThreshold
         );
 
-        logger.debug("{} : oiCurrent={}, oiPrevious={}, funding={}, obv={}, priceChangePct={} => score={} ({})",
+        log.debug("{} : oiCurrent={}, oiPrevious={}, funding={}, obv={}, priceChangePct={} => score={} ({})",
                 getName(), oiCurrent, oiPrevious, funding, obv, priceChangePct, movementScore.score(), movementScore.reason());
 
         MarketOpinionHelper.ConfidenceSignal confidenceSignal = MarketOpinionHelper.scoreToConfidenceAndSignalType(movementScore.score());

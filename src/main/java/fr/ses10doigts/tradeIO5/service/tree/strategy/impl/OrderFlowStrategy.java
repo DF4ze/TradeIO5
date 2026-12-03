@@ -18,14 +18,13 @@ import fr.ses10doigts.tradeIO5.service.tree.indicator.IndicatorRegistry;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.external.LiquidationsIndicator;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.impl.OrderBookIndicator;
 import fr.ses10doigts.tradeIO5.service.tree.strategy.AbstractStrategy;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.math.MathContext;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Flux d'ordres (étude "nouvelles-opinions-indicateurs-non-branches" §4) : combine ORDER_BOOK
@@ -57,9 +56,9 @@ import java.util.Set;
  * logique pure isolée dans {@link #computeSignal} pour être testable sans réseau).
  */
 @Component
+@Slf4j
 public class OrderFlowStrategy extends AbstractStrategy {
 
-    private static final Logger logger = LoggerFactory.getLogger(OrderFlowStrategy.class);
 
     public static final String P_TIME_FRAME_NAME = "timeframe";
 
@@ -95,7 +94,7 @@ public class OrderFlowStrategy extends AbstractStrategy {
     @Override
     public StrategySignal evaluate(MarketContext context, StrategyParameters parameters) {
         if (parameters.getIndicatorParameters().size() != 2) {
-            logger.error("Strategy {} needs 2 param (ORDER_BOOK, LIQUIDATIONS)", getName());
+            log.error("Strategy {} needs 2 param (ORDER_BOOK, LIQUIDATIONS)", getName());
             return StrategySignal.notValid(getName(), "Strategy needs 2 param");
         }
 
@@ -125,7 +124,7 @@ public class OrderFlowStrategy extends AbstractStrategy {
             IndicatorSnapshot snapshot = indicatorEngine.execute(indicatorContext, indicatorParams);
 
             if (!snapshot.getResult().isValid() || snapshot.getResult().getValues() == null) {
-                logger.error("!---- {} snapshot indicator value considered as INVALID --- Skipping!", indicatorKey.getType());
+                log.error("!---- {} snapshot indicator value considered as INVALID --- Skipping!", indicatorKey.getType());
                 hasError = true;
                 continue;
             }
@@ -142,7 +141,7 @@ public class OrderFlowStrategy extends AbstractStrategy {
                     shortLiquidated = values.get(LiquidationsIndicator.V_SHORT);
                     totalLiquidated = values.get(LiquidationsIndicator.V_TOTAL);
                 }
-                default -> logger.warn("{} : unexpected indicator type {} in indicatorParameters", getName(), type);
+                default -> log.warn("{} : unexpected indicator type {} in indicatorParameters", getName(), type);
             }
         }
 
@@ -165,7 +164,7 @@ public class OrderFlowStrategy extends AbstractStrategy {
                 priceMoveThreshold, exhaustionDampeningFactor
         );
 
-        logger.debug("{} : liquidations(long={}, short={}, total={}), imbalance={}, priceChangePct={}, "
+        log.debug("{} : liquidations(long={}, short={}, total={}), imbalance={}, priceChangePct={}, "
                         + "recentQuoteVolume={} => score={} ({})",
                 getName(), longLiquidated, shortLiquidated, totalLiquidated, imbalance, priceChangePct,
                 recentQuoteVolume, result.score(), result.reason());

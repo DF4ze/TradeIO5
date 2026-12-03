@@ -6,17 +6,16 @@ import fr.ses10doigts.tradeIO5.model.dto.tree.indicator.IndicatorResult;
 import fr.ses10doigts.tradeIO5.model.dto.market.MarketData;
 import fr.ses10doigts.tradeIO5.model.enumerate.tree.indicator.IndicatorType;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.Indicator;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
+import lombok.extern.slf4j.Slf4j;
 
 @Component
+@Slf4j
 public class EmaIndicator implements Indicator {
-    private final Logger logger = LoggerFactory.getLogger(EmaIndicator.class);
 
     public static final String P_PERIOD_NAME = "period";
 
@@ -48,7 +47,7 @@ public class EmaIndicator implements Indicator {
         List<MarketData> data = context.marketDataset().getMarketDatas();
 
         if (data.size() < period) {
-            logger.error("Invalid context : MarketData size too short");
+            log.error("Invalid context : MarketData size too short");
             return IndicatorResult.invalid();
         }
 

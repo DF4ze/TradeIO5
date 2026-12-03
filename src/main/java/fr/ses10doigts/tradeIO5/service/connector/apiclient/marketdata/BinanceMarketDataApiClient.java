@@ -10,8 +10,6 @@ import fr.ses10doigts.tradeIO5.service.connector.apiclient.marketdata.exception.
 import fr.ses10doigts.tradeIO5.service.connector.apiclient.marketdata.exception.ProviderUnavailableException;
 import fr.ses10doigts.tradeIO5.service.connector.apiclient.marketdata.exception.SymbolNotFoundException;
 import org.json.JSONArray;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -21,6 +19,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Implémentation {@link MarketDataApiClient} pour Binance.
@@ -31,9 +30,9 @@ import java.util.Map;
  * donc jamais construit à partir d'un {@code ApiCredential}.
  */
 @Component
+@Slf4j
 public class BinanceMarketDataApiClient implements MarketDataApiClient {
 
-    private static final Logger logger = LoggerFactory.getLogger(BinanceMarketDataApiClient.class);
 
     // H1 : TimeFrame ingéré par le Bucket (cf. Bucket.BASE_TIME_FRAME). D1 : chemin quotidien natif du Rainbow
     // (MarketDatasetEngine#getDailyDatasetForAsset, hors Bucket).
@@ -85,18 +84,18 @@ public class BinanceMarketDataApiClient implements MarketDataApiClient {
         // Log de diagnostic (incident 2026-08-13) : le SpotClientImpl est construit sans timeout
         // explicite ; ce log avant/après avec durée isole un appel réseau pendu.
         long startNanos = System.nanoTime();
-        logger.debug("Binance klines : appel réseau démarré pour {} {} params={}", symbol, interval, params);
+        log.debug("Binance klines : appel réseau démarré pour {} {} params={}", symbol, interval, params);
         try {
             String response = client.createMarket().klines(params);
-            logger.debug("Binance klines : appel réseau terminé pour {} {} en {} ms", symbol, interval,
+            log.debug("Binance klines : appel réseau terminé pour {} {} en {} ms", symbol, interval,
                     (System.nanoTime() - startNanos) / 1_000_000);
             return mapKlinesResponse(response, symbol, timeFrame);
         } catch (BinanceClientException | BinanceConnectorException e) {
-            logger.warn("Failed to fetch Binance klines for {} ({}) after {} ms : {}", symbol, interval,
+            log.warn("Failed to fetch Binance klines for {} ({}) after {} ms : {}", symbol, interval,
                     (System.nanoTime() - startNanos) / 1_000_000, e.getMessage());
             throw mapError(symbol, e);
         } catch (Exception e) {
-            logger.warn("Unexpected error while fetching Binance klines for {} ({}) after {} ms : {}", symbol, interval,
+            log.warn("Unexpected error while fetching Binance klines for {} ({}) after {} ms : {}", symbol, interval,
                     (System.nanoTime() - startNanos) / 1_000_000, e.getMessage());
             throw mapError(symbol, e);
         }

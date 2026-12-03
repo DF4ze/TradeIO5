@@ -7,8 +7,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
 
@@ -19,6 +17,7 @@ import fr.ses10doigts.tradeIO5.model.dto.TradeDto;
 import fr.ses10doigts.tradeIO5.model.entity.exchange.ApiCredential;
 import fr.ses10doigts.tradeIO5.model.enumerate.WebProviderCode;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Client OKX lecture seule pour la vue d'ensemble : soldes via {@link OkxBalanceReader}, prix via le ticker public
@@ -26,9 +25,9 @@ import lombok.RequiredArgsConstructor;
  */
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class OkxApiClient implements ProviderApiClient {
 
-    private static final Logger logger = LoggerFactory.getLogger(OkxApiClient.class);
     private static final String TICKER_PATH = "/api/v5/market/ticker";
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
     private static final ObjectMapper MAPPER = new ObjectMapper();
@@ -63,7 +62,7 @@ public class OkxApiClient implements ProviderApiClient {
             JsonNode last = MAPPER.readTree(body).path("data").path(0).path("last");
             return last.isMissingNode() ? BigDecimal.ZERO : new BigDecimal(last.asText());
         } catch (Exception e) {
-            logger.warn("OKX : prix indisponible pour {} : {}", instId, e.getMessage());
+            log.warn("OKX : prix indisponible pour {} : {}", instId, e.getMessage());
             return BigDecimal.ZERO;
         }
     }
