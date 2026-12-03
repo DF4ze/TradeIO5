@@ -1,0 +1,8 @@
+<div th:fragment="systemAffectations" class="tab-pane fade" id="adm-pane-systemAffectations" role="tabpanel">
+	<h5>Affectations Système par actif</h5>
+	<div class="alert alert-warning small mb-2" role="note">
+		<strong>Modification globale.</strong> L'Affectation Système d'un actif est <strong>commune à tous les utilisateurs</strong> : nom, Trend, Rainbow Up et Rainbow Down. Enregistrer la modifie chez chacun, <strong>même s'il l'utilise déjà</strong> (liens et historique conservés). Si le Trend ou un Rainbow change, le moteur de chaque utilisateur concerné est réinitialisé et rejoue l'historique à la prochaine passe ; un simple renommage n'y touche pas.
+	</div>
+	<p class="text-muted small">Seuls les presets <strong>système</strong> de l'actif sont proposés (un preset utilisateur n'est pas partageable). Sans définition enregistrée, l'actif utilise ses presets de base. Une Affectation créée par un utilisateur reste <strong>à lui seul</strong>.</p>
+	<div id="adm-sa-list" class="d-flex flex-column gap-3"></div>
+</div>

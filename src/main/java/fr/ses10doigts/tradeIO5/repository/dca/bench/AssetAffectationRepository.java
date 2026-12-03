@@ -18,6 +18,16 @@ public interface AssetAffectationRepository extends JpaRepository<AssetAffectati
     /** Instance Système de l'utilisateur sur l'actif (au plus une). */
     Optional<AssetAffectation> findByUserAndAssetSymbolAndSystemTrue(User user, String assetSymbol);
 
+    /** Instances Système (une par utilisateur) de l'actif. */
+    List<AssetAffectation> findByAssetSymbolAndSystemTrue(String assetSymbol);
+
+    /** Actifs portant au moins une instance Système. */
+    @Query("select distinct a.assetSymbol from AssetAffectation a where a.system = true")
+    List<String> findSystemAssets();
+
+    /** Une Affectation utilisateur (non Système, tous utilisateurs) porte ce nom sur l'actif : il ne peut pas devenir le nom du Système. */
+    boolean existsByAssetSymbolAndSystemFalseAndNameIgnoreCase(String assetSymbol, String name);
+
     /** Au moins une Affectation (tous utilisateurs) porte cet actif. */
     boolean existsByAssetSymbol(String assetSymbol);
 

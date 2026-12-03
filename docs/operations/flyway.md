@@ -37,6 +37,8 @@ Flyway est **actif** (local, recette, VPS prod depuis le 2026-11-11 ; prod à la
 
 `V11__alarmes_categorie.sql` : ajoute `doctor_alarm.category` (enum `STRATEGY`/`SYSTEM`, défaut `SYSTEM`) et la valeur `INFO` à l'enum `doctor_alarm.severity` ; rattrape l'historique (`NEW_ASSET_PROPOSAL`, `LINK_SUSPENDED` et les `PLAN_PROBLEMS` « partiel / expiré / CLAMPED » sans motif technique passent STRATEGY, ces dernières rebaptisées `PLAN_STRATEGY` en `check_id` et `alarm_key` pour conserver leur acquittement). Idempotente (information_schema + PREPARE/EXECUTE). Détail : [`../architecture/12-doctor.md`](../architecture/12-doctor.md).
 
+`V18__affectation_systeme.sql` : crée `system_affectation` (une ligne par actif : nom, Trend, Rainbow Up / Down, `updated_by`, `updated_at` ; unique par actif, FK vers `trend_preset` / `rainbow_preset`) ; aucune donnée reprise (absence de ligne = presets de base). Idempotente (`CREATE TABLE IF NOT EXISTS`). Détail : [`../architecture/13-espace-expert.md`](../architecture/13-espace-expert.md).
+
 ## Restes legacy
 
 `V5__nettoyage_legacy.sql` (appliquée en prod le 2026-11-23) a supprimé les restes du modèle d'avant les Affectations (colonnes `preset_id` et leurs FK / uniques, tables `rainbow_live_preset`, `rainbow_live_trend_config`, `rainbow_asset_strategy`, `rainbow_live_user_settings`, colonne `rainbow_live_preset_event.strategy_revision`), idempotente. Restent à nettoyer : [`../known-gaps/nettoyages.md`](../known-gaps/nettoyages.md).

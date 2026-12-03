@@ -5,11 +5,13 @@ import fr.ses10doigts.tradeIO5.model.entity.dca.bench.BasePresetRole;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.PresetOrigin;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.RainbowLivePresetEventType;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.RainbowPreset;
+import fr.ses10doigts.tradeIO5.model.entity.dca.bench.SystemAffectation;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.TrendPreset;
 import fr.ses10doigts.tradeIO5.repository.dca.bench.AssetAffectationRepository;
 import fr.ses10doigts.tradeIO5.repository.dca.bench.RainbowLiveBindingRepository;
 import fr.ses10doigts.tradeIO5.repository.dca.bench.RainbowLiveEngineStateRepository;
 import fr.ses10doigts.tradeIO5.repository.dca.bench.RainbowPresetRepository;
+import fr.ses10doigts.tradeIO5.repository.dca.bench.SystemAffectationRepository;
 import fr.ses10doigts.tradeIO5.repository.dca.bench.TrendPresetRepository;
 import fr.ses10doigts.tradeIO5.security.model.User;
 import fr.ses10doigts.tradeIO5.service.market.DomainClock;
@@ -40,6 +42,7 @@ public class AssetAffectationService {
     private final RainbowLiveBindingRepository bindingRepository;
     private final RainbowLivePresetEventService eventService;
     private final fr.ses10doigts.tradeIO5.repository.dca.bench.RainbowLiveRunRepository runRepository;
+    private final SystemAffectationRepository systemDefinitions;
     private final AssetRegistry registry;
     private final DomainClock clock;
 
@@ -65,10 +68,16 @@ public class AssetAffectationService {
         return created;
     }
 
-    /** Crée (ou adopte) l'instance Système de l'actif si absente ; vide si elle existe déjà ou si les presets de base manquent. */
+    /** Crée l'instance Système de l'actif si absente, sur la définition globale de l'admin ({@link SystemAffectation}) sinon sur les presets de base (adoption possible) ; vide si elle existe déjà ou si ni définition ni presets de base. */
     private java.util.Optional<AssetAffectation> ensureSystem(User user, String asset, Instant now) {
         if (repository.findByUserAndAssetSymbolAndSystemTrue(user, asset).isPresent()) {
             return java.util.Optional.empty();
+        }
+        SystemAffectation definition = systemDefinitions.findByAssetSymbol(asset).orElse(null);
+        if (definition != null) {
+            return java.util.Optional.of(repository.save(AssetAffectation.builder().user(user).assetSymbol(asset).name(definition.getName()).system(true)
+                    .trendPreset(definition.getTrendPreset()).rainbowUp(definition.getRainbowUp()).rainbowDown(definition.getRainbowDown())
+                    .createdAt(now).updatedAt(now).build()));
         }
         TrendPreset trend = trendRepository.findByAssetSymbolAndBaseRole(asset, BasePresetRole.TREND).orElse(null);
         RainbowPreset up = rainbowRepository.findByAssetSymbolAndBaseRole(asset, BasePresetRole.RAINBOW_BULL).orElse(null);

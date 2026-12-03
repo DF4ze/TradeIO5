@@ -27,6 +27,13 @@ Vérifié le : 2026-11-07 (`controller/**`, dont `Expert*Controller`, `RainbowLi
 
 Les endpoints JSON (`/signin`, `/signup`, `/signout`) sont **commentés dans le code**, non actifs — seules les variantes `*Form` (POST formulaire, réponses `ModelAndView`) sont en service.
 
+## Affectations Système (admin, `AdminSystemAffectationController`, `/api/admin/system-affectations`, `ROLE_ADMIN`)
+
+| Méthode | Chemin | Rôle |
+|---|---|---|
+| GET | `/api/admin/system-affectations` | Un élément par actif : nom, Trend / Rainbow Up / Rainbow Down (`{id, name, baseRole}`), `defined` (faux = presets de base), `users`, `activeLinks`, `trendPresets` / `rainbowPresets` (candidats SYSTEM) |
+| PUT | `/api/admin/system-affectations/{actif}` | `{name, trendPresetId, rainbowUpId, rainbowDownId}` : définit l'Affectation Système et la propage à tous les utilisateurs ; 400 (preset non SYSTEM / autre actif / nom vide), 409 (nom pris par une Affectation utilisateur) |
+
 ## Utilisateurs et accès VPS (admin, `AdminUserAccessController`, `/api/admin/users`, `ROLE_ADMIN`)
 
 Erreurs au format `{"error": "..."}` (400, 404, 409, 502). Cf. [`../architecture/07-security.md`](../architecture/07-security.md).
