@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 /** Mapping d'erreurs des contrôleurs {@code /api/expert/**} (pas de handler global) : statut + code stable + détails. */
 @RestControllerAdvice(assignableTypes = {ExpertAssetController.class, ExpertTrendPresetController.class,
         ExpertRainbowPresetController.class, ExpertAffectationController.class,
-        ExpertSimulationController.class})
+        ExpertSimulationController.class, ExpertSimulationEpisodesController.class, ExpertSimulationParityController.class})
 public class ExpertControllerAdvice {
 
     /** {@code code} stable ; {@code details} = champs en erreur (400), Affectations utilisatrices (409 PRESET_IN_USE), révision courante (409). */

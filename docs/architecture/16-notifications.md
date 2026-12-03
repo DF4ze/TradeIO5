@@ -3,7 +3,7 @@ statut: courant
 sujet: Notifications (lots A à D) — modèle Event → Notification → Delivery, notification à la transition, flux user / admin, canaux On App, Telegram et Mail, récap quotidien, heures calmes, lien suspendu, cloche et menu du pseudo
 vérifié_le: 2026-12-02
 modifié_le: 2026-12-03
-empreinte: 616413d241
+empreinte: e121d2cebd
 ---
 # Notifications
 
@@ -25,7 +25,7 @@ Un admin est aussi un user : il reçoit le flux USER pour **ses propres** actifs
   - **Lien suspendu** (`LINK_SUSPENDED`) : `UserNotificationService.sync` ajoute aux événements une notification USER (WARNING) par alarme `LINK_SUSPENDED` **WARN** ouverte dont `doctor_alarm.owner_user_id` est le user (clé = `LINK_SUSPENDED:<lien>`). L'alarme n'est WARN qu'après le seuil de persistance ([`12-doctor.md`](12-doctor.md)) : la notification apparaît à ce passage, se clôt à la résolution de l'alarme ; l'acquittement admin n'y change rien ; lien en simulation ou désactivé (INFO) : jamais.
 - **ADMIN** : `AlarmService` appelle `AdminAlarmNotifier` à chaque ouverture / réouverture / mise à jour d'alarme et à sa résolution. Alarmes **SYSTEM** WARN (→ WARNING) et CRIT (→ ERROR), plus l'alarme STRATEGY **« actif à valider »** (`NEW_ASSET_PROPOSAL`, type `ASSET_TO_VALIDATE`, avec l'actif ; [`15m-pipeline-nouvel-actif.md`](15m-pipeline-nouvel-actif.md)) ; les autres STRATEGY et INFO ne notifient pas ([`12-doctor.md`](12-doctor.md)). `dedupKey` = `ALARM:<alarmKey>`. Résolution de l'alarme → notification clôturée ; l'acquittement ne la touche pas. Le `UserNotificationJob` rattrape aussi toutes les alarmes ouvertes (`syncOpenAlarms`, notamment « actif à valider » levé hors passe ou avant le déploiement). Transaction propre (`REQUIRES_NEW`) + best-effort : un échec est loggé et n'affecte jamais l'alarme.
 
-`UserAlertService` reste le détecteur pur (état courant) : il alimente aussi les bannières de l'accueil.
+`UserAlertService` reste le détecteur pur (état courant) : il alimente aussi les bannières de l'accueil. Plan `PARTIAL` sans motif d'exécution (`execution_block_reason` vide) dont tout le non-exécuté est en simulation (`RainbowLiveOrderPlan.unexecutedOnlySimulated`, même règle que le `INFO` de `PLAN_STRATEGY`) : aucune alerte `PLAN_PROBLEM`.
 
 ## Canal On App (API)
 `/api/user/notifications` (`UserNotificationController`, authentifié) : liste paginée (`?unread=&page=&size`, 100 max), `GET /unread-count` → `{user, admin, total}`, `POST /{id}/read` (404 si la notification n'est pas la sienne), `POST /read-all`. Détail : [`../api/rest-endpoints.md`](../api/rest-endpoints.md).

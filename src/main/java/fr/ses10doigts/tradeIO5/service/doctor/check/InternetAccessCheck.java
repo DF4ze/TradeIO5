@@ -3,6 +3,7 @@ package fr.ses10doigts.tradeIO5.service.doctor.check;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.AlarmCategory;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.DoctorFamily;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.DoctorImpact;
+import fr.ses10doigts.tradeIO5.model.entity.doctor.DoctorStatus;
 import fr.ses10doigts.tradeIO5.service.doctor.CheckResult;
 import fr.ses10doigts.tradeIO5.service.doctor.DoctorCheck;
 import fr.ses10doigts.tradeIO5.service.doctor.DoctorDefaults;
@@ -21,12 +22,14 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Accès internet du serveur, en deux verdicts distincts pour localiser la panne :
  * <ul>
  *   <li>{@code internet-ip} : connexion TCP/443 vers des IP publiques, sans DNS. Échec de toutes ⇒ CRIT (pas de réseau sortant).</li>
- *   <li>{@code dns} : résolution des hôtes d'exchanges. Tous en échec ⇒ CRIT (cas « DNS HS, IP OK »), une partie ⇒ WARN. Non évalué (UNKNOWN)
+ *   <li>{@code dns} : résolution des hôtes d'exchanges, en défaut seulement après {@link DoctorDefaults#DNS_CONFIRM_PASSES} passes
+ *       consécutives en échec (UNKNOWN avant). Tous en échec ⇒ CRIT (cas « DNS HS, IP OK »), une partie ⇒ WARN. Non évalué (UNKNOWN)
  *       si l'accès IP lui-même est coupé, pour ne pas doubler l'alarme.</li>
  * </ul>
  * Aucune requête vers un exchange : seuls la résolution de noms et un handshake TCP vers des IP publiques sont émis.
@@ -49,6 +52,7 @@ public class InternetAccessCheck implements DoctorCheck {
 
     private final List<String> hosts;
     private final Probe probe;
+    private final AtomicInteger dnsFailures = new AtomicInteger();
 
     @Autowired
     public InternetAccessCheck(@Value(DoctorDefaults.INTERNET_PROBE_HOSTS) String hosts) {
@@ -94,9 +98,19 @@ public class InternetAccessCheck implements DoctorCheck {
                 : CheckResult.crit(SUBJECT_IP, "aucun accès internet : " + DoctorDefaults.INTERNET_PROBE_IPS + ":"
                         + DoctorDefaults.INTERNET_PROBE_PORT + " injoignables");
         if (!ipOk) {
+            dnsFailures.set(0);
             return List.of(ip, CheckResult.unknown(SUBJECT_DNS, "non évalué : pas d'accès internet"));
         }
-        return List.of(ip, dns());
+        return List.of(ip, confirmed(dns()));
+    }
+
+    private CheckResult confirmed(CheckResult dns) {
+        if (dns.status() != DoctorStatus.WARN && dns.status() != DoctorStatus.CRIT) {
+            dnsFailures.set(0);
+            return dns;
+        }
+        return dnsFailures.incrementAndGet() >= DoctorDefaults.DNS_CONFIRM_PASSES
+                ? dns : CheckResult.unknown(SUBJECT_DNS, "à confirmer à la passe suivante : " + dns.message());
     }
 
     private CheckResult dns() {

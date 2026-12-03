@@ -6,6 +6,7 @@ import fr.ses10doigts.tradeIO5.model.dto.dca.bench.RainbowLiveWalletDtos.LiveSna
 import fr.ses10doigts.tradeIO5.model.dto.execution.OrderPlanDtos.PlanDto;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.PortfolioStatus;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.RainbowLiveAction;
+import fr.ses10doigts.tradeIO5.model.entity.execution.PlanStatus;
 import fr.ses10doigts.tradeIO5.model.enumerate.AlertType;
 import fr.ses10doigts.tradeIO5.security.model.User;
 import fr.ses10doigts.tradeIO5.service.dca.atr.bench.RainbowLiveWalletQueryService;
@@ -66,12 +67,20 @@ public class UserAlertService {
     }
 
     private static void planAlert(PlanDto plan, List<AlertDto> out) {
+        if (plan.status() == PlanStatus.PARTIAL && simulationOnly(plan)) {
+            return;
+        }
         switch (plan.status()) {
             case BLOCKED, PARTIAL, FAILED -> out.add(new AlertDto(AlertType.PLAN_PROBLEM, ERROR, null, null,
                     "Dernier plan d'ordres " + plan.status() + (plan.blockReason() == null ? "" : " (" + plan.blockReason() + ")"),
                     plan.day()));
             default -> { }
         }
+    }
+
+    /** Plan partiel sans motif d'exécution (plafond...) dont seuls des actifs en simulation restent : rien de réel n'est empêché. */
+    private static boolean simulationOnly(PlanDto plan) {
+        return plan.unexecutedOnlySimulated() && (plan.executionBlockReason() == null || plan.executionBlockReason().isBlank());
     }
 
     private static AlertDto alert(AlertType type, String severity, LiveAssetDto a, LiveSnapshotDto s, String message) {

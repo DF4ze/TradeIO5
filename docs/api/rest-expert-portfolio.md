@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-11-07
-modifié_le: 2026-11-24
-empreinte: 91e38c4460
+modifié_le: 2026-12-03
+empreinte: 04b2beab2f
 ---
 # Endpoints REST — Espace Expert, patrimoine, préférences
 
@@ -69,7 +69,7 @@ Calcul asynchrone en mémoire (aucune table) : `QUEUED → LOADING_DATA → COMP
 | POST | `/api/expert/simulations/full/policy-compare` | Mode EXPERT, **synchrone**, un calcul à la fois par utilisateur (409 `SIMULATION_ALREADY_RUNNING`). Corps `{full {mêmes champs que `full` ci-dessus, `withCosts` faux par défaut, `policy` ignoré}, policies[{type, params, athCap?}]}` (1 à 5 ; `CONSTANT` ajouté en tête ; `athCap` de la variante, à défaut `full.athCap`). 200 `{walletId, from, to, cash0, withCosts, runs[{label, spec, finalValue, fixedFinalValue, gainVsFixed, gainVsFixedPct, maxDrawdownPct, avgExposurePct, gain{exposure, timing, fees, total}, blockedDays, belowMinDays, runMs, athCap, maxStakeMultiple, maxFinalStakeMultiple, cappedBuys}], warnings[]}`. Politique invalide ⇒ 400 `VALIDATION` (champs `policy.type`, `policy.params.<nom>`, `athCap.profile` / `athCap.buyCap` / `athCap.sellCap`, `policies[i].athCap.*`) : `REGIME_BAND {bullMin, bullMax, bearMin, bearMax}` (pourcentages, min < max), `EXPOSURE_GAP_BIAS {gain}` (]0 ; 10]), `BEAR_DERISK_RAMP {bearTarget, rampDays}` (cible [0 ; 100], jours entiers [1 ; 365]). Détail : [`../architecture/13-espace-expert.md`](../architecture/13-espace-expert.md) |
 | DELETE | `/api/expert/simulations/{id}` | 204, libère (annule si en cours) |
 | GET | `/api/expert/simulations/episodes` | Timeline des épisodes + répartition du gain du rejeu complet (`ExpertSimulationEpisodesController`, sans UI). Mêmes paramètres facultatifs que `/parity` (`bindingId`, `asset`, `walletId`, `from`, `to`, `cash0`, `qty0`, `baseAmount`, `bagPercent`, `exposureMin`, `exposureMax`, `power`, `bias`, `regulationMarginPct`, `withCosts`). 200 `EpisodeReportDto {resultId, from, to, episodes[], aggregates[], gain {total, assets[]}, pnlTotal, notes[]}` ; séries gardées en mémoire (TTL 30 min) |
-| GET | `/api/expert/simulations/episodes/{resultId}` | Recalcul sur la sous-plage `from` / `to` (facultatives) du rejeu conservé, sans rejeu ; inconnu / expiré / autre utilisateur ⇒ erreur. Détail : [`../architecture/13-espace-expert.md`](../architecture/13-espace-expert.md) |
+| GET | `/api/expert/simulations/episodes/{resultId}` | Recalcul sur la sous-plage `from` / `to` (facultatives) du rejeu conservé, sans rejeu ; inconnu / expiré / autre utilisateur ⇒ 404 `REPLAY_NOT_FOUND`. Détail : [`../architecture/13-espace-expert.md`](../architecture/13-espace-expert.md) |
 
 `result` : `meta` (type, actif, provider demandé / utilisé / symbole, `substituted`, plage effective, libellés, `warnings`), `eligibility`, `phases` / `switches` (régimes sur la plage), `trendMetrics`, `chart` (séries par bougie : `d`, `trend` 0/1 UP/2 DOWN/3 RANGE, `active` 0/1, `cols` aux noms de `replay-template.html` = `RainbowReplayColumns.COLS` dont `pos` (taille du bag) et `reserve`, `wallet {capital, asset, stable, total}`, `sets`), `lines` (14 lignes du tableau pine : index, clé, libellé, valeur ou texte, unité). TREND : `cols` = o/h/l/c, pas de wallet ni de lignes.
 

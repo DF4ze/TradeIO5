@@ -13,6 +13,8 @@ import fr.ses10doigts.tradeIO5.service.notification.NotificationDefaults;
 import fr.ses10doigts.tradeIO5.service.market.DomainClock;
 import fr.ses10doigts.tradeIO5.service.market.instrument.ExecutionDefaults;
 import lombok.RequiredArgsConstructor;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.core.env.Environment;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.scheduling.support.CronExpression;
@@ -31,7 +33,8 @@ import java.util.Optional;
 /**
  * Jobs critiques de la chaîne quotidienne (A1–A5) : cron activé, exécuté à l'échéance, dernier run sans erreur. La liste des
  * jobs attendus vient de {@code tradeio.doctor.expected-jobs} (défaut : run Rainbow, plan, exécution) ; le cron effectif est lu
- * dans l'{@link Environment} (donc la config réellement chargée, VPS compris), jamais dans un fichier.
+ * dans l'{@link Environment} (donc la config réellement chargée, VPS compris), jamais dans un fichier. Un tir d'un job fréquent tombé
+ * avant la fin du démarrage de l'application n'est pas un retard (UNKNOWN jusqu'au tir suivant) ; un job quotidien manqué reste CRIT.
  */
 @Component
 @RequiredArgsConstructor
@@ -53,6 +56,14 @@ public class JobScheduleCheck implements DoctorCheck {
     private final Environment environment;
     private final JobRunRepository jobRuns;
     private final DomainClock clock;
+
+    /** Fin du démarrage de l'application ; nul tant qu'elle n'est pas prête. */
+    private volatile Instant readyAt;
+
+    @EventListener(ApplicationReadyEvent.class)
+    public void onReady() {
+        readyAt = clock.now();
+    }
 
     @Override
     public String id() {
@@ -112,6 +123,9 @@ public class JobScheduleCheck implements DoctorCheck {
         Instant due = previousFiring(cron, spec.zone(), now);
         if (due != null && run.getStartedAt().isBefore(due.minusSeconds(DoctorDefaults.JOB_START_SLACK_SECONDS))) {
             if (now.isAfter(due.plus(Duration.ofMinutes(DoctorDefaults.JOB_GRACE_MINUTES)))) {
+                if (missedWhileRestarting(cron, spec.zone(), due)) {
+                    return CheckResult.unknown(name, "échéance " + due + " tombée pendant un redémarrage, attente du tir suivant");
+                }
                 return CheckResult.crit(name, "en retard : échéance " + due + " sans exécution (dernier run " + run.getStartedAt()
                         + ", " + run.getStatus() + ")");
             }
@@ -123,6 +137,14 @@ public class JobScheduleCheck implements DoctorCheck {
             case PARTIAL -> CheckResult.warn(name, "dernier run partiel (" + run.getErrors() + " erreur(s)) : " + detail);
             case FAILED -> CheckResult.crit(name, "dernier run en échec : " + run.getErrorMessage() + " — " + detail);
         };
+    }
+
+    private boolean missedWhileRestarting(CronExpression cron, ZoneId zone, Instant due) {
+        if (readyAt == null || due.isAfter(readyAt)) {
+            return false;
+        }
+        ZonedDateTime next = cron.next(due.atZone(zone));
+        return next != null && Duration.between(due, next.toInstant()).toMinutes() <= DoctorDefaults.JOB_RESTART_TOLERANCE_MAX_PERIOD_MINUTES;
     }
 
     /** Dernière échéance du cron ≤ {@code now} (fenêtre de recherche : 2 jours), ou {@code null} s'il n'y en a pas. */

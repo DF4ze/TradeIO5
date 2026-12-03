@@ -6,7 +6,6 @@ import fr.ses10doigts.tradeIO5.model.entity.doctor.DoctorImpact;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.DoctorStatus;
 import fr.ses10doigts.tradeIO5.model.entity.execution.PlanStatus;
 import fr.ses10doigts.tradeIO5.model.entity.execution.RainbowLiveOrderPlan;
-import fr.ses10doigts.tradeIO5.model.entity.execution.RainbowLiveOrderPlanAsset;
 import fr.ses10doigts.tradeIO5.model.entity.execution.RainbowLiveOrderStep;
 import fr.ses10doigts.tradeIO5.model.entity.execution.StepStatus;
 import fr.ses10doigts.tradeIO5.repository.execution.RainbowLiveOrderPlanRepository;
@@ -25,7 +24,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -164,9 +162,7 @@ abstract class AbstractPlanCheck implements DoctorCheck {
 
     /** INFO si tout ce qui n'a pas été exécuté concerne des actifs en simulation (rien de réel n'est empêché), sinon WARN. */
     private static DoctorStatus strategySeverity(RainbowLiveOrderPlan plan) {
-        List<RainbowLiveOrderStep> unexecuted = plan.getSteps().stream().filter(s -> s.getStatus() != StepStatus.FILLED).toList();
-        boolean simulationOnly = !unexecuted.isEmpty() && unexecuted.stream().allMatch(s -> simulated(plan, s.getAssetSymbol(), s.getWalletId()));
-        return simulationOnly ? DoctorStatus.INFO : DoctorStatus.WARN;
+        return plan.unexecutedOnlySimulated() ? DoctorStatus.INFO : DoctorStatus.WARN;
     }
 
     /** Ordre limité au plafond : INFO si les actifs concernés (lus dans le motif) sont tous en simulation, WARN sinon (ou motif illisible). */
@@ -175,18 +171,11 @@ abstract class AbstractPlanCheck implements DoctorCheck {
         boolean any = false;
         while (m.find()) {
             any = true;
-            if (!simulated(plan, m.group(1), null)) {
+            if (!plan.simulated(m.group(1), null)) {
                 return DoctorStatus.WARN;
             }
         }
         return any ? DoctorStatus.INFO : DoctorStatus.WARN;
-    }
-
-    /** Vrai si l'actif (et le wallet, s'il est connu) est joué en simulation dans ce plan. */
-    private static boolean simulated(RainbowLiveOrderPlan plan, String asset, Long walletId) {
-        List<RainbowLiveOrderPlanAsset> matching = plan.getAssets().stream()
-                .filter(a -> Objects.equals(a.getAssetSymbol(), asset) && (walletId == null || Objects.equals(a.getWalletId(), walletId))).toList();
-        return !matching.isEmpty() && matching.stream().allMatch(RainbowLiveOrderPlanAsset::isSimulated);
     }
 
     private static String reason(String reason) {

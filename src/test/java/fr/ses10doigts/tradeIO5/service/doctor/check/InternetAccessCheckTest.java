@@ -4,6 +4,7 @@ import fr.ses10doigts.tradeIO5.model.entity.doctor.DoctorStatus;
 import fr.ses10doigts.tradeIO5.service.doctor.CheckResult;
 import org.junit.jupiter.api.Test;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -41,7 +42,9 @@ class InternetAccessCheckTest {
 
     @Test
     void dnsDownWithIpUpIsCritical() {
-        List<CheckResult> r = check(true, Set.of()).run();
+        InternetAccessCheck c = check(true, Set.of());
+        c.run();
+        List<CheckResult> r = c.run();
         assertEquals(DoctorStatus.OK, of(r, InternetAccessCheck.SUBJECT_IP).status());
         CheckResult dns = of(r, InternetAccessCheck.SUBJECT_DNS);
         assertEquals(DoctorStatus.CRIT, dns.status());
@@ -50,9 +53,24 @@ class InternetAccessCheckTest {
 
     @Test
     void partialResolutionFailureIsWarning() {
-        CheckResult dns = of(check(true, Set.of("a.example", "b.example")).run(), InternetAccessCheck.SUBJECT_DNS);
+        InternetAccessCheck c = check(true, Set.of("a.example", "b.example"));
+        c.run();
+        CheckResult dns = of(c.run(), InternetAccessCheck.SUBJECT_DNS);
         assertEquals(DoctorStatus.WARN, dns.status());
         assertTrue(dns.message().contains("c.example"));
+    }
+
+    @Test
+    void singleFailedPassIsNotAlarmedAndSuccessResetsTheCount() {
+        Set<String> up = new HashSet<>(HOSTS);
+        InternetAccessCheck c = check(true, up);
+        up.remove("c.example");
+        assertEquals(DoctorStatus.UNKNOWN, of(c.run(), InternetAccessCheck.SUBJECT_DNS).status());
+        up.add("c.example");
+        assertEquals(DoctorStatus.OK, of(c.run(), InternetAccessCheck.SUBJECT_DNS).status());
+        up.remove("c.example");
+        assertEquals(DoctorStatus.UNKNOWN, of(c.run(), InternetAccessCheck.SUBJECT_DNS).status());
+        assertEquals(DoctorStatus.WARN, of(c.run(), InternetAccessCheck.SUBJECT_DNS).status());
     }
 
     @Test

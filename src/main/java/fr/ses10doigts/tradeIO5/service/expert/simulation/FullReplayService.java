@@ -343,7 +343,8 @@ public class FullReplayService {
     public EpisodeDtos.EpisodeReportDto episodesOf(User user, String resultId, LocalDate from, LocalDate to) {
         EpisodeResultStore.Stored stored = episodeStore.get(user.getId(), resultId);
         if (stored == null) {
-            throw new IllegalArgumentException("Rejeu introuvable ou expiré : " + resultId + " (relancer /episodes)");
+            throw new ExpertApiException(ExpertApiException.Code.REPLAY_NOT_FOUND,
+                    "Rejeu introuvable ou expiré : " + resultId + " (relancer /episodes)");
         }
         LocalDate f = from == null || from.isBefore(stored.from()) ? stored.from() : from;
         LocalDate t = to == null || to.isAfter(stored.to()) ? stored.to() : to;

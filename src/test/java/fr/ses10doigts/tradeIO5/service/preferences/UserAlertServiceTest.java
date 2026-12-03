@@ -7,6 +7,8 @@ import fr.ses10doigts.tradeIO5.model.dto.dca.bench.RainbowLiveWalletDtos.Transit
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.LiveBlockReason;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.PortfolioStatus;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.RainbowLiveAction;
+import fr.ses10doigts.tradeIO5.model.dto.execution.OrderPlanDtos.PlanDto;
+import fr.ses10doigts.tradeIO5.model.entity.execution.PlanStatus;
 import fr.ses10doigts.tradeIO5.model.enumerate.AlertType;
 import fr.ses10doigts.tradeIO5.security.model.User;
 import fr.ses10doigts.tradeIO5.service.dca.atr.bench.RainbowLiveWalletQueryService;
@@ -75,6 +77,25 @@ class UserAlertServiceTest {
         service.alerts(user).stream().map(AlertDto::type).forEach(types::add);
         assertEquals(EnumSet.of(AlertType.CREDENTIAL_PROBLEM, AlertType.DATA_UNAVAILABLE, AlertType.TRANSIT_STOCK,
                 AlertType.BUY_BLOCKED), types);
+    }
+
+    private static PlanDto plan(PlanStatus status, String executionBlockReason, boolean unexecutedOnlySimulated) {
+        return new PlanDto(1L, LocalDate.of(2026, 10, 20), 1, status, "LIVE", null, null, null, Instant.EPOCH, Instant.EPOCH,
+                executionBlockReason, null, null, List.of(), unexecutedOnlySimulated);
+    }
+
+    @Test
+    @DisplayName("Plan partiel : alerte seulement si du réel reste inexécuté ou si l'exécuteur donne un motif")
+    void partialPlanOnlySimulated() {
+        when(wallet.liveAssets(any())).thenReturn(List.of());
+        when(plans.latest(any())).thenReturn(Optional.of(plan(PlanStatus.PARTIAL, null, true)));
+        assertTrue(service.alerts(user).isEmpty());
+        when(plans.latest(any())).thenReturn(Optional.of(plan(PlanStatus.PARTIAL, null, false)));
+        assertEquals(AlertType.PLAN_PROBLEM, service.alerts(user).getFirst().type());
+        when(plans.latest(any())).thenReturn(Optional.of(plan(PlanStatus.PARTIAL, "BTC@1:CAP_ORDER_CLAMPED", true)));
+        assertEquals(AlertType.PLAN_PROBLEM, service.alerts(user).getFirst().type());
+        when(plans.latest(any())).thenReturn(Optional.of(plan(PlanStatus.FAILED, null, true)));
+        assertEquals(AlertType.PLAN_PROBLEM, service.alerts(user).getFirst().type());
     }
 
     @Test

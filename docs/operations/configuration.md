@@ -2,7 +2,7 @@
 statut: courant
 vérifié_le: 2026-12-03
 modifié_le: 2026-12-03
-empreinte: 0e9f198ebb
+empreinte: f961f1e764
 ---
 # Configuration
 
@@ -75,6 +75,10 @@ Vérifié le : 2026-10-03 (`configuration/**`, `RainbowLiveDefaultPresets`).
 | `tradeio.security.agent-api-key-admin` | `false` | Recette : la clé agent reçoit aussi `ROLE_ADMIN`, **uniquement** si le profil `recette` est actif (jamais en prod) ; cf. [`recette.md`](recette.md) |
 
 Cette liste n'est pas nécessairement exhaustive — construite à partir des classes lues dans ce lot (jobs, sécurité, OpenAI, ETF flow), pas d'une recherche exhaustive de tous les `@Value`/`@ConfigurationProperties` du projet.
+
+## VPS : résolveur DNS
+
+`/etc/resolv.conf` (fichier statique) : `1.1.1.1`, `9.9.9.9`, `options timeout:2 attempts:3` (retry avant le délai de 3 s de la sonde `INTERNET_ACCESS`, [`../architecture/12-doctor.md`](../architecture/12-doctor.md)). Version précédente : `/etc/resolv.conf.bak-20261203`.
 
 ## Initializers (`configuration/initializer/`)
 

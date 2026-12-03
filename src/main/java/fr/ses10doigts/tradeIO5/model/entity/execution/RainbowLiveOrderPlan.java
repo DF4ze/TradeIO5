@@ -30,6 +30,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Photo d'un plan d'ordres d'un utilisateur pour un jour : ce qu'on achèterait / vendrait, par quel chemin et à quel
@@ -123,6 +124,19 @@ public class RainbowLiveOrderPlan {
     /** Statut vu à l'instant {@code now} : {@code PLANNED} devient {@code EXPIRED} une fois {@code expiresAt} atteint. */
     public PlanStatus effectiveStatus(Instant now) {
         return isExpiredAt(now) ? PlanStatus.EXPIRED : status;
+    }
+
+    /** Vrai si tout ce qui n'a pas été exécuté ({@code != FILLED}) concerne des actifs en simulation ; faux s'il n'y a rien d'inexécuté. */
+    public boolean unexecutedOnlySimulated() {
+        List<RainbowLiveOrderStep> unexecuted = steps.stream().filter(s -> s.getStatus() != StepStatus.FILLED).toList();
+        return !unexecuted.isEmpty() && unexecuted.stream().allMatch(s -> simulated(s.getAssetSymbol(), s.getWalletId()));
+    }
+
+    /** Vrai si l'actif (et le wallet, s'il est connu) est joué en simulation dans ce plan. */
+    public boolean simulated(String asset, Long walletId) {
+        List<RainbowLiveOrderPlanAsset> matching = assets.stream()
+                .filter(a -> Objects.equals(a.getAssetSymbol(), asset) && (walletId == null || Objects.equals(a.getWalletId(), walletId))).toList();
+        return !matching.isEmpty() && matching.stream().allMatch(RainbowLiveOrderPlanAsset::isSimulated);
     }
 
     public void addAsset(RainbowLiveOrderPlanAsset asset) {

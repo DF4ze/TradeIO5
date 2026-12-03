@@ -109,7 +109,7 @@ public class OrderPlanQueryService {
         return new PlanDto(plan.getId(), plan.getDay(), plan.getRevision(), plan.effectiveStatus(now),
                 plan.getMode().name(), plan.getTotalCostPct(), plan.getFeeTestLevel(), plan.getBlockReason(), plan.getCreatedAt(),
                 plan.getExpiresAt(), plan.getExecutionBlockReason(), plan.getExecutionStartedAt(),
-                plan.getExecutionFinishedAt(), assets);
+                plan.getExecutionFinishedAt(), assets, plan.unexecutedOnlySimulated());
     }
 
     private static AssetDto toDto(RainbowLiveOrderPlan plan, RainbowLiveOrderPlanAsset a) {

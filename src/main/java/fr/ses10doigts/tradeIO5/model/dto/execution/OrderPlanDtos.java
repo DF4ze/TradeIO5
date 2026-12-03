@@ -18,11 +18,14 @@ public final class OrderPlanDtos {
     private OrderPlanDtos() {
     }
 
-    /** {@code status} est le statut effectif : {@code EXPIRED} une fois {@code expiresAt} atteint. */
+    /**
+     * {@code status} est le statut effectif : {@code EXPIRED} une fois {@code expiresAt} atteint. {@code unexecutedOnlySimulated} : tout ce
+     * qui n'a pas été exécuté concerne des actifs en simulation.
+     */
     public record PlanDto(Long id, LocalDate day, int revision, PlanStatus status, String mode,
                           BigDecimal totalCostPct, FeeTestLevel feeTestLevel, String blockReason, Instant createdAt,
                           Instant expiresAt, String executionBlockReason, Instant executionStartedAt,
-                          Instant executionFinishedAt, List<AssetDto> assets) {
+                          Instant executionFinishedAt, List<AssetDto> assets, boolean unexecutedOnlySimulated) {
     }
 
     public record AssetDto(String assetSymbol, RainbowLiveAction action, AssetPlanOutcome outcome, PlanBlockReason blockReason,

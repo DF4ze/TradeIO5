@@ -21,6 +21,8 @@ public class ExpertApiException extends RuntimeException {
         SIMULATION_NOT_FOUND(HttpStatus.NOT_FOUND),
         /** Lien (binding) inexistant ou d'un autre utilisateur (parité du simulateur). */
         BINDING_NOT_FOUND(HttpStatus.NOT_FOUND),
+        /** Rejeu complet inexistant, expiré ou d'un autre utilisateur. */
+        REPLAY_NOT_FOUND(HttpStatus.NOT_FOUND),
         SIMULATION_ALREADY_RUNNING(HttpStatus.CONFLICT),
         SIMULATION_RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS),
         /** File d'attente des simulations saturée. */

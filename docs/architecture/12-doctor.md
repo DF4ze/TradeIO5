@@ -1,7 +1,7 @@
 ---
 statut: courant
 modifié_le: 2026-12-03
-empreinte: 3046cf38a0
+empreinte: 69e9bf5f6a
 ---
 # Docteur — diagnostic et alarmes (Admin)
 
@@ -24,7 +24,7 @@ Un contrôle est une sonde pure qui renvoie un `CheckResult` (sujet, statut OK/U
 
 | Id | Vérifie (catégorie SYSTEM sauf mention) |
 |---|---|
-| `JOB_SCHEDULE` | Pour chaque job attendu : cron présent et valide, dernier `job_run` présent, pas en retard (> 10 min après le dernier tir théorique + 60 s), pas PARTIAL (WARN) / FAILED (CRIT). Aucun run enregistré ⇒ UNKNOWN |
+| `JOB_SCHEDULE` | Pour chaque job attendu : cron présent et valide, dernier `job_run` présent, pas en retard (> 10 min après le dernier tir théorique + 60 s), pas PARTIAL (WARN) / FAILED (CRIT). Aucun run enregistré ⇒ UNKNOWN. Tir tombé avant la fin du démarrage de l'application, job de période ≤ 60 min ⇒ UNKNOWN jusqu'au tir suivant (un job quotidien manqué reste CRIT) |
 | `EXECUTION_STATE` | Mode, clé maître, kill switch (levé = état normal en LIVE ; WARN « levé > N h » seulement si `tradeio.doctor.kill-switch-lifted-warn-hours` > 0, défaut 0 = désactivé) |
 | `PLAN_PROBLEMS` | SYSTEM. Plans des 3 derniers jours : `FAILED` (CRIT, sauf motif de nature STRATEGY), `EXECUTING` bloqué > 35 min (CRIT), step `REJECTED` (WARN), step `UNKNOWN` = WARN pendant la réconciliation auto (≤ 35 min), CRIT au-delà ([`14-execution-reelle.md`](14-execution-reelle.md)). Évaluateur commun : `AbstractPlanCheck` |
 | `PLAN_STRATEGY` | STRATEGY. Mêmes plans : `PARTIAL`, `EXPIRED`, ordre limité au plafond (`*_CLAMPED`), `FAILED` dont le motif est de nature STRATEGY. **INFO** si tout ce qui n'a pas été exécuté (ou l'actif plafonné) est en simulation (`RainbowLiveOrderPlanAsset.simulated`), WARN sinon, ce WARN restant INFO jusqu'au seuil de persistance (série de jours consécutifs en défaut du même user, § Alarmes) |
@@ -35,7 +35,7 @@ Un contrôle est une sonde pure qui renvoie un `CheckResult` (sujet, statut OK/U
 | `LINK_SUSPENDED` | STRATEGY, famille DATA, impact EXÉCUTION : une alarme par lien suspendu, **WARN (après le seuil de persistance, INFO avant) si le lien est actif, INFO s'il est en simulation ou désactivé** (`LinkStateService` : actif en liste noire, provider déconnecté ou clé supprimée, route d'achat retirée du catalogue). Sujet `lien#<id> <ACTIF> (user <id>)` : pas de doublon, acquittable, clôturée à la passe où la cause disparaît. Catalogue en base, aucun réseau. Alarme rattachée au user (`owner_user_id`) : le passage WARN notifie le user ([`16-notifications.md`](16-notifications.md)) |
 | `DATABASE` | Requête de test, lenteur > 1 s |
 | `DISK` | Espace libre < 15 % (WARN) / < 5 % (CRIT) |
-| `INTERNET_ACCESS` | Deux sujets. `internet-ip` : TCP/443 vers `1.1.1.1` / `9.9.9.9` sans DNS, les deux en échec ⇒ CRIT. `dns` : résolution des hôtes d'exchanges (`api.kraken.com`, `www.okx.com`, `api.binance.com`) ; aucun résolu avec l'accès IP OK ⇒ CRIT « DNS en panne », une partie ⇒ WARN ; accès IP coupé ⇒ UNKNOWN (pas de double alarme). Aucune requête vers un exchange, délai max 3 s par sonde (`DoctorDefaults.INTERNET_PROBE_*`) |
+| `INTERNET_ACCESS` | Deux sujets. `internet-ip` : TCP/443 vers `1.1.1.1` / `9.9.9.9` sans DNS, les deux en échec ⇒ CRIT. `dns` : résolution des hôtes d'exchanges (`api.kraken.com`, `www.okx.com`, `api.binance.com`) ; aucun résolu avec l'accès IP OK ⇒ CRIT « DNS en panne », une partie ⇒ WARN ; accès IP coupé ⇒ UNKNOWN (pas de double alarme). `dns` n'est en défaut qu'après 2 passes consécutives en échec (`DNS_CONFIRM_PASSES`), UNKNOWN à la première. Aucune requête vers un exchange, délai max 3 s par sonde (`DoctorDefaults.INTERNET_PROBE_*`) |
 | `LOG_ERRORS` | ERROR ≥ 1 ou WARN ≥ 50 sur 24 h (`DoctorLogBuffer`, appender logback en mémoire, borné, vidé au redémarrage) |
 
 Un contrôle qui lève une exception produit un WARN sujet `_contrôle`. Seuils : constantes de `DoctorDefaults`. Jobs attendus : propriété `tradeio.doctor.expected-jobs` (défaut `RainbowLivePass2355Job,ExecutionPlanJob,ExecutionJob,DailyRecapJob`) ; le cron est lu dans l'environnement (valeur `-` = désactivé ⇒ CRIT pour un job attendu).

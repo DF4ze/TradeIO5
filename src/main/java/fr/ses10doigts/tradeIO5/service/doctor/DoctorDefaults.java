@@ -71,6 +71,10 @@ public final class DoctorDefaults {
     public static final int INTERNET_PROBE_PORT = 443;
     /** Délai max d'une sonde (connexion TCP ou résolution DNS). */
     public static final int INTERNET_PROBE_TIMEOUT_MS = 3000;
+    /** Passes consécutives en échec avant de rendre un verdict DNS en défaut (une perte de paquet isolée n'alarme pas). */
+    public static final int DNS_CONFIRM_PASSES = 2;
+    /** Période max (minutes) d'un job dont un tir tombé pendant un redémarrage est toléré (le tir suivant rattrape). */
+    public static final int JOB_RESTART_TOLERANCE_MAX_PERIOD_MINUTES = 60;
 
     public static final String PURGE_CRON_PROPERTY = "tradeio.doctor.purge-cron";
     /** 03:30 heure JVM, tous les jours (actif par défaut). */

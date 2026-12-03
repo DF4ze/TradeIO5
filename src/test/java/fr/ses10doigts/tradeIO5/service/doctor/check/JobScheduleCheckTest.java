@@ -112,6 +112,27 @@ class JobScheduleCheckTest {
     }
 
     @Test
+    @DisplayName("tir d'un job fréquent tombé pendant un redémarrage => UNKNOWN, puis CRIT si le tir suivant manque aussi")
+    void missedWhileRestarting() {
+        env.setProperty(RainbowLiveDefaultPresets.PASS_2355_CRON_PROPERTY, "0 */15 * * * *");
+        lastRun(Instant.parse("2026-11-06T00:00:00Z"), JobRunStatus.OK, 0);
+        clock.advance(java.time.Duration.ofMinutes(-14));
+        check.onReady();
+        clock.advance(java.time.Duration.ofMinutes(11));
+        assertEquals(DoctorStatus.UNKNOWN, only().status());
+        clock.advance(java.time.Duration.ofMinutes(15));
+        assertEquals(DoctorStatus.CRIT, only().status());
+    }
+
+    @Test
+    @DisplayName("job quotidien manqué pendant un redémarrage => reste CRIT")
+    void dailyJobMissedWhileRestarting() {
+        lastRun(Instant.parse("2026-11-04T23:55:00Z"), JobRunStatus.OK, 0);
+        check.onReady();
+        assertEquals(DoctorStatus.CRIT, only().status());
+    }
+
+    @Test
     @DisplayName("échéance toute récente (dans le délai de grâce) => OK, pas d'alarme prématurée")
     void withinGrace() {
         clock.advance(java.time.Duration.ofMinutes(-25));
