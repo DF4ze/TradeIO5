@@ -49,6 +49,7 @@
         const body = { type: cfg.simType, assetSymbol: st.asset, provider: st.provider || vals.referenceProvider || null, from: rp.from, to: rp.to };
         body[cfg.refKey] = ref;
         if (cfg.signal) body.signal = st.signal;
+        if (cfg.signal && opts.ctx && opts.ctx.trendId) body.trend = { id: opts.ctx.trendId };
         return { body, key: JSON.stringify(body) };
       },
       onFieldErrors: (map) => st.form && st.form.setErrors(map),
@@ -279,6 +280,7 @@
     })();
     work.simRef = () => (st.header && st.form ? (isDirty() ? { draft: cfg.draftOf(st.form.get()) } : { id: st.header.id }) : null);
     work.setProvider = (v) => { st.provider = v; sim.touch(); };
+    work.touch = () => sim.touch();
     work.setAsset = async (sym) => { st.asset = sym; try { await loadPresets(); } catch (e) { TIO.mount(presetBox, ui.error(e)); } };
     return work;
   };
@@ -287,8 +289,23 @@
    *  « Les 2 » : deux colonnes (Up / Down), chacune avec son menu de preset. Paramètre d'URL « regime ». */
   X.regimeScreen = function (cfg, root) {
     const VIEWS = { up: ['UP'], down: ['DOWN'], both: ['UP', 'DOWN'] };
-    const ctx = { assets: [], asset: null, provider: X.param('provider') || '', view: VIEWS[X.param('regime')] ? X.param('regime') : 'up' };
+    const ctx = { assets: [], asset: null, provider: X.param('provider') || '', view: VIEWS[X.param('regime')] ? X.param('regime') : 'up', trendId: Number(X.param('trend')) || null, trends: [], affTrend: null };
     let insts = [];
+    const touchAll = () => insts.forEach((i) => i.touch && i.touch());
+    async function loadTrends() {
+      try { ctx.trends = await X.presets('trend', ctx.asset); } catch (e) { ctx.trends = []; }
+      try { const affs = await X.req('GET', '/api/expert/affectations?asset=' + encodeURIComponent(ctx.asset)); const a = (affs || []).find((x) => x.system); ctx.affTrend = a && a.trend ? a.trend.name : null; } catch (e) { ctx.affTrend = null; }
+      if (ctx.trendId && !ctx.trends.some((t) => t.id === ctx.trendId)) { ctx.trendId = null; X.setParam('trend', ''); }
+    }
+    function trendSelect() {
+      const mk = (list) => list.map((t) => h('option', { value: String(t.id) }, t.name));
+      const sys = ctx.trends.filter((t) => t.origin === 'SYSTEM'), mine = ctx.trends.filter((t) => t.origin !== 'SYSTEM');
+      const sel = h('select', null, h('option', { value: '' }, ctx.affTrend ? ctx.affTrend + ' (Affectation, défaut)' : 'Trend de mon Affectation (défaut)'),
+        sys.length ? h('optgroup', { label: 'Système' }, mk(sys)) : null, mine.length ? h('optgroup', { label: 'Mes presets' }, mk(mine)) : null);
+      sel.value = ctx.trendId ? String(ctx.trendId) : '';
+      sel.addEventListener('change', () => { ctx.trendId = Number(sel.value) || null; X.setParam('trend', sel.value); touchAll(); });
+      return ui.field('Trend', sel, 'Trend qui donne le régime Up / Down (simulation seule, ne change pas ton Affectation)');
+    }
     ctx.range = { mode: '24m', from: null, to: null };
     root.classList.add('tio-main--wide');
     const selBox = h('div', { class: 'xgrid' }), body = h('div');
@@ -300,9 +317,10 @@
           if (!(await confirmDiscard())) { paintSel(); return; }
           ctx.asset = v; X.setParam('asset', v);
           if (!X.hasProvider(assetInfo(), ctx.provider)) { ctx.provider = ''; X.setParam('provider', ''); }
-          paintSel(); insts.forEach((i) => { i.setProvider(ctx.provider); i.setAsset(v); });
+          await loadTrends(); paintSel(); insts.forEach((i) => { i.setProvider(ctx.provider); i.setAsset(v); });
         }),
         X.selectField('Provider', X.providerOptions(assetInfo()), ctx.provider, (v) => { ctx.provider = v; X.setParam('provider', v); insts.forEach((i) => i.setProvider(v)); }, 'Source des bougies de la simulation', (v) => X.foreignWarning(assetInfo(), v)),
+        trendSelect(),
         X.selectField('Régime simulé', [{ value: 'up', label: 'UP (Bull)' }, { value: 'down', label: 'DOWN (Bear)' }, { value: 'both', label: 'Les 2 (Bull et Bear)' }], ctx.view, async (v) => {
           if (!(await confirmDiscard())) { paintSel(); return; }
           ctx.view = v; X.setParam('regime', v); render();
@@ -324,6 +342,7 @@
           if (refs.some((r) => !r)) return null;
           const rp = X.rangeParams(ctx.range);
           const bodyReq = { type: 'AFFECTATION', assetSymbol: ctx.asset, provider: ctx.provider || null, from: rp.from, to: rp.to, rainbowUp: refs[0], rainbowDown: refs[1] };
+          if (ctx.trendId) bodyReq.trend = { id: ctx.trendId };
           return { body: bodyReq, key: JSON.stringify(bodyReq) };
         },
       });
@@ -342,6 +361,7 @@
         ctx.asset = (X.param('asset') && ctx.assets.find((a) => a.symbol === X.param('asset'))) ? X.param('asset') : (ctx.assets.find((a) => a.simulable) || ctx.assets[0]).symbol;
         X.setParam('asset', ctx.asset);
         if (!X.hasProvider(assetInfo(), ctx.provider)) ctx.provider = '';
+        await loadTrends();
         paintSel(); render();
       } catch (e) { TIO.mount(body, ui.error(e, () => g.location.reload())); }
     })();
