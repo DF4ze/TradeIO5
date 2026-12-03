@@ -1,6 +1,6 @@
 ---
 statut: courant
-modifié_le: 2026-11-11
+modifié_le: 2026-12-03
 empreinte: 690f889930
 ---
 # Coding rules
@@ -39,3 +39,7 @@ Règles de développement pour ce projet, à respecter par tout contributeur (hu
 - Conception : poser les briques avant de demander un choix fermé ; si un point de design est ouvert, demander à Clem avant de rédiger un prompt.
 
 <!-- Ajouter ici les futures règles, au fil des décisions prises avec Clem. -->
+
+## Git
+
+- **Commit et push via le git de la gateway** (`execLocalCommand`, sur le poste de Clem), jamais celui de la VM de session : la VM n'a ni identité git ni droit de push. Ne commiter que les fichiers de la tâche (`git add <fichiers>`), jamais `git add -A`.
