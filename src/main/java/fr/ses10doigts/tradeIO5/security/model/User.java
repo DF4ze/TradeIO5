@@ -35,6 +35,9 @@ uniqueConstraints = {
 	@UniqueConstraint(columnNames = "email")
 })
 public class User {
+
+    /** Compte technique (credentials des providers), seul porteur de ROLE_SYS. */
+    public static final String SYSTEM_USERNAME = "System";
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -44,7 +47,7 @@ public class User {
     private String username;
 
     @NotBlank
-    @Size(max = 50)
+    @Size(max = 254)
     @Email
     private String email;
 
@@ -58,6 +61,13 @@ public class User {
     private Set<Role> roles = new HashSet<>();
 
 	private boolean enabled;
+
+    /** Adresse prouvée par le lien de vérification (ou placeholder historique, sans date et jamais distribuable). */
+    @Column(name = "email_verified", nullable = false)
+    private boolean emailVerified;
+
+    @Column(name = "email_verified_at")
+    private Instant emailVerifiedAt;
 
     /**
      * Dernière connexion détectée (Palier 3, étape 5) — mise à jour à la fois au login explicite

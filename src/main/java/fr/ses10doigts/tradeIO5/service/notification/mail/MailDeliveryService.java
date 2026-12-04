@@ -15,7 +15,6 @@ import fr.ses10doigts.tradeIO5.service.notification.DeliveryRetryPolicy;
 import fr.ses10doigts.tradeIO5.service.notification.NotificationChannelEnqueuer;
 import fr.ses10doigts.tradeIO5.service.notification.NotificationSettingsService;
 import fr.ses10doigts.tradeIO5.service.preferences.UserPreferencesService;
-import fr.ses10doigts.tradeIO5.service.ssh.SshAccessService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -24,14 +23,13 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 
 /**
  * Canal Mail du modèle Notification → Delivery, même contrat que Telegram : {@link #enqueue} crée une remise {@code PENDING} si le destinataire est
  * éligible ; {@link #deliverDue} (job de 30 s) l'envoie : {@code SENT}, ou retry en backoff ({@link DeliveryRetryPolicy}), ou {@code FAILED} (échec
- * terminal : identifiants refusés, destinataire rejeté). Notification clôturée ou périmée, relais indisponible, adresse absente ou placeholder
+ * terminal : identifiants refusés, destinataire rejeté). Notification clôturée ou périmée, relais indisponible, adresse non vérifiée ou
  * non distribuable ⇒ {@code SKIPPED} (trace dans {@code error}). Garantie « au moins une fois ».
  *
  * <p>Éligibilité. Flux ADMIN : alarmes SYSTEM CRIT et « actif à valider » (gravité ERROR), si le type est coché. Flux USER : gravité WARNING ou plus,
@@ -50,11 +48,14 @@ public class MailDeliveryService implements NotificationChannelEnqueuer {
     private final DomainClock clock;
     private final TransactionTemplate tx;
     private final NotificationSettingsService settings;
+    private final MailRecipientResolver recipients;
 
     public MailDeliveryService(NotificationDeliveryRepository deliveries, MailGateway gateway, MailPreferencesService mailPrefs,
                                UserPreferencesService prefs, MailMessageBuilder builder, MailUnsubscribeService unsubscribe, DomainClock clock,
-                               PlatformTransactionManager txManager, NotificationSettingsService settings) {
+                               PlatformTransactionManager txManager, NotificationSettingsService settings,
+                               MailRecipientResolver recipients) {
         this.settings = settings;
+        this.recipients = recipients;
         this.deliveries = deliveries;
         this.gateway = gateway;
         this.mailPrefs = mailPrefs;
@@ -130,9 +131,9 @@ public class MailDeliveryService implements NotificationChannelEnqueuer {
             skip(d, "SMTP indisponible");
             return;
         }
-        Optional<String> to = recipient(n.getUser());
+        Optional<String> to = recipients.recipient(n.getUser());
         if (to.isEmpty()) {
-            skip(d, "adresse absente ou non distribuable (placeholder)");
+            skip(d, "adresse absente, non vérifiée ou non distribuable");
             return;
         }
         String unsubscribeUrl = unsubscribe.url(n.getUser(), n.getType()).orElse(null);
@@ -150,19 +151,6 @@ public class MailDeliveryService implements NotificationChannelEnqueuer {
             onFailure(d, MailSendErrorReason.UNAVAILABLE, now);
         }
         deliveries.save(d);
-    }
-
-    /** Destinataire effectif : la boîte de redirection des tests si définie, sinon l'adresse du user sauf placeholder ({@code @tradeio.local}). */
-    public Optional<String> recipient(User user) {
-        Optional<String> redirect = gateway.redirectTo();
-        if (redirect.isPresent()) {
-            return redirect;
-        }
-        String email = user.getEmail();
-        if (email == null || email.isBlank() || email.trim().toLowerCase(Locale.ROOT).endsWith("@" + SshAccessService.EMAIL_DOMAIN)) {
-            return Optional.empty();
-        }
-        return Optional.of(email.trim());
     }
 
     private void onFailure(NotificationDelivery d, MailSendErrorReason reason, Instant now) {

@@ -33,6 +33,8 @@ import fr.ses10doigts.tradeIO5.security.repository.RoleRepository;
 import fr.ses10doigts.tradeIO5.security.repository.UserRepository;
 import fr.ses10doigts.tradeIO5.security.service.impl.UserDetailsImpl;
 import fr.ses10doigts.tradeIO5.service.tree.decision.DecisionScenarioRestoreService;
+import fr.ses10doigts.tradeIO5.service.user.email.EmailPolicy;
+import fr.ses10doigts.tradeIO5.service.user.email.EmailVerificationService;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -65,6 +67,12 @@ public class AuthController {
 
     @Autowired
     DecisionScenarioRestoreService restoreService;
+
+    @Autowired
+    EmailPolicy emailPolicy;
+
+    @Autowired
+    EmailVerificationService emailVerification;
 
 
 //    @GetMapping("/registerRoles")
@@ -248,35 +256,35 @@ public class AuthController {
 
 	ModelAndView mav = new ModelAndView("redirect:/register");
 	// mav.setViewName();
-	if (userRepository.existsByUsername(signUpRequest.getUsername())) {
-	    log.info("Bad request : Username '" + signUpRequest.getUsername() + "' is already taken!");
-
-	    mav.addObject("exception", "Username is already taken!");
+	String email;
+	try {
+	    email = emailPolicy.require(signUpRequest.getEmail());
+	} catch (IllegalArgumentException e) {
+	    mav.addObject("exception", e.getMessage());
 	    mav.addObject("signUpRequest", signUpRequest);
 	    return mav;
-	    //	    return ResponseEntity.badRequest().body(new MessageResponse("Error: Username is already taken!"));
 	}
 
-	if (userRepository.existsByEmail(signUpRequest.getEmail())) {
-	    log.info("Bad request : Email '" + signUpRequest.getEmail() + "' is already in use!");
+	// Message unique : la page publique ne dit pas lequel des deux existe déjà.
+	if (userRepository.existsByUsername(signUpRequest.getUsername()) || userRepository.existsByEmailIgnoreCase(email)) {
+	    log.info("Bad request : identifiant ou e-mail déjà utilisé");
 
-	    mav.addObject("exception", "Email is already in use!");
+	    mav.addObject("exception", "Identifiant ou e-mail indisponible");
 	    mav.addObject("signUpRequest", signUpRequest);
 	    return mav;
-	    //	    return ResponseEntity.badRequest().body(new MessageResponse("Error: Email is already in use!"));
 	}
 
 	// Create new user's account
 	// Inscription publique : toujours ROLE_USER, les rôles éventuellement postés sont ignorés.
 	Set<Role> roles = new java.util.HashSet<>();
 	roleRepository.findByName(fr.ses10doigts.tradeIO5.security.model.ERole.ROLE_USER).ifPresent(roles::add);
-	User user = new User(null, signUpRequest.getUsername(), signUpRequest.getEmail(),
-			encoder.encode(signUpRequest.getPassword()), roles, true, null, null, // lastLogin = null, archivedAt = null à l'inscription
-			fr.ses10doigts.tradeIO5.security.model.SshAccessStatus.NONE, null, null);
+	User user = User.builder().username(signUpRequest.getUsername()).email(email)
+		.password(encoder.encode(signUpRequest.getPassword())).roles(roles).enabled(true).build();
 
 	userRepository.save(user);
 
-	log.info("User Created: " + user);
+	log.info("User created : {}", user.getUsername());
+	emailVerification.sendLink(user);
 
 	mav.addObject("ok", true);
 	mav.addObject("signUpRequest", signUpRequest);

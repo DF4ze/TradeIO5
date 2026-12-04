@@ -1,7 +1,7 @@
 ---
 statut: courant
-modifié_le: 2026-12-03
-empreinte: 690f889930
+modifié_le: 2026-12-04
+empreinte: 2e86282494
 ---
 # Coding rules
 

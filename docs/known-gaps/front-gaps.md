@@ -1,8 +1,8 @@
 ---
 statut: gap
 vérifié_le: 2026-11-08
-modifié_le: 2026-12-02
-empreinte: 939d5e9155
+modifié_le: 2026-12-04
+empreinte: 2ff284c2e6
 ---
 # Front — écarts restants
 
@@ -19,7 +19,7 @@ Vérifié le : 2026-11-08.
 
 | Sujet | Détail |
 |---|---|
-| **Gestion des utilisateurs (admin)** | e-mail réel à la place du placeholder `<login>@tradeio.local` ; réinitialisation du mot de passe ; invitation automatique (envoi de la clé par l'ami) à la place du collage manuel ; rôle « lecture seule » |
+| **Gestion des utilisateurs (admin)** | réinitialisation du mot de passe ; invitation automatique (envoi de la clé par l'ami) à la place du collage manuel ; rôle « lecture seule » |
 | **Tutoriels de création de clé API** | un par exchange (OKX, Kraken) : permissions à cocher, retraits désactivés, restriction d'IP (adresse du serveur) |
 | Réglages utilisateur : canal d'alerte | in-app aujourd'hui ; e-mail / Telegram à ajouter : [`notifications.md`](notifications.md) |
 | Réglages utilisateur : digest | résumé périodique (quotidien/hebdo) |

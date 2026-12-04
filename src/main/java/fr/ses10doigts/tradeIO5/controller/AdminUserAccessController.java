@@ -1,6 +1,11 @@
 package fr.ses10doigts.tradeIO5.controller;
 
+import fr.ses10doigts.tradeIO5.model.entity.admin.AdminAction;
+import fr.ses10doigts.tradeIO5.model.entity.admin.AdminActionOutcome;
 import fr.ses10doigts.tradeIO5.security.service.IAuthenticationFacade;
+import fr.ses10doigts.tradeIO5.service.admin.AdminActionLogService;
+import fr.ses10doigts.tradeIO5.service.notification.mail.MailRedirectService;
+import fr.ses10doigts.tradeIO5.service.user.email.AdminUserEmailService;
 import fr.ses10doigts.tradeIO5.service.ssh.SshAccessService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ContentDisposition;
@@ -33,14 +38,20 @@ public class AdminUserAccessController {
 
     private final SshAccessService service;
     private final IAuthenticationFacade authenticationFacade;
+    private final AdminUserEmailService emails;
+    private final MailRedirectService mailRedirect;
+    private final AdminActionLogService audit;
 
-    public record CreateRequest(String username, boolean sshAccess) {
+    public record CreateRequest(String username, String email, boolean sshAccess) {
     }
 
     public record KeyRequest(String publicKey) {
     }
 
     public record EnabledRequest(boolean enabled) {
+    }
+
+    public record EmailRequest(String email) {
     }
 
     private String actor() {
@@ -50,7 +61,31 @@ public class AdminUserAccessController {
     /** Réponse unique : le mot de passe généré n'est jamais relisible ensuite. */
     @PostMapping
     public ResponseEntity<SshAccessService.Created> create(@RequestBody CreateRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.createUser(actor(), request.username(), request.sshAccess()));
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.createUser(actor(), request.username(), request.email(), request.sshAccess()));
+    }
+
+    /** Change l'adresse (repasse « non vérifié ») et envoie le lien. */
+    @PutMapping("/{id}/email")
+    public AdminUserEmailService.Result changeEmail(@PathVariable Long id, @RequestBody EmailRequest request) {
+        return emails.change(actor(), id, request.email());
+    }
+
+    @PostMapping("/{id}/email/verification")
+    public AdminUserEmailService.Result resendVerification(@PathVariable Long id) {
+        return emails.resend(actor(), id);
+    }
+
+    @GetMapping("/mail-redirect")
+    public MailRedirectService.State mailRedirect() {
+        return mailRedirect.state();
+    }
+
+    @PutMapping("/mail-redirect")
+    public MailRedirectService.State setMailRedirect(@RequestBody EnabledRequest request) {
+        MailRedirectService.State state = mailRedirect.setEnabled(actor(), request.enabled());
+        audit.record(actor(), AdminAction.MAIL_REDIRECT, "mail-redirect", AdminActionLogService.payload("enabled", request.enabled()),
+                AdminActionOutcome.OK);
+        return state;
     }
 
     @GetMapping("/access")

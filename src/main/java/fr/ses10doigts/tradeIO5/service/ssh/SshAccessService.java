@@ -12,6 +12,10 @@ import fr.ses10doigts.tradeIO5.service.admin.AdminActionLogService;
 import fr.ses10doigts.tradeIO5.service.market.DomainClock;
 import fr.ses10doigts.tradeIO5.service.ssh.SshAccessProvisioner.Account;
 import fr.ses10doigts.tradeIO5.service.ssh.SshProvisioningException.Kind;
+import fr.ses10doigts.tradeIO5.service.user.email.EmailPolicy;
+import fr.ses10doigts.tradeIO5.service.user.email.EmailState;
+import fr.ses10doigts.tradeIO5.service.user.email.EmailVerificationService;
+import fr.ses10doigts.tradeIO5.service.user.email.LinkSendStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -38,8 +42,6 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class SshAccessService {
 
-    /** Domaine du placeholder d'e-mail des comptes créés par l'admin (non distribuable). TODO gestion des users : e-mail réel. */
-    public static final String EMAIL_DOMAIN = "tradeio.local";
     private static final String PWD_CHARS = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     private static final int PWD_LEN = 20;
     private static final int USERNAME_MAX = 20;
@@ -54,8 +56,11 @@ public class SshAccessService {
     private final SshProperties props;
     private final DomainClock clock;
     private final SshClientPackageBuilder packageBuilder;
+    private final EmailPolicy emailPolicy;
+    private final EmailVerificationService emailVerification;
 
-    public record Created(Long id, String username, String generatedPassword, SshAccessStatus sshStatus) {
+    public record Created(Long id, String username, String generatedPassword, SshAccessStatus sshStatus, String email,
+                          LinkSendStatus emailLink) {
         @Override
         public String toString() {
             return "Created[id=" + id + ", username=" + username + ", sshStatus=" + sshStatus + "]";
@@ -63,7 +68,7 @@ public class SshAccessService {
     }
 
     public record UserAccess(Long id, String username, boolean enabled, SshAccessStatus sshStatus, String sshMessage,
-                             java.time.Instant sshUpdatedAt) {
+                             java.time.Instant sshUpdatedAt, String email, EmailState emailState, java.time.Instant emailVerifiedAt) {
     }
 
     /** Écart app / VPS : comptes VPS sans utilisateur, utilisateurs sans compte VPS, statuts divergents. */
@@ -105,16 +110,26 @@ public class SshAccessService {
 
     // ---------------------------------------------------------------- création
 
-    /** Crée le compte applicatif (ROLE_USER, mot de passe généré, e-mail placeholder), puis marque PENDING_KEY si accès VPS voulu. */
-    public Created createUser(String actor, String username, boolean withSsh) {
+    /** Crée le compte applicatif (ROLE_USER, mot de passe généré, e-mail réel obligatoire + lien de vérification), puis marque PENDING_KEY si accès VPS voulu. */
+    public Created createUser(String actor, String username, String rawEmail, boolean withSsh) {
         String login = username == null ? "" : username.trim();
         if (login.length() > USERNAME_MAX || !SshInputValidator.isValidLogin(login)) {
             audit(actor, login, AdminActionOutcome.REFUSED, "event", "CREATE_REFUSED", "reason", "login invalide");
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Login invalide (a-z0-9, 3 à 20 caractères, commence par une lettre)");
         }
-        String email = login + "@" + EMAIL_DOMAIN;
-        if (userRepository.existsByUsername(login) || userRepository.existsByEmail(email)) {
+        String email;
+        try {
+            email = emailPolicy.require(rawEmail);
+        } catch (IllegalArgumentException e) {
+            audit(actor, login, AdminActionOutcome.REFUSED, "event", "CREATE_REFUSED", "reason", e.getMessage());
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
+        }
+        if (userRepository.existsByEmailIgnoreCase(email)) {
+            audit(actor, login, AdminActionOutcome.REFUSED, "event", "CREATE_REFUSED", "reason", "e-mail déjà utilisé");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Adresse e-mail déjà utilisée");
+        }
+        if (userRepository.existsByUsername(login)) {
             audit(actor, login, AdminActionOutcome.REFUSED, "event", "CREATE_REFUSED", "reason", "existe déjà");
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Utilisateur déjà existant : " + login);
         }
@@ -124,8 +139,9 @@ public class SshAccessService {
         User user = User.builder().username(login).email(email).password(encoder.encode(password)).roles(roles).enabled(true)
                 .sshStatus(withSsh ? SshAccessStatus.PENDING_KEY : SshAccessStatus.NONE).sshUpdatedAt(clock.now()).build();
         userRepository.save(user);
-        audit(actor, login, AdminActionOutcome.OK, "event", "CREATE", "ssh", withSsh);
-        return new Created(user.getId(), login, password, user.getSshStatus());
+        LinkSendStatus link = emailVerification.sendLink(user);
+        audit(actor, login, AdminActionOutcome.OK, "event", "CREATE", "ssh", withSsh, "link", link.name());
+        return new Created(user.getId(), login, password, user.getSshStatus(), email, link);
     }
 
     /** Enregistre la clé publique reçue : crée le compte VPS. Réservé aux utilisateurs sans compte VPS actif. */
@@ -332,7 +348,8 @@ public class SshAccessService {
     }
 
     private static UserAccess toAccess(User u) {
-        return new UserAccess(u.getId(), u.getUsername(), u.isEnabled(), u.getSshStatus(), u.getSshMessage(), u.getSshUpdatedAt());
+        return new UserAccess(u.getId(), u.getUsername(), u.isEnabled(), u.getSshStatus(), u.getSshMessage(), u.getSshUpdatedAt(),
+                u.getEmail(), EmailState.of(u), u.getEmailVerifiedAt());
     }
 
     private static String cut(String s) {

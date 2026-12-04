@@ -16,7 +16,7 @@ public class SignupRequest {
     private String    username;
 
     @NotBlank(message = "Email can't be empty")
-    @Size(max = 50, message = "Email must be less than 20 characters")
+    @Size(max = 254, message = "Email is too long")
     @Email(message = "Email isn't on the rigth format")
     private String    email;
 

@@ -34,7 +34,9 @@ public class UserInitializer implements CommandLineRunner {
         if (existing.isEmpty()) {
             Set<Role> roles = new HashSet<>();
             for (ERole roleName : ERole.values()) {
-                roleRepository.findByName(roleName).ifPresent(roles::add);
+                if (roleName != ERole.ROLE_SYS) {
+                    roleRepository.findByName(roleName).ifPresent(roles::add);
+                }
             }
 
             User user = User.builder()
@@ -47,7 +49,7 @@ public class UserInitializer implements CommandLineRunner {
 
             userRepository.save(user);
 
-			log.info("✅ Utilisateur OKlm créé avec tous les rôles.");
+			log.info("✅ Utilisateur OKlm créé (tous les rôles sauf ROLE_SYS).");
         }
 
         existing = userRepository.findByUsername("System");

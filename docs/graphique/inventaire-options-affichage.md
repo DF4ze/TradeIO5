@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-11-06
-modifié_le: 2026-11-10
-empreinte: 5cecc02c29
+modifié_le: 2026-12-04
+empreinte: feb675d76b
 ---
 # Inventaire GUI — actions utilisateur et informations affichées
 
@@ -25,6 +25,7 @@ Tout est scopé à l'utilisateur connecté (JWT cookie) ; ressource d'un autre u
 | Action | Endpoint | Remarques |
 |---|---|---|
 | Connexion / déconnexion / inscription | `POST /api/auth/signinForm`, `GET /api/auth/signoutForm`, `POST /api/auth/signupForm` | formulaires uniquement ; rôles USER / MODERATOR / ADMIN ; connexion d'un compte archivé ⇒ restauré |
+| Confirmer son adresse e-mail | `GET/POST /verify-email?token=` | public, bouton de confirmation ; adresse et état affichés en lecture seule dans Réglages utilisateur |
 | Curseur de risque (0–10) | `GET/PUT /api/user/risk-cursor` | continu ; **non branché** à la modulation Rainbow |
 | Saisir sa clé d'échange de lecture (soldes) | `POST /api/credentials/read` | `{provider OKX\|KRAKEN, apiKey, secretKey, passphrase (OKX), enabled?}` ; chiffrée, réponse sans secret ; crée ou rattache le wallet ; 409 sans clé maître serveur ; droit requis : lecture seule |
 | Saisir sa clé d'échange TRADE | `POST /api/credentials/trade` | `{provider OKX\|KRAKEN, apiKey, secretKey, passphrase (OKX), enabled?}` ; réponse sans secret ; 409 sans clé maître serveur ; droits requis : créer/annuler des ordres, jamais retrait, restriction IP |
@@ -182,6 +183,7 @@ Tous requis pour qu'un ordre réel parte : mode `LIVE` déverrouillé (serveur) 
 ## 4. Admin (page séparée, `/admin`) — pour mémoire
 
 Actions : kill switch (lever/engager), passe live manuelle, plan (génération, réinitialisation), armement du 1ᵉʳ ordre, exécution/réconciliation (kill switch réengagé automatiquement), saisie/activation des clés TRADE d'un user, testeur d'ordre (validation sans envoi, envoi réel derrière switch rouge + saisie `ENVOYER`, route à deux jambes), édition des stratégies Actif (`PUT /api/admin/rainbow-live/strategies/{id}`), paramètres globaux de modulation (`GET/PUT /api/admin/rainbow-modulation` : `regulationMarginPct, sellBoostMax, biasMax, powerMin, powerMax, minBandWidthPts, modulationProductMax, autonomyDays`, bornes absolues affichées), backfill ETF flow, veille média, cycle décisionnel/snapshot/archivage.
+Utilisateurs : e-mail obligatoire à la création, colonne e-mail + état (placeholder / non vérifié / vérifié le), modifier l'e-mail, renvoyer le lien, case « rediriger les e-mails vers la boîte de test ».
 Infos : bandeau permanent (`/api/admin/execution/state` : mode, LIVE déverrouillé, clé maître, kill switch + qui/quand, plafonds, ports d'ordres), plans et audit de tous les users, credentials (sans secret, `apiKeyHint`), bindings de tous les users, catalogue d'instruments (200 max), journal `admin_action_log` (acteur, action, cible, charge, résultat, date ; ≤ 100 par page).
 Écran **Données** (`asset_provider`) : **[À implémenter]** (aucun endpoint aujourd'hui ; `candleSource` / `candleSourceSubstituted` du snapshot sont stockés mais non exposés).
 

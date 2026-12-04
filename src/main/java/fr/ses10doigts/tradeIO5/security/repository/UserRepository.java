@@ -14,7 +14,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
 	Boolean existsByUsername(String username);
 
-	Boolean existsByEmail(String email);
+	Boolean existsByEmailIgnoreCase(String email);
 
 	/**
 	 * Candidats à l'archivage sur inactivité prolongée (Palier 3, étape 6) : utilisateurs dont la

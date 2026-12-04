@@ -20,6 +20,8 @@ import fr.ses10doigts.tradeIO5.security.model.User;
 import fr.ses10doigts.tradeIO5.security.model.payload.request.SignupRequest;
 import fr.ses10doigts.tradeIO5.security.repository.RoleRepository;
 import fr.ses10doigts.tradeIO5.security.repository.UserRepository;
+import fr.ses10doigts.tradeIO5.service.user.email.EmailPolicy;
+import fr.ses10doigts.tradeIO5.service.user.email.EmailVerificationService;
 
 /** Inscription publique : le compte créé est toujours ROLE_USER, quels que soient les rôles postés. */
 @DisplayName("AuthController#registerUserForm : rôle imposé")
@@ -33,6 +35,8 @@ class AuthControllerSignupTest {
         controller.userRepository = mock(UserRepository.class);
         controller.roleRepository = mock(RoleRepository.class);
         controller.encoder = mock(PasswordEncoder.class);
+        controller.emailPolicy = new EmailPolicy(EmailPolicy.DEFAULT_BLOCKED);
+        controller.emailVerification = mock(EmailVerificationService.class);
         Role userRole = new Role();
         userRole.setName(ERole.ROLE_USER);
         Role adminRole = new Role();
@@ -51,6 +55,8 @@ class AuthControllerSignupTest {
         ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
         verify(controller.userRepository).save(saved.capture());
         assertThat(saved.getValue().getRoles()).containsExactly(userRole);
+        assertThat(saved.getValue().isEmailVerified()).isFalse();
+        verify(controller.emailVerification).sendLink(any());
     }
 
     @Test

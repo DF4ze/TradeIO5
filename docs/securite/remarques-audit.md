@@ -1,7 +1,7 @@
 ---
 statut: courant
-modifié_le: 2026-11-07
-empreinte: f829e637aa
+modifié_le: 2026-12-04
+empreinte: 5aa8ed1bab
 ---
 # Sécurité — remarques à traiter (base de la phase d'audit)
 
@@ -48,3 +48,4 @@ Cible (à préciser à l'audit) : étendre `admin_action_log` aux actions User s
 - Paramètres d'identifiant dans l'URL du front (ex. `/app/assets/BTC?wallet=1`) : un utilisateur peut modifier l'id du wallet à la main. Règle à tenir et à tester à l'audit : **aucun contrôleur ne doit servir la vue d'un wallet / lien / trade d'un autre utilisateur** (réponse 404 sans distinction avec « inexistant »). État actuel : la fiche actif ne choisit `?wallet=` que parmi les liens de `/api/rainbow-live/bindings` (filtrés par utilisateur) ; `RainbowBandsQueryService` filtre sur `binding.user`. À vérifier endpoint par endpoint (`/portfolio/**` avec `walletId`, `/rainbow-live/bindings/{id}/**`, `/portfolio/transactions`) et à couvrir par des tests « autre utilisateur ⇒ 404 ».
 
 - Sauvegarde de la base **segmentée** (à prévoir) : trois ensembles sauvegardés séparément — système (presets et stratégies système, actifs, providers, configuration), données de marché (candles, reconstituables, donc fréquence et rétention allégées) et réglages utilisateur (presets, affectations, bindings, préférences, credentials chiffrées). Objectif : restaurer un ensemble sans écraser les autres, et protéger séparément les données sensibles.
+  - **Anonymisation des données de contact** (à traiter avec cette sauvegarde) : tout dump destiné au dev ou à la recette doit être anonymisé : e-mails réécrits en `<login>@tradeio.local` (état « vérifié » comme les comptes de test), tokens de vérification d'e-mail et de réinitialisation de mot de passe, liaisons Telegram (`chat_id`, tokens de liaison), notifications et remises en attente (aucun envoi réel possible) invalidés ou vidés. Point d'ancrage existant : `tools/dev-sync/clean-dev.sql` ([`../operations/dev-sync.md`](../operations/dev-sync.md)), qui neutralise déjà les clés d'exchanges mais pas ces données ; à étendre. Reste à trancher : mot de passe de test unique ou conservation des hachés (aujourd'hui copiés tels quels). En attendant, l'envoi de mail est désactivé dans les properties de dev et de recette.

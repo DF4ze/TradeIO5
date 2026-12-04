@@ -10,6 +10,9 @@ import fr.ses10doigts.tradeIO5.security.repository.RoleRepository;
 import fr.ses10doigts.tradeIO5.security.repository.UserRepository;
 import fr.ses10doigts.tradeIO5.service.admin.AdminActionLogService;
 import fr.ses10doigts.tradeIO5.service.market.DomainClock;
+import fr.ses10doigts.tradeIO5.service.user.email.EmailPolicy;
+import fr.ses10doigts.tradeIO5.service.user.email.EmailVerificationService;
+import fr.ses10doigts.tradeIO5.service.user.email.LinkSendStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -44,6 +47,7 @@ class SshAccessServiceTest {
     private NoopSshAccessProvisioner provisioner;
     private SshAccessProvisioner provisionerSpy;
     private AdminActionLogService audit;
+    private EmailVerificationService emails;
     private SshAccessService service;
 
     @BeforeEach
@@ -60,7 +64,9 @@ class SshAccessServiceTest {
         when(users.findById(anyLong())).thenAnswer(i -> Optional.ofNullable(db.get(i.<Long>getArgument(0))));
         when(users.findAll()).thenAnswer(i -> new java.util.ArrayList<>(db.values()));
         when(users.existsByUsername(any())).thenAnswer(i -> db.values().stream().anyMatch(u -> u.getUsername().equals(i.getArgument(0))));
-        when(users.existsByEmail(any())).thenReturn(false);
+        when(users.existsByEmailIgnoreCase(any())).thenAnswer(i -> db.values().stream().anyMatch(u -> u.getEmail().equalsIgnoreCase(i.getArgument(0))));
+        emails = mock(EmailVerificationService.class);
+        when(emails.sendLink(any())).thenReturn(LinkSendStatus.SENT);
         RoleRepository roles = mock(RoleRepository.class);
         when(roles.findByName(ERole.ROLE_USER)).thenReturn(Optional.of(new Role()));
         PasswordEncoder encoder = mock(PasswordEncoder.class);
@@ -70,20 +76,24 @@ class SshAccessServiceTest {
         audit = mock(AdminActionLogService.class);
         DomainClock clock = mock(DomainClock.class);
         when(clock.now()).thenReturn(Instant.parse("2026-11-11T22:00:00Z"));
-        service = new SshAccessService(users, roles, encoder, provisionerSpy, audit, new SshProperties(), clock, new SshClientPackageBuilder());
+        service = new SshAccessService(users, roles, encoder, provisionerSpy, audit, new SshProperties(), clock, new SshClientPackageBuilder(),
+                new EmailPolicy(EmailPolicy.DEFAULT_BLOCKED), emails);
     }
 
     private Long create(String name, boolean ssh) {
-        return service.createUser("admin", name, ssh).id();
+        return service.createUser("admin", name, name + "@mail.fr", ssh).id();
     }
 
     @Test
-    void creationGenereMotDePasseEtEmailPlaceholder() {
-        SshAccessService.Created c = service.createUser("admin", "alice", true);
+    void creationGenereMotDePasseEtEnvoieLeLien() {
+        SshAccessService.Created c = service.createUser("admin", "alice", "alice@mail.fr", true);
         User u = db.get(c.id());
         assertEquals(20, c.generatedPassword().length());
         assertEquals("enc(" + c.generatedPassword() + ")", u.getPassword());
-        assertEquals("alice@tradeio.local", u.getEmail());
+        assertEquals("alice@mail.fr", u.getEmail());
+        assertFalse(u.isEmailVerified());
+        assertEquals(LinkSendStatus.SENT, c.emailLink());
+        verify(emails).sendLink(u);
         assertEquals(SshAccessStatus.PENDING_KEY, c.sshStatus());
         assertFalse(c.toString().contains(c.generatedPassword()));
         assertEquals(SshAccessStatus.NONE, db.get(create("bob", false)).getSshStatus());
@@ -92,10 +102,18 @@ class SshAccessServiceTest {
 
     @Test
     void creationLoginInvalideOuExistant() {
-        assertThrows(ResponseStatusException.class, () -> service.createUser("admin", "Al", true));
-        assertThrows(ResponseStatusException.class, () -> service.createUser("admin", "a".repeat(21), true));
+        assertThrows(ResponseStatusException.class, () -> service.createUser("admin", "Al", "xtrue@mail.fr", true));
+        assertThrows(ResponseStatusException.class, () -> service.createUser("admin", "a".repeat(21), "xtrue@mail.fr", true));
         create("alice", false);
-        assertThrows(ResponseStatusException.class, () -> service.createUser("admin", "alice", false));
+        assertThrows(ResponseStatusException.class, () -> service.createUser("admin", "alice", "xfalse@mail.fr", false));
+    }
+
+    @Test
+    void creationSansEmailReelOuDejaPrisRefusee() {
+        assertThrows(ResponseStatusException.class, () -> service.createUser("admin", "carl", "", false));
+        assertThrows(ResponseStatusException.class, () -> service.createUser("admin", "carl", "carl@tradeio.local", false));
+        create("alice", false);
+        assertThrows(ResponseStatusException.class, () -> service.createUser("admin", "carl", "ALICE@mail.fr", false));
     }
 
     @Test

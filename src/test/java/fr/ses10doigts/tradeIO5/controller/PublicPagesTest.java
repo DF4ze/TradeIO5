@@ -23,6 +23,7 @@ import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
 
 import fr.ses10doigts.tradeIO5.security.model.User;
 import fr.ses10doigts.tradeIO5.security.service.IAuthenticationFacade;
+import fr.ses10doigts.tradeIO5.service.user.email.EmailVerificationService;
 
 /** Rendu réel (Thymeleaf) des pages publiques : présentation {@code /}, {@code /login}, {@code /register}. */
 @DisplayName("MainController : pages publiques")
@@ -105,6 +106,19 @@ class PublicPagesTest {
         assertThat(render("/register?ok=true")).contains("Compte créé").doesNotContain("signupForm");
         assertThat(renderWithParam("/register", "exception", "Username is already taken!")).contains("Username is already taken!");
         assertThat(renderWithParam("/register", "signUpRequest1", "Passwords don't match")).contains("Passwords don&#39;t match");
+    }
+
+    @Test
+    @DisplayName("/verify-email : bouton de confirmation, échec indifférencié, aucune adresse affichée")
+    void verifyEmailPage() throws Exception {
+        EmailVerificationService service = mock(EmailVerificationService.class);
+        when(service.isUsable("bon")).thenReturn(true);
+        MockMvc verify = MockMvcBuilders.standaloneSetup(new VerifyEmailController(service)).setViewResolvers(newViewResolver()).build();
+        String ok = verify.perform(get("/verify-email").param("token", "bon")).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(ok).contains("Confirmer mon adresse").contains("value=\"bon\"").doesNotContain("@mail");
+        var ko = verify.perform(get("/verify-email").param("token", "mauvais")).andReturn().getResponse();
+        assertThat(ko.getContentAsString(StandardCharsets.UTF_8)).contains("Lien invalide ou expir").doesNotContain("mauvais");
+        assertThat(ko.getHeader("Referrer-Policy")).isEqualTo("no-referrer");
     }
 
     @Test

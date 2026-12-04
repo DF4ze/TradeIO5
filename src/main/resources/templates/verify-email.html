@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head th:replace="~{fragments/public :: head('Adresse e-mail')}"></head>
+<body class="tio pub">
+<header th:replace="~{fragments/public :: topbar(false)}"></header>
+<main id="contenu" class="pub-auth">
+  <section class="card pub-auth-card" aria-labelledby="t">
+    <h1 id="t">Adresse e-mail</h1>
+    <th:block th:if="${!valid}">
+      <div class="banner banner--down" role="alert">Lien invalide ou expiré.</div>
+      <p class="muted">Demandez un nouveau lien à l'administrateur.</p>
+    </th:block>
+    <div class="banner" role="status" th:if="${done}">Votre adresse est confirmée.</div>
+    <form class="stack" method="post" th:action="@{/verify-email}" th:if="${valid and !done}">
+      <p class="muted">Confirmez que cette adresse e-mail est bien la vôtre.</p>
+      <input type="hidden" name="token" th:value="${token}">
+      <button class="btn btn--primary btn--lg" type="submit">Confirmer mon adresse</button>
+    </form>
+    <p class="note"><a th:href="@{/login}">Connexion</a></p>
+  </section>
+</main>
+</body>
+</html>

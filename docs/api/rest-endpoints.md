@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-11-07
-modifié_le: 2026-12-03
-empreinte: 6c254150b1
+modifié_le: 2026-12-04
+empreinte: fe83948c4b
 ---
 # Endpoints REST
 
@@ -22,7 +22,8 @@ Vérifié le : 2026-11-07 (`controller/**`, dont `Expert*Controller`, `RainbowLi
 | Méthode | Chemin | Rôle | Description |
 |---|---|---|---|
 | POST | `/api/auth/signinForm` | public | Login formulaire, pose le cookie JWT, restaure l'owner si `archivedAt != null` |
-| POST | `/api/auth/signupForm` | public | Inscription formulaire, **fermée par défaut** (`tradeio.signup.enabled=false` ⇒ redirige vers `/login`, rien n'est créé) ; le compte créé reçoit toujours `ROLE_USER` (rôles postés ignorés) |
+| POST | `/api/auth/signupForm` | public | Inscription formulaire, **fermée par défaut** (`tradeio.signup.enabled=false` ⇒ redirige vers `/login`, rien n'est créé) ; le compte créé reçoit toujours `ROLE_USER` (rôles postés ignorés) ; e-mail contrôlé et lien de vérification envoyé |
+| GET / POST | `/verify-email?token=` | **public** | GET : page de confirmation ; POST : consomme le lien ; échec indifférencié ([`../architecture/07-security.md`](../architecture/07-security.md)) |
 | GET | `/api/auth/signoutForm` | public | Logout (nettoie le cookie JWT) |
 
 Les endpoints JSON (`/signin`, `/signup`, `/signout`) sont **commentés dans le code**, non actifs — seules les variantes `*Form` (POST formulaire, réponses `ModelAndView`) sont en service.
@@ -41,8 +42,11 @@ Erreurs au format `{"error": "..."}` (400, 404, 409, 502). Cf. [`../architecture
 | Méthode | Chemin | Description |
 |---|---|---|
 | GET | `/api/admin/users` | Liste (id, nom), pour les sélecteurs |
-| POST | `/api/admin/users` | `{username, sshAccess}` : crée l'utilisateur (`ROLE_USER`, mot de passe généré renvoyé une seule fois) ; `sshAccess` ⇒ `PENDING_KEY` |
-| GET | `/api/admin/users/access` | Utilisateurs avec `enabled`, `sshStatus`, `sshMessage`, `sshUpdatedAt` |
+| POST | `/api/admin/users` | `{username, email, sshAccess}` : crée l'utilisateur (`ROLE_USER`, mot de passe généré renvoyé une seule fois), e-mail obligatoire (400 invalide / domaine interdit, 409 déjà utilisé) → `emailLink` : `SENT` / `SMTP_UNAVAILABLE` / `APP_URL_MISSING` / `RATE_LIMITED` / `FAILED` ; `sshAccess` ⇒ `PENDING_KEY` |
+| PUT | `/api/admin/users/{id}/email` | `{email}` : change l'adresse (non vérifiée) et envoie le lien → `{id, email, state, sendStatus}` (400, 409 identique / déjà utilisée / `System`) |
+| POST | `/api/admin/users/{id}/email/verification` | Renvoie le lien (409 déjà vérifiée ou adresse non autorisée, 429 limite) |
+| GET / PUT | `/api/admin/users/mail-redirect` | `{address, enabled, active}` / `{enabled}` : redirection des e-mails vers la boîte de test |
+| GET | `/api/admin/users/access` | Utilisateurs avec `enabled`, `sshStatus`, `sshMessage`, `sshUpdatedAt`, `email`, `emailState`, `emailVerifiedAt` |
 | POST | `/api/admin/users/{id}/ssh-key` | `{publicKey}` : crée le compte VPS (`ssh-ed25519`) |
 | POST | `/api/admin/users/{id}/ssh/sync` | « Réessayer » : aligne le VPS sur l'état applicatif |
 | PUT | `/api/admin/users/{id}/enabled` | `{enabled}` : (dés)active l'utilisateur et son accès VPS |
@@ -95,9 +99,9 @@ Tous ces endpoints partagent le préfixe `/api/admin/decision`. Introduits progr
 | POST | `/api/user/telegram/{role}/test` | authentifié, **profil `dev` seulement** | Envoie un message basique au chat lié (404 hors dev, 409 non lié, 502 Telegram refuse) ; `GET` expose `testEnabled` |
 | DELETE | `/api/user/telegram/{role}` | authentifié | Délie le chat du bot (et invalide le jeton en cours) |
 | PUT | `/api/user/telegram/types` | authentifié | `{types:[AlertType]}` : types envoyés par le bot user (vide = aucun) |
-| GET | `/api/user/mail` | authentifié | `{available, address, types, defaultTypes, adminTypes, testEnabled}` : `available` = relais SMTP configuré (sinon carte masquée) ; `adminTypes` vide pour un non-admin ; aucun identifiant SMTP |
+| GET | `/api/user/mail` | authentifié | `{available, address, addressState, verifiedAt, types, defaultTypes, adminTypes, testEnabled}` : `available` = relais SMTP configuré (sinon seuls adresse et état sont affichés) ; `adminTypes` vide pour un non-admin ; aucun identifiant SMTP |
 | PUT | `/api/user/mail/types` | authentifié | `{types:[NotificationType]}` : types envoyés par e-mail (vide = aucun) ; les types non proposés au user (admin) sont ignorés → types retenus |
-| POST | `/api/user/mail/test` | authentifié, **profil `dev` seulement** | Envoie un mail de test à l'adresse effective (404 hors dev, 409 SMTP non configuré ou adresse non distribuable, 502 relais refuse) |
+| POST | `/api/user/mail/test` | authentifié, **profil `dev` seulement** | Envoie un mail de test à l'adresse effective (404 hors dev, 409 SMTP non configuré ou adresse non vérifiée, 502 relais refuse) |
 | GET / POST | `/api/auth/mail/unsubscribe?u=&t=&s=` | **public** (signature HMAC dans `s`) | GET : page de confirmation ; POST : retire le type `t` des mails du user `u` (page de résultat ; lien invalide ⇒ page d'erreur, rien n'est modifié). Cible du `List-Unsubscribe` one-click |
 | GET/PUT | `/api/user/risk-cursor` | authentifié | Curseur de risque continu (0-10) de l'utilisateur connecté |
 | GET | `/api/calibration/zones?symbol=` | **public, volontairement sans `@PreAuthorize`** | Recalcul à la demande des zones de consolidation/régime ADX, pour l'outil de diagnostic `tools/calibration/zone_view_v2.html`. `@CrossOrigin("*")` car ouvert en `file://` |

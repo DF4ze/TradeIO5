@@ -13,6 +13,7 @@ import fr.ses10doigts.tradeIO5.security.model.User;
 import fr.ses10doigts.tradeIO5.service.market.FixedDomainClock;
 import fr.ses10doigts.tradeIO5.service.notification.NotificationSettingsService;
 import fr.ses10doigts.tradeIO5.service.preferences.UserPreferencesService;
+import fr.ses10doigts.tradeIO5.service.user.email.EmailPolicy;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -50,10 +51,12 @@ class MailDeliveryServiceTest {
     private MailUnsubscribeService unsubscribe;
     private MailDeliveryService service;
     private User user;
+    private MailRedirectService redirect;
     private NotificationSettingsService settings;
 
     @BeforeEach
     void setUp() {
+        redirect = mock(MailRedirectService.class);
         deliveries = mock(NotificationDeliveryRepository.class);
         gateway = mock(MailGateway.class);
         mailPrefs = mock(MailPreferencesService.class);
@@ -62,10 +65,11 @@ class MailDeliveryServiceTest {
         unsubscribe = mock(MailUnsubscribeService.class);
         settings = mock(NotificationSettingsService.class);
         service = new MailDeliveryService(deliveries, gateway, mailPrefs, prefs, builder, unsubscribe, new FixedDomainClock(T0),
-                mock(PlatformTransactionManager.class), settings);
-        user = User.builder().id(1L).username("alice").email("alice@example.org").build();
+                mock(PlatformTransactionManager.class), settings,
+                new MailRecipientResolver(new EmailPolicy(EmailPolicy.DEFAULT_BLOCKED), redirect));
+        when(redirect.activeAddress()).thenReturn(Optional.empty());
+        user = User.builder().id(1L).username("alice").email("alice@mail.fr").emailVerified(true).build();
         when(gateway.available()).thenReturn(true);
-        when(gateway.redirectTo()).thenReturn(Optional.empty());
         when(gateway.appUrl()).thenReturn("https://tradeio.example");
         when(mailPrefs.types(user)).thenReturn(EnumSet.of(NotificationType.CREDENTIAL_PROBLEM, NotificationType.DOCTOR_ALARM));
         when(prefs.alertsDisabled(user)).thenReturn(Set.of());
@@ -130,33 +134,36 @@ class MailDeliveryServiceTest {
         assertEquals(DeliveryStatus.SENT, d.getStatus());
         assertEquals(1, d.getAttempts());
         assertEquals(T0, d.getSentAt());
-        verify(gateway).send("alice@example.org", "sujet", "texte", "<p>html</p>", "https://tradeio.example/unsub");
+        verify(gateway).send("alice@mail.fr", "sujet", "texte", "<p>html</p>", "https://tradeio.example/unsub");
         service.deliverOne(9L);
         verify(gateway).send(any(), any(), any(), any(), any());
     }
 
     @Test
-    @DisplayName("redirect-to (tests) : le mail part à la boîte de test, même vers un placeholder")
-    void redirect() {
-        user.setEmail("alice@tradeio.local");
-        when(gateway.redirectTo()).thenReturn(Optional.of("test@example.org"));
+    @DisplayName("redirection active : un destinataire éligible est réécrit vers la boîte de test")
+    void redirected() {
+        when(redirect.activeAddress()).thenReturn(Optional.of("test@mail.fr"));
         NotificationDelivery d = pending(credential());
         service.deliverOne(9L);
         assertEquals(DeliveryStatus.SENT, d.getStatus());
-        verify(gateway).send(eq("test@example.org"), any(), any(), any(), any());
+        verify(gateway).send(eq("test@mail.fr"), any(), any(), any(), any());
     }
 
     @Test
-    @DisplayName("adresse placeholder @tradeio.local ou absente : SKIPPED sans envoi")
-    void placeholderSkipped() {
-        user.setEmail("Alice@TradeIO.local");
+    @DisplayName("adresse non vérifiée, placeholder ou absente : SKIPPED sans envoi, même avec la redirection")
+    void notDeliverableSkipped() {
+        when(redirect.activeAddress()).thenReturn(Optional.of("test@mail.fr"));
+        user.setEmailVerified(false);
         NotificationDelivery d = pending(credential());
         service.deliverOne(9L);
         assertEquals(DeliveryStatus.SKIPPED, d.getStatus());
-        user.setEmail(" ");
-        d = pending(credential());
-        service.deliverOne(9L);
-        assertEquals(DeliveryStatus.SKIPPED, d.getStatus());
+        user.setEmailVerified(true);
+        for (String email : new String[] { "Alice@TradeIO.local", "oklm@example.com", " " }) {
+            user.setEmail(email);
+            d = pending(credential());
+            service.deliverOne(9L);
+            assertEquals(DeliveryStatus.SKIPPED, d.getStatus(), email);
+        }
         verify(gateway, never()).send(any(), any(), any(), any(), any());
     }
 

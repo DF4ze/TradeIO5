@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-11-07
-modifié_le: 2026-12-02
-empreinte: 0f2764fa27
+modifié_le: 2026-12-04
+empreinte: f99187d87b
 ---
 # Sécurité
 
@@ -62,6 +62,17 @@ Providers dont l'auth repose sur une paire que l'utilisateur enregistre chez l'e
 - **Régénération / révocation** : régénérer = nouvelle paire + nouvelle promotion (la credential active n'est remplacée qu'à la promotion, aucune coupure) ; la révocation de l'ancienne clé se fait chez l'exchange.
 - **Secrets** : clé privée chiffrée au repos, jamais dans un DTO, un log, une exception ni le journal (`CREDENTIAL_STORED`, payload `event` = `KEY_GENERATED|KEY_PROMOTED|KEY_CANCELLED|KEY_REFUSED|KEY_UNVERIFIED` + empreinte) ; clé publique non conservée après promotion ; sans `TRADEIO_MASTER_KEY` ⇒ 409.
 - **Endpoints** (authentifié, utilisateur connecté) : cf. [`../api/rest-endpoints.md`](../api/rest-endpoints.md).
+
+## Adresse e-mail et vérification
+
+Package `service/user/email`. État sur `users` : `email` (≤ 254, unique), `email_verified`, `email_verified_at`. Affichage (`EmailState`) : `PLACEHOLDER` (`@tradeio.local`, comptes antérieurs : `email_verified` vrai sans date, jamais distribuable), `UNVERIFIED`, `VERIFIED`.
+
+- **Règles** (`EmailPolicy`, source unique) : trim + minuscules, format, ≤ 254, unicité insensible à la casse, domaines interdits `tradeio.users.email.blocked-domains` (sous-domaines compris ; `tradeio.local` toujours).
+- **Saisie** : obligatoire à la création par l'admin et à l'inscription publique (message unique « identifiant ou e-mail indisponible » ; connexion permise avant vérification). Modification par l'admin (son compte compris, jamais `System`, seul compte portant `ROLE_SYS`) : repasse « non vérifié », révoque les liens, envoie le nouveau. Lecture seule pour l'utilisateur.
+- **Jeton** (`EmailVerificationService`, table `email_verification_token`) : 32 octets aléatoires base64url, **seul le SHA-256 est stocké**, jamais journalisé ; usage unique (consommation atomique), TTL 72 h, un seul actif par user, valable pour la seule adresse visée. Débit : 1 envoi / 60 s, 5 / 24 h par user (en base) ; renvoi admin limité ⇒ 429. Purge par `JobRunPurgeJob`.
+- **Envoi** : direct par `MailGateway` (hors Notification / Delivery, pour ne jamais conserver le jeton en clair), après commit ; issue `LinkSendStatus` rendue à l'admin ; un échec n'annule ni la création ni la modification. Redirection de test appliquée si active ([`16-notifications.md`](16-notifications.md)).
+- **Page publique** `/verify-email?token=` (`VerifyEmailController`, gabarit `verify-email.html`) : GET = bouton de confirmation (un scanner de liens ne valide rien), POST = consommation ; échec indifférencié « lien invalide ou expiré », aucune adresse affichée ; `Cache-Control: no-store`, `Referrer-Policy: no-referrer`. Le lien utilise `tradeio.mail.app-url` : derrière le tunnel SSH, il ne s'ouvre que tunnel ouvert.
+- **Audit** : `admin_action_log`, `USER_EMAIL` (cible `user:<login>`), `MAIL_REDIRECT`.
 
 ## Accès VPS des amis (tunnel SSH)
 

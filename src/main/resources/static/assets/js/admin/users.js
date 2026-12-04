@@ -61,6 +61,49 @@
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
 
+  const EMAIL_STATE = { PLACEHOLDER: ['secondary', 'placeholder'], UNVERIFIED: ['warning', 'non vérifié'], VERIFIED: ['success', 'vérifié'] };
+  const LINK = {
+    SENT: 'Lien de vérification envoyé.',
+    SMTP_UNAVAILABLE: 'Lien NON envoyé : aucun relais SMTP configuré.',
+    APP_URL_MISSING: 'Lien NON envoyé : tradeio.mail.app-url absent.',
+    RATE_LIMITED: 'Lien NON envoyé : limite d\'envois atteinte, réessayer plus tard.',
+    FAILED: 'Lien NON envoyé : échec du relais, utiliser « Renvoyer le lien ».'
+  };
+
+  function notice(text) {
+    const box = byId('adm-usr-created');
+    box.replaceChildren(el('div', { text }));
+    box.classList.remove('d-none');
+  }
+
+  /** Modale de saisie d'une adresse ; résout l'adresse ou null. */
+  function askEmail(u) {
+    return new Promise((resolve) => {
+      const input = el('input', { type: 'email', class: 'form-control', maxlength: 254, autocomplete: 'off' });
+      const ok = el('button', { type: 'button', class: 'btn btn-primary', text: 'Enregistrer et envoyer le lien' });
+      const cancel = el('button', { type: 'button', class: 'btn btn-outline-secondary', text: 'Annuler' });
+      const dlg = el('dialog', { class: 'p-3 border rounded' },
+        el('h6', { text: 'Adresse e-mail de ' + u.username }),
+        el('div', { class: 'small text-muted mb-2', text: 'Actuelle : ' + u.email + '. La nouvelle sera « non vérifiée » jusqu\'au clic sur le lien.' }),
+        input, el('div', { class: 'd-flex gap-2 mt-3' }, ok, cancel));
+      const done = (v) => { dlg.close(); dlg.remove(); resolve(v); };
+      ok.addEventListener('click', () => done(input.value.trim()));
+      cancel.addEventListener('click', () => done(null));
+      dlg.addEventListener('cancel', () => { dlg.remove(); resolve(null); });
+      document.body.append(dlg);
+      dlg.showModal();
+      input.focus();
+    });
+  }
+
+  async function loadRedirect() {
+    const r = await api('GET', BASE + '/mail-redirect');
+    const box = byId('adm-usr-redirect');
+    box.checked = r.active;
+    box.disabled = !r.address;
+    byId('adm-usr-redirect-to').textContent = r.address ? '(' + r.address + ')' : '(tradeio.mail.redirect-to non configuré)';
+  }
+
   /* ------------------------------------------------------------------ tableau */
 
   function actions(u) {
@@ -83,6 +126,28 @@
     if (u.sshStatus !== 'NONE') {
       add('Package client', 'secondary', () => download(BASE + '/' + u.id + '/ssh/client-package', 'tradeio-client.zip'));
     }
+    if (u.username !== 'System') {
+      add('Modifier l\'e-mail', 'secondary', async () => {
+        const email = await askEmail(u);
+        if (!email) { return; }
+        notice('Enregistrement et envoi du lien en cours…');
+        try {
+          const r = await api('PUT', BASE + '/' + u.id + '/email', { email });
+          notice(LINK[r.sendStatus]);
+        } catch (e) {
+          byId('adm-usr-created').classList.add('d-none');
+          throw e;
+        } finally {
+          await load();
+        }
+      });
+      if (u.emailState === 'UNVERIFIED') {
+        add('Renvoyer le lien', 'primary', async () => {
+          const r = await api('POST', BASE + '/' + u.id + '/email/verification');
+          notice(LINK[r.sendStatus]);
+        });
+      }
+    }
     if (!protectedAccount) {
       add(u.enabled ? 'Désactiver' : 'Activer', u.enabled ? 'warning' : 'success', async () => {
         await api('PUT', BASE + '/' + u.id + '/enabled', { enabled: !u.enabled });
@@ -98,9 +163,15 @@
     return box;
   }
 
+  function emailCell(u) {
+    const [cls, label] = EMAIL_STATE[u.emailState] || ['secondary', u.emailState];
+    const when = u.emailState === 'VERIFIED' && u.emailVerifiedAt ? ' le ' + core.fmtDate(u.emailVerifiedAt) : '';
+    return el('td', { class: 'small' }, el('div', { text: u.email }), el('span', { class: 'badge text-bg-' + cls, text: label + when }));
+  }
+
   function row(u) {
     return el('tr', null,
-      el('td', { text: u.id }), el('td', { text: u.username }),
+      el('td', { text: u.id }), el('td', { text: u.username }), emailCell(u),
       el('td', { text: u.enabled ? 'oui' : 'non' }),
       el('td', null, badge(u.sshStatus)),
       el('td', { class: 'small', text: u.sshMessage || core.DASH }),
@@ -109,13 +180,13 @@
   }
 
   function render(rows) {
-    const head = ['#', 'Utilisateur', 'Actif', 'Accès VPS', 'Message', 'Mis à jour', 'Actions'];
+    const head = ['#', 'Utilisateur', 'E-mail', 'Actif', 'Accès VPS', 'Message', 'Mis à jour', 'Actions'];
     byId('adm-usr-table').replaceChildren(el('table', { class: 'table table-sm align-middle' },
       el('thead', null, el('tr', null, head.map((h) => el('th', { text: h })))),
       el('tbody', null, rows.map(row))));
   }
 
-  async function load() { render(await api('GET', BASE + '/access')); }
+  async function load() { render(await api('GET', BASE + '/access')); await loadRedirect(); }
 
   /* ------------------------------------------------------------------ création */
 
@@ -130,6 +201,7 @@
       lines.push(el('div', { class: 'small mt-1', text: 'Étapes VPS : 1) télécharger le « Package client » de la ligne ci-dessous et l\'envoyer à l\'ami ; '
         + '2) il lance le script, qui affiche sa clé publique ; 3) la coller ici avec « Coller la clé » ; 4) il relance le script : tunnel + navigateur.' }));
     }
+    lines.push(el('div', { class: 'small mt-1', text: c.email + ' — ' + LINK[c.emailLink] }));
     box.replaceChildren(...lines);
     box.classList.remove('d-none');
   }
@@ -138,10 +210,18 @@
     e.preventDefault();
     const input = byId('adm-usr-name');
     run(byId('adm-usr-create'), async () => {
-      const created = await api('POST', BASE, { username: input.value.trim(), sshAccess: byId('adm-usr-ssh').checked });
+      const created = await api('POST', BASE, { username: input.value.trim(), email: byId('adm-usr-email').value.trim(), sshAccess: byId('adm-usr-ssh').checked });
       input.value = '';
+      byId('adm-usr-email').value = '';
       showCreated(created);
       await load();
+    });
+  });
+
+  byId('adm-usr-redirect').addEventListener('change', (e) => {
+    const box = e.currentTarget;
+    run(box, async () => {
+      try { await api('PUT', BASE + '/mail-redirect', { enabled: box.checked }); } finally { await loadRedirect(); }
     });
   });
 
@@ -161,6 +241,16 @@
       box.classList.remove('d-none');
     });
   });
+
+  /** Retour sur la fenêtre (ex. après le clic sur le lien reçu) : liste rechargée si l'onglet est affiché. */
+  function refreshIfShown() {
+    if (document.visibilityState === 'visible' && byId('adm-pane-users').classList.contains('active')) {
+      load().catch(() => { /* liste inchangée */ });
+    }
+  }
+  document.addEventListener('visibilitychange', refreshIfShown);
+  window.addEventListener('focus', refreshIfShown);
+  window.addEventListener('pageshow', (e) => { if (e.persisted) { refreshIfShown(); } });
 
   core.register('users', { load: () => run(null, load), show: () => run(null, load) });
 })();

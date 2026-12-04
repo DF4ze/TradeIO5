@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-11-07
-modifié_le: 2026-11-23
-empreinte: f71a78a9a9
+modifié_le: 2026-12-04
+empreinte: 77b9270211
 ---
 # Rainbow DCA ATR live — Affectations, signal quotidien, liens (bindings), API REST
 

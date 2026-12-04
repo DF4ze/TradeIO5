@@ -17,7 +17,7 @@
         <input type="text" th:field="*{username}" autocomplete="username" autocapitalize="none" minlength="3" maxlength="20" required>
         <span class="hint">3 à 20 caractères.</span></div>
       <div class="field"><label for="email">E-mail</label>
-        <input type="email" th:field="*{email}" autocomplete="email" maxlength="50" required></div>
+        <input type="email" th:field="*{email}" autocomplete="email" maxlength="254" required></div>
       <div class="field"><label for="password">Mot de passe</label>
         <input type="password" th:field="*{password}" autocomplete="new-password" minlength="6" maxlength="40" required>
         <span class="hint">6 à 40 caractères.</span></div>

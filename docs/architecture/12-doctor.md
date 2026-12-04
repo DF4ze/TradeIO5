@@ -1,7 +1,7 @@
 ---
 statut: courant
-modifié_le: 2026-12-03
-empreinte: 69e9bf5f6a
+modifié_le: 2026-12-04
+empreinte: d524d86168
 ---
 # Docteur — diagnostic et alarmes (Admin)
 
@@ -31,6 +31,7 @@ Un contrôle est une sonde pure qui renvoie un `CheckResult` (sujet, statut OK/U
 | `TRANSIT_STOCK` | Stocks de transit non résolus depuis > 12 h |
 | `KEY_REJECTED` | Clés à paire générée (Revolut X) refusées par l'exchange : sonde réelle de chaque credential active (`ProviderKeyPairSupport.verify`) au plus toutes les 60 min (`KEY_PROBE_INTERVAL_MINUTES`) ; refus (401/403) ⇒ CRIT, exchange injoignable ⇒ verdict précédent conservé ; credential désactivée ou supprimée ⇒ alarme résolue |
 | `MAIL_SMTP` | SYSTEM, famille INFRA, impact INFO. Relais SMTP configuré : connexion + authentification (`JavaMailSenderImpl.testConnection`, verdict mis en cache 10 min) ; identifiants refusés (mot de passe d'application révoqué ou erroné) ⇒ CRIT ; relais injoignable ⇒ inconnu (coupure réseau = `INTERNET_ACCESS`). Aucun relais configuré ⇒ aucun résultat. Détail : [`16-notifications.md`](16-notifications.md) |
+| `MAIL_REDIRECT` | SYSTEM, famille INFRA, impact INFO. Relais et `tradeio.mail.redirect-to` configurés : redirection active ⇒ WARN (plus personne ne reçoit ses e-mails), décochée ⇒ OK. Sinon aucun résultat |
 | `TELEGRAM_BOT` | SYSTEM, famille INFRA, impact INFO. Pour chaque bot Telegram configuré (system, user) : long polling arrêté (`TelegramBotStatus.isPollingDown`) ⇒ CRIT ; token rejeté (`getMe` 401) ⇒ CRIT ; Telegram injoignable ⇒ inconnu (coupure réseau = `INTERNET_ACCESS`). Aucun bot configuré ⇒ aucun résultat. Détail : [`16-notifications.md`](16-notifications.md) |
 | `LINK_SUSPENDED` | STRATEGY, famille DATA, impact EXÉCUTION : une alarme par lien suspendu, **WARN (après le seuil de persistance, INFO avant) si le lien est actif, INFO s'il est en simulation ou désactivé** (`LinkStateService` : actif en liste noire, provider déconnecté ou clé supprimée, route d'achat retirée du catalogue). Sujet `lien#<id> <ACTIF> (user <id>)` : pas de doublon, acquittable, clôturée à la passe où la cause disparaît. Catalogue en base, aucun réseau. Alarme rattachée au user (`owner_user_id`) : le passage WARN notifie le user ([`16-notifications.md`](16-notifications.md)) |
 | `DATABASE` | Requête de test, lenteur > 1 s |

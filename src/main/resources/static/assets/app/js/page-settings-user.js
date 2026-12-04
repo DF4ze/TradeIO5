@@ -65,9 +65,15 @@
 
   const ADMIN_MAIL_LABELS = { DOCTOR_ALARM: 'Alarmes système critiques', ASSET_TO_VALIDATE: 'Actif à valider' };
 
-  /** Carte « E-mail » : adresse (lecture seule) et types envoyés par mail. Masquée si aucun relais SMTP n'est configuré. */
+  const ADDRESS_STATES = { PLACEHOLDER: ['Adresse provisoire', 'warn'], UNVERIFIED: ['Non vérifiée', 'warn'], VERIFIED: ['Vérifiée', 'ok'] };
+
+  /** Carte « E-mail » : adresse et état de vérification (lecture seule), puis types envoyés par mail si un relais SMTP est configuré. */
   function mailCard(m) {
-    if (!m.available) return null;
+    const [stateLabel, tone] = ADDRESS_STATES[m.addressState] || ['', 'warn'];
+    const chip = ui.chip(stateLabel + (m.verifiedAt ? ' le ' + new Date(m.verifiedAt).toLocaleDateString('fr-FR') : ''), tone);
+    const status = m.addressState === 'VERIFIED' ? null : h('div', { class: 'note' }, 'Aucun e-mail n\'est envoyé tant que l\'adresse n\'est pas vérifiée. Pour la changer ou recevoir un nouveau lien : demander à l\'administrateur.');
+    const address = (extra) => ui.setting('Adresse', null, h('div', { class: 'row' }, h('strong', null, m.address || ''), chip, extra || null));
+    if (!m.available) return ui.card('E-mail', address(), status);
     const wanted = new Set(m.types || []);
     const label = (t) => TIO.labels.alert[t] || ADMIN_MAIL_LABELS[t] || t;
     const test = m.testEnabled ? h('button', { class: 'btn', type: 'button' }, 'Tester l\'envoi') : null;
@@ -79,7 +85,7 @@
       try { await TIO.put('/api/user/mail/types', { types: [...wanted] }); } catch (e) { fail(e); if (on) wanted.delete(t); else wanted.add(t); input.checked = !on; }
     } }).el);
     return ui.card('E-mail',
-      ui.setting('Adresse', 'Les e-mails partent à cette adresse', h('div', { class: 'row' }, h('strong', null, m.address || ''), test)),
+      address(test), status,
       h('div', { class: 'note' }, 'Types envoyés par e-mail (le texte ne contient ni montant ni solde, le détail est dans l\'application) :'),
       ALERTS.map((t) => row(t, ' par e-mail')),
       (m.adminTypes || []).length ? [h('div', { class: 'note' }, 'Administration :'), m.adminTypes.map((t) => row(t, ' par e-mail'))] : null,

@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-10-10
-modifié_le: 2026-12-03
-empreinte: f133ffe9b3
+modifié_le: 2026-12-04
+empreinte: 76484c0d9b
 ---
 # Jobs planifiés
 
@@ -71,4 +71,4 @@ Jobs tracés : `RainbowLivePass2355Job`, `ExecutionPlanJob`, `ExecutionJob`, `Hi
 
 Purge : `JobRunPurgeJob` (`tradeio.doctor.purge-cron`, défaut `0 30 3 * * *`, actif par défaut) supprime les traces de plus de 90 jours (`DoctorDefaults.JOB_RUN_RETENTION_DAYS`).
 
-Ce journal alimente le Docteur et s'affiche dans l'onglet Admin « Diagnostic » ([`architecture/12-doctor.md`](../architecture/12-doctor.md)). Le purge supprime aussi les alarmes résolues de plus de 90 jours.
+Ce journal alimente le Docteur et s'affiche dans l'onglet Admin « Diagnostic » ([`architecture/12-doctor.md`](../architecture/12-doctor.md)). Le purge supprime aussi les alarmes résolues de plus de 90 jours. Il purge aussi les jetons de vérification d'e-mail ([`architecture/07-security.md`](../architecture/07-security.md)).

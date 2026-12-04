@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-11-08
-modifié_le: 2026-12-02
-empreinte: b3bbd64fed
+modifié_le: 2026-12-04
+empreinte: d24f614bd3
 ---
 # Espace Expert — paramétrage Trend / Rainbow par actif
 

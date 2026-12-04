@@ -28,5 +28,9 @@ public enum AdminAction {
     /** Modification par un admin d'un preset SYSTEM de l'Espace Expert (cible {@code trend-preset:<id>} / {@code rainbow-preset:<id>}). */
     PRESET,
     /** Accès VPS (tunnel SSH) d'un utilisateur : création, clé, (dés)activation, suppression (cible {@code user:<login>}). */
-    SSH_ACCESS
+    SSH_ACCESS,
+    /** Adresse e-mail d'un utilisateur : modification, envoi du lien de vérification (cible {@code user:<login>}). */
+    USER_EMAIL,
+    /** Case à cocher de redirection des e-mails vers la boîte de test (cible {@code mail-redirect}). */
+    MAIL_REDIRECT
 }
