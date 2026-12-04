@@ -7,6 +7,7 @@ import fr.ses10doigts.tradeIO5.security.repository.UserRepository;
 import fr.ses10doigts.tradeIO5.service.market.DomainClock;
 import fr.ses10doigts.tradeIO5.service.notification.mail.MailGateway;
 import fr.ses10doigts.tradeIO5.service.notification.mail.MailRedirectService;
+import fr.ses10doigts.tradeIO5.service.notification.mail.MailTransportException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -22,18 +23,20 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @DataJpaTest
-@DisplayName("EmailVerificationService : jeton haché à usage unique, expiration, révocation, limitation de débit")
+@DisplayName("EmailVerificationService : jeton haché à usage unique, expiration, révocation, temporisation du renvoi user")
 class EmailVerificationServiceTest {
 
     @Autowired
@@ -105,18 +108,46 @@ class EmailVerificationServiceTest {
     }
 
     @Test
-    @DisplayName("1 envoi par minute, 5 par 24 h")
-    void rateLimit() {
-        assertEquals(LinkSendStatus.SENT, service.sendLink(user));
-        assertEquals(LinkSendStatus.RATE_LIMITED, service.sendLink(user));
-        for (int i = 1; i < EmailVerificationService.MAX_PER_DAY; i++) {
-            now = now.plus(Duration.ofMinutes(2));
+    @DisplayName("renvoi user : immédiat, puis 5 min, 30 min, puis blocage jusqu'à 24 h après le premier")
+    void userLadder() {
+        Instant first = now;
+        assertNull(service.nextSendAt(user));
+        assertEquals(LinkSendStatus.SENT, service.requestLink(user).status());
+        assertEquals(first.plus(Duration.ofMinutes(5)), service.nextSendAt(user));
+        assertEquals(LinkSendStatus.RATE_LIMITED, service.requestLink(user).status());
+        now = now.plus(Duration.ofMinutes(5));
+        assertEquals(LinkSendStatus.SENT, service.requestLink(user).status());
+        now = now.plus(Duration.ofMinutes(29));
+        assertEquals(LinkSendStatus.RATE_LIMITED, service.requestLink(user).status());
+        now = now.plus(Duration.ofMinutes(1));
+        assertEquals(first.plus(EmailVerificationService.WINDOW), service.requestLink(user).nextSendAt());
+        now = first.plus(EmailVerificationService.WINDOW).minusSeconds(1);
+        assertEquals(LinkSendStatus.RATE_LIMITED, service.requestLink(user).status());
+        now = first.plus(EmailVerificationService.WINDOW);
+        assertEquals(LinkSendStatus.SENT, service.requestLink(user).status());
+    }
+
+    @Test
+    @DisplayName("envoi admin : sans temporisation")
+    void adminBypass() {
+        for (int i = 0; i < 8; i++) {
             assertEquals(LinkSendStatus.SENT, service.sendLink(user));
         }
-        now = now.plus(Duration.ofMinutes(2));
-        assertEquals(LinkSendStatus.RATE_LIMITED, service.sendLink(user));
-        now = now.plus(Duration.ofDays(1));
-        assertEquals(LinkSendStatus.SENT, service.sendLink(user));
+    }
+
+    @Test
+    @DisplayName("échec SMTP : non compté, lien précédent conservé, courte pause pour le user")
+    void failureNotCounted() {
+        service.sendLink(user);
+        String previous = lastToken();
+        now = now.plus(Duration.ofMinutes(5));
+        doThrow(mock(MailTransportException.class)).when(gateway).send(anyString(), anyString(), anyString(), isNull(), isNull());
+        assertEquals(LinkSendStatus.FAILED, service.requestLink(user).status());
+        assertEquals(1, tokens.count());
+        assertTrue(service.isUsable(previous));
+        assertEquals(now.plus(EmailVerificationService.FAILURE_COOLDOWN), service.nextSendAt(user));
+        now = now.plus(EmailVerificationService.FAILURE_COOLDOWN);
+        assertNull(service.nextSendAt(user));
     }
 
     @Test

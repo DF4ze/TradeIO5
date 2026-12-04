@@ -3,7 +3,7 @@ statut: courant
 sujet: Notifications — modèle Event → Notification → Delivery, catalogue et matrice événement × canal par user, notification à la transition, flux user / admin, On App, Telegram, Mail, récap, heures calmes, fuseau, cloche
 vérifié_le: 2026-12-02
 modifié_le: 2026-12-04
-empreinte: f38c6219c6
+empreinte: c65d6f6d78
 ---
 # Notifications
 
@@ -92,4 +92,4 @@ Accès SMTP uniquement via `MailGateway` (`ObjectProvider<JavaMailSender>` : `sp
 - **Contenu minimal** (`MailMessageBuilder`, gabarit Thymeleaf `templates/mail/notification.html`, version texte + HTML) : gravité, libellé du type (`NotificationTexts`), actif, lien vers l'app ; jamais le `message` de la notification ni montant ni solde. Expéditeur `tradeio.mail.from-name` (défaut `TradeIO`).
 - **Désinscription par événement** (`MailUnsubscribeService`) : lien sans état `GET /api/auth/mail/unsubscribe?u=<userId>&t=<CODE>&s=<signature>`, signature HMAC-SHA256 de `userId:CODE` avec `tradeio.mail.unsubscribe-secret` (secret gitignoré) ; un ancien lien `t=DOCTOR_ALARM` vise `SYSTEM_CRIT`. GET = page de confirmation (les scanners de liens ne désinscrivent personne), POST = désinscription (bouton, ou « one-click » RFC 8058 via `List-Unsubscribe` / `List-Unsubscribe-Post`) : décoche la seule case E-mail de l'événement. Secret ou `tradeio.mail.app-url` absents ⇒ ni lien ni en-tête. Les liens ne sont joignables que si l'app l'est : derrière le tunnel SSH, `app-url` = URL locale du tunnel.
 - **Panne du relais** : contrôle `MAIL_SMTP` du Docteur ([`12-doctor.md`](12-doctor.md)).
-- **Interface** : Réglages utilisateur > carte « E-mail » (adresse et état de vérification en lecture seule ; bouton « Tester l'envoi » en dev si un relais est configuré) ; API `/api/user/mail` ([`../api/rest-endpoints.md`](../api/rest-endpoints.md)).
+- **Interface** : Réglages utilisateur > carte « E-mail » (adresse et état de vérification en lecture seule, renvoi du lien de vérification ; bouton « Tester l'envoi » en dev si un relais est configuré) ; API `/api/user/mail` ([`../api/rest-endpoints.md`](../api/rest-endpoints.md)).

@@ -22,11 +22,16 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Vérification d'adresse par lien : jeton aléatoire à usage unique ({@link #TOKEN_TTL}), seul le SHA-256 est stocké, un seul actif par user.
- * Limitation de débit en base : {@link #MIN_INTERVAL} entre deux envois, {@link #MAX_PER_DAY} par 24 h. Envoi direct par {@link MailGateway}
+ * Envoi admin / création ({@link #sendLink}) sans limite. Renvoi par le user ({@link #requestLink}) temporisé sur les liens émis en base (toutes
+ * origines) : {@link #USER_DELAYS}, puis blocage jusqu'à repasser sous le quota sur {@link #WINDOW}. Un envoi en échec ne compte pas (jeton supprimé,
+ * liens antérieurs conservés) mais impose {@link #FAILURE_COOLDOWN} au user (en mémoire). Envoi direct par {@link MailGateway}
  * (hors Notification / Delivery : un retry différé imposerait de conserver le jeton en clair). Le jeton n'est jamais journalisé.
  */
 @Slf4j
@@ -35,8 +40,14 @@ public class EmailVerificationService {
 
     public static final String PATH = "/verify-email";
     public static final Duration TOKEN_TTL = Duration.ofHours(72);
-    public static final Duration MIN_INTERVAL = Duration.ofSeconds(60);
-    public static final int MAX_PER_DAY = 5;
+    public static final Duration WINDOW = Duration.ofDays(1);
+    /** Attente après le n-ième lien de la fenêtre ; au-delà, quota atteint ({@code taille + 1} liens). */
+    public static final List<Duration> USER_DELAYS = List.of(Duration.ofMinutes(5), Duration.ofMinutes(30));
+    public static final Duration FAILURE_COOLDOWN = Duration.ofMinutes(1);
+
+    /** Issue d'un renvoi demandé par le user ; {@code nextSendAt} nul = renvoi possible immédiatement. */
+    public record UserSend(LinkSendStatus status, Instant nextSendAt) {
+    }
 
     private static final SecureRandom RANDOM = new SecureRandom();
 
@@ -47,6 +58,8 @@ public class EmailVerificationService {
     private final MailRedirectService redirect;
     private final DomainClock clock;
     private final TransactionTemplate tx;
+    private final Map<Long, Instant> failedUntil = new ConcurrentHashMap<>();
+    private final Set<Long> inFlight = ConcurrentHashMap.newKeySet();
 
     public EmailVerificationService(EmailVerificationTokenRepository tokens, UserRepository users, EmailPolicy policy, MailGateway gateway,
                                     MailRedirectService redirect, DomainClock clock, PlatformTransactionManager txManager) {
@@ -70,7 +83,44 @@ public class EmailVerificationService {
         });
     }
 
-    /** Émet un nouveau lien (les précédents sont révoqués) et l'envoie à l'adresse du user. */
+    /** Renvoi demandé par le user lui-même : {@link #sendLink} sous temporisation. */
+    public UserSend requestLink(User user) {
+        if (!inFlight.add(user.getId())) {
+            return new UserSend(LinkSendStatus.RATE_LIMITED, clock.now().plus(FAILURE_COOLDOWN));
+        }
+        try {
+            Instant next = nextSendAt(user);
+            if (next != null) {
+                return new UserSend(LinkSendStatus.RATE_LIMITED, next);
+            }
+            LinkSendStatus status = sendLink(user);
+            if (status == LinkSendStatus.FAILED) {
+                failedUntil.put(user.getId(), clock.now().plus(FAILURE_COOLDOWN));
+            }
+            return new UserSend(status, nextSendAt(user));
+        } finally {
+            inFlight.remove(user.getId());
+        }
+    }
+
+    /** Instant à partir duquel le user peut redemander un lien ; nul = maintenant. */
+    public Instant nextSendAt(User user) {
+        Instant now = clock.now();
+        List<EmailVerificationToken> recent = tx.execute(s -> tokens.findByUserAndCreatedAtAfterOrderByCreatedAtDesc(user, now.minus(WINDOW)));
+        Instant next = null;
+        if (recent.size() > USER_DELAYS.size()) {
+            next = recent.get(USER_DELAYS.size()).getCreatedAt().plus(WINDOW);
+        } else if (!recent.isEmpty()) {
+            next = recent.getFirst().getCreatedAt().plus(USER_DELAYS.get(recent.size() - 1));
+        }
+        Instant failure = failedUntil.get(user.getId());
+        if (failure != null && (next == null || failure.isAfter(next))) {
+            next = failure;
+        }
+        return next != null && next.isAfter(now) ? next : null;
+    }
+
+    /** Émet un nouveau lien et l'envoie à l'adresse du user, sans limite de débit ; les précédents sont révoqués si l'envoi réussit. */
     public LinkSendStatus sendLink(User user) {
         if (!gateway.available()) {
             return LinkSendStatus.SMTP_UNAVAILABLE;
@@ -82,10 +132,9 @@ public class EmailVerificationService {
             return LinkSendStatus.FAILED;
         }
         Instant now = clock.now();
-        String token = tx.execute(s -> issue(user, now));
-        if (token == null) {
-            return LinkSendStatus.RATE_LIMITED;
-        }
+        String token = newToken();
+        EmailVerificationToken issued = tx.execute(s -> tokens.save(EmailVerificationToken.builder().user(user).email(user.getEmail())
+                .tokenHash(hash(token)).createdAt(now).expiresAt(now.plus(TOKEN_TTL)).build()));
         String link = gateway.appUrl() + PATH + "?token=" + token;
         String text = "TradeIO — confirmez votre adresse e-mail.\n\n" + link + "\n\nCe lien est valable " + TOKEN_TTL.toHours()
                 + " h et ne sert qu'une fois. L'application doit être accessible (tunnel ouvert) au moment du clic."
@@ -93,9 +142,12 @@ public class EmailVerificationService {
         try {
             gateway.send(redirect.activeAddress().orElse(user.getEmail()), "[TradeIO] Confirmez votre adresse e-mail", text, null, null);
         } catch (MailTransportException e) {
+            tx.executeWithoutResult(s -> tokens.deleteById(issued.getId()));
             log.warn("Lien de vérification non envoyé à l'utilisateur {} : {}", user.getId(), e.getReason());
             return LinkSendStatus.FAILED;
         }
+        tx.executeWithoutResult(s -> tokens.revokeActiveBefore(user, issued.getId(), now));
+        failedUntil.remove(user.getId());
         log.info("Lien de vérification envoyé à l'utilisateur {}", user.getId());
         return LinkSendStatus.SENT;
     }
@@ -128,18 +180,10 @@ public class EmailVerificationService {
         return n == null ? 0 : n;
     }
 
-    private String issue(User user, Instant now) {
-        List<EmailVerificationToken> recent = tokens.findByUserAndCreatedAtAfterOrderByCreatedAtDesc(user, now.minus(Duration.ofDays(1)));
-        if (recent.size() >= MAX_PER_DAY || (!recent.isEmpty() && recent.getFirst().getCreatedAt().plus(MIN_INTERVAL).isAfter(now))) {
-            return null;
-        }
+    private static String newToken() {
         byte[] raw = new byte[32];
         RANDOM.nextBytes(raw);
-        String token = Base64.getUrlEncoder().withoutPadding().encodeToString(raw);
-        tokens.revokeActive(user, now);
-        tokens.save(EmailVerificationToken.builder().user(user).email(user.getEmail()).tokenHash(hash(token)).createdAt(now)
-                .expiresAt(now.plus(TOKEN_TTL)).build());
-        return token;
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(raw);
     }
 
     private Optional<EmailVerificationToken> find(String token, Instant now) {

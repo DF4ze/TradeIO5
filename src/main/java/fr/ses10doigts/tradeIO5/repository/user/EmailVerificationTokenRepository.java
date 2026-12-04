@@ -22,6 +22,11 @@ public interface EmailVerificationTokenRepository extends JpaRepository<EmailVer
     @Query("update EmailVerificationToken t set t.revokedAt = :now where t.user = :user and t.usedAt is null and t.revokedAt is null")
     int revokeActive(@Param("user") User user, @Param("now") Instant now);
 
+    /** Révoque les jetons actifs émis avant {@code id}. */
+    @Modifying
+    @Query("update EmailVerificationToken t set t.revokedAt = :now where t.user = :user and t.id < :id and t.usedAt is null and t.revokedAt is null")
+    int revokeActiveBefore(@Param("user") User user, @Param("id") Long id, @Param("now") Instant now);
+
     /** Consommation atomique : 1 si ce jeton était encore utilisable, 0 sinon. */
     @Modifying
     @Query("update EmailVerificationToken t set t.usedAt = :now where t.id = :id and t.usedAt is null and t.revokedAt is null and t.expiresAt > :now")

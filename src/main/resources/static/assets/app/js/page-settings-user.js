@@ -93,16 +93,46 @@
 
   const ADDRESS_STATES = { PLACEHOLDER: ['Adresse provisoire', 'warn'], UNVERIFIED: ['Non vérifiée', 'warn'], VERIFIED: ['Vérifiée', 'ok'] };
 
-  /** Carte « E-mail » : adresse et état de vérification (lecture seule). */
+  /** Bouton de renvoi du lien de vérification, grisé jusqu'à {@code m.nextResendAt}. */
+  function resendControl(m) {
+    const btn = h('button', { class: 'btn', type: 'button' }, 'Renvoyer le lien');
+    const note = h('div', { class: 'note', role: 'status' });
+    let timer = null;
+    const refresh = () => {
+      clearTimeout(timer);
+      const next = m.nextResendAt ? new Date(m.nextResendAt) : null;
+      const wait = next ? next - Date.now() : 0;
+      btn.disabled = wait > 0;
+      const day = wait > 0 && next.toDateString() !== new Date().toDateString() ? 'le ' + next.toLocaleDateString('fr-FR') + ' ' : '';
+      note.textContent = wait > 0 ? 'Prochain envoi possible ' + day + 'à ' + next.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + '.' : '';
+      if (wait > 0) timer = setTimeout(refresh, wait + 500);
+    };
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      try {
+        Object.assign(m, await TIO.post('/api/user/mail/verification'));
+        TIO.toast('Lien envoyé : seul le dernier e-mail reçu est valable');
+      } catch (e) {
+        fail(e);
+        try { Object.assign(m, await TIO.get('/api/user/mail')); } catch (ignored) { /* état conservé */ }
+      }
+      refresh();
+    });
+    refresh();
+    return h('div', null, h('div', { class: 'row' }, btn), note);
+  }
+
+  /** Carte « E-mail » : adresse et état de vérification (lecture seule), renvoi du lien. */
   function mailCard(m) {
     const [stateLabel, tone] = ADDRESS_STATES[m.addressState] || ['', 'warn'];
     const chip = ui.chip(stateLabel + (m.verifiedAt ? ' le ' + new Date(m.verifiedAt).toLocaleDateString('fr-FR') : ''), tone);
-    const status = m.addressState === 'VERIFIED' ? null : h('div', { class: 'note' }, 'Aucun e-mail n\'est envoyé tant que l\'adresse n\'est pas vérifiée. Pour la changer ou recevoir un nouveau lien : demander à l\'administrateur.');
+    const status = m.addressState === 'VERIFIED' ? null : h('div', { class: 'note' }, 'Aucune notification n\'est envoyée tant que l\'adresse n\'est pas vérifiée. Pour la changer : demander à l\'administrateur.');
     const test = m.available && m.testEnabled ? h('button', { class: 'btn', type: 'button' }, 'Tester l\'envoi') : null;
     if (test) test.addEventListener('click', async () => {
       try { await TIO.post('/api/user/mail/test'); TIO.toast('E-mail de test envoyé'); } catch (e) { fail(e); }
     });
     return ui.card('E-mail', ui.setting('Adresse', null, h('div', { class: 'row' }, h('strong', null, m.address || ''), chip, test)), status,
+      m.available && m.addressState === 'UNVERIFIED' ? resendControl(m) : null,
       m.available ? h('div', { class: 'note' }, 'Chaque e-mail contient un lien pour ne plus recevoir l\'événement concerné.') : null);
   }
 

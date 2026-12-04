@@ -44,7 +44,7 @@ public class AdminUserEmailService {
         return new Result(user.getId(), user.getEmail(), EmailState.of(user), status);
     }
 
-    /** Renvoie le lien ; {@code 429} si limité, {@code 409} si rien à vérifier. */
+    /** Renvoie le lien, sans temporisation ; {@code 409} si rien à vérifier. */
     public Result resend(String actor, Long userId) {
         User user = require(userId);
         if (policy.isBlocked(user.getEmail())) {
@@ -54,10 +54,6 @@ public class AdminUserEmailService {
             throw refused(actor, user, "RESEND", HttpStatus.CONFLICT, "Adresse déjà vérifiée");
         }
         LinkSendStatus status = verification.sendLink(user);
-        if (status == LinkSendStatus.RATE_LIMITED) {
-            throw refused(actor, user, "RESEND", HttpStatus.TOO_MANY_REQUESTS, "Trop d'envois : 1 par minute, "
-                    + EmailVerificationService.MAX_PER_DAY + " par 24 h");
-        }
         record(actor, user, status == LinkSendStatus.SENT ? AdminActionOutcome.OK : AdminActionOutcome.ERROR, "event", "RESEND", "link", status.name());
         return new Result(user.getId(), user.getEmail(), EmailState.of(user), status);
     }

@@ -2,7 +2,7 @@
 statut: courant
 vérifié_le: 2026-11-07
 modifié_le: 2026-12-04
-empreinte: 4388d5942d
+empreinte: e6b583d277
 ---
 # Endpoints REST
 
@@ -42,9 +42,9 @@ Erreurs au format `{"error": "..."}` (400, 404, 409, 502). Cf. [`../architecture
 | Méthode | Chemin | Description |
 |---|---|---|
 | GET | `/api/admin/users` | Liste (id, nom), pour les sélecteurs |
-| POST | `/api/admin/users` | `{username, email, sshAccess}` : crée l'utilisateur (`ROLE_USER`, mot de passe généré renvoyé une seule fois), e-mail obligatoire (400 invalide / domaine interdit, 409 déjà utilisé) → `emailLink` : `SENT` / `SMTP_UNAVAILABLE` / `APP_URL_MISSING` / `RATE_LIMITED` / `FAILED` ; `sshAccess` ⇒ `PENDING_KEY` |
+| POST | `/api/admin/users` | `{username, email, sshAccess}` : crée l'utilisateur (`ROLE_USER`, mot de passe généré renvoyé une seule fois), e-mail obligatoire (400 invalide / domaine interdit, 409 déjà utilisé) → `emailLink` : `SENT` / `SMTP_UNAVAILABLE` / `APP_URL_MISSING` / `FAILED` ; `sshAccess` ⇒ `PENDING_KEY` |
 | PUT | `/api/admin/users/{id}/email` | `{email}` : change l'adresse (non vérifiée) et envoie le lien → `{id, email, state, sendStatus}` (400, 409 identique / déjà utilisée / `System`) |
-| POST | `/api/admin/users/{id}/email/verification` | Renvoie le lien (409 déjà vérifiée ou adresse non autorisée, 429 limite) |
+| POST | `/api/admin/users/{id}/email/verification` | Renvoie le lien, sans temporisation (409 déjà vérifiée ou adresse non autorisée) |
 | GET / PUT | `/api/admin/users/mail-redirect` | `{address, enabled, active}` / `{enabled}` : redirection des e-mails vers la boîte de test |
 | GET | `/api/admin/users/access` | Utilisateurs avec `enabled`, `sshStatus`, `sshMessage`, `sshUpdatedAt`, `email`, `emailState`, `emailVerifiedAt` |
 | POST | `/api/admin/users/{id}/ssh-key` | `{publicKey}` : crée le compte VPS (`ssh-ed25519`) |
@@ -101,7 +101,8 @@ Tous ces endpoints partagent le préfixe `/api/admin/decision`. Introduits progr
 | POST | `/api/user/telegram/{role}/link` | authentifié | `{url, expiresAt}` : deep link `t.me/<bot>?start=<jeton>` à usage unique, 15 min, remplace le précédent. `role` = `user` ou `system` (403 non-admin, 404 inconnu, 503 bot indisponible) |
 | POST | `/api/user/telegram/{role}/test` | authentifié, **profil `dev` seulement** | Envoie un message basique au chat lié (404 hors dev, 409 non lié, 502 Telegram refuse) ; `GET` expose `testEnabled` |
 | DELETE | `/api/user/telegram/{role}` | authentifié | Délie le chat du bot (et invalide le jeton en cours) |
-| GET | `/api/user/mail` | authentifié | `{available, address, addressState, verifiedAt, testEnabled}` : `available` = relais SMTP configuré ; aucun identifiant SMTP |
+| GET | `/api/user/mail` | authentifié | `{available, address, addressState, verifiedAt, testEnabled, nextResendAt}` : `available` = relais SMTP configuré, `nextResendAt` = fin de temporisation du renvoi (nul = possible) ; aucun identifiant SMTP |
+| POST | `/api/user/mail/verification` | authentifié | Renvoie son lien de vérification → même corps que le GET ; 409 rien à vérifier ou envoi non configuré, 429 temporisation ([`07-security.md`](../architecture/07-security.md#adresse-e-mail-et-vérification)), 502 erreur technique d'envoi ; corps d'erreur `{error}` |
 | POST | `/api/user/mail/test` | authentifié, **profil `dev` seulement** | Envoie un mail de test à l'adresse effective (404 hors dev, 409 SMTP non configuré ou adresse non vérifiée, 502 relais refuse) |
 | GET / POST | `/api/auth/mail/unsubscribe?u=&t=&s=` | **public** (signature HMAC dans `s`) | GET : page de confirmation ; POST : décoche la case e-mail de l'événement `t` du user `u` (page de résultat ; lien invalide ⇒ page d'erreur, rien n'est modifié). Cible du `List-Unsubscribe` one-click |
 | GET/PUT | `/api/user/risk-cursor` | authentifié | Curseur de risque continu (0-10) de l'utilisateur connecté |

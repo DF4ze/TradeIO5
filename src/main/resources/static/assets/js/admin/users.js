@@ -66,7 +66,6 @@
     SENT: 'Lien de vérification envoyé.',
     SMTP_UNAVAILABLE: 'Lien NON envoyé : aucun relais SMTP configuré.',
     APP_URL_MISSING: 'Lien NON envoyé : tradeio.mail.app-url absent.',
-    RATE_LIMITED: 'Lien NON envoyé : limite d\'envois atteinte, réessayer plus tard.',
     FAILED: 'Lien NON envoyé : échec du relais, utiliser « Renvoyer le lien ».'
   };
 

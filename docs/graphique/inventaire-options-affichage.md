@@ -2,7 +2,7 @@
 statut: courant
 vérifié_le: 2026-11-06
 modifié_le: 2026-12-04
-empreinte: feb675d76b
+empreinte: 35b61f34a0
 ---
 # Inventaire GUI — actions utilisateur et informations affichées
 
@@ -25,7 +25,7 @@ Tout est scopé à l'utilisateur connecté (JWT cookie) ; ressource d'un autre u
 | Action | Endpoint | Remarques |
 |---|---|---|
 | Connexion / déconnexion / inscription | `POST /api/auth/signinForm`, `GET /api/auth/signoutForm`, `POST /api/auth/signupForm` | formulaires uniquement ; rôles USER / MODERATOR / ADMIN ; connexion d'un compte archivé ⇒ restauré |
-| Confirmer son adresse e-mail | `GET/POST /verify-email?token=` | public, bouton de confirmation ; adresse et état affichés en lecture seule dans Réglages utilisateur |
+| Confirmer son adresse e-mail | `GET/POST /verify-email?token=` | public, bouton de confirmation ; adresse et état affichés en lecture seule dans Réglages utilisateur ; « Renvoyer le lien » si non vérifiée (heure du prochain envoi si temporisé) |
 | Curseur de risque (0–10) | `GET/PUT /api/user/risk-cursor` | continu ; **non branché** à la modulation Rainbow |
 | Saisir sa clé d'échange de lecture (soldes) | `POST /api/credentials/read` | `{provider OKX\|KRAKEN, apiKey, secretKey, passphrase (OKX), enabled?}` ; chiffrée, réponse sans secret ; crée ou rattache le wallet ; 409 sans clé maître serveur ; droit requis : lecture seule |
 | Saisir sa clé d'échange TRADE | `POST /api/credentials/trade` | `{provider OKX\|KRAKEN, apiKey, secretKey, passphrase (OKX), enabled?}` ; réponse sans secret ; 409 sans clé maître serveur ; droits requis : créer/annuler des ordres, jamais retrait, restriction IP |
