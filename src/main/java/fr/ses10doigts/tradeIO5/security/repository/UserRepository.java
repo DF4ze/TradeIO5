@@ -16,6 +16,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
 	Boolean existsByEmailIgnoreCase(String email);
 
+	Optional<User> findByEmailIgnoreCase(String email);
+
 	/**
 	 * Candidats à l'archivage sur inactivité prolongée (Palier 3, étape 6) : utilisateurs dont la
 	 * dernière connexion est antérieure au seuil, et pas déjà archivés (évite de retraiter un

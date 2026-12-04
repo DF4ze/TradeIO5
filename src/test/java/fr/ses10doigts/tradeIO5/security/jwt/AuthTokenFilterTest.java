@@ -172,4 +172,40 @@ class AuthTokenFilterTest {
         verifyNoInteractions(userRepository);
         verify(filterChain).doFilter(request, response);
     }
+
+    @Test
+    @DisplayName("JWT émis avant le dernier changement de mot de passe : session refusée")
+    void rejectsSessionOlderThanPasswordChange() throws Exception {
+        User user = User.builder().id(1L).username("alice").email("alice@test.com").password("x").enabled(true)
+                .passwordChangedAt(Instant.parse("2026-12-04T10:00:00Z")).build();
+        user.setRoles(new java.util.HashSet<>());
+        org.springframework.security.core.context.SecurityContextHolder.clearContext();
+        when(jwtUtils.getJwtFromCookies(request)).thenReturn("old-jwt");
+        when(jwtUtils.validateJwtToken("old-jwt")).thenReturn(true);
+        when(jwtUtils.getUserNameFromJwtToken("old-jwt")).thenReturn("alice");
+        when(userDetailsService.loadUserByUsername("alice")).thenReturn(UserDetailsImpl.build(user));
+        when(jwtUtils.getIssuedAtFromJwtToken("old-jwt")).thenReturn(java.util.Date.from(Instant.parse("2026-12-04T09:00:00Z")));
+
+        filter.doFilterInternal(request, response, filterChain);
+
+        assertThat(org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication()).isNull();
+        verify(filterChain).doFilter(request, response);
+    }
+
+    @Test
+    @DisplayName("compte désactivé : JWT valide refusé")
+    void rejectsDisabledAccount() throws Exception {
+        User user = User.builder().id(1L).username("alice").email("alice@test.com").password("x").enabled(false).build();
+        user.setRoles(new java.util.HashSet<>());
+        org.springframework.security.core.context.SecurityContextHolder.clearContext();
+        when(jwtUtils.getJwtFromCookies(request)).thenReturn("jwt");
+        when(jwtUtils.validateJwtToken("jwt")).thenReturn(true);
+        when(jwtUtils.getUserNameFromJwtToken("jwt")).thenReturn("alice");
+        when(userDetailsService.loadUserByUsername("alice")).thenReturn(UserDetailsImpl.build(user));
+
+        filter.doFilterInternal(request, response, filterChain);
+
+        assertThat(org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication()).isNull();
+        verify(filterChain).doFilter(request, response);
+    }
 }

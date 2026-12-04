@@ -47,9 +47,10 @@ public class AuthTokenFilter extends OncePerRequestFilter {
 	    throws ServletException, IOException {
 	try {
 	    String jwt = parseJwt(request);
-	    if (jwt != null && jwtUtils.validateJwtToken(jwt)) {
-		String username = jwtUtils.getUserNameFromJwtToken(jwt);
-		UserDetails userDetails = userDetailsService.loadUserByUsername(username);
+	    UserDetails userDetails = jwt != null && jwtUtils.validateJwtToken(jwt)
+		    ? userDetailsService.loadUserByUsername(jwtUtils.getUserNameFromJwtToken(jwt))
+		    : null;
+	    if (userDetails != null && userDetails.isEnabled() && !isOutdated(jwt, userDetails)) {
 
 		UsernamePasswordAuthenticationToken authentication =
 			new UsernamePasswordAuthenticationToken(userDetails,
@@ -72,6 +73,15 @@ public class AuthTokenFilter extends OncePerRequestFilter {
 
     private String parseJwt(HttpServletRequest request) {
 	return jwtUtils.getJwtFromCookies(request);
+    }
+
+    /** Session émise avant le dernier changement de mot de passe. */
+    private boolean isOutdated(String jwt, UserDetails principal) {
+	if (!(principal instanceof UserDetailsImpl userDetails) || userDetails.getPasswordChangedAt() == null) {
+	    return false;
+	}
+	Date issuedAt = jwtUtils.getIssuedAtFromJwtToken(jwt);
+	return issuedAt == null || issuedAt.toInstant().isBefore(userDetails.getPasswordChangedAt());
     }
 
     private void renewJwtIfNeeded(String jwt, UserDetails principal, HttpServletResponse response) {

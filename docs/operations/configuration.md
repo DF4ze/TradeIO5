@@ -2,7 +2,7 @@
 statut: courant
 vérifié_le: 2026-12-03
 modifié_le: 2026-12-04
-empreinte: 8af1df224b
+empreinte: aa595285d2
 ---
 # Configuration
 

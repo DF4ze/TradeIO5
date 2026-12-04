@@ -3,7 +3,7 @@ statut: decision
 sujet: notifications
 cree_le: 2026-12-02
 modifié_le: 2026-12-04
-empreinte: e2cca773cc
+empreinte: faed275474
 ---
 # notifications
 
@@ -13,7 +13,8 @@ empreinte: e2cca773cc
 - Trois canaux : **On App**, **Mail**, **Telegram**.
 - Notifs admin = alarmes SYSTEM ; STRATEGY consultatif ([`docteur-admin-ux.md`](docteur-admin-ux.md)), **sauf « actif à valider »** (nouvelle proposition d'actif), notifié aux admins.
 - **Seuil de persistance** (lot D) : une alarme STRATEGY sur lien actif reste INFO **3 jours** (configurable) avant WARN ; elle s'applique au lien suspendu **et** au plan en défaut (fonds, plafond : série de jours consécutifs d'un même user). La notification user d'une paire retirée / provider déconnecté ([`actifs-dynamiques.md`](actifs-dynamiques.md)) se déclenche au passage WARN.
-- Canal Mail : **e-mail réel et vérifié** par lien, obligatoire à la création de compte (admin et inscription publique). Adresses existantes hors placeholder : « non vérifiées » jusqu'au clic ; `System` n'est pas modifié. Le user peut se renvoyer le lien (immédiat, puis 5 min, puis 30 min, puis stop sur 24 h ; échec d'envoi non compté, signalé comme erreur technique) ; **aucune temporisation côté admin**. Gestion du mot de passe = TODO de [`known-gaps/notifications.md`](../known-gaps/notifications.md).
+- Canal Mail : **e-mail réel et vérifié** par lien, obligatoire à la création de compte (admin et inscription publique). Adresses existantes hors placeholder : « non vérifiées » jusqu'au clic ; `System` n'est pas modifié. Le user peut se renvoyer le lien (immédiat, puis 5 min, puis 30 min, puis stop sur 24 h ; échec d'envoi non compté, signalé comme erreur technique) ; **aucune temporisation côté admin**.
+- **Mot de passe oublié** : lien sur la page de connexion, saisie de l'**adresse e-mail** ; si elle existe, envoi d'un message de réinitialisation permettant de poser un nouveau mot de passe. Réinitialisation aussi accessible depuis Réglages utilisateur.
 - **Redirection des e-mails** vers une boîte de test : activable / désactivable par case à cocher Admin, signalée par un WARN du Docteur tant qu'elle est active.
 - Lot C, SMTP : relais externe via un **compte Gmail dédié** à TradeIO (mot de passe d'application) tant qu'il n'y a pas de domaine ; relais interchangeable par simples propriétés. **Dev : envoi actif avec redirection. Recette : envoi désactivé.** Pas d'anonymisation de dump dans le lot C (TODO).
 - **Récap quotidien** : les ordres réels exécutés vont dans le récap, pas en notif unitaire. L'heure du récap est un paramètre de notification du user : défaut **10:00**, dans le fuseau du user. Récap actif par défaut sur On App, Mail et Telegram ; sur Mail et Telegram : comptes et actifs seulement, **sans montant**. Rien à dire = pas de récap.

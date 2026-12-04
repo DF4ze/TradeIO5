@@ -2,7 +2,7 @@
 statut: courant
 vérifié_le: 2026-11-07
 modifié_le: 2026-12-04
-empreinte: 3508d879c0
+empreinte: 6b81ca5655
 ---
 # Sécurité
 
@@ -33,6 +33,10 @@ Vérifié le : 2026-11-07 (`service/expert/ExpertAccessGuard`, `security/WebSecu
 **Cookie JWT glissant** : durée 24 h (`bezkoder.app.jwtExpirationMs`) ; `AuthTokenFilter` réémet le cookie quand il reste moins de `tradeio.auth.jwt-renew-threshold-hours` (défaut 12) de validité — tant que l'utilisateur navigue, il n'est pas déconnecté. Session absente/expirée : `AuthEntryPointJwt` redirige vers `/login` et logge en **DEBUG** (pas ERROR, pour ne pas ouvrir l'alarme Docteur `LOG_ERRORS`).
 
 `SessionCreationPolicy.STATELESS` — pas de session serveur, tout repose sur le cookie JWT ou la clé API à chaque requête. CSRF désactivé (cohérent avec l'authentification par cookie JWT + API key plutôt que par session/formulaire classique).
+
+## Compte désactivé
+
+`users.enabled=false` ⇒ connexion refusée (`UserDetailsImpl#isEnabled`) et JWT déjà émis ignorés (`AuthTokenFilter`).
 
 ## Rôles
 
@@ -70,10 +74,21 @@ Package `service/user/email`. État sur `users` : `email` (≤ 254, unique), `em
 - **Règles** (`EmailPolicy`, source unique) : trim + minuscules, format, ≤ 254, unicité insensible à la casse, domaines interdits `tradeio.users.email.blocked-domains` (sous-domaines compris ; `tradeio.local` toujours).
 - **Saisie** : obligatoire à la création par l'admin et à l'inscription publique (message unique « identifiant ou e-mail indisponible » ; connexion permise avant vérification). Modification par l'admin (son compte compris, jamais `System`, seul compte portant `ROLE_SYS`) : repasse « non vérifié », révoque les liens, envoie le nouveau. Lecture seule pour l'utilisateur, qui peut seulement se renvoyer le lien.
 - **Jeton** (`EmailVerificationService`, table `email_verification_token`) : 32 octets aléatoires base64url, **seul le SHA-256 est stocké**, jamais journalisé ; usage unique (consommation atomique), TTL 72 h, un seul actif par user, valable pour la seule adresse visée. Purge par `JobRunPurgeJob`.
-- **Temporisation** : aucune pour l'admin (renvoi, changement, création). Renvoi par le user (`POST /api/user/mail/verification`) selon les liens émis en 24 h glissantes (toutes origines, en base) : 0 ⇒ immédiat, 1 ⇒ 5 min après, 2 ⇒ 30 min après, 3 et plus ⇒ jusqu'à repasser sous 3. Envoi en échec : jeton supprimé (non compté), liens antérieurs conservés, pause d'1 min pour le user (en mémoire) et message « erreur technique ».
+- **Temporisation** : aucune pour l'admin (renvoi, changement, création). Renvoi par le user (`POST /api/user/mail/verification`) selon les liens émis en 24 h glissantes (toutes origines, en base) : 0 ⇒ immédiat, 1 ⇒ 5 min après, 2 ⇒ 30 min après, 3 et plus ⇒ jusqu'à repasser sous 3 (`LinkThrottle`). Envoi en échec : jeton supprimé (non compté), liens antérieurs conservés, pause d'1 min pour le user (en mémoire) et message « erreur technique ».
 - **Envoi** : direct par `MailGateway` (hors Notification / Delivery, pour ne jamais conserver le jeton en clair), après commit ; issue `LinkSendStatus` rendue à l'appelant ; un échec n'annule ni la création ni la modification. Redirection de test appliquée si active ([`16-notifications.md`](16-notifications.md)).
 - **Page publique** `/verify-email?token=` (`VerifyEmailController`, gabarit `verify-email.html`) : GET = bouton de confirmation (un scanner de liens ne valide rien), POST = consommation ; échec indifférencié « lien invalide ou expiré », aucune adresse affichée ; `Cache-Control: no-store`, `Referrer-Policy: no-referrer`. Le lien utilise `tradeio.mail.app-url` : derrière le tunnel SSH, il ne s'ouvre que tunnel ouvert.
 - **Audit** : `admin_action_log`, `USER_EMAIL` (cible `user:<login>`), `MAIL_REDIRECT`.
+
+## Mot de passe
+
+Package `service/user/password`. Écriture par `PasswordService` seul (changement et réinitialisation) : BCrypt, `users.password_changed_at`, révocation des liens en cours. Règles (`PasswordPolicy`) : 8 caractères minimum, 72 octets maximum, confirmation. La création par l'admin (mot de passe généré) et l'inscription publique (6 à 40) ne passent pas par ces règles.
+
+- **Changement** (`POST /api/user/password`) : mot de passe actuel exigé, nouveau différent ; la session en cours reçoit un nouveau cookie.
+- **Mot de passe oublié** (`PasswordResetService`) : demande par **adresse e-mail** depuis `/forgot-password` (lien sur `/login`), ou depuis Réglages utilisateur vers sa propre adresse. La demande publique est traitée hors du thread HTTP (file bornée) et sa réponse est identique que le compte existe ou non. Éligibles : compte activé, hors `System`, adresse distribuable (`EmailPolicy`), vérifiée ou non ; la consommation du lien vérifie l'adresse.
+- **Jeton** (table `password_reset_token`) : mêmes principes que la vérification d'adresse (haché `LinkTokens`, usage unique, un seul actif, valable pour la seule adresse visée), TTL 1 h, temporisation `LinkThrottle` (5 min, 30 min, 3 par 24 h). Envoi direct par `MailGateway`, redirection de test appliquée si active ; envoi en échec ⇒ jeton supprimé. Purge par `JobRunPurgeJob`.
+- **Page** `/reset-password?token=` : le GET ne consomme rien ; mot de passe refusé ⇒ lien toujours valable ; mêmes en-têtes que `/verify-email`.
+- **Sessions** : `AuthTokenFilter` refuse tout JWT émis avant `password_changed_at` (précision à la seconde).
+- Le lien utilise `tradeio.mail.app-url` : derrière le tunnel SSH, il ne s'ouvre que tunnel ouvert. Changer le mot de passe ne touche pas à l'accès VPS.
 
 ## Accès VPS des amis (tunnel SSH)
 

@@ -2,7 +2,7 @@
 statut: gap
 vérifié_le: 2026-11-08
 modifié_le: 2026-12-04
-empreinte: 2ff284c2e6
+empreinte: 6b5a9c93b9
 ---
 # Front — écarts restants
 
@@ -19,12 +19,12 @@ Vérifié le : 2026-11-08.
 
 | Sujet | Détail |
 |---|---|
-| **Gestion des utilisateurs (admin)** | réinitialisation du mot de passe ; invitation automatique (envoi de la clé par l'ami) à la place du collage manuel ; rôle « lecture seule » |
+| **Gestion des utilisateurs (admin)** | invitation automatique (envoi de la clé par l'ami) à la place du collage manuel ; rôle « lecture seule » |
 | **Widget « Journal de décisions » (calendrier)** | présenté sur la landing (`.pub-cal`, données fictives), absent de `/app` : un jour par case (achat, renforcé, vente, sans action, reporté) |
 | **Tutoriels de création de clé API** | un par exchange (OKX, Kraken) : permissions à cocher, retraits désactivés, restriction d'IP (adresse du serveur) |
 | Réglages utilisateur : canal d'alerte | in-app aujourd'hui ; e-mail / Telegram à ajouter : [`notifications.md`](notifications.md) |
 | Réglages utilisateur : digest | résumé périodique (quotidien/hebdo) |
-| Réglages utilisateur : sécurité | mot de passe, 2FA, sessions actives |
+| Réglages utilisateur : sécurité | 2FA, sessions actives |
 | Réglages utilisateur : export | CSV des ordres et du PnL |
 | Réglages utilisateur : suppression du compte | + export RGPD |
 | Autres idées | pause par lien, fréquence de passe, stablecoin de passerelle préféré, devise d'affichage, fuseau horaire, mode discret, « revenir aux valeurs du profil » |

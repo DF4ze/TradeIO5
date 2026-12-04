@@ -69,6 +69,10 @@ public class User {
     @Column(name = "email_verified_at")
     private Instant emailVerifiedAt;
 
+    /** Dernier changement de mot de passe : les sessions émises avant sont refusées. Nul : jamais changé. */
+    @Column(name = "password_changed_at")
+    private Instant passwordChangedAt;
+
     /**
      * Dernière connexion détectée (Palier 3, étape 5) — mise à jour à la fois au login explicite
      * (AuthController#authenticateUserForm) et, avec throttle, à chaque requête authentifiée revalidée

@@ -80,7 +80,7 @@ class EmailVerificationServiceTest {
         String token = lastToken();
         EmailVerificationToken stored = tokens.findAll().getFirst();
         assertNotEquals(token, stored.getTokenHash());
-        assertEquals(EmailVerificationService.hash(token), stored.getTokenHash());
+        assertEquals(fr.ses10doigts.tradeIO5.service.user.LinkTokens.hash(token), stored.getTokenHash());
         assertTrue(service.isUsable(token));
         assertTrue(service.confirm(token));
         assertTrue(users.findById(user.getId()).orElseThrow().isEmailVerified());
@@ -120,10 +120,10 @@ class EmailVerificationServiceTest {
         now = now.plus(Duration.ofMinutes(29));
         assertEquals(LinkSendStatus.RATE_LIMITED, service.requestLink(user).status());
         now = now.plus(Duration.ofMinutes(1));
-        assertEquals(first.plus(EmailVerificationService.WINDOW), service.requestLink(user).nextSendAt());
-        now = first.plus(EmailVerificationService.WINDOW).minusSeconds(1);
+        assertEquals(first.plus(fr.ses10doigts.tradeIO5.service.user.LinkThrottle.WINDOW), service.requestLink(user).nextSendAt());
+        now = first.plus(fr.ses10doigts.tradeIO5.service.user.LinkThrottle.WINDOW).minusSeconds(1);
         assertEquals(LinkSendStatus.RATE_LIMITED, service.requestLink(user).status());
-        now = first.plus(EmailVerificationService.WINDOW);
+        now = first.plus(fr.ses10doigts.tradeIO5.service.user.LinkThrottle.WINDOW);
         assertEquals(LinkSendStatus.SENT, service.requestLink(user).status());
     }
 

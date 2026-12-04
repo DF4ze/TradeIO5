@@ -8,19 +8,15 @@ import fr.ses10doigts.tradeIO5.service.market.DomainClock;
 import fr.ses10doigts.tradeIO5.service.notification.mail.MailGateway;
 import fr.ses10doigts.tradeIO5.service.notification.mail.MailRedirectService;
 import fr.ses10doigts.tradeIO5.service.notification.mail.MailTransportException;
+import fr.ses10doigts.tradeIO5.service.user.LinkThrottle;
+import fr.ses10doigts.tradeIO5.service.user.LinkTokens;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Base64;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -30,7 +26,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Vérification d'adresse par lien : jeton aléatoire à usage unique ({@link #TOKEN_TTL}), seul le SHA-256 est stocké, un seul actif par user.
  * Envoi admin / création ({@link #sendLink}) sans limite. Renvoi par le user ({@link #requestLink}) temporisé sur les liens émis en base (toutes
- * origines) : {@link #USER_DELAYS}, puis blocage jusqu'à repasser sous le quota sur {@link #WINDOW}. Un envoi en échec ne compte pas (jeton supprimé,
+ * origines) : {@link LinkThrottle}. Un envoi en échec ne compte pas (jeton supprimé,
  * liens antérieurs conservés) mais impose {@link #FAILURE_COOLDOWN} au user (en mémoire). Envoi direct par {@link MailGateway}
  * (hors Notification / Delivery : un retry différé imposerait de conserver le jeton en clair). Le jeton n'est jamais journalisé.
  */
@@ -40,16 +36,11 @@ public class EmailVerificationService {
 
     public static final String PATH = "/verify-email";
     public static final Duration TOKEN_TTL = Duration.ofHours(72);
-    public static final Duration WINDOW = Duration.ofDays(1);
-    /** Attente après le n-ième lien de la fenêtre ; au-delà, quota atteint ({@code taille + 1} liens). */
-    public static final List<Duration> USER_DELAYS = List.of(Duration.ofMinutes(5), Duration.ofMinutes(30));
     public static final Duration FAILURE_COOLDOWN = Duration.ofMinutes(1);
 
     /** Issue d'un renvoi demandé par le user ; {@code nextSendAt} nul = renvoi possible immédiatement. */
     public record UserSend(LinkSendStatus status, Instant nextSendAt) {
     }
-
-    private static final SecureRandom RANDOM = new SecureRandom();
 
     private final EmailVerificationTokenRepository tokens;
     private final UserRepository users;
@@ -106,13 +97,8 @@ public class EmailVerificationService {
     /** Instant à partir duquel le user peut redemander un lien ; nul = maintenant. */
     public Instant nextSendAt(User user) {
         Instant now = clock.now();
-        List<EmailVerificationToken> recent = tx.execute(s -> tokens.findByUserAndCreatedAtAfterOrderByCreatedAtDesc(user, now.minus(WINDOW)));
-        Instant next = null;
-        if (recent.size() > USER_DELAYS.size()) {
-            next = recent.get(USER_DELAYS.size()).getCreatedAt().plus(WINDOW);
-        } else if (!recent.isEmpty()) {
-            next = recent.getFirst().getCreatedAt().plus(USER_DELAYS.get(recent.size() - 1));
-        }
+        List<EmailVerificationToken> recent = tx.execute(s -> tokens.findByUserAndCreatedAtAfterOrderByCreatedAtDesc(user, now.minus(LinkThrottle.WINDOW)));
+        Instant next = LinkThrottle.nextSendAt(recent.stream().map(EmailVerificationToken::getCreatedAt).toList(), now);
         Instant failure = failedUntil.get(user.getId());
         if (failure != null && (next == null || failure.isAfter(next))) {
             next = failure;
@@ -132,9 +118,9 @@ public class EmailVerificationService {
             return LinkSendStatus.FAILED;
         }
         Instant now = clock.now();
-        String token = newToken();
+        String token = LinkTokens.newToken();
         EmailVerificationToken issued = tx.execute(s -> tokens.save(EmailVerificationToken.builder().user(user).email(user.getEmail())
-                .tokenHash(hash(token)).createdAt(now).expiresAt(now.plus(TOKEN_TTL)).build()));
+                .tokenHash(LinkTokens.hash(token)).createdAt(now).expiresAt(now.plus(TOKEN_TTL)).build()));
         String link = gateway.appUrl() + PATH + "?token=" + token;
         String text = "TradeIO — confirmez votre adresse e-mail.\n\n" + link + "\n\nCe lien est valable " + TOKEN_TTL.toHours()
                 + " h et ne sert qu'une fois. L'application doit être accessible (tunnel ouvert) au moment du clic."
@@ -180,26 +166,12 @@ public class EmailVerificationService {
         return n == null ? 0 : n;
     }
 
-    private static String newToken() {
-        byte[] raw = new byte[32];
-        RANDOM.nextBytes(raw);
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(raw);
-    }
-
     private Optional<EmailVerificationToken> find(String token, Instant now) {
-        if (token == null || token.isBlank() || token.length() > 100) {
+        if (!LinkTokens.isPlausible(token)) {
             return Optional.empty();
         }
-        return tokens.findByTokenHash(hash(token.trim()))
+        return tokens.findByTokenHash(LinkTokens.hash(token.trim()))
                 .filter(t -> t.getUsedAt() == null && t.getRevokedAt() == null && now.isBefore(t.getExpiresAt()))
                 .filter(t -> t.getEmail().equalsIgnoreCase(t.getUser().getEmail()));
-    }
-
-    static String hash(String token) {
-        try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8)));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 indisponible", e);
-        }
     }
 }

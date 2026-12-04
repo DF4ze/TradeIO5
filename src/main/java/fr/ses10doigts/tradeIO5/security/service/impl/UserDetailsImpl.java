@@ -1,4 +1,5 @@
 package fr.ses10doigts.tradeIO5.security.service.impl;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
@@ -27,6 +28,10 @@ public class UserDetailsImpl implements UserDetails {
 
     private Collection<? extends GrantedAuthority> authorities;
 
+    private Instant passwordChangedAt;
+
+    private boolean enabled = true;
+
     public UserDetailsImpl(Long id, String username, String email, String password,
 	    Collection<? extends GrantedAuthority> authorities) {
 	this.id = id;
@@ -41,12 +46,15 @@ public class UserDetailsImpl implements UserDetails {
 		.map(role -> new SimpleGrantedAuthority(role.getName().name()))
 		.collect(Collectors.toList());
 
-	return new UserDetailsImpl(
+	UserDetailsImpl details = new UserDetailsImpl(
 		user.getId(),
 		user.getUsername(),
 		user.getEmail(),
 		user.getPassword(),
 		authorities);
+	details.passwordChangedAt = user.getPasswordChangedAt();
+	details.enabled = user.isEnabled();
+	return details;
     }
 
     @Override
@@ -56,6 +64,10 @@ public class UserDetailsImpl implements UserDetails {
 
     public Long getId() {
 	return id;
+    }
+
+    public Instant getPasswordChangedAt() {
+	return passwordChangedAt;
     }
 
     public String getEmail() {
@@ -89,7 +101,7 @@ public class UserDetailsImpl implements UserDetails {
 
     @Override
     public boolean isEnabled() {
-	return true;
+	return enabled;
     }
 
     @Override

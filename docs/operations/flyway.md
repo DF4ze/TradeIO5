@@ -2,7 +2,7 @@
 statut: courant
 vérifié_le: 2026-11-11
 modifié_le: 2026-12-04
-empreinte: 8408011a13
+empreinte: d4e255acbf
 ---
 # Flyway et défauts d'initialisation
 
@@ -38,6 +38,8 @@ Flyway est **actif** (local, recette, VPS prod depuis le 2026-11-11 ; prod à la
 `V11__alarmes_categorie.sql` : ajoute `doctor_alarm.category` (enum `STRATEGY`/`SYSTEM`, défaut `SYSTEM`) et la valeur `INFO` à l'enum `doctor_alarm.severity` ; rattrape l'historique (`NEW_ASSET_PROPOSAL`, `LINK_SUSPENDED` et les `PLAN_PROBLEMS` « partiel / expiré / CLAMPED » sans motif technique passent STRATEGY, ces dernières rebaptisées `PLAN_STRATEGY` en `check_id` et `alarm_key` pour conserver leur acquittement). Idempotente (information_schema + PREPARE/EXECUTE). Détail : [`../architecture/12-doctor.md`](../architecture/12-doctor.md).
 
 `V18__affectation_systeme.sql` : crée `system_affectation` (une ligne par actif : nom, Trend, Rainbow Up / Down, `updated_by`, `updated_at` ; unique par actif, FK vers `trend_preset` / `rainbow_preset`) ; aucune donnée reprise (absence de ligne = presets de base). Idempotente (`CREATE TABLE IF NOT EXISTS`). Détail : [`../architecture/13-espace-expert.md`](../architecture/13-espace-expert.md).
+
+`V24__reinitialisation_mot_de_passe.sql` : ajoute `users.password_changed_at` et crée `password_reset_token`. Idempotente. Détail : [`../architecture/07-security.md`](../architecture/07-security.md#mot-de-passe).
 
 ## Restes legacy
 

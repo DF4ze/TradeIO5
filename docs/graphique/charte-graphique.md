@@ -2,7 +2,7 @@
 statut: courant
 vérifié_le: 2026-10-30
 modifié_le: 2026-12-04
-empreinte: 8a6a2fd6eb
+empreinte: cd73a9e03a
 ---
 # Charte graphique — piste B « Rainbow doux » (sombre et clair)
 

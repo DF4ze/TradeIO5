@@ -2,7 +2,7 @@
 statut: courant
 vérifié_le: 2026-11-07
 modifié_le: 2026-12-04
-empreinte: e6b583d277
+empreinte: 4850634687
 ---
 # Endpoints REST
 
@@ -24,6 +24,8 @@ Vérifié le : 2026-11-07 (`controller/**`, dont `Expert*Controller`, `RainbowLi
 | POST | `/api/auth/signinForm` | public | Login formulaire, pose le cookie JWT, restaure l'owner si `archivedAt != null` |
 | POST | `/api/auth/signupForm` | public | Inscription formulaire, **fermée par défaut** (`tradeio.signup.enabled=false` ⇒ redirige vers `/login`, rien n'est créé) ; le compte créé reçoit toujours `ROLE_USER` (rôles postés ignorés) ; e-mail contrôlé et lien de vérification envoyé |
 | GET / POST | `/verify-email?token=` | **public** | GET : page de confirmation ; POST : consomme le lien ; échec indifférencié ([`../architecture/07-security.md`](../architecture/07-security.md)) |
+| GET / POST | `/forgot-password` | **public** | POST `email` : envoie un lien de réinitialisation si un compte éligible porte l'adresse ; réponse identique sinon ([`../architecture/07-security.md`](../architecture/07-security.md#mot-de-passe)) |
+| GET / POST | `/reset-password?token=` | **public** | GET : formulaire ; POST `token`, `password`, `confirmation` : consomme le lien et pose le mot de passe |
 | GET | `/api/auth/signoutForm` | public | Logout (nettoie le cookie JWT) |
 
 Les endpoints JSON (`/signin`, `/signup`, `/signout`) sont **commentés dans le code**, non actifs — seules les variantes `*Form` (POST formulaire, réponses `ModelAndView`) sont en service.
@@ -103,6 +105,8 @@ Tous ces endpoints partagent le préfixe `/api/admin/decision`. Introduits progr
 | DELETE | `/api/user/telegram/{role}` | authentifié | Délie le chat du bot (et invalide le jeton en cours) |
 | GET | `/api/user/mail` | authentifié | `{available, address, addressState, verifiedAt, testEnabled, nextResendAt}` : `available` = relais SMTP configuré, `nextResendAt` = fin de temporisation du renvoi (nul = possible) ; aucun identifiant SMTP |
 | POST | `/api/user/mail/verification` | authentifié | Renvoie son lien de vérification → même corps que le GET ; 409 rien à vérifier ou envoi non configuré, 429 temporisation ([`07-security.md`](../architecture/07-security.md#adresse-e-mail-et-vérification)), 502 erreur technique d'envoi ; corps d'erreur `{error}` |
+| POST | `/api/user/password` | authentifié | `{currentPassword, newPassword, confirmation}` → 204, nouveau cookie, autres sessions invalidées ; 400 `{error}` |
+| POST | `/api/user/password/reset-link` | authentifié | Envoie un lien de réinitialisation à l'adresse du compte → 204 ; 409 indisponible ou adresse inutilisable, 429 temporisation, 502 erreur d'envoi |
 | POST | `/api/user/mail/test` | authentifié, **profil `dev` seulement** | Envoie un mail de test à l'adresse effective (404 hors dev, 409 SMTP non configuré ou adresse non vérifiée, 502 relais refuse) |
 | GET / POST | `/api/auth/mail/unsubscribe?u=&t=&s=` | **public** (signature HMAC dans `s`) | GET : page de confirmation ; POST : décoche la case e-mail de l'événement `t` du user `u` (page de résultat ; lien invalide ⇒ page d'erreur, rien n'est modifié). Cible du `List-Unsubscribe` one-click |
 | GET/PUT | `/api/user/risk-cursor` | authentifié | Curseur de risque continu (0-10) de l'utilisateur connecté |

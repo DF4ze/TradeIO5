@@ -75,6 +75,10 @@ public class JwtUtils {
 	return Jwts.parser().setSigningKey(jwtSecret).parseClaimsJws(token).getBody().getExpiration();
     }
 
+    public Date getIssuedAtFromJwtToken(String token) {
+	return Jwts.parser().setSigningKey(jwtSecret).parseClaimsJws(token).getBody().getIssuedAt();
+    }
+
     public boolean validateJwtToken(String authToken) {
 	try {
 	    Jwts.parser().setSigningKey(jwtSecret).parseClaimsJws(authToken);

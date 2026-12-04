@@ -176,11 +176,43 @@
         h('a', { class: 'btn', href: TIO.href('/app/onboarding') }, 'Assistant de démarrage'), h('a', { class: 'btn', href: TIO.href('/app/exchanges') }, 'Mes exchanges')));
   }
 
+  const PASSWORD_MIN = 8;
+
+  /** Carte « Mot de passe » : changement (actuel exigé) ou, s'il est oublié, lien de réinitialisation envoyé à l'adresse du compte. */
+  function passwordCard() {
+    const field = (id, label, autocomplete) => {
+      const input = h('input', { id, type: 'password', autocomplete, required: true, minlength: autocomplete === 'new-password' ? String(PASSWORD_MIN) : null });
+      return { input, el: h('div', { class: 'field' }, h('label', { for: id }, label), input) };
+    };
+    const current = field('pwd-current', 'Mot de passe actuel', 'current-password');
+    const next = field('pwd-new', 'Nouveau mot de passe', 'new-password');
+    const confirm = field('pwd-confirm', 'Confirmation', 'new-password');
+    const submit = h('button', { class: 'btn btn--primary', type: 'submit' }, 'Changer le mot de passe');
+    const forgot = h('button', { class: 'btn', type: 'button' }, 'Mot de passe oublié : recevoir un lien');
+    const form = h('form', { class: 'stack' }, current.el, next.el, confirm.el, h('div', { class: 'row' }, submit, forgot));
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      submit.disabled = true;
+      try {
+        await TIO.post('/api/user/password', { currentPassword: current.input.value, newPassword: next.input.value, confirmation: confirm.input.value });
+        form.reset();
+        TIO.toast('Mot de passe modifié');
+      } catch (e) { fail(e); }
+      submit.disabled = false;
+    });
+    forgot.addEventListener('click', async () => {
+      forgot.disabled = true;
+      try { await TIO.post('/api/user/password/reset-link'); TIO.toast('Lien envoyé à votre adresse e-mail'); } catch (e) { fail(e); }
+      forgot.disabled = false;
+    });
+    return ui.card('Mot de passe', form, h('div', { class: 'note' }, PASSWORD_MIN + ' caractères minimum. Vos autres sessions seront déconnectées.'));
+  }
+
   TIO.start(function (root) {
     const holder = h('div', { class: 'grid grid--2' });
     const build = () => ui.load(holder, () => Promise.all([TIO.get('/api/user/preferences'), TIO.demo ? null : TIO.get('/api/user/telegram').catch(() => null), TIO.demo ? null : TIO.get('/api/user/mail').catch(() => null), TIO.demo ? null : TIO.get('/api/user/notifications/settings').catch(() => null), TIO.demo ? [] : TIO.get('/api/user/notifications/settings/time-zones').catch(() => []), TIO.get(PREFS_URL)]), ([prefs, tg, mail, recap, zones, matrix]) => {
       const state = { prefs };
-      return [displayCard(state, build), accountCard(), mail ? mailCard(mail) : null, tg ? telegramCard(tg) : null, matrixBlock(matrix), recap ? recapCard(recap, zones) : null].filter(Boolean);
+      return [displayCard(state, build), accountCard(), TIO.demo ? null : passwordCard(), mail ? mailCard(mail) : null, tg ? telegramCard(tg) : null, matrixBlock(matrix), recap ? recapCard(recap, zones) : null].filter(Boolean);
     });
     build();
     TIO.mount(root, ui.pageHeader('Réglages utilisateur', 'Votre compte et votre affichage.'), ui.demoBanner(), ui.settingsTabs('user'), holder);

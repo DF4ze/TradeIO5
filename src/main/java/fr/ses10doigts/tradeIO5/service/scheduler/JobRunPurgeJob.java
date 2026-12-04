@@ -29,6 +29,7 @@ public class JobRunPurgeJob {
     private final DomainClock clock;
     private final fr.ses10doigts.tradeIO5.service.notification.telegram.TelegramLinkService telegramLinks;
     private final fr.ses10doigts.tradeIO5.service.user.email.EmailVerificationService emailVerification;
+    private final fr.ses10doigts.tradeIO5.service.user.password.PasswordResetService passwordReset;
 
     @Scheduled(cron = DoctorDefaults.PURGE_CRON)
     @Transactional
@@ -40,6 +41,7 @@ public class JobRunPurgeJob {
         int cleared = notifications.purgeClearedBefore(cutoff);
         telegramLinks.purgeTokens();
         emailVerification.purge();
+        passwordReset.purge();
         log.info("JobRunPurgeJob : {} trace(s) de job, {} alarme(s) résolue(s) et {} notification(s) clôturée(s) supprimée(s)", deleted, resolved, cleared);
     }
 }
