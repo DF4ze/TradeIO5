@@ -1,7 +1,7 @@
 ---
 statut: courant
 modifié_le: 2026-12-04
-empreinte: 2e86282494
+empreinte: 43fb9b8306
 ---
 # Coding rules
 
@@ -42,4 +42,4 @@ Règles de développement pour ce projet, à respecter par tout contributeur (hu
 
 ## Git
 
-- **Commit et push via le git de la gateway** (`execLocalCommand`, sur le poste de Clem), jamais celui de la VM de session : la VM n'a ni identité git ni droit de push. Ne commiter que les fichiers de la tâche (`git add <fichiers>`), jamais `git add -A`.
+- **Commit et push via l'opération gateway `commit-push:tradeio-5`** (git du poste de Clem), jamais celui de la VM de session : la VM n'a ni identité git ni droit de push. Écrire avant `.git/CLAUDE_MSG` (message) et `.git/CLAUDE_FILES` (1 chemin par ligne : les fichiers de la tâche seulement, jamais tout l'arbre).
