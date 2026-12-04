@@ -20,6 +20,7 @@ Vérifié le : 2026-11-08.
 | Sujet | Détail |
 |---|---|
 | **Gestion des utilisateurs (admin)** | réinitialisation du mot de passe ; invitation automatique (envoi de la clé par l'ami) à la place du collage manuel ; rôle « lecture seule » |
+| **Widget « Journal de décisions » (calendrier)** | présenté sur la landing (`.pub-cal`, données fictives), absent de `/app` : un jour par case (achat, renforcé, vente, sans action, reporté) |
 | **Tutoriels de création de clé API** | un par exchange (OKX, Kraken) : permissions à cocher, retraits désactivés, restriction d'IP (adresse du serveur) |
 | Réglages utilisateur : canal d'alerte | in-app aujourd'hui ; e-mail / Telegram à ajouter : [`notifications.md`](notifications.md) |
 | Réglages utilisateur : digest | résumé périodique (quotidien/hebdo) |

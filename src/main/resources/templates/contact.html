@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head th:replace="~{fragments/public :: head('Contact')}"></head>
+<body class="tio pub">
+<header th:replace="~{fragments/public :: topbar(false)}"></header>
+<main id="contenu" class="pub-legal">
+  <h1>Contact</h1>
+  <section><p>Question, problème d'accès, demande sur vos données personnelles ou suppression de compte :</p>
+    <p th:if="${contactEmail != ''}"><a class="btn btn--primary btn--lg" th:href="'mailto:' + ${contactEmail}" th:text="${contactEmail}"></a></p>
+    <p th:if="${contactEmail == ''}">Adresse non renseignée : adressez-vous à la personne qui vous a invité.</p>
+    <p>N'envoyez jamais de mot de passe ni de clé d'API.</p></section>
+  <p class="note"><a th:href="@{/}">← Retour à l'accueil</a></p>
+</main>
+<footer th:replace="~{fragments/public :: footer}"></footer>
+</body>
+</html>

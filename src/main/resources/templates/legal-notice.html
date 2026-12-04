@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head th:replace="~{fragments/public :: head('Mentions légales')}"></head>
+<body class="tio pub">
+<header th:replace="~{fragments/public :: topbar(false)}"></header>
+<main id="contenu" class="pub-legal">
+  <h1>Mentions légales</h1>
+  <section><h2>Éditeur</h2>
+    <p>TradeIO est un service privé, édité par un particulier à titre non professionnel et réservé à un cercle restreint d'utilisateurs invités.</p>
+    <p>Conformément à l'article 1-1 de la loi n° 2004-575 du 21 juin 2004 (LCEN), l'éditeur préserve son anonymat ; ses éléments d'identification ont été communiqués à l'hébergeur.</p></section>
+  <section><h2>Hébergeur</h2>
+    <p th:if="${hostName != ''}"><strong th:text="${hostName}"></strong><br><span th:text="${hostAddress}"></span><br><span th:text="${hostPhone}"></span></p>
+    <p th:if="${hostName == ''}">Coordonnées non renseignées.</p></section>
+  <section><h2>Données personnelles</h2>
+    <p>Responsable du traitement : l'éditeur, joignable via la page <a th:href="@{/contact}">Contact</a>.</p>
+    <ul>
+      <li>Données traitées : identifiant, adresse e-mail, mot de passe (haché), clés d'API des plateformes (chiffrées), portefeuilles, réglages, décisions, ordres et journaux techniques ; pour l'accès à distance, la clé publique SSH.</li>
+      <li>Finalités : fournir le service, sécuriser les accès, envoyer les e-mails et notifications liés au compte. Base légale : exécution du service demandé et intérêt légitime (sécurité).</li>
+      <li>Destinataires : l'éditeur et ses prestataires techniques (hébergement, envoi d'e-mails). Vos clés d'API servent à interroger les plateformes que vous avez reliées. Aucune vente de données ni publicité.</li>
+      <li>Conservation : durée de vie du compte ; suppression sur demande, sous réserve des obligations légales.</li>
+      <li>Vos droits : accès, rectification, effacement, limitation, opposition et portabilité, sur demande via la page Contact. Vous pouvez saisir la CNIL (cnil.fr).</li>
+    </ul></section>
+  <section><h2>Cookies et stockage local</h2>
+    <p>Un cookie strictement nécessaire à la connexion. Certaines préférences d'affichage sont conservées dans votre navigateur. Aucun traceur publicitaire ni de mesure d'audience.</p></section>
+  <p class="note"><a th:href="@{/}">← Retour à l'accueil</a></p>
+</main>
+<footer th:replace="~{fragments/public :: footer}"></footer>
+</body>
+</html>

@@ -26,6 +26,7 @@ Vérifié le : 2026-10-03 (`configuration/**`, `RainbowLiveDefaultPresets`).
 | `tradeio.openai.model.{low,medium,high}` | — (chacun optionnel) | Mapping `LlmTier` → modèle concret ; fallback vers le niveau inférieur si celui demandé n'est pas configuré (`OpenAIService`) |
 | `tradeio.openai.pricing.<MODEL_NAME>.{input,output}` | — (optionnel) | Tarifs par million de tokens, pour `LlmCostCalculator` |
 | `tradeio.signup.enabled` | `false` | Inscription publique (`/register`, `POST /api/auth/signupForm`) ; fermée : les comptes sont créés par l'admin |
+| `tradeio.legal.contact-email` / `host-name` / `host-address` / `host-phone` | vide | Pages `/contact` et `/mentions-legales` (e-mail de contact, coordonnées de l'hébergeur) ; vide ⇒ mention « non renseigné » |
 | `tradeio.ssh.enabled` | `false` | `true` ⇒ provisioning réel des comptes tunnel via le helper root (VPS) ; sinon provisioner factice en mémoire. Détail : [`acces-amis-ssh.md`](acces-amis-ssh.md) |
 | `tradeio.ssh.helper-path` / `sudo` / `timeout-seconds` | `/usr/local/sbin/tradeio-user` / `true` / `10` | Appel `sudo -n <helper> <cmd>` (règle sudoers limitée à ce script) |
 | `tradeio.ssh.host` / `port` / `hostkey` | — / `22` / — | Valeurs du `tradeio.conf` fourni aux amis (`hostkey` = clé publique d'hôte `ssh-ed25519 AAAA…`) |

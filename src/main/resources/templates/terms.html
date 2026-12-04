@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head th:replace="~{fragments/public :: head('Conditions d’utilisation')}"></head>
+<body class="tio pub">
+<header th:replace="~{fragments/public :: topbar(false)}"></header>
+<main id="contenu" class="pub-legal">
+  <h1>Conditions d'utilisation</h1>
+  <section><h2>1. Objet</h2><p>TradeIO est un outil d'automatisation de l'investissement programmé (DCA) en crypto-actifs. L'accès est réservé aux personnes invitées par l'éditeur. Utiliser le service vaut acceptation des présentes conditions.</p></section>
+  <section><h2>2. Pas de conseil en investissement</h2><p>Les signaux, décisions et simulations sont produits automatiquement. Ils ne constituent ni un conseil ni une recommandation personnalisée. Vous restez seul responsable de vos investissements.</p></section>
+  <section><h2>3. Risques</h2><p>Les crypto-actifs sont très volatils : vous pouvez perdre tout ou partie du capital engagé. Les performances passées ou simulées ne préjugent pas des performances futures.</p></section>
+  <section><h2>4. Compte et clés d'API</h2><ul>
+    <li>Votre compte est personnel : gardez vos identifiants et votre clé d'accès confidentiels.</li>
+    <li>Vos fonds restent sur vos comptes d'échange. Ne donnez jamais le droit de retrait à une clé d'API.</li>
+    <li>Une clé d'exécution permet à TradeIO de passer des ordres selon vos réglages. Vous pouvez la révoquer à tout moment chez la plateforme.</li></ul></section>
+  <section><h2>5. Disponibilité et responsabilité</h2><p>Le service est fourni en l'état, sans garantie de disponibilité, d'exactitude ni de résultat. Il peut être modifié, suspendu ou arrêté. Une panne, une erreur logicielle ou la défaillance d'une plateforme tierce peut empêcher ou fausser une opération : surveillez vos comptes. La responsabilité de l'éditeur est limitée dans la mesure permise par la loi.</p></section>
+  <section><h2>6. Obligations fiscales</h2><p>Vous êtes responsable de la déclaration de vos comptes et de vos gains auprès de l'administration compétente.</p></section>
+  <section><h2>7. Fin d'accès</h2><p>Vous pouvez demander la suppression de votre compte à tout moment. L'éditeur peut désactiver un compte en cas d'usage abusif ou d'arrêt du service.</p></section>
+  <section><h2>8. Droit applicable</h2><p>Les présentes conditions sont soumises au droit français.</p></section>
+  <p class="note"><a th:href="@{/}">← Retour à l'accueil</a></p>
+</main>
+<footer th:replace="~{fragments/public :: footer}"></footer>
+</body>
+</html>

@@ -8,7 +8,7 @@ empreinte: 8a6a2fd6eb
 
 Vérifié le : 2026-10-30. Source de vérité visuelle : maquettes (Artifact « TradeIO Maquettes » : `PlaqueB_Tel`, `PlaqueB_PC`, boards `Widgets · piste B`, `… · Rainbow`, `… courbes v3`). Cette page fixe les règles ; en cas d'écart, les valeurs ci-dessous font foi pour l'implémentation.
 
-Périmètre : thèmes sombre (défaut) et clair, mêmes noms de tokens, valeurs différentes ; le choix se fait dans les réglages personnels (« Apparence », préférence serveur). Pas de variantes de style en parallèle.
+Périmètre : application et pages publiques en thème sombre uniquement (aucun choix proposé) ; les tokens clairs (mêmes noms) restent définis dans le CSS. Pas de variantes de style en parallèle.
 
 Organisation des écrans : [`../etudes/etude-architecture-interface.md`](../etudes/etude-architecture-interface.md). Données affichées et backs nécessaires : [`inventaire-options-affichage.md`](inventaire-options-affichage.md).
 

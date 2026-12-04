@@ -89,6 +89,20 @@ class PublicPagesTest {
     }
 
     @Test
+    @DisplayName("pied de page : mentions légales, conditions et contact servis ; plus de bascule de thème")
+    void footerPages() throws Exception {
+        when(facade.getConnectedUser()).thenReturn(null);
+        assertThat(render("/")).contains("href=\"/mentions-legales\"").contains("href=\"/conditions\"").contains("href=\"/contact\"").contains("/assets/app/img/crypto/btc.svg").doesNotContain("theme-toggle");
+        LegalPagesController legal = new LegalPagesController();
+        ReflectionTestUtils.setField(legal, "contactEmail", "contact@example.org");
+        MockMvc legalMvc = MockMvcBuilders.standaloneSetup(legal).setViewResolvers(newViewResolver()).build();
+        for (String[] page : new String[][] { { "/mentions-legales", "Hébergeur" }, { "/conditions", "Droit applicable" }, { "/contact", "mailto:contact@example.org" } }) {
+            String html = legalMvc.perform(get(page[0]).accept(MediaType.TEXT_HTML)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+            assertThat(html).contains(page[1]);
+        }
+    }
+
+    @Test
     @DisplayName("/login : champs du formulaire, erreur affichée sur demande, retour à l'accueil")
     void loginPage() throws Exception {
         when(facade.getConnectedUser()).thenReturn(null);
