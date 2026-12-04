@@ -51,7 +51,7 @@ public class JobScheduleCheck implements DoctorCheck {
                     ZoneId.of(ExecutionDefaults.SCHEDULER_ZONE)),
             DoctorDefaults.JOB_EXECUTION, new JobSpec(ExecutionDefaults.RUN_CRON_PROPERTY,
                     ZoneId.of(ExecutionDefaults.SCHEDULER_ZONE)),
-            DoctorDefaults.JOB_DAILY_RECAP, new JobSpec(NotificationDefaults.RECAP_CRON_PROPERTY, NotificationDefaults.ZONE));
+            DoctorDefaults.JOB_DAILY_RECAP, new JobSpec(NotificationDefaults.RECAP_CRON_PROPERTY, NotificationDefaults.DEFAULT_ZONE));
 
     private final Environment environment;
     private final JobRunRepository jobRuns;

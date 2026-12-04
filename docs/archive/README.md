@@ -1,8 +1,8 @@
 ---
 statut: index
 sujet: Index des archives
-modifié_le: 2026-12-03
-empreinte: 51e2ee66ae
+modifié_le: 2026-12-04
+empreinte: cea2f0683d
 ---
 # Archive
 
@@ -77,3 +77,4 @@ Documents conservés pour l'historique. **Jamais une référence de l'état cour
 | [`etudes/etude-plafond-ath-mesure.md`](etudes/etude-plafond-ath-mesure.md) | 2026-11-20 | Étude close : décision reprise dans decisions/full-autonome-v1.md | Claude |
 | [`etudes/etude-notifications-lot-b-telegram.md`](etudes/etude-notifications-lot-b-telegram.md) | 2026-12-02 | décisions reprises dans architecture/16-notifications.md et decisions/notifications.md | claude |
 | [`etudes/etude-notifications-lot-d.md`](etudes/etude-notifications-lot-d.md) | 2026-12-03 | Décision reprise dans architecture\/16-notifications.md, 12-doctor.md et decisions\/ | — |
+| [`etudes/etude-notifications-digest-fuseau.md`](etudes/etude-notifications-digest-fuseau.md) | 2026-12-04 | Décision reprise dans architecture/16-notifications.md et decisions/notifications.md | — |

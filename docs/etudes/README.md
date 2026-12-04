@@ -1,7 +1,7 @@
 ---
 statut: index
 sujet: Index des études actives
-modifié_le: 2026-12-03
+modifié_le: 2026-12-04
 empreinte: fee23004a4
 ---
 # Études (journal de conception daté)

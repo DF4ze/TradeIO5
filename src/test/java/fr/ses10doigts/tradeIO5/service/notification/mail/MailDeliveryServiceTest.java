@@ -23,6 +23,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -130,12 +131,12 @@ class MailDeliveryServiceTest {
     @DisplayName("envoi réussi : SENT une seule fois, avec le lien de désinscription")
     void sent() {
         NotificationDelivery d = pending(credential());
-        service.deliverOne(9L);
+        service.deliver(List.of(9L));
         assertEquals(DeliveryStatus.SENT, d.getStatus());
         assertEquals(1, d.getAttempts());
         assertEquals(T0, d.getSentAt());
         verify(gateway).send("alice@mail.fr", "sujet", "texte", "<p>html</p>", "https://tradeio.example/unsub");
-        service.deliverOne(9L);
+        service.deliver(List.of(9L));
         verify(gateway).send(any(), any(), any(), any(), any());
     }
 
@@ -144,7 +145,7 @@ class MailDeliveryServiceTest {
     void redirected() {
         when(redirect.activeAddress()).thenReturn(Optional.of("test@mail.fr"));
         NotificationDelivery d = pending(credential());
-        service.deliverOne(9L);
+        service.deliver(List.of(9L));
         assertEquals(DeliveryStatus.SENT, d.getStatus());
         verify(gateway).send(eq("test@mail.fr"), any(), any(), any(), any());
     }
@@ -155,13 +156,13 @@ class MailDeliveryServiceTest {
         when(redirect.activeAddress()).thenReturn(Optional.of("test@mail.fr"));
         user.setEmailVerified(false);
         NotificationDelivery d = pending(credential());
-        service.deliverOne(9L);
+        service.deliver(List.of(9L));
         assertEquals(DeliveryStatus.SKIPPED, d.getStatus());
         user.setEmailVerified(true);
         for (String email : new String[] { "Alice@TradeIO.local", "oklm@example.com", " " }) {
             user.setEmail(email);
             d = pending(credential());
-            service.deliverOne(9L);
+            service.deliver(List.of(9L));
             assertEquals(DeliveryStatus.SKIPPED, d.getStatus(), email);
         }
         verify(gateway, never()).send(any(), any(), any(), any(), any());
@@ -172,14 +173,14 @@ class MailDeliveryServiceTest {
     void retries() {
         doThrow(new MailTransportException(MailSendErrorReason.UNAVAILABLE, null)).when(gateway).send(any(), any(), any(), any(), any());
         NotificationDelivery d = pending(credential());
-        service.deliverOne(9L);
+        service.deliver(List.of(9L));
         assertEquals(DeliveryStatus.PENDING, d.getStatus());
         assertEquals(T0.plus(Duration.ofMinutes(1)), d.getNextAttemptAt());
-        service.deliverOne(9L);
+        service.deliver(List.of(9L));
         assertEquals(T0.plus(Duration.ofMinutes(5)), d.getNextAttemptAt());
-        service.deliverOne(9L);
+        service.deliver(List.of(9L));
         assertEquals(T0.plus(Duration.ofMinutes(15)), d.getNextAttemptAt());
-        service.deliverOne(9L);
+        service.deliver(List.of(9L));
         assertEquals(DeliveryStatus.FAILED, d.getStatus());
         assertEquals(4, d.getAttempts());
         assertNull(d.getNextAttemptAt());
@@ -191,7 +192,7 @@ class MailDeliveryServiceTest {
     void terminalFailures() {
         doThrow(new MailTransportException(MailSendErrorReason.AUTH, null)).when(gateway).send(any(), any(), any(), any(), any());
         NotificationDelivery d = pending(credential());
-        service.deliverOne(9L);
+        service.deliver(List.of(9L));
         assertEquals(DeliveryStatus.FAILED, d.getStatus());
         assertEquals("AUTH", d.getError());
         assertEquals(1, d.getAttempts());
@@ -203,18 +204,18 @@ class MailDeliveryServiceTest {
         Notification cleared = credential();
         cleared.setClearedAt(T0);
         NotificationDelivery d = pending(cleared);
-        service.deliverOne(9L);
+        service.deliver(List.of(9L));
         assertEquals(DeliveryStatus.SKIPPED, d.getStatus());
 
         Notification old = credential();
         old.setCreatedAt(T0.minus(Duration.ofHours(2)));
         d = pending(old);
-        service.deliverOne(9L);
+        service.deliver(List.of(9L));
         assertEquals(DeliveryStatus.SKIPPED, d.getStatus());
 
         d = pending(credential());
         when(gateway.available()).thenReturn(false);
-        service.deliverOne(9L);
+        service.deliver(List.of(9L));
         assertEquals(DeliveryStatus.SKIPPED, d.getStatus());
         verify(gateway, never()).send(any(), any(), any(), any(), any());
     }
@@ -243,5 +244,41 @@ class MailDeliveryServiceTest {
         assertEquals(end, cap.getValue().getNextAttemptAt());
         assertEquals(end, cap.getValue().getDeferUntil());
         assertEquals(DeliveryStatus.PENDING, cap.getValue().getStatus());
+    }
+
+    private NotificationDelivery deferred(long id, NotificationFlow flow, NotificationType type) {
+        Notification n = notif(flow, type, NotificationSeverity.ERROR);
+        n.setCreatedAt(T0.minus(Duration.ofHours(8)));
+        NotificationDelivery d = NotificationDelivery.builder().id(id).notification(n).channel(DeliveryChannel.MAIL)
+                .status(DeliveryStatus.PENDING).attempts(0).deferUntil(T0).nextAttemptAt(T0).build();
+        when(deliveries.findById(id)).thenReturn(Optional.of(d));
+        return d;
+    }
+
+    @Test
+    @DisplayName("réveil : un seul digest USER + ADMIN, un lien de désinscription par type, pas d'en-tête List-Unsubscribe")
+    void digest() {
+        when(mailPrefs.types(user)).thenReturn(EnumSet.of(NotificationType.CREDENTIAL_PROBLEM, NotificationType.ASSET_TO_VALIDATE));
+        when(builder.buildDigest(any(), any(), any())).thenReturn(new MailMessageBuilder.Content("digest", "t", "h"));
+        NotificationDelivery a = deferred(1L, NotificationFlow.USER, NotificationType.CREDENTIAL_PROBLEM);
+        NotificationDelivery b = deferred(2L, NotificationFlow.ADMIN, NotificationType.ASSET_TO_VALIDATE);
+        when(deliveries.findDueDeferred(any(), any(), any())).thenReturn(List.of(a, b));
+        assertEquals(1, service.deliverDue());
+        verify(gateway).send("alice@mail.fr", "digest", "t", "h", null);
+        verify(unsubscribe).url(user, NotificationType.CREDENTIAL_PROBLEM);
+        verify(unsubscribe).url(user, NotificationType.ASSET_TO_VALIDATE);
+        assertEquals(DeliveryStatus.SENT, a.getStatus());
+        assertEquals(DeliveryStatus.SENT, b.getStatus());
+    }
+
+    @Test
+    @DisplayName("réveil : désinscription pendant la nuit => SKIPPED, la remise restante part en unitaire")
+    void unsubscribedDuringNight() {
+        NotificationDelivery a = deferred(1L, NotificationFlow.USER, NotificationType.CREDENTIAL_PROBLEM);
+        NotificationDelivery gone = deferred(2L, NotificationFlow.USER, NotificationType.PLAN_PROBLEM);
+        service.deliver(List.of(1L, 2L));
+        assertEquals(DeliveryStatus.SENT, a.getStatus());
+        assertEquals(DeliveryStatus.SKIPPED, gone.getStatus());
+        verify(builder, never()).buildDigest(any(), any(), any());
     }
 }

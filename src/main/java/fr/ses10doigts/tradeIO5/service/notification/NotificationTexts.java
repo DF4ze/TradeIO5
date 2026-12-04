@@ -61,7 +61,7 @@ public final class NotificationTexts {
         return safe(colon < 0 ? key : key.substring(0, colon));
     }
 
-    private static String safe(String value) {
+    static String safe(String value) {
         return value.replaceAll("[^A-Za-z0-9_\\-]", "");
     }
 }

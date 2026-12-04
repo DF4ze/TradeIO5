@@ -16,6 +16,7 @@ import fr.ses10doigts.tradeIO5.repository.notification.NotificationDeliveryRepos
 import fr.ses10doigts.tradeIO5.repository.notification.TelegramLinkRepository;
 import fr.ses10doigts.tradeIO5.security.model.User;
 import fr.ses10doigts.tradeIO5.service.market.FixedDomainClock;
+import fr.ses10doigts.tradeIO5.service.notification.DeliveryRetryPolicy;
 import fr.ses10doigts.tradeIO5.service.notification.NotificationSettingsService;
 import fr.ses10doigts.tradeIO5.service.preferences.UserPreferencesService;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,7 +27,9 @@ import org.springframework.transaction.PlatformTransactionManager;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -127,12 +130,12 @@ class TelegramDeliveryServiceTest {
     @DisplayName("envoi réussi : SENT, un seul envoi")
     void sent() {
         NotificationDelivery d = pending(notif(NotificationFlow.USER, NotificationType.CREDENTIAL_PROBLEM, NotificationSeverity.ERROR));
-        service.deliverOne(9L);
+        service.deliver(List.of(9L));
         assertEquals(DeliveryStatus.SENT, d.getStatus());
         assertEquals(1, d.getAttempts());
         assertEquals(T0, d.getSentAt());
         verify(bots).send(eq(TelegramBotRole.USER), eq(42L), any());
-        service.deliverOne(9L);
+        service.deliver(List.of(9L));
         verify(bots).send(any(), anyLong(), any());
     }
 
@@ -141,14 +144,14 @@ class TelegramDeliveryServiceTest {
     void retries() {
         doThrow(new TelegramSendException(TelegramSendErrorReason.UNAVAILABLE, 502, null, "x", null)).when(bots).send(any(), anyLong(), any());
         NotificationDelivery d = pending(notif(NotificationFlow.USER, NotificationType.CREDENTIAL_PROBLEM, NotificationSeverity.ERROR));
-        service.deliverOne(9L);
+        service.deliver(List.of(9L));
         assertEquals(DeliveryStatus.PENDING, d.getStatus());
         assertEquals(T0.plus(Duration.ofMinutes(1)), d.getNextAttemptAt());
-        service.deliverOne(9L);
+        service.deliver(List.of(9L));
         assertEquals(T0.plus(Duration.ofMinutes(5)), d.getNextAttemptAt());
-        service.deliverOne(9L);
+        service.deliver(List.of(9L));
         assertEquals(T0.plus(Duration.ofMinutes(15)), d.getNextAttemptAt());
-        service.deliverOne(9L);
+        service.deliver(List.of(9L));
         assertEquals(DeliveryStatus.FAILED, d.getStatus());
         assertEquals(4, d.getAttempts());
         assertNull(d.getNextAttemptAt());
@@ -159,7 +162,7 @@ class TelegramDeliveryServiceTest {
     void retryAfter() {
         doThrow(new TelegramSendException(TelegramSendErrorReason.RATE_LIMITED, 429, 120, "x", null)).when(bots).send(any(), anyLong(), any());
         NotificationDelivery d = pending(notif(NotificationFlow.USER, NotificationType.CREDENTIAL_PROBLEM, NotificationSeverity.ERROR));
-        service.deliverOne(9L);
+        service.deliver(List.of(9L));
         assertEquals(T0.plus(Duration.ofSeconds(120)), d.getNextAttemptAt());
     }
 
@@ -168,7 +171,7 @@ class TelegramDeliveryServiceTest {
     void blocked() {
         doThrow(new TelegramSendException(TelegramSendErrorReason.BOT_BLOCKED, 403, null, "x", null)).when(bots).send(any(), anyLong(), any());
         NotificationDelivery d = pending(notif(NotificationFlow.USER, NotificationType.CREDENTIAL_PROBLEM, NotificationSeverity.ERROR));
-        service.deliverOne(9L);
+        service.deliver(List.of(9L));
         assertEquals(DeliveryStatus.FAILED, d.getStatus());
         verify(links).delete(link);
     }
@@ -178,7 +181,7 @@ class TelegramDeliveryServiceTest {
     void unauthorized() {
         doThrow(new TelegramSendException(TelegramSendErrorReason.UNAUTHORIZED, 401, null, "x", null)).when(bots).send(any(), anyLong(), any());
         NotificationDelivery d = pending(notif(NotificationFlow.USER, NotificationType.CREDENTIAL_PROBLEM, NotificationSeverity.ERROR));
-        service.deliverOne(9L);
+        service.deliver(List.of(9L));
         assertEquals(DeliveryStatus.FAILED, d.getStatus());
         verify(links, never()).delete(any());
     }
@@ -189,18 +192,18 @@ class TelegramDeliveryServiceTest {
         Notification cleared = notif(NotificationFlow.USER, NotificationType.CREDENTIAL_PROBLEM, NotificationSeverity.ERROR);
         cleared.setClearedAt(T0);
         NotificationDelivery d = pending(cleared);
-        service.deliverOne(9L);
+        service.deliver(List.of(9L));
         assertEquals(DeliveryStatus.SKIPPED, d.getStatus());
 
         Notification old = notif(NotificationFlow.USER, NotificationType.CREDENTIAL_PROBLEM, NotificationSeverity.ERROR);
         old.setCreatedAt(T0.minus(Duration.ofHours(2)));
         d = pending(old);
-        service.deliverOne(9L);
+        service.deliver(List.of(9L));
         assertEquals(DeliveryStatus.SKIPPED, d.getStatus());
 
         d = pending(notif(NotificationFlow.USER, NotificationType.CREDENTIAL_PROBLEM, NotificationSeverity.ERROR));
         when(linkService.find(any(), any())).thenReturn(Optional.empty());
-        service.deliverOne(9L);
+        service.deliver(List.of(9L));
         assertEquals(DeliveryStatus.SKIPPED, d.getStatus());
         verify(bots, never()).send(any(), anyLong(), any());
     }
@@ -229,5 +232,93 @@ class TelegramDeliveryServiceTest {
         assertEquals(end, cap.getValue().getNextAttemptAt());
         assertEquals(end, cap.getValue().getDeferUntil());
         assertEquals(DeliveryStatus.PENDING, cap.getValue().getStatus());
+    }
+
+    private NotificationDelivery deferred(long id, NotificationType type, String asset) {
+        Notification n = notif(NotificationFlow.USER, type, NotificationSeverity.ERROR);
+        n.setAssetSymbol(asset);
+        n.setMessage("solde 1234,56");
+        n.setCreatedAt(T0.minus(Duration.ofHours(8)));
+        NotificationDelivery d = NotificationDelivery.builder().id(id).notification(n).channel(DeliveryChannel.TELEGRAM)
+                .status(DeliveryStatus.PENDING).attempts(0).deferUntil(T0).nextAttemptAt(T0).build();
+        when(deliveries.findById(id)).thenReturn(Optional.of(d));
+        return d;
+    }
+
+    @Test
+    @DisplayName("réveil, N remises : un seul message de synthèse, sans montant, toutes SENT")
+    void digest() {
+        NotificationDelivery a = deferred(1L, NotificationType.CREDENTIAL_PROBLEM, "BTC");
+        NotificationDelivery b = deferred(2L, NotificationType.CREDENTIAL_PROBLEM, "ETH");
+        when(deliveries.findDueDeferred(any(), any(), any())).thenReturn(List.of(a, b));
+        assertEquals(1, service.deliverDue());
+        ArgumentCaptor<String> text = ArgumentCaptor.forClass(String.class);
+        verify(bots).send(eq(TelegramBotRole.USER), eq(42L), text.capture());
+        assertTrue(text.getValue().contains("2 notifications pendant les heures calmes"));
+        assertTrue(text.getValue().contains("problème de clé d'exchange ×2 (BTC, ETH)"));
+        assertFalse(text.getValue().contains("1234"));
+        assertEquals(DeliveryStatus.SENT, a.getStatus());
+        assertEquals(DeliveryStatus.SENT, b.getStatus());
+    }
+
+    @Test
+    @DisplayName("réveil, une seule remise restante (autres clôturée / type décoché) : message unitaire")
+    void digestDownToOne() {
+        NotificationDelivery a = deferred(1L, NotificationType.CREDENTIAL_PROBLEM, "BTC");
+        NotificationDelivery cleared = deferred(2L, NotificationType.CREDENTIAL_PROBLEM, "ETH");
+        cleared.getNotification().setClearedAt(T0);
+        NotificationDelivery unchecked = deferred(3L, NotificationType.PLAN_PROBLEM, "SOL");
+        service.deliver(List.of(1L, 2L, 3L));
+        ArgumentCaptor<String> text = ArgumentCaptor.forClass(String.class);
+        verify(bots).send(any(), anyLong(), text.capture());
+        assertFalse(text.getValue().contains("heures calmes"));
+        assertEquals(DeliveryStatus.SENT, a.getStatus());
+        assertEquals(DeliveryStatus.SKIPPED, cleared.getStatus());
+        assertEquals(DeliveryStatus.SKIPPED, unchecked.getStatus());
+    }
+
+    @Test
+    @DisplayName("réveil : un groupe par user et par bot ; groupe de plus d'un lot non coupé")
+    void grouping() {
+        List<NotificationDelivery> due = new ArrayList<>();
+        for (long id = 1; id <= DeliveryRetryPolicy.BATCH + 5; id++) {
+            due.add(deferred(id, NotificationType.CREDENTIAL_PROBLEM, "BTC"));
+        }
+        NotificationDelivery admin = deferred(100L, NotificationType.ASSET_TO_VALIDATE, "SOL");
+        admin.getNotification().setFlow(NotificationFlow.ADMIN);
+        due.add(admin);
+        when(deliveries.findDueDeferred(any(), any(), any())).thenReturn(due);
+        assertEquals(2, service.deliverDue());
+        verify(bots).send(eq(TelegramBotRole.USER), anyLong(), any());
+        verify(bots).send(eq(TelegramBotRole.SYSTEM), anyLong(), any());
+        assertTrue(due.stream().allMatch(d -> d.getStatus() == DeliveryStatus.SENT));
+    }
+
+    @Test
+    @DisplayName("digest en échec : même échéance de retry pour tout le groupe, FAILED au 4e échec")
+    void digestRetries() {
+        doThrow(new TelegramSendException(TelegramSendErrorReason.UNAVAILABLE, 502, null, "x", null)).when(bots).send(any(), anyLong(), any());
+        NotificationDelivery a = deferred(1L, NotificationType.CREDENTIAL_PROBLEM, "BTC");
+        NotificationDelivery b = deferred(2L, NotificationType.CREDENTIAL_PROBLEM, "ETH");
+        service.deliver(List.of(1L, 2L));
+        assertEquals(T0.plus(Duration.ofMinutes(1)), a.getNextAttemptAt());
+        assertEquals(a.getNextAttemptAt(), b.getNextAttemptAt());
+        assertEquals(T0, a.getDeferUntil());
+        for (int i = 0; i < 3; i++) {
+            service.deliver(List.of(1L, 2L));
+        }
+        assertEquals(DeliveryStatus.FAILED, a.getStatus());
+        assertEquals(DeliveryStatus.FAILED, b.getStatus());
+    }
+
+    @Test
+    @DisplayName("digest : bot bloqué => tout FAILED, liaison supprimée une fois")
+    void digestBlocked() {
+        doThrow(new TelegramSendException(TelegramSendErrorReason.BOT_BLOCKED, 403, null, "x", null)).when(bots).send(any(), anyLong(), any());
+        deferred(1L, NotificationType.CREDENTIAL_PROBLEM, "BTC");
+        NotificationDelivery b = deferred(2L, NotificationType.CREDENTIAL_PROBLEM, "ETH");
+        service.deliver(List.of(1L, 2L));
+        assertEquals(DeliveryStatus.FAILED, b.getStatus());
+        verify(links).delete(link);
     }
 }

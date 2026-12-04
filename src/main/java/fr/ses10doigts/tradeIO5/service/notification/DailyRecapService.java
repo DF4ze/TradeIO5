@@ -24,8 +24,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalTime;
-import java.time.ZonedDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.EnumSet;
 import java.util.List;
@@ -35,12 +34,12 @@ import java.util.TreeMap;
 
 /**
  * Récap quotidien du flux USER : événements du jour agrégés (ordres réels exécutés, qui ne sont pas notifiés à l'unité, et notifications du user), à
- * l'heure choisie par le user ({@link NotificationSettingsService}, heure de Paris). Le récap est une {@code Notification} {@code DAILY_RECAP} (INFO) :
+ * l'heure choisie par le user ({@link NotificationSettingsService}, dans son fuseau). Le récap est une {@code Notification} {@code DAILY_RECAP} (INFO) :
  * On App, remises Mail / Telegram (si le canal est coché) et purge sont celles du modèle commun. Rien à dire dans la fenêtre ⇒ aucune notification.
  *
  * <p>Fenêtre = {@code [dernier récap, maintenant)} (jalon {@code last_recap_at}) : un arrêt du serveur est rattrapé au passage suivant sans trou ni
  * doublon. Le message est <b>sans montant ni solde</b> (comptes et actifs seulement) : il sort tel quel sur Mail et Telegram. Le job
- * ({@code DailyRecapJob}) passe toutes les 15 min ; un user n'est traité qu'une fois par jour de Paris.
+ * ({@code DailyRecapJob}) passe toutes les 15 min ; un user n'est traité qu'une fois par jour de son fuseau.
  */
 @Slf4j
 @Service
@@ -101,7 +100,8 @@ public class DailyRecapService {
         UserTradingSettings row = settingsRepository.findByUser(user).orElseGet(() -> UserTradingSettings.builder().user(user)
                 .riskCursor(UserTradingSettingsService.DEFAULT_RISK_CURSOR).build());
         NotificationSettingsService.Settings s = settings.get(user);
-        if (!isDue(s.recapMinute(), row.getLastRecapAt(), now)) {
+        ZoneId zone = ZoneId.of(s.timeZone());
+        if (!isDue(s.recapMinute(), row.getLastRecapAt(), now, zone)) {
             return null;
         }
         Instant from = row.getLastRecapAt() != null ? row.getLastRecapAt() : now.minus(Duration.ofDays(1));
@@ -111,22 +111,20 @@ public class DailyRecapService {
         if (!s.recapEnabled()) {
             return false;
         }
-        Optional<String> message = message(now.atZone(NotificationDefaults.ZONE).toLocalDate(), executedOrders(user, from, now), eventTypes(user, from, now));
+        Optional<String> message = message(now.atZone(zone).toLocalDate(), executedOrders(user, from, now), eventTypes(user, from, now));
         if (message.isEmpty()) {
             return false;
         }
         notificationService.publish(user, new NotificationEvent(NotificationFlow.USER, NotificationType.DAILY_RECAP, NotificationSeverity.INFO,
-                NotificationType.DAILY_RECAP + ":" + now.atZone(NotificationDefaults.ZONE).toLocalDate(), message.get(), null));
+                NotificationType.DAILY_RECAP + ":" + now.atZone(zone).toLocalDate(), message.get(), null));
         return true;
     }
 
-    /** Dû : l'heure du jour (Paris) est passée et aucun récap n'a encore été traité ce jour-là. */
-    static boolean isDue(int recapMinute, Instant lastRecapAt, Instant now) {
-        ZonedDateTime local = now.atZone(NotificationDefaults.ZONE);
-        LocalDate today = local.toLocalDate();
-        Instant dueAt = ZonedDateTime.of(today, LocalTime.of(recapMinute / 60, recapMinute % 60), NotificationDefaults.ZONE).toInstant();
-        boolean reached = !now.isBefore(dueAt);
-        boolean doneToday = lastRecapAt != null && !lastRecapAt.atZone(NotificationDefaults.ZONE).toLocalDate().isBefore(today);
+    /** Dû : l'heure du jour (fuseau du user) est passée et aucun récap n'a encore été traité ce jour-là. */
+    static boolean isDue(int recapMinute, Instant lastRecapAt, Instant now, ZoneId zone) {
+        LocalDate today = now.atZone(zone).toLocalDate();
+        boolean reached = !now.isBefore(LocalTimes.at(today, recapMinute, zone, null));
+        boolean doneToday = lastRecapAt != null && !lastRecapAt.atZone(zone).toLocalDate().isBefore(today);
         return reached && !doneToday;
     }
 

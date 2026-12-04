@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.List;
 import java.util.Map;
 
 /** Canal On App : notifications de l'utilisateur connecté (flux admin en plus pour un admin). */
@@ -49,13 +50,19 @@ public class UserNotificationController {
         return ResponseEntity.noContent().build();
     }
 
-    /** Récap quotidien et heures calmes du user (heure de Paris, minutes depuis minuit) ; {@code quietStartMin} / {@code quietEndMin} nuls = pas d'heures calmes. */
+    /** Récap quotidien et heures calmes du user (minutes depuis minuit, dans son fuseau) ; {@code quietStartMin} / {@code quietEndMin} nuls = pas d'heures calmes. */
     @GetMapping("/settings")
     public NotificationSettingsService.Settings settings() {
         return settings.get(authenticationFacade.getConnectedUser());
     }
 
-    /** Remplace ces réglages ; 400 si une heure est invalide (hors 0-1439, ou heure du récap hors pas de 15 min). */
+    /** Fuseaux proposés pour {@code timeZone}. */
+    @GetMapping("/settings/time-zones")
+    public List<String> timeZones() {
+        return NotificationSettingsService.timeZones();
+    }
+
+    /** Remplace ces réglages ; 400 si une heure est invalide (hors 0-1439, ou heure du récap hors pas de 15 min) ou le fuseau inconnu. */
     @PutMapping("/settings")
     public NotificationSettingsService.Settings updateSettings(@RequestBody NotificationSettingsService.Settings request) {
         try {

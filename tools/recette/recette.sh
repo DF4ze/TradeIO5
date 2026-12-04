@@ -165,6 +165,12 @@ grep -vE '^\s*(#|$)' "$HERE/expected-drops.txt" 2>/dev/null | tr -d '\r' > "$REP
 awk -F'\t' 'NR==FNR{ok[$0]=1; next} !($3=="MISSING" && ($1 in ok))' "$REPORT_DIR/expected-drops.lst" "$REPORT_DIR/counts-diff-all.tsv" > "$REPORT_DIR/counts-diff.tsv"
 awk -F'\t' 'NR==FNR{ok[$0]=1; next} ($3=="MISSING" && ($1 in ok))' "$REPORT_DIR/expected-drops.lst" "$REPORT_DIR/counts-diff-all.tsv" > "$REPORT_DIR/counts-dropped-expected.tsv"
 [ -s "$REPORT_DIR/counts-dropped-expected.tsv" ] && { check ok "tables supprimées attendues (expected-drops.txt)" "$(cut -f1 "$REPORT_DIR/counts-dropped-expected.tsv" | paste -sd, -)"; }
+# baisses de lignes attendues et bornées (expected-drops.txt, "table N") : non bloquantes jusqu'à N lignes, 0 inclus
+awk -v lst="$REPORT_DIR/expected-drops.lst" -v tol="$REPORT_DIR/counts-shrunk-expected.tsv" -F'\t' '
+  BEGIN { while ((getline l < lst) > 0) if (split(l, a, " ") == 2) max[a[1]] = a[2] + 0; printf "" > tol }
+  ($1 in max) && $3 != "MISSING" && $2 - $3 <= max[$1] { print > tol; next }
+  { print }' "$REPORT_DIR/counts-diff.tsv" > "$REPORT_DIR/counts-diff.tmp" && mv "$REPORT_DIR/counts-diff.tmp" "$REPORT_DIR/counts-diff.tsv"
+[ -s "$REPORT_DIR/counts-shrunk-expected.tsv" ] && { check ok "baisses de lignes attendues (expected-drops.txt)" "$(awk -F'\t' '{print $1" "$2"->"$3}' "$REPORT_DIR/counts-shrunk-expected.tsv" | paste -sd, -)"; }
 if [ -s "$REPORT_DIR/counts-diff.tsv" ]; then
   check ko "tables dont le nombre de lignes a baissé ou qui ont disparu (table / avant / après)" "à justifier (migration de nettoyage attendue ?)"
   block "Écarts :" "$REPORT_DIR/counts-diff.tsv" 20

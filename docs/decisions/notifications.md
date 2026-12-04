@@ -3,7 +3,7 @@ statut: decision
 sujet: notifications
 cree_le: 2026-12-02
 modifié_le: 2026-12-04
-empreinte: 2835722b14
+empreinte: 128f673fc7
 ---
 # notifications
 
@@ -16,8 +16,10 @@ empreinte: 2835722b14
 - Canal Mail : **e-mail réel et vérifié** par lien, obligatoire à la création de compte (admin et inscription publique). Adresses existantes hors placeholder : « non vérifiées » jusqu'au clic ; `System` n'est pas modifié. Gestion du mot de passe = TODO de [`known-gaps/notifications.md`](../known-gaps/notifications.md).
 - **Redirection des e-mails** vers une boîte de test : activable / désactivable par case à cocher Admin, signalée par un WARN du Docteur tant qu'elle est active.
 - Lot C, SMTP : relais externe via un **compte Gmail dédié** à TradeIO (mot de passe d'application) tant qu'il n'y a pas de domaine ; relais interchangeable par simples propriétés. **Dev : envoi actif avec redirection. Recette : envoi désactivé.** Pas d'anonymisation de dump dans le lot C (TODO).
-- **Récap quotidien** : les ordres réels exécutés vont dans le récap, pas en notif unitaire. L'heure du récap est un paramètre de notification du user : défaut **10:00**, fuseau **Europe/Paris fixe** (pas de fuseau par user). Récap actif par défaut sur On App, Mail et Telegram ; sur Mail et Telegram : comptes et actifs seulement, **sans montant**. Rien à dire = pas de récap.
-- **Heures calmes** (lot D) : plage par user (heure de Paris) pendant laquelle les remises Telegram / Mail sont différées (On App inchangé), désactivées par défaut. Seule l'alarme SYSTEM CRIT du flux admin n'est jamais différée ; « actif à valider » et le flux user le sont.
+- **Récap quotidien** : les ordres réels exécutés vont dans le récap, pas en notif unitaire. L'heure du récap est un paramètre de notification du user : défaut **10:00**, dans le fuseau du user. Récap actif par défaut sur On App, Mail et Telegram ; sur Mail et Telegram : comptes et actifs seulement, **sans montant**. Rien à dire = pas de récap.
+- **Heures calmes** (lot D) : plage par user pendant laquelle les remises Telegram / Mail sont différées (On App inchangé), désactivées par défaut. Seule l'alarme SYSTEM CRIT du flux admin n'est jamais différée ; « actif à valider » et le flux user le sont.
+- **Fuseau par user** (défaut Europe/Paris), rangé avec les réglages de notification, pour les heures calmes et le récap.
+- **Digest au réveil** : les remises différées sont regroupées en un message par canal (Telegram : un par bot ; Mail : un seul, flux user et admin réunis) ; une seule en attente = envoi tel quel ; éligibilité revérifiée au réveil.
 - GUI : **cloche** (badge non-lus) dans l'en-tête ; **menu sur le pseudo** (Réglages utilisateur, Notifications, Déconnexion) ; préférences de canaux dans une section « Notifications » de Réglages utilisateur.
 - **Telegram** : deux bots, un **système** (alarmes Docteur SYSTEM CRIT et « actif à valider » aux admins liés) et un **user** (événements du compte). Types user par défaut sur Telegram : clé d'exchange et plan en difficulté, à ajuster à l'usage.
 - Découpage : **A** socle + On App + GUI + séparation user/admin ; **B** Telegram ; **C** Mail ; **D** récap quotidien, heures calmes, seuil de persistance (faits).

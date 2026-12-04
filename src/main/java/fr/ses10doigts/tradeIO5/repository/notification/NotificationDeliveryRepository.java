@@ -21,13 +21,15 @@ public interface NotificationDeliveryRepository extends JpaRepository<Notificati
             + "(select n.id from Notification n where n.clearedAt is not null and n.clearedAt < :cutoff)")
     int purgeOfNotificationsClearedBefore(@Param("cutoff") Instant cutoff);
 
-    /** Remises d'un canal à traiter : PENDING dont l'heure d'essai est passée (ou non fixée), les plus anciennes d'abord. */
+    /** Remises non différées d'un canal à traiter : PENDING dont l'heure d'essai est passée (ou non fixée), les plus anciennes d'abord. */
     @Query("select d from NotificationDelivery d join fetch d.notification n join fetch n.user where d.channel = :channel and d.status = :status "
-            + "and (d.nextAttemptAt is null or d.nextAttemptAt <= :now) order by d.id")
+            + "and d.deferUntil is null and (d.nextAttemptAt is null or d.nextAttemptAt <= :now) order by d.id")
     List<NotificationDelivery> findDue(@Param("channel") DeliveryChannel channel, @Param("status") DeliveryStatus status,
                                        @Param("now") Instant now, Pageable page);
 
-    /** Santé du canal : remises d'un statut dont la notification est postérieure à {@code since}. */
-    @Query("select count(d) from NotificationDelivery d where d.channel = :channel and d.status = :status and d.notification.createdAt > :since")
-    long countSince(@Param("channel") DeliveryChannel channel, @Param("status") DeliveryStatus status, @Param("since") Instant since);
+    /** Idem pour les remises différées par les heures calmes, sans limite : un groupe de digest ne doit pas être coupé par un lot. */
+    @Query("select d from NotificationDelivery d join fetch d.notification n join fetch n.user where d.channel = :channel and d.status = :status "
+            + "and d.deferUntil is not null and (d.nextAttemptAt is null or d.nextAttemptAt <= :now) order by d.id")
+    List<NotificationDelivery> findDueDeferred(@Param("channel") DeliveryChannel channel, @Param("status") DeliveryStatus status,
+                                               @Param("now") Instant now);
 }

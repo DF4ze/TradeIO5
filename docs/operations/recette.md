@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-11-11
-modifié_le: 2026-11-24
-empreinte: 95f305c3c4
+modifié_le: 2026-12-04
+empreinte: 8d33b22ce4
 ---
 # Recette et déploiement prod
 
@@ -18,7 +18,7 @@ Toute migration Flyway (et tout changement de schéma) est répétée sur une **
 | `deploy-prod.sh <jar> --go` | Déploiement prod (root). Refuse sans tampon « recette OK » du même jar (sha256, < 24 h). **Sur « go » de Clem uniquement.** Rapport : `reports/latest-deploy.md`. |
 | `clean-recette.sql` | Nettoyage de la copie : clés TRADE supprimées, clés d'exchange neutralisées (désactivées, secrets vidés), `execution_enabled=0` sur tous les liens. Aucun DDL. |
 | `allowed-errors.txt` | Motifs d'ERROR tolérés dans le journal de recette (clé maître absente, refus d'accès des smoke tests). Toute autre ERROR = KO. |
-| `expected-drops.txt` | Tables dont la suppression par une migration est attendue (nettoyage) : une table listée qui disparaît n'est pas un KO ; une baisse de lignes reste un KO. Retirer l'entrée une fois la migration en prod. |
+| `expected-drops.txt` | Pertes attendues d'une migration : `table` = disparition de la table non bloquante ; `table N` = baisse d'au plus N lignes (0 inclus) non bloquante. Tout le reste est KO. Retirer l'entrée une fois la migration en prod. |
 | `lib.sh` | Fonctions communes (chemins, lecture des properties, comptages, rapport). |
 
 `recette.sh` enchaîne :
@@ -27,7 +27,7 @@ Toute migration Flyway (et tout changement de schéma) est répétée sur une **
 3. **Démarrage** du jar (`--spring.profiles.active=recette`, lié à 127.0.0.1, `-Xmx768m`, clé agent éphémère aléatoire).
 4. **Flyway** : journal, `flyway_schema_history` (aucune migration en échec), version avant/après.
 5. **Smoke tests** avec la clé agent (`X-Api-Key`) : `/`, `/login`, `/app` (302), refus sans clé, Docteur (`GET`, `POST /run`, `/alarms`), `/api/admin/decision/scenarios`, `/api/admin/assets` (+ `/blocklist`, `/settings`). `/api/rainbow-live/assets/eligible` n'est pas couvert : il exige une session utilisateur en base (la clé agent n'en est pas une). Étendre la liste dans `recette.sh` quand un lot ajoute un endpoint critique.
-6. **Journal et base** : ERROR hors motifs autorisés, `Caused by`, WARN fréquents, comparaison des comptages avant/après (une table qui perd des lignes ou disparaît = KO à justifier).
+6. **Journal et base** : ERROR hors motifs autorisés, `Caused by`, WARN fréquents, comparaison des comptages avant/après (une table qui perd des lignes ou disparaît = KO à justifier, hors `expected-drops.txt`).
 7. Arrêt de la recette, rapport, tampon `recette-ok-<sha256>.stamp` si aucun KO.
 
 ## Authentification des tests

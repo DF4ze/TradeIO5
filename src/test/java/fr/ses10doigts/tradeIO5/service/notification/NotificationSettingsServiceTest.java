@@ -76,26 +76,26 @@ class NotificationSettingsServiceTest {
     @Test
     @DisplayName("plage 22:00-07:00 (franchit minuit) : la nuit => fin à 07:00 Paris ; en journée => rien")
     void quietEndAcrossMidnight() {
-        assertEquals(Optional.of(Instant.parse("2026-12-03T06:00:00Z")), NotificationSettingsService.quietEnd(H22, H07, NIGHT, NotificationDefaults.ZONE));
+        assertEquals(Optional.of(Instant.parse("2026-12-03T06:00:00Z")), NotificationSettingsService.quietEnd(H22, H07, NIGHT, NotificationDefaults.DEFAULT_ZONE));
         // 03:00 Paris : même plage, fin le jour même
         assertEquals(Optional.of(Instant.parse("2026-12-03T06:00:00Z")),
-                NotificationSettingsService.quietEnd(H22, H07, Instant.parse("2026-12-03T02:00:00Z"), NotificationDefaults.ZONE));
-        assertEquals(Optional.empty(), NotificationSettingsService.quietEnd(H22, H07, Instant.parse("2026-12-03T12:00:00Z"), NotificationDefaults.ZONE));
+                NotificationSettingsService.quietEnd(H22, H07, Instant.parse("2026-12-03T02:00:00Z"), NotificationDefaults.DEFAULT_ZONE));
+        assertEquals(Optional.empty(), NotificationSettingsService.quietEnd(H22, H07, Instant.parse("2026-12-03T12:00:00Z"), NotificationDefaults.DEFAULT_ZONE));
         // bornes : début inclus, fin exclue
-        assertTrue(NotificationSettingsService.quietEnd(H22, H07, Instant.parse("2026-12-02T21:00:00Z"), NotificationDefaults.ZONE).isPresent());
-        assertEquals(Optional.empty(), NotificationSettingsService.quietEnd(H22, H07, Instant.parse("2026-12-03T06:00:00Z"), NotificationDefaults.ZONE));
+        assertTrue(NotificationSettingsService.quietEnd(H22, H07, Instant.parse("2026-12-02T21:00:00Z"), NotificationDefaults.DEFAULT_ZONE).isPresent());
+        assertEquals(Optional.empty(), NotificationSettingsService.quietEnd(H22, H07, Instant.parse("2026-12-03T06:00:00Z"), NotificationDefaults.DEFAULT_ZONE));
     }
 
     @Test
     @DisplayName("plage dans la journée (13:00-14:00), plage vide ou absente, heure d'été")
     void quietEndOtherShapes() {
         assertEquals(Optional.of(Instant.parse("2026-12-02T13:00:00Z")),
-                NotificationSettingsService.quietEnd(13 * 60, 14 * 60, Instant.parse("2026-12-02T12:30:00Z"), NotificationDefaults.ZONE));
-        assertEquals(Optional.empty(), NotificationSettingsService.quietEnd(H22, H22, NIGHT, NotificationDefaults.ZONE));
-        assertEquals(Optional.empty(), NotificationSettingsService.quietEnd(null, H07, NIGHT, NotificationDefaults.ZONE));
+                NotificationSettingsService.quietEnd(13 * 60, 14 * 60, Instant.parse("2026-12-02T12:30:00Z"), NotificationDefaults.DEFAULT_ZONE));
+        assertEquals(Optional.empty(), NotificationSettingsService.quietEnd(H22, H22, NIGHT, NotificationDefaults.DEFAULT_ZONE));
+        assertEquals(Optional.empty(), NotificationSettingsService.quietEnd(null, H07, NIGHT, NotificationDefaults.DEFAULT_ZONE));
         // été (UTC+2) : 23:30 Paris = 21:30 UTC ; fin 07:00 Paris = 05:00 UTC
         assertEquals(Optional.of(Instant.parse("2026-07-02T05:00:00Z")),
-                NotificationSettingsService.quietEnd(H22, H07, Instant.parse("2026-07-01T21:30:00Z"), NotificationDefaults.ZONE));
+                NotificationSettingsService.quietEnd(H22, H07, Instant.parse("2026-07-01T21:30:00Z"), NotificationDefaults.DEFAULT_ZONE));
     }
 
     @Test
@@ -114,12 +114,63 @@ class NotificationSettingsServiceTest {
     @DisplayName("mise à jour : validation des heures (pas de 15 min pour le récap), plage vide = aucune")
     void update() {
         when(repository.findByUser(user)).thenReturn(Optional.empty());
-        assertThrows(IllegalArgumentException.class, () -> service.update(user, new NotificationSettingsService.Settings(true, true, true, 605, null, null)));
-        assertThrows(IllegalArgumentException.class, () -> service.update(user, new NotificationSettingsService.Settings(true, true, true, 600, 1500, 60)));
-        NotificationSettingsService.Settings ok = service.update(user, new NotificationSettingsService.Settings(true, false, true, 540, H22, H22));
+        assertThrows(IllegalArgumentException.class, () -> service.update(user, new NotificationSettingsService.Settings(true, true, true, 605, null, null, null)));
+        assertThrows(IllegalArgumentException.class, () -> service.update(user, new NotificationSettingsService.Settings(true, true, true, 600, 1500, 60, null)));
+        NotificationSettingsService.Settings ok = service.update(user, new NotificationSettingsService.Settings(true, false, true, 540, H22, H22, null));
         assertEquals(540, ok.recapMinute());
         assertEquals(null, ok.quietStartMin(), "plage vide = aucune");
         assertFalse(ok.recapMail());
-        assertEquals(NotificationSettingsService.quietEnd(null, null, NIGHT, NotificationDefaults.ZONE), Optional.empty());
+        assertEquals(NotificationSettingsService.quietEnd(null, null, NIGHT, NotificationDefaults.DEFAULT_ZONE), Optional.empty());
+    }
+
+    @Test
+    @DisplayName("fuseau : défaut Europe/Paris (valeur nulle ou inconnue), conservé si absent, 400 sur offset ou inconnu")
+    void timeZone() {
+        stored(UserTradingSettings.builder().user(user).build());
+        assertEquals("Europe/Paris", service.get(user).timeZone());
+        stored(UserTradingSettings.builder().user(user).timeZone("Mars/Olympus").build());
+        assertEquals("Europe/Paris", service.get(user).timeZone());
+        stored(UserTradingSettings.builder().user(user).timeZone("America/Montreal").build());
+        assertEquals("America/Montreal", service.update(user, new NotificationSettingsService.Settings(true, true, true, 600, null, null, null)).timeZone());
+        assertEquals("Asia/Tokyo", service.update(user, new NotificationSettingsService.Settings(true, true, true, 600, null, null, "Asia/Tokyo")).timeZone());
+        for (String bad : new String[] {"+02:00", "Etc/GMT+2", "Mars/Olympus"}) {
+            assertThrows(IllegalArgumentException.class,
+                    () -> service.update(user, new NotificationSettingsService.Settings(true, true, true, 600, null, null, bad)), bad);
+        }
+        assertTrue(NotificationSettingsService.timeZones().contains("Europe/Paris"));
+    }
+
+    @Test
+    @DisplayName("deux users, fuseaux différents : même instant, nuit à Paris, journée à Tokyo")
+    void perUserZone() {
+        stored(UserTradingSettings.builder().user(user).quietStartMin(H22).quietEndMin(H07).build());
+        User other = User.builder().id(2L).username("bob").build();
+        when(repository.findByUser(other)).thenReturn(Optional.of(UserTradingSettings.builder().user(other).quietStartMin(H22).quietEndMin(H07)
+                .timeZone("Asia/Tokyo").build()));
+        Instant evening = Instant.parse("2026-12-02T22:30:00Z"); // 23:30 Paris, 07:30 Tokyo
+        assertTrue(service.deferUntil(notif(NotificationFlow.USER, NotificationType.PLAN_PROBLEM, NotificationSeverity.ERROR), evening).isPresent());
+        Notification forOther = Notification.builder().user(other).flow(NotificationFlow.USER).type(NotificationType.PLAN_PROBLEM)
+                .severity(NotificationSeverity.ERROR).build();
+        assertEquals(Optional.empty(), service.deferUntil(forOther, evening));
+    }
+
+    @Test
+    @DisplayName("heure d'été (29/03) : fin de plage inexistante => instant du saut ; nuit raccourcie")
+    void springForward() {
+        assertEquals(Optional.of(Instant.parse("2026-03-29T01:00:00Z")),
+                NotificationSettingsService.quietEnd(H22, 150, Instant.parse("2026-03-29T00:30:00Z"), NotificationDefaults.DEFAULT_ZONE));
+        assertEquals(Optional.of(Instant.parse("2026-03-29T05:00:00Z")),
+                NotificationSettingsService.quietEnd(H22, H07, Instant.parse("2026-03-28T22:00:00Z"), NotificationDefaults.DEFAULT_ZONE));
+    }
+
+    @Test
+    @DisplayName("heure d'hiver (25/10) : fin doublée => 1re occurrence, 2e si la 1re est passée (jamais dans le passé)")
+    void fallBack() {
+        // 02:10 CEST (1er passage) : fin 02:30 CEST
+        assertEquals(Optional.of(Instant.parse("2026-10-25T00:30:00Z")),
+                NotificationSettingsService.quietEnd(H22, 150, Instant.parse("2026-10-25T00:10:00Z"), NotificationDefaults.DEFAULT_ZONE));
+        // 02:10 CET (2e passage) : fin 02:30 CET
+        assertEquals(Optional.of(Instant.parse("2026-10-25T01:30:00Z")),
+                NotificationSettingsService.quietEnd(H22, 150, Instant.parse("2026-10-25T01:10:00Z"), NotificationDefaults.DEFAULT_ZONE));
     }
 }

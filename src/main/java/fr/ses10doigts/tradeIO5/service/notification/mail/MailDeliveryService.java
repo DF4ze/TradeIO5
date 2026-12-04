@@ -12,7 +12,10 @@ import fr.ses10doigts.tradeIO5.repository.notification.NotificationDeliveryRepos
 import fr.ses10doigts.tradeIO5.security.model.User;
 import fr.ses10doigts.tradeIO5.service.market.DomainClock;
 import fr.ses10doigts.tradeIO5.service.notification.DeliveryRetryPolicy;
+import fr.ses10doigts.tradeIO5.service.notification.DeferredGroups;
 import fr.ses10doigts.tradeIO5.service.notification.NotificationChannelEnqueuer;
+import fr.ses10doigts.tradeIO5.service.notification.NotificationDigest;
+import fr.ses10doigts.tradeIO5.service.notification.NotificationTexts;
 import fr.ses10doigts.tradeIO5.service.notification.NotificationSettingsService;
 import fr.ses10doigts.tradeIO5.service.preferences.UserPreferencesService;
 import lombok.extern.slf4j.Slf4j;
@@ -22,13 +25,16 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
 /**
  * Canal Mail du modèle Notification → Delivery, même contrat que Telegram : {@link #enqueue} crée une remise {@code PENDING} si le destinataire est
- * éligible ; {@link #deliverDue} (job de 30 s) l'envoie : {@code SENT}, ou retry en backoff ({@link DeliveryRetryPolicy}), ou {@code FAILED} (échec
+ * éligible ; {@link #deliverDue} (job de 30 s) l'envoie (remises différées par les heures calmes : regroupées en digest) : {@code SENT}, ou retry en backoff ({@link DeliveryRetryPolicy}), ou {@code FAILED} (échec
  * terminal : identifiants refusés, destinataire rejeté). Notification clôturée ou périmée, relais indisponible, adresse non vérifiée ou
  * non distribuable ⇒ {@code SKIPPED} (trace dans {@code error}). Garantie « au moins une fois ».
  *
@@ -97,70 +103,106 @@ public class MailDeliveryService implements NotificationChannelEnqueuer {
         return wanted.contains(n.getType()) && !prefs.alertsDisabled(n.getUser()).contains(type);
     }
 
-    /** Envoie les remises dues (au plus {@link DeliveryRetryPolicy#BATCH}) ; chaque remise dans sa transaction, l'échec de l'une n'arrête pas les autres. */
+    /**
+     * Envoie les remises dues : au plus {@link DeliveryRetryPolicy#BATCH} remises non différées (un mail chacune), puis au plus autant de groupes de
+     * remises différées par les heures calmes (un digest par destinataire, flux USER et ADMIN réunis). Chaque mail dans sa transaction, l'échec de
+     * l'un n'arrête pas les autres. @return mails traités
+     */
     public int deliverDue() {
         if (!gateway.available()) {
             return 0;
         }
-        List<NotificationDelivery> due = deliveries.findDue(DeliveryChannel.MAIL, DeliveryStatus.PENDING, clock.now(), PageRequest.of(0, DeliveryRetryPolicy.BATCH));
+        List<List<Long>> batches = new ArrayList<>();
+        deliveries.findDue(DeliveryChannel.MAIL, DeliveryStatus.PENDING, clock.now(), PageRequest.of(0, DeliveryRetryPolicy.BATCH))
+                .forEach(d -> batches.add(List.of(d.getId())));
+        batches.addAll(DeferredGroups.of(deliveries.findDueDeferred(DeliveryChannel.MAIL, DeliveryStatus.PENDING, clock.now()),
+                n -> String.valueOf(n.getUser().getId())));
         int processed = 0;
-        for (NotificationDelivery d : due) {
+        for (List<Long> ids : batches) {
             try {
-                tx.executeWithoutResult(status -> deliverOne(d.getId()));
+                tx.executeWithoutResult(status -> deliver(ids));
                 processed++;
             } catch (RuntimeException e) {
-                log.warn("Remise mail {} : traitement impossible : {}", d.getId(), e.toString());
+                log.warn("Remises mail {} : traitement impossible : {}", ids, e.toString());
             }
         }
         return processed;
     }
 
-    void deliverOne(Long deliveryId) {
-        Optional<NotificationDelivery> found = deliveries.findById(deliveryId);
-        if (found.isEmpty() || found.get().getStatus() != DeliveryStatus.PENDING) {
-            return;
-        }
-        NotificationDelivery d = found.get();
-        Notification n = d.getNotification();
+    /** Envoie en un seul mail les remises {@code ids} (même destinataire) encore à envoyer : unitaire s'il n'en reste qu'une, digest sinon. */
+    void deliver(List<Long> ids) {
         Instant now = clock.now();
-        if (DeliveryRetryPolicy.isObsolete(n, d.getDeferUntil(), now)) {
-            skip(d, "notification clôturée ou périmée");
+        List<NotificationDelivery> live = new ArrayList<>();
+        for (Long id : ids) {
+            deliveries.findById(id).filter(d -> d.getStatus() == DeliveryStatus.PENDING).ifPresent(d -> {
+                if (DeliveryRetryPolicy.isObsolete(d.getNotification(), d.getDeferUntil(), now)) {
+                    skip(d, "notification clôturée ou périmée");
+                } else if (d.getDeferUntil() != null && !eligible(d.getNotification())) {
+                    skip(d, "plus éligible au réveil");
+                } else {
+                    live.add(d);
+                }
+            });
+        }
+        if (live.isEmpty()) {
             return;
         }
         if (!gateway.available()) {
-            skip(d, "SMTP indisponible");
+            live.forEach(d -> skip(d, "SMTP indisponible"));
             return;
         }
-        Optional<String> to = recipients.recipient(n.getUser());
+        Notification first = live.getFirst().getNotification();
+        Optional<String> to = recipients.recipient(first.getUser());
         if (to.isEmpty()) {
-            skip(d, "adresse absente, non vérifiée ou non distribuable");
+            live.forEach(d -> skip(d, "adresse absente, non vérifiée ou non distribuable"));
             return;
         }
-        String unsubscribeUrl = unsubscribe.url(n.getUser(), n.getType()).orElse(null);
-        MailMessageBuilder.Content content = builder.build(n, gateway.appUrl(), unsubscribeUrl);
-        d.setAttempts(d.getAttempts() + 1);
+        live.forEach(d -> d.setAttempts(d.getAttempts() + 1));
         try {
-            gateway.send(to.get(), content.subject(), content.text(), content.html(), unsubscribeUrl);
-            d.setStatus(DeliveryStatus.SENT);
-            d.setSentAt(now);
-            d.setError(null);
-            d.setNextAttemptAt(null);
+            if (live.size() == 1) {
+                String unsubscribeUrl = unsubscribe.url(first.getUser(), first.getType()).orElse(null);
+                send(to.get(), builder.build(first, gateway.appUrl(), unsubscribeUrl), unsubscribeUrl);
+            } else {
+                List<Notification> notifications = live.stream().map(NotificationDelivery::getNotification).toList();
+                // Pas d'en-tête List-Unsubscribe (il ne vise qu'un type) : un lien par type dans le corps.
+                send(to.get(), builder.buildDigest(NotificationDigest.of(notifications), gateway.appUrl(), unsubscribeLinks(notifications)), null);
+            }
+            live.forEach(d -> {
+                d.setStatus(DeliveryStatus.SENT);
+                d.setSentAt(now);
+                d.setError(null);
+                d.setNextAttemptAt(null);
+            });
         } catch (MailTransportException e) {
-            onFailure(d, e.getReason(), now);
+            onFailure(live, e.getReason(), now);
         } catch (RuntimeException e) {
-            onFailure(d, MailSendErrorReason.UNAVAILABLE, now);
+            onFailure(live, MailSendErrorReason.UNAVAILABLE, now);
         }
-        deliveries.save(d);
+        live.forEach(deliveries::save);
     }
 
-    private void onFailure(NotificationDelivery d, MailSendErrorReason reason, Instant now) {
-        d.setError(reason.name());
-        if (!reason.isRetryable() || d.getAttempts() >= DeliveryRetryPolicy.MAX_ATTEMPTS) {
-            d.setStatus(DeliveryStatus.FAILED);
-            d.setNextAttemptAt(null);
-            return;
-        }
-        d.setNextAttemptAt(now.plus(DeliveryRetryPolicy.waitAfter(d.getAttempts(), null)));
+    private void send(String to, MailMessageBuilder.Content content, String unsubscribeUrl) {
+        gateway.send(to, content.subject(), content.text(), content.html(), unsubscribeUrl);
+    }
+
+    private List<MailMessageBuilder.UnsubscribeLink> unsubscribeLinks(List<Notification> notifications) {
+        Map<NotificationType, Notification> byType = new EnumMap<>(NotificationType.class);
+        notifications.forEach(n -> byType.putIfAbsent(n.getType(), n));
+        List<MailMessageBuilder.UnsubscribeLink> links = new ArrayList<>();
+        byType.forEach((type, n) -> unsubscribe.url(n.getUser(), type)
+                .ifPresent(url -> links.add(new MailMessageBuilder.UnsubscribeLink(NotificationTexts.label(type), url))));
+        return links;
+    }
+
+    /** L'issue d'un envoi vaut pour toutes ses remises ; elles gardent la même échéance d'essai, donc restent groupées. */
+    private void onFailure(List<NotificationDelivery> sent, MailSendErrorReason reason, Instant now) {
+        Instant next = now.plus(DeliveryRetryPolicy.waitAfter(sent.stream().mapToInt(NotificationDelivery::getAttempts).max().orElse(1), null));
+        sent.forEach(d -> {
+            d.setError(reason.name());
+            boolean failed = !reason.isRetryable() || d.getAttempts() >= DeliveryRetryPolicy.MAX_ATTEMPTS;
+            d.setStatus(failed ? DeliveryStatus.FAILED : DeliveryStatus.PENDING);
+            d.setNextAttemptAt(failed ? null : next);
+        });
     }
 
     private void skip(NotificationDelivery d, String why) {

@@ -146,4 +146,11 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { refreshCount(); } });
   refreshCount();
   setInterval(refreshCount, POLL_MS);
+  // Lien d'un digest Telegram / e-mail (?notifications=1) : ouvre le panneau, puis retire le paramètre.
+  const query = new URLSearchParams(location.search);
+  if (query.get('notifications') === '1') {
+    query.delete('notifications');
+    history.replaceState(null, '', location.pathname + (query.toString() ? '?' + query : '') + location.hash);
+    toggle('panel');
+  }
 })();

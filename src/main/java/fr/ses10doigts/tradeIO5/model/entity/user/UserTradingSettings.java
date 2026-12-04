@@ -96,14 +96,18 @@ public class UserTradingSettings {
     /** Récap envoyé sur Telegram (bot user, si lié) ; null = oui. */
     private Boolean recapTelegram;
 
-    /** Heure du récap, en minutes depuis minuit (heure de Paris) ; null = défaut ({@code NotificationDefaults.DEFAULT_RECAP_MINUTE}). */
+    /** Heure du récap, en minutes depuis minuit (heure du user) ; null = défaut ({@code NotificationDefaults.DEFAULT_RECAP_MINUTE}). */
     private Integer recapMinute;
 
-    /** Début de la plage d'heures calmes (minutes depuis minuit, heure de Paris) ; nul ou plage vide = aucune. */
+    /** Début de la plage d'heures calmes (minutes depuis minuit, heure du user) ; nul ou plage vide = aucune. */
     private Integer quietStartMin;
 
-    /** Fin de la plage d'heures calmes (minutes depuis minuit, heure de Paris) ; la plage peut franchir minuit. */
+    /** Fin de la plage d'heures calmes (minutes depuis minuit, heure du user) ; la plage peut franchir minuit. */
     private Integer quietEndMin;
+
+    /** Fuseau du user (identifiant IANA) pour le récap et les heures calmes ; null = {@code NotificationDefaults.DEFAULT_ZONE_ID}. */
+    @jakarta.persistence.Column(length = 64)
+    private String timeZone;
 
     /** Jalon du dernier récap traité (début de la fenêtre du suivant) ; nul = jamais. */
     private java.time.Instant lastRecapAt;

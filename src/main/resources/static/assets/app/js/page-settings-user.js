@@ -105,20 +105,28 @@
     return sel;
   }
 
-  /** Carte « Récap et heures calmes » : récap quotidien (heure, canaux) et plage pendant laquelle Telegram / e-mail sont différés (heure de Paris). */
-  function recapCard(s, tg, mail) {
+  function zoneSelect(value, zones, onChange) {
+    const list = zones.includes(value) ? zones : [value].concat(zones);
+    const sel = h('select', { class: 'input', 'aria-label': 'Fuseau horaire' }, list.map((z) => h('option', { value: z, selected: z === value }, z.replace(/_/g, ' '))));
+    sel.addEventListener('change', () => onChange(sel.value));
+    return sel;
+  }
+
+  /** Carte « Récap et heures calmes » : récap quotidien (heure, canaux) et plage pendant laquelle Telegram / e-mail sont différés, dans le fuseau du user. */
+  function recapCard(s, zones, tg, mail) {
     const save = async (patch, input, undo) => {
       const next = Object.assign({}, s, patch);
       try { Object.assign(s, await TIO.put('/api/user/notifications/settings', next)); TIO.toast('Enregistré'); } catch (e) { fail(e); if (undo) undo(); if (input) input.checked = !input.checked; }
     };
     const sw = (key, text) => ui.setting(text, null, ui.switchEl({ label: text, checked: !!s[key], onChange: (on, input) => save({ [key]: on }, input) }).el);
     return ui.card('Récap quotidien et heures calmes',
+      ui.setting('Fuseau horaire', 'Utilisé pour l\'heure du récap et les heures calmes.', zoneSelect(s.timeZone, zones, (v) => save({ timeZone: v }))),
       sw('recapEnabled', 'Récap quotidien'),
-      ui.setting('Heure du récap', 'Heure de Paris. Aucun envoi s\'il n\'y a rien à dire.', timeSelect(s.recapMinute, 15, false, 'Heure du récap', (v) => save({ recapMinute: v }))),
+      ui.setting('Heure du récap', 'Aucun envoi s\'il n\'y a rien à dire.', timeSelect(s.recapMinute, 15, false, 'Heure du récap', (v) => save({ recapMinute: v }))),
       mail && mail.available ? sw('recapMail', 'Récap par e-mail') : null,
       tg ? sw('recapTelegram', 'Récap sur Telegram') : null,
       h('div', { class: 'note' }, 'Le récap regroupe les ordres réels exécutés (non notifiés à l\'unité) et les événements du jour, sans montant. Toujours visible dans l\'application.'),
-      ui.setting('Heures calmes : début', 'Telegram et e-mail différés pendant la plage (heure de Paris) ; l\'application est inchangée.', timeSelect(s.quietStartMin, 30, true, 'Début des heures calmes', (v) => save({ quietStartMin: v, quietEndMin: v == null ? null : (s.quietEndMin == null ? 420 : s.quietEndMin) }))),
+      ui.setting('Heures calmes : début', 'Telegram et e-mail différés pendant la plage, puis regroupés en un message par canal ; l\'application est inchangée.', timeSelect(s.quietStartMin, 30, true, 'Début des heures calmes', (v) => save({ quietStartMin: v, quietEndMin: v == null ? null : (s.quietEndMin == null ? 420 : s.quietEndMin) }))),
       ui.setting('Heures calmes : fin', null, timeSelect(s.quietEndMin, 30, true, 'Fin des heures calmes', (v) => save({ quietEndMin: v, quietStartMin: v == null ? null : (s.quietStartMin == null ? 1320 : s.quietStartMin) }))),
       h('div', { class: 'note' }, 'Les alarmes système critiques (administrateurs) ne sont jamais différées.'));
   }
@@ -131,9 +139,9 @@
 
   TIO.start(function (root) {
     const holder = h('div', { class: 'grid grid--2' });
-    const build = () => ui.load(holder, () => Promise.all([TIO.get('/api/user/preferences'), TIO.demo ? null : TIO.get('/api/user/telegram').catch(() => null), TIO.demo ? null : TIO.get('/api/user/mail').catch(() => null), TIO.demo ? null : TIO.get('/api/user/notifications/settings').catch(() => null)]), ([prefs, tg, mail, recap]) => {
+    const build = () => ui.load(holder, () => Promise.all([TIO.get('/api/user/preferences'), TIO.demo ? null : TIO.get('/api/user/telegram').catch(() => null), TIO.demo ? null : TIO.get('/api/user/mail').catch(() => null), TIO.demo ? null : TIO.get('/api/user/notifications/settings').catch(() => null), TIO.demo ? [] : TIO.get('/api/user/notifications/settings/time-zones').catch(() => [])]), ([prefs, tg, mail, recap, zones]) => {
       const state = { prefs };
-      return [displayCard(state, build), notificationsCard(state), recap ? recapCard(recap, tg, mail) : null, tg ? telegramCard(tg) : null, mail ? mailCard(mail) : null, accountCard()].filter(Boolean);
+      return [displayCard(state, build), notificationsCard(state), recap ? recapCard(recap, zones, tg, mail) : null, tg ? telegramCard(tg) : null, mail ? mailCard(mail) : null, accountCard()].filter(Boolean);
     });
     build();
     TIO.mount(root, ui.pageHeader('Réglages utilisateur', 'Votre compte et votre affichage.'), ui.demoBanner(), ui.settingsTabs('user'), holder);

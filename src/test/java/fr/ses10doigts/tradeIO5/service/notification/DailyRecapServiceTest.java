@@ -22,6 +22,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -45,6 +46,7 @@ class DailyRecapServiceTest {
     // 2026-12-03 10:05 Paris
     private static final Instant NOW = Instant.parse("2026-12-03T09:05:00Z");
     private static final int TEN = 600;
+    private static final ZoneId PARIS = NotificationDefaults.DEFAULT_ZONE;
 
     private UserTradingSettingsRepository settingsRepository;
     private RainbowLiveOrderStepRepository steps;
@@ -77,14 +79,39 @@ class DailyRecapServiceTest {
     @Test
     @DisplayName("dû : heure atteinte (Paris) et pas encore traité ce jour-là ; le jalon d'hier ne compte pas")
     void isDue() {
-        assertFalse(DailyRecapService.isDue(TEN, null, Instant.parse("2026-12-03T08:59:00Z")), "09:59 Paris : trop tôt");
-        assertTrue(DailyRecapService.isDue(TEN, null, Instant.parse("2026-12-03T09:00:00Z")), "10:00 Paris pile");
-        assertTrue(DailyRecapService.isDue(TEN, Instant.parse("2026-12-02T09:00:05Z"), NOW), "jalon d'hier");
-        assertFalse(DailyRecapService.isDue(TEN, Instant.parse("2026-12-03T09:00:05Z"), NOW), "déjà traité aujourd'hui");
+        assertFalse(DailyRecapService.isDue(TEN, null, Instant.parse("2026-12-03T08:59:00Z"), PARIS), "09:59 Paris : trop tôt");
+        assertTrue(DailyRecapService.isDue(TEN, null, Instant.parse("2026-12-03T09:00:00Z"), PARIS), "10:00 Paris pile");
+        assertTrue(DailyRecapService.isDue(TEN, Instant.parse("2026-12-02T09:00:05Z"), NOW, PARIS), "jalon d'hier");
+        assertFalse(DailyRecapService.isDue(TEN, Instant.parse("2026-12-03T09:00:05Z"), NOW, PARIS), "déjà traité aujourd'hui");
         // rattrapage après arrêt : 15:00 Paris, jalon d'hier => dû
-        assertTrue(DailyRecapService.isDue(TEN, Instant.parse("2026-12-02T09:00:05Z"), Instant.parse("2026-12-03T14:00:00Z")));
+        assertTrue(DailyRecapService.isDue(TEN, Instant.parse("2026-12-02T09:00:05Z"), Instant.parse("2026-12-03T14:00:00Z"), PARIS));
         // jour de Paris, pas UTC : jalon à 23:30 UTC le 2 (00:30 Paris le 3) = déjà traité le 3
-        assertFalse(DailyRecapService.isDue(TEN, Instant.parse("2026-12-02T23:30:00Z"), NOW));
+        assertFalse(DailyRecapService.isDue(TEN, Instant.parse("2026-12-02T23:30:00Z"), NOW, PARIS));
+    }
+
+    @Test
+    @DisplayName("dû selon le fuseau du user : même instant, dû à Paris, pas à New York ; heure inexistante => à l'instant du saut")
+    void isDuePerZone() {
+        assertTrue(DailyRecapService.isDue(TEN, null, NOW, PARIS));
+        assertFalse(DailyRecapService.isDue(TEN, null, NOW, ZoneId.of("America/New_York")));
+        // 2026-03-29, Paris : 02:30 n'existe pas, dû à 03:00 (01:00 UTC)
+        assertFalse(DailyRecapService.isDue(150, null, Instant.parse("2026-03-29T00:59:00Z"), PARIS));
+        assertTrue(DailyRecapService.isDue(150, null, Instant.parse("2026-03-29T01:00:00Z"), PARIS));
+        // changement vers l'ouest après le récap du jour : pas de second récap
+        assertFalse(DailyRecapService.isDue(TEN, NOW, NOW.plusSeconds(8 * 3600), ZoneId.of("America/New_York")));
+    }
+
+    @Test
+    @DisplayName("process : date et clé du récap dans le fuseau du user")
+    void publishesInUserZone() {
+        row.setTimeZone("Pacific/Auckland");
+        row.setRecapMinute(0);
+        when(steps.findSentBetween(any(), any(), any(), any())).thenReturn(List.of(step("BTC", StepSide.BUY)));
+        Instant lateUtc = Instant.parse("2026-12-03T12:00:00Z");
+        assertEquals(Boolean.TRUE, service.process(user, lateUtc));
+        ArgumentCaptor<NotificationEvent> cap = ArgumentCaptor.forClass(NotificationEvent.class);
+        verify(notificationService).publish(eq(user), cap.capture());
+        assertEquals("DAILY_RECAP:2026-12-04", cap.getValue().dedupKey());
     }
 
     @Test

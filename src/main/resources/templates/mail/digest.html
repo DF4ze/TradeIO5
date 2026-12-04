@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head><meta charset="UTF-8"><title th:text="'[TradeIO] ' + ${title}">TradeIO</title></head>
+<body style="margin:0;padding:0;background:#f4f5f7;font-family:Arial,Helvetica,sans-serif;color:#1f2430;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f5f7;padding:24px 0;">
+  <tr><td align="center">
+    <table role="presentation" width="520" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:8px;padding:24px;">
+      <tr><td style="font-size:13px;color:#6b7280;letter-spacing:.5px;">TRADEIO</td></tr>
+      <tr><td style="padding-top:12px;font-size:18px;font-weight:bold;" th:text="${title}">3 notifications pendant les heures calmes</td></tr>
+      <tr th:each="block : ${blocks}"><td style="padding-top:16px;font-size:15px;">
+        <div th:if="${block.admin()}" style="font-weight:bold;">Administration</div>
+        <div th:each="line : ${block.lines()}" style="padding-top:4px;" th:text="'• ' + ${line}">• achat du jour bloqué ×2 (BTC, ETH)</div>
+        <div th:each="recap : ${block.recaps()}" style="padding-top:8px;" th:text="${recap}">Récap</div>
+        <div th:if="${block.url() != null}" style="padding-top:14px;">
+          <a th:href="${block.url()}" style="display:inline-block;background:#1f6feb;color:#ffffff;text-decoration:none;padding:10px 18px;border-radius:6px;font-size:14px;">Voir le détail dans l'application</a>
+        </div>
+      </td></tr>
+      <tr><td style="padding-top:20px;font-size:12px;color:#6b7280;">Cet e-mail ne contient aucun montant ni solde : le détail se lit dans l'application.</td></tr>
+      <tr th:each="link : ${unsubscribeLinks}"><td style="padding-top:6px;font-size:12px;">
+        <a th:href="${link.url()}" th:text="'Ne plus recevoir « ' + ${link.label()} + ' »'" style="color:#6b7280;">Ne plus recevoir</a>
+      </td></tr>
+      <tr th:if="${settingsUrl != null}"><td style="padding-top:12px;font-size:12px;">
+        <a th:href="${settingsUrl}" style="color:#6b7280;">Réglages des notifications</a>
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
+</body>
+</html>

@@ -4,6 +4,7 @@ import fr.ses10doigts.tradeIO5.model.entity.notification.Notification;
 import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationFlow;
 import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationSeverity;
 import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationType;
+import fr.ses10doigts.tradeIO5.service.notification.NotificationDigest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -12,6 +13,7 @@ import org.thymeleaf.templatemode.TemplateMode;
 import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
 
 import java.time.Instant;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -75,5 +77,29 @@ class MailMessageBuilderTest {
         assertFalse(c.text().contains("http"));
         assertFalse(c.html().contains("href"));
         assertTrue(c.subject().contains("plan d'ordres en difficulté"));
+    }
+
+    @Test
+    @DisplayName("digest : titre, lignes par type, récap repris, section Administration, liens par type, sans montant")
+    void digestMail() {
+        Notification recap = notif(NotificationFlow.USER, NotificationType.DAILY_RECAP, NotificationSeverity.INFO, null);
+        recap.setMessage("Récap du 02/12 : ordres exécutés : BTC achat ×1.");
+        var digest = NotificationDigest.of(List.of(
+                notif(NotificationFlow.USER, NotificationType.BUY_BLOCKED, NotificationSeverity.WARNING, "BTC"),
+                notif(NotificationFlow.USER, NotificationType.BUY_BLOCKED, NotificationSeverity.WARNING, "ETH"), recap,
+                notif(NotificationFlow.ADMIN, NotificationType.ASSET_TO_VALIDATE, NotificationSeverity.ERROR, "SOL")));
+        var c = builder.buildDigest(digest, "https://tradeio.example",
+                List.of(new MailMessageBuilder.UnsubscribeLink("achat du jour bloqué", "https://tradeio.example/unsub?x=1")));
+        assertEquals("[TradeIO] 4 notifications pendant les heures calmes", c.subject());
+        for (String content : new String[]{c.text(), c.html()}) {
+            assertTrue(content.contains("achat du jour bloqué ×2 (BTC, ETH)"));
+            assertTrue(content.contains("nouvel actif à valider ×1 (SOL)"));
+            assertTrue(content.contains("BTC achat ×1"));
+            assertTrue(content.contains("Administration"));
+            assertTrue(content.contains("https://tradeio.example/app?notifications=1"));
+            assertTrue(content.contains("https://tradeio.example/admin#assets"));
+            assertTrue(content.contains("https://tradeio.example/unsub?x=1"));
+            assertFalse(content.contains("12345"), "aucun montant");
+        }
     }
 }

@@ -16,7 +16,9 @@ import fr.ses10doigts.tradeIO5.repository.notification.NotificationDeliveryRepos
 import fr.ses10doigts.tradeIO5.repository.notification.TelegramLinkRepository;
 import fr.ses10doigts.tradeIO5.service.market.DomainClock;
 import fr.ses10doigts.tradeIO5.service.notification.DeliveryRetryPolicy;
+import fr.ses10doigts.tradeIO5.service.notification.DeferredGroups;
 import fr.ses10doigts.tradeIO5.service.notification.NotificationChannelEnqueuer;
+import fr.ses10doigts.tradeIO5.service.notification.NotificationDigest;
 import fr.ses10doigts.tradeIO5.service.notification.NotificationSettingsService;
 import fr.ses10doigts.tradeIO5.service.preferences.UserPreferencesService;
 import lombok.extern.slf4j.Slf4j;
@@ -26,13 +28,14 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
 /**
  * Canal Telegram du modèle Notification → Delivery. {@link #enqueue} crée une remise {@code PENDING} si le destinataire est lié et le type éligible ;
- * {@link #deliverDue} (job de 30 s) l'envoie : {@code SENT}, ou retry en backoff (1, 5, 15 min, {@code FAILED} au 4<sup>e</sup> échec), ou échec terminal
+ * {@link #deliverDue} (job de 30 s) l'envoie (remises différées par les heures calmes : regroupées en digest) : {@code SENT}, ou retry en backoff (1, 5, 15 min, {@code FAILED} au 4<sup>e</sup> échec), ou échec terminal
  * immédiat (bot bloqué, chat introuvable : la liaison est alors supprimée). Une notification clôturée entre-temps ou de plus d'1 h n'est plus envoyée
  * ({@code SKIPPED}). Garantie « au moins une fois » : un arrêt entre l'envoi et l'écriture de {@code SENT} peut renvoyer le message une fois.
  *
@@ -99,78 +102,94 @@ public class TelegramDeliveryService implements NotificationChannelEnqueuer {
         return wanted.contains(type) && !prefs.alertsDisabled(n.getUser()).contains(type);
     }
 
-    /** Envoie les remises dues (au plus {@link DeliveryRetryPolicy#BATCH}) ; chaque remise dans sa transaction, l'échec de l'une n'arrête pas les autres. */
+    /**
+     * Envoie les remises dues : au plus {@link DeliveryRetryPolicy#BATCH} remises non différées (une par message), puis au plus autant de groupes de
+     * remises différées par les heures calmes (un digest par destinataire et bot). Chaque message dans sa transaction, l'échec de l'un n'arrête pas
+     * les autres. @return messages traités
+     */
     public int deliverDue() {
         if (!bots.available(TelegramBotRole.SYSTEM) && !bots.available(TelegramBotRole.USER)) {
             return 0;
         }
-        List<NotificationDelivery> due = deliveries.findDue(DeliveryChannel.TELEGRAM, DeliveryStatus.PENDING, clock.now(), PageRequest.of(0, DeliveryRetryPolicy.BATCH));
+        List<List<Long>> batches = new ArrayList<>();
+        deliveries.findDue(DeliveryChannel.TELEGRAM, DeliveryStatus.PENDING, clock.now(), PageRequest.of(0, DeliveryRetryPolicy.BATCH))
+                .forEach(d -> batches.add(List.of(d.getId())));
+        batches.addAll(DeferredGroups.of(deliveries.findDueDeferred(DeliveryChannel.TELEGRAM, DeliveryStatus.PENDING, clock.now()),
+                n -> n.getUser().getId() + ":" + TelegramBotRole.of(n.getFlow())));
         int processed = 0;
-        for (NotificationDelivery d : due) {
+        for (List<Long> ids : batches) {
             try {
-                tx.executeWithoutResult(status -> deliverOne(d.getId()));
+                tx.executeWithoutResult(status -> deliver(ids));
                 processed++;
             } catch (RuntimeException e) {
-                log.warn("Remise Telegram {} : traitement impossible : {}", d.getId(), e.toString());
+                log.warn("Remises Telegram {} : traitement impossible : {}", ids, e.toString());
             }
         }
         return processed;
     }
 
-    void deliverOne(Long deliveryId) {
-        Optional<NotificationDelivery> found = deliveries.findById(deliveryId);
-        if (found.isEmpty() || found.get().getStatus() != DeliveryStatus.PENDING) {
-            return;
-        }
-        NotificationDelivery d = found.get();
-        Notification n = d.getNotification();
+    /** Envoie en un seul message les remises {@code ids} (même destinataire, même bot) encore à envoyer : unitaire s'il n'en reste qu'une, digest sinon. */
+    void deliver(List<Long> ids) {
         Instant now = clock.now();
-        TelegramBotRole role = TelegramBotRole.of(n.getFlow());
-        if (DeliveryRetryPolicy.isObsolete(n, d.getDeferUntil(), now)) {
-            skip(d, "notification clôturée ou périmée");
+        List<NotificationDelivery> live = new ArrayList<>();
+        for (Long id : ids) {
+            deliveries.findById(id).filter(d -> d.getStatus() == DeliveryStatus.PENDING).ifPresent(d -> {
+                if (DeliveryRetryPolicy.isObsolete(d.getNotification(), d.getDeferUntil(), now)) {
+                    skip(d, "notification clôturée ou périmée");
+                } else if (d.getDeferUntil() != null && !eligible(d.getNotification())) {
+                    skip(d, "plus éligible au réveil");
+                } else {
+                    live.add(d);
+                }
+            });
+        }
+        if (live.isEmpty()) {
             return;
         }
+        Notification first = live.getFirst().getNotification();
+        TelegramBotRole role = TelegramBotRole.of(first.getFlow());
         if (!bots.available(role)) {
-            skip(d, "bot indisponible");
+            live.forEach(d -> skip(d, "bot indisponible"));
             return;
         }
-        Optional<TelegramLink> link = linkService.find(n.getUser(), role);
+        Optional<TelegramLink> link = linkService.find(first.getUser(), role);
         if (link.isEmpty()) {
-            skip(d, "compte plus lié");
+            live.forEach(d -> skip(d, "compte plus lié"));
             return;
         }
-        d.setAttempts(d.getAttempts() + 1);
+        live.forEach(d -> d.setAttempts(d.getAttempts() + 1));
         try {
-            bots.send(role, link.get().getChatId(), TelegramMessageFormatter.text(n, bots.appUrl()));
-            d.setStatus(DeliveryStatus.SENT);
-            d.setSentAt(now);
-            d.setError(null);
-            d.setNextAttemptAt(null);
+            String text = live.size() == 1 ? TelegramMessageFormatter.text(first, bots.appUrl())
+                    : TelegramMessageFormatter.digest(NotificationDigest.of(live.stream().map(NotificationDelivery::getNotification).toList()), bots.appUrl());
+            bots.send(role, link.get().getChatId(), text);
+            live.forEach(d -> {
+                d.setStatus(DeliveryStatus.SENT);
+                d.setSentAt(now);
+                d.setError(null);
+                d.setNextAttemptAt(null);
+            });
         } catch (TelegramSendException e) {
-            onFailure(d, link.get(), e.getReason(), e.getHttpStatus(), e.getRetryAfterSeconds(), now);
+            onFailure(live, link.get(), e.getReason(), e.getHttpStatus(), e.getRetryAfterSeconds(), now);
         } catch (RuntimeException e) {
-            onFailure(d, link.get(), TelegramSendErrorReason.UNAVAILABLE, null, null, now);
+            onFailure(live, link.get(), TelegramSendErrorReason.UNAVAILABLE, null, null, now);
         }
-        deliveries.save(d);
+        live.forEach(deliveries::save);
     }
 
-    private void onFailure(NotificationDelivery d, TelegramLink link, TelegramSendErrorReason reason, Integer http, Integer retryAfter, Instant now) {
-        d.setError(cut(reason + (http != null ? " (http " + http + ")" : "")));
-        if (!reason.isRetryable()) {
-            d.setStatus(DeliveryStatus.FAILED);
-            d.setNextAttemptAt(null);
-            if (reason == TelegramSendErrorReason.BOT_BLOCKED || reason == TelegramSendErrorReason.CHAT_NOT_FOUND) {
-                links.delete(link);
-                log.info("Telegram : liaison supprimée (user {}, bot {}) : {}", link.getUser().getUsername(), link.getBot(), reason);
-            }
-            return;
+    /** L'issue d'un envoi vaut pour toutes ses remises ; elles gardent la même échéance d'essai, donc restent groupées. */
+    private void onFailure(List<NotificationDelivery> sent, TelegramLink link, TelegramSendErrorReason reason, Integer http, Integer retryAfter, Instant now) {
+        String error = cut(reason + (http != null ? " (http " + http + ")" : ""));
+        Instant next = now.plus(DeliveryRetryPolicy.waitAfter(sent.stream().mapToInt(NotificationDelivery::getAttempts).max().orElse(1), retryAfter));
+        sent.forEach(d -> {
+            d.setError(error);
+            boolean failed = !reason.isRetryable() || d.getAttempts() >= DeliveryRetryPolicy.MAX_ATTEMPTS;
+            d.setStatus(failed ? DeliveryStatus.FAILED : DeliveryStatus.PENDING);
+            d.setNextAttemptAt(failed ? null : next);
+        });
+        if (reason == TelegramSendErrorReason.BOT_BLOCKED || reason == TelegramSendErrorReason.CHAT_NOT_FOUND) {
+            links.delete(link);
+            log.info("Telegram : liaison supprimée (user {}, bot {}) : {}", link.getUser().getUsername(), link.getBot(), reason);
         }
-        if (d.getAttempts() >= DeliveryRetryPolicy.MAX_ATTEMPTS) {
-            d.setStatus(DeliveryStatus.FAILED);
-            d.setNextAttemptAt(null);
-            return;
-        }
-        d.setNextAttemptAt(now.plus(DeliveryRetryPolicy.waitAfter(d.getAttempts(), retryAfter)));
     }
 
     private void skip(NotificationDelivery d, String why) {

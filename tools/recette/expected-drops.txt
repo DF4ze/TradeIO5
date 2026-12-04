@@ -1,7 +1,10 @@
 # Tables dont la suppression par une migration Flyway est attendue (nettoyage legacy).
-# Une table listée qui disparaît pendant la recette n'est pas un KO (une baisse de lignes reste un KO).
+# "table" : la disparition de la table n'est pas un KO (une baisse de ses lignes reste un KO).
+# "table N" : une baisse d'au plus N lignes (0 inclus) n'est pas un KO ; au-delà, ou table disparue : KO.
 # Retirer une entrée une fois la migration déployée en prod.
 rainbow_asset_strategy
 rainbow_live_preset
 rainbow_live_trend_config
 rainbow_live_user_settings
+# V20 : ROLE_SYS retiré à tout compte autre que System
+user_roles 1
