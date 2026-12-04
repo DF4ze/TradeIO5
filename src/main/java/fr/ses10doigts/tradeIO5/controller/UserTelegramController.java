@@ -2,12 +2,10 @@ package fr.ses10doigts.tradeIO5.controller;
 
 import fr.ses10doigts.tradeIO5.model.entity.notification.TelegramBotRole;
 import fr.ses10doigts.tradeIO5.security.model.User;
-import fr.ses10doigts.tradeIO5.model.enumerate.AlertType;
 import fr.ses10doigts.tradeIO5.security.service.IAuthenticationFacade;
 import fr.ses10doigts.tradeIO5.service.notification.telegram.TelegramBotsGateway;
 import fr.ses10doigts.tradeIO5.service.notification.telegram.TelegramLinkService;
 import fr.ses10doigts.tradeIO5.service.notification.telegram.TelegramLinkService.LinkToken;
-import fr.ses10doigts.tradeIO5.service.notification.telegram.TelegramPreferencesService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -15,8 +13,6 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
@@ -25,11 +21,10 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
 
 /**
- * Canal Telegram de l'utilisateur connecté : état des liaisons, lien de liaison à usage unique ({@code /start <jeton>}), déliaison, types d'événements
- * envoyés. Le bot {@code system} (alarmes Docteur) est réservé aux administrateurs ; le bot {@code user} sert aux événements du compte.
+ * Canal Telegram de l'utilisateur connecté : état des liaisons, lien de liaison à usage unique ({@code /start <jeton>}), déliaison (les événements envoyés se règlent
+ * dans la matrice des préférences). Le bot {@code system} (alarmes Docteur) est réservé aux administrateurs ; le bot {@code user} sert aux événements du compte.
  * Aucune donnée sensible dans les réponses (ni token de bot, ni chat_id).
  */
 @RestController
@@ -39,7 +34,6 @@ import java.util.Set;
 public class UserTelegramController {
 
     private final TelegramLinkService links;
-    private final TelegramPreferencesService preferences;
     private final TelegramBotsGateway bots;
     private final IAuthenticationFacade authenticationFacade;
     private final org.springframework.core.env.Environment environment;
@@ -48,10 +42,7 @@ public class UserTelegramController {
     public record BotState(String role, boolean available, boolean linked, Instant linkedAt) {
     }
 
-    public record TelegramState(List<BotState> bots, Set<AlertType> types, Set<AlertType> defaultTypes, boolean testEnabled) {
-    }
-
-    public record TypesRequest(Set<AlertType> types) {
+    public record TelegramState(List<BotState> bots, boolean testEnabled) {
     }
 
     @GetMapping
@@ -65,7 +56,7 @@ public class UserTelegramController {
             var link = links.find(user, role);
             states.add(new BotState(path(role), bots.available(role), link.isPresent(), link.map(l -> l.getLinkedAt()).orElse(null)));
         }
-        return new TelegramState(states, preferences.types(user), TelegramPreferencesService.DEFAULT_TYPES, devProfile());
+        return new TelegramState(states, devProfile());
     }
 
     /** Nouveau lien {@code https://t.me/<bot>?start=<jeton>} valable 15 min (remplace le précédent). */
@@ -95,12 +86,6 @@ public class UserTelegramController {
     @DeleteMapping("/{role}")
     public void unlink(@PathVariable String role) {
         links.unlink(authenticationFacade.getConnectedUser(), parse(role));
-    }
-
-    /** Remplace les types d'événements envoyés sur Telegram (flux user, bot {@code user}). */
-    @PutMapping("/types")
-    public Set<AlertType> types(@RequestBody TypesRequest request) {
-        return preferences.setTypes(authenticationFacade.getConnectedUser(), request.types());
     }
 
     private boolean devProfile() {

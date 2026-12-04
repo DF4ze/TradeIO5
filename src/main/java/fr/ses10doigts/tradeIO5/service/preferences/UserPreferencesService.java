@@ -4,7 +4,6 @@ import fr.ses10doigts.tradeIO5.model.entity.user.DisplayMode;
 import fr.ses10doigts.tradeIO5.model.entity.user.StartingProfile;
 import fr.ses10doigts.tradeIO5.model.entity.user.UiTheme;
 import fr.ses10doigts.tradeIO5.model.entity.user.UserTradingSettings;
-import fr.ses10doigts.tradeIO5.model.enumerate.AlertType;
 import fr.ses10doigts.tradeIO5.repository.UserTradingSettingsRepository;
 import fr.ses10doigts.tradeIO5.security.model.User;
 import fr.ses10doigts.tradeIO5.service.UserModulationService;
@@ -18,14 +17,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.EnumSet;
 import java.util.List;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
- * Préférences d'un utilisateur : thème, profil de départ, alertes coupées et plafonds de dépense personnels. Les plafonds
+ * Préférences d'un utilisateur : thème, profil de départ et plafonds de dépense personnels. Les plafonds
  * personnels ne font que <b>resserrer</b> les plafonds absolus ({@code ExecutionControl}) : jamais au-dessus, jamais ≤ 0.
  */
 @Service
@@ -43,8 +38,7 @@ public class UserPreferencesService {
     public record UserCaps(BigDecimal maxOrderUsd, BigDecimal maxDayUsd) {
     }
 
-    public record Preferences(UiTheme theme, DisplayMode displayMode, StartingProfile startingProfile, Set<AlertType> alertsDisabled, Caps caps,
-                              List<String> warnings) {
+    public record Preferences(UiTheme theme, DisplayMode displayMode, StartingProfile startingProfile, Caps caps, List<String> warnings) {
     }
 
     public record Caps(Double maxOrderUsd, Double maxDayUsd, double absoluteMaxOrderUsd, double absoluteMaxDayUsd) {
@@ -58,18 +52,15 @@ public class UserPreferencesService {
         return repository.findByUser(user).map(s -> toPreferences(s, control.current())).orElseGet(() -> toPreferences(null, control.current()));
     }
 
-    /** Remplace thème, mode d'affichage, alertes coupées et plafonds ; {@link IllegalArgumentException} (rien écrit) si un plafond est invalide. */
+    /** Remplace thème, mode d'affichage et plafonds ; {@link IllegalArgumentException} (rien écrit) si un plafond est invalide. */
     @Transactional
-    public Preferences update(User user, UiTheme theme, DisplayMode displayMode, Set<AlertType> alertsDisabled, Double maxOrderUsd,
-                              Double maxDayUsd) {
+    public Preferences update(User user, UiTheme theme, DisplayMode displayMode, Double maxOrderUsd, Double maxDayUsd) {
         ExecutionControl ctl = control.current();
         requireCap("par ordre", maxOrderUsd, ExecutionControlService.absoluteMaxOrderUsd(ctl));
         requireCap("par jour", maxDayUsd, ExecutionControlService.absoluteMaxDayUsd(ctl));
         UserTradingSettings s = settingsOf(user);
         s.setTheme(theme);
         s.setDisplayMode(displayMode);
-        s.setAlertsDisabled(alertsDisabled == null || alertsDisabled.isEmpty() ? null
-                : alertsDisabled.stream().map(Enum::name).sorted().collect(Collectors.joining(",")));
         s.setMaxOrderUsd(maxOrderUsd);
         s.setMaxDayUsd(maxDayUsd);
         return toPreferences(repository.save(s), control.current());
@@ -93,12 +84,6 @@ public class UserPreferencesService {
                 .orElseGet(() -> new UserCaps(null, null));
     }
 
-    /** Types d'alertes que l'utilisateur a coupés. */
-    @Transactional(readOnly = true)
-    public Set<AlertType> alertsDisabled(User user) {
-        return repository.findByUser(user).map(s -> parse(s.getAlertsDisabled())).orElseGet(() -> EnumSet.noneOf(AlertType.class));
-    }
-
     private UserTradingSettings settingsOf(User user) {
         return repository.findByUser(user).orElseGet(() -> UserTradingSettings.builder().user(user)
                 .riskCursor(UserTradingSettingsService.DEFAULT_RISK_CURSOR).build());
@@ -113,7 +98,7 @@ public class UserPreferencesService {
         warn(warnings, "par ordre", order, absOrder);
         warn(warnings, "par jour", day, absDay);
         return new Preferences(s == null || s.getTheme() == null ? UiTheme.DARK : s.getTheme(),
-                s == null || s.getDisplayMode() == null ? DisplayMode.SIMPLE : s.getDisplayMode(), s == null ? null : s.getStartingProfile(), s == null ? EnumSet.noneOf(AlertType.class) : parse(s.getAlertsDisabled()),
+                s == null || s.getDisplayMode() == null ? DisplayMode.SIMPLE : s.getDisplayMode(), s == null ? null : s.getStartingProfile(),
                 new Caps(order, day, absOrder.doubleValue(), absDay.doubleValue()), warnings);
     }
 
@@ -137,11 +122,4 @@ public class UserPreferencesService {
         return v == null ? null : BigDecimal.valueOf(v);
     }
 
-    private static Set<AlertType> parse(String csv) {
-        Set<AlertType> out = EnumSet.noneOf(AlertType.class);
-        if (csv != null && !csv.isBlank()) {
-            Arrays.stream(csv.split(",")).map(String::trim).forEach(n -> out.add(AlertType.valueOf(n)));
-        }
-        return out;
-    }
 }

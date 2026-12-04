@@ -54,4 +54,14 @@ class UserNotificationServiceTest {
         assertEquals(NotificationType.LINK_SUSPENDED, e.type());
         assertEquals(NotificationSeverity.WARNING, e.severity());
     }
+
+    @Test
+    @DisplayName("clé rejetée : alarme -> événement CREDENTIAL_PROBLEM critique, clé = provider / portée")
+    void keyEvent() {
+        fr.ses10doigts.tradeIO5.model.entity.doctor.Alarm alarm = fr.ses10doigts.tradeIO5.model.entity.doctor.Alarm.builder().id(4L)
+                .subject("REVOLUT_X/TRADE user#4").message("Clé refusée").build();
+        NotificationEvent e = UserNotificationService.keyEvent(alarm);
+        assertEquals("CREDENTIAL_PROBLEM:key:REVOLUT_X/TRADE", e.dedupKey());
+        assertEquals(NotificationSeverity.ERROR, e.severity());
+    }
 }

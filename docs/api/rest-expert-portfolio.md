@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-11-07
-modifié_le: 2026-12-03
-empreinte: 04b2beab2f
+modifié_le: 2026-12-04
+empreinte: 6da5b549f3
 ---
 # Endpoints REST — Espace Expert, patrimoine, préférences
 
@@ -31,8 +31,8 @@ Base seule (instantanés quotidiens `portfolio_snapshot` et transactions), aucun
 
 | Méthode | Chemin | Description |
 |---|---|---|
-| GET | `/preferences` | `{theme (ignoré : l'application est sombre), displayMode SIMPLE\|ADVANCED\|EXPERT, startingProfile, alertsDisabled[AlertType], caps{maxOrderUsd, maxDayUsd, absoluteMaxOrderUsd, absoluteMaxDayUsd}, warnings[]}` : valeurs par défaut si jamais réglé |
-| PUT | `/preferences` | Corps `{theme, alertsDisabled, maxOrderUsd, maxDayUsd}` (remplace le bloc ; plafonds nuls = pas de plafond personnel). Plafond > plafond absolu (30 USD/ordre, 100 USD/jour) ou valeur invalide ⇒ 400, rien n'écrit. `warnings` non vide dès 80 % du plafond absolu |
+| GET | `/preferences` | `{theme (ignoré : l'application est sombre), displayMode SIMPLE\|ADVANCED\|EXPERT, startingProfile, caps{maxOrderUsd, maxDayUsd, absoluteMaxOrderUsd, absoluteMaxDayUsd}, warnings[]}` : valeurs par défaut si jamais réglé |
+| PUT | `/preferences` | Corps `{theme, maxOrderUsd, maxDayUsd}` (remplace le bloc ; plafonds nuls = pas de plafond personnel). Plafond > plafond absolu (30 USD/ordre, 100 USD/jour) ou valeur invalide ⇒ 400, rien n'écrit. `warnings` non vide dès 80 % du plafond absolu |
 | PUT | `/preferences/profile` | Corps `{profile PRUDENT\|BALANCED\|DYNAMIC\|FULL}` (`CUSTOM` refusé) : applique la bande d'exposition du profil (20–50 / 30–70 / 40–90 / 0–100), historisé, réponse `{profile, modulation}` ; profil absent ⇒ 400 |
 | GET | `/alerts` | `[AlertDto{type, severity WARNING\|ERROR, assetSymbol, bindingId, message, day}]` dérivés des statuts existants (aucun stockage), seulement dans l'app, hors types coupés : `BUY_BLOCKED, DATA_UNAVAILABLE, NOT_TRADABLE, CREDENTIAL_PROBLEM, PLAN_PROBLEM, TRANSIT_STOCK` |
 

@@ -17,6 +17,10 @@ public final class NotificationDefaults {
     public static final String RECAP_CRON_DEFAULT = "0 */15 * * * *";
     /** Cron du {@code DailyRecapJob} (toutes les 15 min). */
     public static final String RECAP_CRON = "${" + RECAP_CRON_PROPERTY + ":" + RECAP_CRON_DEFAULT + "}";
+    /** Fenêtre d'observation de la borne d'exposition atteinte (jours). */
+    public static final int BAND_LIMIT_WINDOW_DAYS = 7;
+    /** Durée au bout de laquelle un événement ponctuel (switch de régime) est clos (jours). */
+    public static final int ONE_SHOT_TTL_DAYS = 7;
     /** Taille de page maximale de la liste. */
     public static final int PAGE_MAX = 100;
 

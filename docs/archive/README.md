@@ -2,7 +2,7 @@
 statut: index
 sujet: Index des archives
 modifié_le: 2026-12-04
-empreinte: cea2f0683d
+empreinte: 793f61e1f1
 ---
 # Archive
 
@@ -78,3 +78,4 @@ Documents conservés pour l'historique. **Jamais une référence de l'état cour
 | [`etudes/etude-notifications-lot-b-telegram.md`](etudes/etude-notifications-lot-b-telegram.md) | 2026-12-02 | décisions reprises dans architecture/16-notifications.md et decisions/notifications.md | claude |
 | [`etudes/etude-notifications-lot-d.md`](etudes/etude-notifications-lot-d.md) | 2026-12-03 | Décision reprise dans architecture\/16-notifications.md, 12-doctor.md et decisions\/ | — |
 | [`etudes/etude-notifications-digest-fuseau.md`](etudes/etude-notifications-digest-fuseau.md) | 2026-12-04 | Décision reprise dans architecture/16-notifications.md et decisions/notifications.md | — |
+| [`etudes/etude-notifications-matrice.md`](etudes/etude-notifications-matrice.md) | 2026-12-04 | Q1-Q7 tranchées (recos acceptées), implémentée | docs/decisions/notifications.md |

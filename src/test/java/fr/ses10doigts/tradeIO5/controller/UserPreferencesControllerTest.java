@@ -70,27 +70,25 @@ class UserPreferencesControllerTest {
     }
 
     @Test
-    @DisplayName("Défauts : thème sombre, aucun profil, aucune alerte coupée, plafonds absolus seuls")
+    @DisplayName("Défauts : thème sombre, aucun profil, plafonds absolus seuls")
     void defaults() throws Exception {
         mvc.perform(get(URL)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.theme").value("DARK"))
                 .andExpect(jsonPath("$.displayMode").value("SIMPLE"))
                 .andExpect(jsonPath("$.startingProfile").doesNotExist())
-                .andExpect(jsonPath("$.alertsDisabled.length()").value(0))
                 .andExpect(jsonPath("$.caps.absoluteMaxOrderUsd").value(30.0))
                 .andExpect(jsonPath("$.caps.absoluteMaxDayUsd").value(100.0))
                 .andExpect(jsonPath("$.caps.maxOrderUsd").doesNotExist());
     }
 
     @Test
-    @DisplayName("PUT : thème, alertes coupées et plafonds enregistrés ; avertissement proche du plafond absolu")
+    @DisplayName("PUT : thème et plafonds enregistrés ; avertissement proche du plafond absolu")
     void putStores() throws Exception {
         mvc.perform(put(URL).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"theme\":\"LIGHT\",\"displayMode\":\"ADVANCED\",\"alertsDisabled\":[\"TRANSIT_STOCK\"],\"maxOrderUsd\":25,\"maxDayUsd\":40}"))
+                        .content("{\"theme\":\"LIGHT\",\"displayMode\":\"ADVANCED\",\"maxOrderUsd\":25,\"maxDayUsd\":40}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.theme").value("LIGHT"))
                 .andExpect(jsonPath("$.displayMode").value("ADVANCED"))
-                .andExpect(jsonPath("$.alertsDisabled[0]").value("TRANSIT_STOCK"))
                 .andExpect(jsonPath("$.caps.maxOrderUsd").value(25.0))
                 .andExpect(jsonPath("$.warnings.length()").value(1));
         UserPreferencesService.UserCaps caps = service.caps(alice);

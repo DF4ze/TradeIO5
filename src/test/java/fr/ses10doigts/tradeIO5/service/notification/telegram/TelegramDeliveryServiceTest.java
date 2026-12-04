@@ -9,16 +9,17 @@ import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationDelivery;
 import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationFlow;
 import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationSeverity;
 import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationType;
+import fr.ses10doigts.tradeIO5.model.entity.notification.PreferenceChannel;
 import fr.ses10doigts.tradeIO5.model.entity.notification.TelegramBotRole;
 import fr.ses10doigts.tradeIO5.model.entity.notification.TelegramLink;
-import fr.ses10doigts.tradeIO5.model.enumerate.AlertType;
 import fr.ses10doigts.tradeIO5.repository.notification.NotificationDeliveryRepository;
 import fr.ses10doigts.tradeIO5.repository.notification.TelegramLinkRepository;
 import fr.ses10doigts.tradeIO5.security.model.User;
 import fr.ses10doigts.tradeIO5.service.market.FixedDomainClock;
 import fr.ses10doigts.tradeIO5.service.notification.DeliveryRetryPolicy;
+import fr.ses10doigts.tradeIO5.service.notification.NotificationCatalog;
+import fr.ses10doigts.tradeIO5.service.notification.NotificationPreferenceService;
 import fr.ses10doigts.tradeIO5.service.notification.NotificationSettingsService;
-import fr.ses10doigts.tradeIO5.service.preferences.UserPreferencesService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -55,8 +56,8 @@ class TelegramDeliveryServiceTest {
     private TelegramLinkRepository links;
     private TelegramLinkService linkService;
     private TelegramBotsGateway bots;
-    private TelegramPreferencesService telegramPrefs;
-    private UserPreferencesService prefs;
+    private NotificationPreferenceService preferences;
+    private Set<NotificationCatalog> wanted;
     private TelegramDeliveryService service;
     private User user;
     private NotificationSettingsService settings;
@@ -68,17 +69,16 @@ class TelegramDeliveryServiceTest {
         links = mock(TelegramLinkRepository.class);
         linkService = mock(TelegramLinkService.class);
         bots = mock(TelegramBotsGateway.class);
-        telegramPrefs = mock(TelegramPreferencesService.class);
-        prefs = mock(UserPreferencesService.class);
+        preferences = mock(NotificationPreferenceService.class);
+        wanted = EnumSet.of(NotificationCatalog.CREDENTIAL_PROBLEM, NotificationCatalog.SYSTEM_CRIT, NotificationCatalog.ASSET_TO_VALIDATE);
+        when(preferences.wants(any(), any(), eq(PreferenceChannel.TELEGRAM))).thenAnswer(i -> wanted.contains(i.<NotificationCatalog>getArgument(1)));
         settings = mock(NotificationSettingsService.class);
-        service = new TelegramDeliveryService(deliveries, links, linkService, bots, telegramPrefs, prefs, new FixedDomainClock(T0), mock(PlatformTransactionManager.class), settings);
+        service = new TelegramDeliveryService(deliveries, links, linkService, bots, preferences, new FixedDomainClock(T0), mock(PlatformTransactionManager.class), settings);
         user = User.builder().id(1L).username("alice").build();
         link = TelegramLink.builder().user(user).bot(TelegramBotRole.USER).chatId(42L).linkedAt(T0).build();
         when(bots.available(any())).thenReturn(true);
         when(bots.appUrl()).thenReturn("");
         when(linkService.find(any(), any())).thenReturn(Optional.of(link));
-        when(telegramPrefs.types(user)).thenReturn(EnumSet.of(AlertType.CREDENTIAL_PROBLEM));
-        when(prefs.alertsDisabled(user)).thenReturn(Set.of());
     }
 
     private Notification notif(NotificationFlow flow, NotificationType type, NotificationSeverity sev) {
@@ -93,20 +93,14 @@ class TelegramDeliveryServiceTest {
     }
 
     @Test
-    @DisplayName("user : seulement les types choisis pour Telegram et non coupés dans l'app")
-    void userEligibility() {
+    @DisplayName("éligibilité : la case Telegram de l'événement, quelle que soit la gravité ; alarme système scindée CRIT / WARN")
+    void eligibility() {
         assertTrue(service.eligible(notif(NotificationFlow.USER, NotificationType.CREDENTIAL_PROBLEM, NotificationSeverity.ERROR)));
         assertFalse(service.eligible(notif(NotificationFlow.USER, NotificationType.PLAN_PROBLEM, NotificationSeverity.ERROR)));
-        when(prefs.alertsDisabled(user)).thenReturn(Set.of(AlertType.CREDENTIAL_PROBLEM));
-        assertFalse(service.eligible(notif(NotificationFlow.USER, NotificationType.CREDENTIAL_PROBLEM, NotificationSeverity.ERROR)));
-    }
-
-    @Test
-    @DisplayName("admin : alarme CRIT et actif à valider seulement")
-    void adminEligibility() {
         assertTrue(service.eligible(notif(NotificationFlow.ADMIN, NotificationType.DOCTOR_ALARM, NotificationSeverity.ERROR)));
-        assertTrue(service.eligible(notif(NotificationFlow.ADMIN, NotificationType.ASSET_TO_VALIDATE, NotificationSeverity.ERROR)));
         assertFalse(service.eligible(notif(NotificationFlow.ADMIN, NotificationType.DOCTOR_ALARM, NotificationSeverity.WARNING)));
+        wanted.add(NotificationCatalog.BAND_LIMIT);
+        assertTrue(service.eligible(notif(NotificationFlow.USER, NotificationType.BAND_LIMIT, NotificationSeverity.INFO)));
     }
 
     @Test
@@ -206,18 +200,6 @@ class TelegramDeliveryServiceTest {
         service.deliver(List.of(9L));
         assertEquals(DeliveryStatus.SKIPPED, d.getStatus());
         verify(bots, never()).send(any(), anyLong(), any());
-    }
-
-    @Test
-    @DisplayName("récap : éligible seulement si le user l'a voulu sur ce canal (sans seuil de gravité), flux user seulement")
-    void recapEligibility() {
-        Notification recap = notif(NotificationFlow.USER, NotificationType.DAILY_RECAP, NotificationSeverity.INFO);
-        when(settings.recapWanted(user, DeliveryChannel.TELEGRAM)).thenReturn(true);
-        assertTrue(service.eligible(recap));
-        when(settings.recapWanted(user, DeliveryChannel.TELEGRAM)).thenReturn(false);
-        assertFalse(service.eligible(recap));
-        when(settings.recapWanted(user, DeliveryChannel.TELEGRAM)).thenReturn(true);
-        assertFalse(service.eligible(notif(NotificationFlow.ADMIN, NotificationType.DAILY_RECAP, NotificationSeverity.INFO)));
     }
 
     @Test

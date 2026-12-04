@@ -1,8 +1,12 @@
 package fr.ses10doigts.tradeIO5.service.notification.mail;
 
-import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationType;
+import fr.ses10doigts.tradeIO5.model.entity.notification.PreferenceChannel;
+import fr.ses10doigts.tradeIO5.security.model.ERole;
+import fr.ses10doigts.tradeIO5.security.model.Role;
 import fr.ses10doigts.tradeIO5.security.model.User;
 import fr.ses10doigts.tradeIO5.security.repository.UserRepository;
+import fr.ses10doigts.tradeIO5.service.notification.NotificationCatalog;
+import fr.ses10doigts.tradeIO5.service.notification.NotificationPreferenceService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -22,7 +26,7 @@ import static org.mockito.Mockito.when;
 class MailUnsubscribeServiceTest {
 
     private UserRepository users;
-    private MailPreferencesService preferences;
+    private NotificationPreferenceService preferences;
     private MailGateway gateway;
     private MailUnsubscribeService service;
     private User alice;
@@ -30,7 +34,7 @@ class MailUnsubscribeServiceTest {
     @BeforeEach
     void setUp() {
         users = mock(UserRepository.class);
-        preferences = mock(MailPreferencesService.class);
+        preferences = mock(NotificationPreferenceService.class);
         gateway = mock(MailGateway.class);
         when(gateway.appUrl()).thenReturn("https://tradeio.example");
         alice = User.builder().id(7L).username("alice").roles(Set.of()).build();
@@ -50,29 +54,29 @@ class MailUnsubscribeServiceTest {
     @Test
     @DisplayName("le lien généré se vérifie et désinscrit le bon type du bon user")
     void roundTrip() {
-        String url = service.url(alice, NotificationType.PLAN_PROBLEM).orElseThrow();
+        String url = service.url(alice, NotificationCatalog.PLAN_PROBLEM).orElseThrow();
         assertTrue(url.startsWith("https://tradeio.example" + MailUnsubscribeService.PATH + "?u=7&t=PLAN_PROBLEM&s="));
         var target = service.unsubscribe(7L, param(url, "t"), param(url, "s"));
         assertTrue(target.isPresent());
-        verify(preferences).unsubscribe(alice, NotificationType.PLAN_PROBLEM);
+        verify(preferences).update(alice, java.util.List.of(new NotificationPreferenceService.Change("PLAN_PROBLEM", PreferenceChannel.MAIL, false)));
     }
 
     @Test
     @DisplayName("signature d'un autre type, d'un autre user ou falsifiée : refusée, rien n'est modifié")
     void tampered() {
-        String sig = param(service.url(alice, NotificationType.PLAN_PROBLEM).orElseThrow(), "s");
+        String sig = param(service.url(alice, NotificationCatalog.PLAN_PROBLEM).orElseThrow(), "s");
         assertTrue(service.unsubscribe(7L, "CREDENTIAL_PROBLEM", sig).isEmpty());
         assertTrue(service.unsubscribe(8L, "PLAN_PROBLEM", sig).isEmpty());
         assertTrue(service.unsubscribe(7L, "PLAN_PROBLEM", sig + "x").isEmpty());
         assertTrue(service.unsubscribe(7L, "N_IMPORTE_QUOI", sig).isEmpty());
         assertTrue(service.unsubscribe(null, "PLAN_PROBLEM", sig).isEmpty());
-        verify(preferences, never()).unsubscribe(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+        verify(preferences, never()).update(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
     }
 
     @Test
     @DisplayName("un type réservé aux admins n'est pas désinscriptible par un non-admin")
     void adminTypeForNonAdmin() {
-        String sig = service.sign(7L, NotificationType.DOCTOR_ALARM);
+        String sig = service.sign(7L, "DOCTOR_ALARM");
         assertTrue(service.verify(7L, "DOCTOR_ALARM", sig).isEmpty());
     }
 
@@ -80,17 +84,25 @@ class MailUnsubscribeServiceTest {
     @DisplayName("sans secret ou sans URL d'app : aucun lien, aucune vérification possible")
     void disabled() {
         MailUnsubscribeService noSecret = new MailUnsubscribeService(users, preferences, gateway, "");
-        assertTrue(noSecret.url(alice, NotificationType.PLAN_PROBLEM).isEmpty());
+        assertTrue(noSecret.url(alice, NotificationCatalog.PLAN_PROBLEM).isEmpty());
         assertTrue(noSecret.verify(7L, "PLAN_PROBLEM", "x").isEmpty());
         when(gateway.appUrl()).thenReturn("");
-        assertFalse(service.url(alice, NotificationType.PLAN_PROBLEM).isPresent());
+        assertFalse(service.url(alice, NotificationCatalog.PLAN_PROBLEM).isPresent());
     }
 
     @Test
     @DisplayName("deux secrets différents donnent deux signatures différentes")
     void secretMatters() {
         MailUnsubscribeService other = new MailUnsubscribeService(users, preferences, gateway, "autre-secret");
-        assertFalse(service.sign(7L, NotificationType.PLAN_PROBLEM).equals(other.sign(7L, NotificationType.PLAN_PROBLEM)));
-        assertEquals(service.sign(7L, NotificationType.PLAN_PROBLEM), service.sign(7L, NotificationType.PLAN_PROBLEM));
+        assertFalse(service.sign(7L, "PLAN_PROBLEM").equals(other.sign(7L, "PLAN_PROBLEM")));
+        assertEquals(service.sign(7L, "PLAN_PROBLEM"), service.sign(7L, "PLAN_PROBLEM"));
+    }
+
+    @Test
+    @DisplayName("lien envoyé avant la scission (DOCTOR_ALARM) : vaut l'alarme système critique, pour un admin")
+    void legacyAdminLink() {
+        alice.setRoles(Set.of(Role.builder().name(ERole.ROLE_ADMIN).build()));
+        var target = service.unsubscribe(7L, "DOCTOR_ALARM", service.sign(7L, "DOCTOR_ALARM"));
+        assertEquals(NotificationCatalog.SYSTEM_CRIT, target.orElseThrow().event());
     }
 }

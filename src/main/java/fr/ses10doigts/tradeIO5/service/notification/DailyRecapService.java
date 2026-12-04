@@ -7,6 +7,7 @@ import fr.ses10doigts.tradeIO5.model.entity.notification.Notification;
 import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationFlow;
 import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationSeverity;
 import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationType;
+import fr.ses10doigts.tradeIO5.model.entity.notification.PreferenceChannel;
 import fr.ses10doigts.tradeIO5.model.entity.user.UserTradingSettings;
 import fr.ses10doigts.tradeIO5.repository.UserTradingSettingsRepository;
 import fr.ses10doigts.tradeIO5.repository.execution.RainbowLiveOrderStepRepository;
@@ -30,12 +31,13 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
 
 /**
  * Récap quotidien du flux USER : événements du jour agrégés (ordres réels exécutés, qui ne sont pas notifiés à l'unité, et notifications du user), à
  * l'heure choisie par le user ({@link NotificationSettingsService}, dans son fuseau). Le récap est une {@code Notification} {@code DAILY_RECAP} (INFO) :
- * On App, remises Mail / Telegram (si le canal est coché) et purge sont celles du modèle commun. Rien à dire dans la fenêtre ⇒ aucune notification.
+ * canaux (ligne « récap quotidien » de la matrice), remises et purge sont ceux du modèle commun. Rien à dire dans la fenêtre ⇒ aucune notification.
  *
  * <p>Fenêtre = {@code [dernier récap, maintenant)} (jalon {@code last_recap_at}) : un arrêt du serveur est rattrapé au passage suivant sans trou ni
  * doublon. Le message est <b>sans montant ni solde</b> (comptes et actifs seulement) : il sort tel quel sur Mail et Telegram. Le job
@@ -54,12 +56,14 @@ public class DailyRecapService {
     private final RainbowLiveOrderStepRepository steps;
     private final NotificationRepository notifications;
     private final NotificationService notificationService;
+    private final NotificationPreferenceService preferences;
     private final DomainClock clock;
     private final TransactionTemplate tx;
 
     public DailyRecapService(UserRepository users, UserTradingSettingsRepository settingsRepository, NotificationSettingsService settings,
                              RainbowLiveOrderStepRepository steps, NotificationRepository notifications, NotificationService notificationService,
-                             DomainClock clock, PlatformTransactionManager txManager) {
+                             NotificationPreferenceService preferences, DomainClock clock, PlatformTransactionManager txManager) {
+        this.preferences = preferences;
         this.users = users;
         this.settingsRepository = settingsRepository;
         this.settings = settings;
@@ -108,10 +112,13 @@ public class DailyRecapService {
         row.setLastRecapAt(now);
         settingsRepository.save(row);
         closePrevious(user, now);
-        if (!s.recapEnabled()) {
+        Map<NotificationCatalog, Set<PreferenceChannel>> matrix = preferences.matrix(user);
+        if (matrix.get(NotificationCatalog.DAILY_RECAP).isEmpty()) {
             return false;
         }
-        Optional<String> message = message(now.atZone(zone).toLocalDate(), executedOrders(user, from, now), eventTypes(user, from, now));
+        Map<String, Integer> orders = matrix.get(NotificationCatalog.ORDERS_EXECUTED).contains(PreferenceChannel.RECAP)
+                ? executedOrders(user, from, now) : Map.of();
+        Optional<String> message = message(now.atZone(zone).toLocalDate(), orders, eventTypes(user, from, now, matrix));
         if (message.isEmpty()) {
             return false;
         }
@@ -168,13 +175,16 @@ public class DailyRecapService {
         return out;
     }
 
-    /** Notifications du flux user créées dans la fenêtre (récap exclu), par type. */
-    private Map<NotificationType, Integer> eventTypes(User user, Instant from, Instant to) {
+    /** Notifications du flux user créées dans la fenêtre (récap exclu) et voulues au récap, par type. */
+    private Map<NotificationType, Integer> eventTypes(User user, Instant from, Instant to,
+                                                      Map<NotificationCatalog, Set<PreferenceChannel>> matrix) {
         Map<NotificationType, Integer> out = new java.util.EnumMap<>(NotificationType.class);
         List<Notification> found = notifications.findByUserAndFlowAndTypeNotAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(user, NotificationFlow.USER,
                 NotificationType.DAILY_RECAP, from, to);
         for (Notification n : found) {
-            out.merge(n.getType(), 1, Integer::sum);
+            if (matrix.get(NotificationCatalog.of(n.getType(), n.getSeverity())).contains(PreferenceChannel.RECAP)) {
+                out.merge(n.getType(), 1, Integer::sum);
+            }
         }
         return out;
     }

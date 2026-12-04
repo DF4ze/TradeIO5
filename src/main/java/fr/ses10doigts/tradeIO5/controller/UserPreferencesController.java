@@ -4,7 +4,6 @@ import fr.ses10doigts.tradeIO5.controller.RainbowLiveControllerAdvice.ErrorRespo
 import fr.ses10doigts.tradeIO5.model.entity.user.DisplayMode;
 import fr.ses10doigts.tradeIO5.model.entity.user.StartingProfile;
 import fr.ses10doigts.tradeIO5.model.entity.user.UiTheme;
-import fr.ses10doigts.tradeIO5.model.enumerate.AlertType;
 import fr.ses10doigts.tradeIO5.security.service.IAuthenticationFacade;
 import fr.ses10doigts.tradeIO5.service.preferences.UserPreferencesService;
 import fr.ses10doigts.tradeIO5.service.preferences.UserPreferencesService.Preferences;
@@ -19,10 +18,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Set;
 
 /**
- * Préférences de l'utilisateur connecté : thème, alertes coupées, plafonds de dépense personnels (resserrent les plafonds absolus),
+ * Préférences de l'utilisateur connecté : thème, plafonds de dépense personnels (resserrent les plafonds absolus),
  * profil de départ. {@code PUT} remplace le bloc complet ; valeur invalide ⇒ 400, rien n'est écrit.
  */
 @RestController
@@ -35,7 +33,7 @@ public class UserPreferencesController {
     private final IAuthenticationFacade authenticationFacade;
 
     /** Corps du PUT : {@code theme} nul = sombre ; {@code displayMode} nul = simple ; {@code maxOrderUsd} / {@code maxDayUsd} nuls = pas de plafond personnel. */
-    public record PreferencesRequest(UiTheme theme, DisplayMode displayMode, Set<AlertType> alertsDisabled, Double maxOrderUsd, Double maxDayUsd) {
+    public record PreferencesRequest(UiTheme theme, DisplayMode displayMode, Double maxOrderUsd, Double maxDayUsd) {
     }
 
     public record ProfileRequest(StartingProfile profile) {
@@ -48,7 +46,7 @@ public class UserPreferencesController {
 
     @PutMapping
     public Preferences put(@RequestBody PreferencesRequest request) {
-        return service.update(authenticationFacade.getConnectedUser(), request.theme(), request.displayMode(), request.alertsDisabled(),
+        return service.update(authenticationFacade.getConnectedUser(), request.theme(), request.displayMode(),
                 request.maxOrderUsd(), request.maxDayUsd());
     }
 

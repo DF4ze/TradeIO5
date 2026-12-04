@@ -1,6 +1,5 @@
 package fr.ses10doigts.tradeIO5.service.notification;
 
-import fr.ses10doigts.tradeIO5.model.entity.notification.DeliveryChannel;
 import fr.ses10doigts.tradeIO5.model.entity.notification.Notification;
 import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationFlow;
 import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationSeverity;
@@ -22,9 +21,9 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Réglages de notification du user, hors types par canal : récap quotidien (activation, canaux, heure) et heures calmes (plage pendant laquelle les remises
- * Telegram / Mail sont différées ; On App inchangé). Heures en minutes depuis minuit, dans le <b>fuseau du user</b>
- * (défaut {@link NotificationDefaults#DEFAULT_ZONE}).
+ * Réglages de notification du user, hors matrice événement × canal ({@link NotificationPreferenceService}) : heure du récap quotidien et heures
+ * calmes (plage pendant laquelle les remises Telegram / Mail sont différées ; On App inchangé). Heures en minutes depuis minuit, dans le
+ * <b>fuseau du user</b> (défaut {@link NotificationDefaults#DEFAULT_ZONE}).
  */
 @Slf4j
 @Service
@@ -32,16 +31,15 @@ import java.util.Optional;
 public class NotificationSettingsService {
 
     /** Vue des réglages (valeurs effectives : les défauts sont déjà appliqués, sauf la plage calme où {@code null} = aucune). */
-    public record Settings(boolean recapEnabled, boolean recapMail, boolean recapTelegram, int recapMinute, Integer quietStartMin, Integer quietEndMin,
-                           String timeZone) {
+    public record Settings(int recapMinute, Integer quietStartMin, Integer quietEndMin, String timeZone) {
     }
 
     private final UserTradingSettingsRepository repository;
 
     @Transactional(readOnly = true)
     public Settings get(User user) {
-        return repository.findByUser(user).map(NotificationSettingsService::view).orElseGet(() -> new Settings(true, true, true,
-                NotificationDefaults.DEFAULT_RECAP_MINUTE, null, null, NotificationDefaults.DEFAULT_ZONE_ID));
+        return repository.findByUser(user).map(NotificationSettingsService::view).orElseGet(() -> new Settings(NotificationDefaults.DEFAULT_RECAP_MINUTE, null, null,
+                NotificationDefaults.DEFAULT_ZONE_ID));
     }
 
     /**
@@ -62,9 +60,6 @@ public class NotificationSettingsService {
         }
         UserTradingSettings s = repository.findByUser(user).orElseGet(() -> UserTradingSettings.builder().user(user)
                 .riskCursor(UserTradingSettingsService.DEFAULT_RISK_CURSOR).build());
-        s.setRecapEnabled(in.recapEnabled());
-        s.setRecapMail(in.recapMail());
-        s.setRecapTelegram(in.recapTelegram());
         s.setRecapMinute(in.recapMinute());
         s.setQuietStartMin(noQuiet ? null : in.quietStartMin());
         s.setQuietEndMin(noQuiet ? null : in.quietEndMin());
@@ -72,17 +67,6 @@ public class NotificationSettingsService {
             s.setTimeZone(in.timeZone());
         }
         return view(repository.save(s));
-    }
-
-    /** Le récap est-il voulu sur ce canal (récap actif et canal coché) ? ON_APP : toujours si le récap est actif. */
-    @Transactional(readOnly = true)
-    public boolean recapWanted(User user, DeliveryChannel channel) {
-        Settings s = get(user);
-        return s.recapEnabled() && switch (channel) {
-            case MAIL -> s.recapMail();
-            case TELEGRAM -> s.recapTelegram();
-            default -> true;
-        };
     }
 
     /**
@@ -136,8 +120,7 @@ public class NotificationSettingsService {
     }
 
     private static Settings view(UserTradingSettings s) {
-        return new Settings(!Boolean.FALSE.equals(s.getRecapEnabled()), !Boolean.FALSE.equals(s.getRecapMail()), !Boolean.FALSE.equals(s.getRecapTelegram()),
-                s.getRecapMinute() == null ? NotificationDefaults.DEFAULT_RECAP_MINUTE : s.getRecapMinute(), s.getQuietStartMin(), s.getQuietEndMin(),
+        return new Settings(s.getRecapMinute() == null ? NotificationDefaults.DEFAULT_RECAP_MINUTE : s.getRecapMinute(), s.getQuietStartMin(), s.getQuietEndMin(),
                 effectiveZone(s.getTimeZone()));
     }
 

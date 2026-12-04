@@ -4,20 +4,17 @@ import fr.ses10doigts.tradeIO5.model.entity.notification.DeliveryChannel;
 import fr.ses10doigts.tradeIO5.model.entity.notification.DeliveryStatus;
 import fr.ses10doigts.tradeIO5.model.entity.notification.Notification;
 import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationDelivery;
-import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationFlow;
-import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationSeverity;
-import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationType;
-import fr.ses10doigts.tradeIO5.model.enumerate.AlertType;
+import fr.ses10doigts.tradeIO5.model.entity.notification.PreferenceChannel;
 import fr.ses10doigts.tradeIO5.repository.notification.NotificationDeliveryRepository;
 import fr.ses10doigts.tradeIO5.security.model.User;
 import fr.ses10doigts.tradeIO5.service.market.DomainClock;
 import fr.ses10doigts.tradeIO5.service.notification.DeliveryRetryPolicy;
 import fr.ses10doigts.tradeIO5.service.notification.DeferredGroups;
+import fr.ses10doigts.tradeIO5.service.notification.NotificationCatalog;
 import fr.ses10doigts.tradeIO5.service.notification.NotificationChannelEnqueuer;
+import fr.ses10doigts.tradeIO5.service.notification.NotificationPreferenceService;
 import fr.ses10doigts.tradeIO5.service.notification.NotificationDigest;
-import fr.ses10doigts.tradeIO5.service.notification.NotificationTexts;
 import fr.ses10doigts.tradeIO5.service.notification.NotificationSettingsService;
-import fr.ses10doigts.tradeIO5.service.preferences.UserPreferencesService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -30,7 +27,6 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 
 /**
  * Canal Mail du modèle Notification → Delivery, même contrat que Telegram : {@link #enqueue} crée une remise {@code PENDING} si le destinataire est
@@ -38,8 +34,7 @@ import java.util.Set;
  * terminal : identifiants refusés, destinataire rejeté). Notification clôturée ou périmée, relais indisponible, adresse non vérifiée ou
  * non distribuable ⇒ {@code SKIPPED} (trace dans {@code error}). Garantie « au moins une fois ».
  *
- * <p>Éligibilité. Flux ADMIN : alarmes SYSTEM CRIT et « actif à valider » (gravité ERROR), si le type est coché. Flux USER : gravité WARNING ou plus,
- * type coché pour le mail et non coupé dans l'app. Contenu minimal ({@link MailMessageBuilder}).
+ * <p>Éligibilité : la matrice des préférences ({@link NotificationPreferenceService}), seule. Contenu minimal ({@link MailMessageBuilder}).
  */
 @Slf4j
 @Service
@@ -47,8 +42,7 @@ public class MailDeliveryService implements NotificationChannelEnqueuer {
 
     private final NotificationDeliveryRepository deliveries;
     private final MailGateway gateway;
-    private final MailPreferencesService mailPrefs;
-    private final UserPreferencesService prefs;
+    private final NotificationPreferenceService preferences;
     private final MailMessageBuilder builder;
     private final MailUnsubscribeService unsubscribe;
     private final DomainClock clock;
@@ -56,16 +50,15 @@ public class MailDeliveryService implements NotificationChannelEnqueuer {
     private final NotificationSettingsService settings;
     private final MailRecipientResolver recipients;
 
-    public MailDeliveryService(NotificationDeliveryRepository deliveries, MailGateway gateway, MailPreferencesService mailPrefs,
-                               UserPreferencesService prefs, MailMessageBuilder builder, MailUnsubscribeService unsubscribe, DomainClock clock,
+    public MailDeliveryService(NotificationDeliveryRepository deliveries, MailGateway gateway, NotificationPreferenceService preferences,
+                               MailMessageBuilder builder, MailUnsubscribeService unsubscribe, DomainClock clock,
                                PlatformTransactionManager txManager, NotificationSettingsService settings,
                                MailRecipientResolver recipients) {
         this.settings = settings;
         this.recipients = recipients;
         this.deliveries = deliveries;
         this.gateway = gateway;
-        this.mailPrefs = mailPrefs;
-        this.prefs = prefs;
+        this.preferences = preferences;
         this.builder = builder;
         this.unsubscribe = unsubscribe;
         this.clock = clock;
@@ -83,24 +76,7 @@ public class MailDeliveryService implements NotificationChannelEnqueuer {
     }
 
     boolean eligible(Notification n) {
-        if (n.getType() == NotificationType.DAILY_RECAP) {
-            return n.getFlow() == NotificationFlow.USER && settings.recapWanted(n.getUser(), DeliveryChannel.MAIL);
-        }
-        Set<NotificationType> wanted = mailPrefs.types(n.getUser());
-        if (n.getFlow() == NotificationFlow.ADMIN) {
-            return n.getSeverity() == NotificationSeverity.ERROR && MailPreferencesService.ADMIN_TYPES.contains(n.getType())
-                    && wanted.contains(n.getType());
-        }
-        if (n.getSeverity().rank() < NotificationSeverity.WARNING.rank()) {
-            return false;
-        }
-        AlertType type;
-        try {
-            type = AlertType.valueOf(n.getType().name());
-        } catch (IllegalArgumentException e) {
-            return false;
-        }
-        return wanted.contains(n.getType()) && !prefs.alertsDisabled(n.getUser()).contains(type);
+        return preferences.wants(n.getUser(), NotificationCatalog.of(n.getType(), n.getSeverity()), PreferenceChannel.MAIL);
     }
 
     /**
@@ -160,7 +136,7 @@ public class MailDeliveryService implements NotificationChannelEnqueuer {
         live.forEach(d -> d.setAttempts(d.getAttempts() + 1));
         try {
             if (live.size() == 1) {
-                String unsubscribeUrl = unsubscribe.url(first.getUser(), first.getType()).orElse(null);
+                String unsubscribeUrl = unsubscribe.url(first.getUser(), NotificationCatalog.of(first.getType(), first.getSeverity())).orElse(null);
                 send(to.get(), builder.build(first, gateway.appUrl(), unsubscribeUrl), unsubscribeUrl);
             } else {
                 List<Notification> notifications = live.stream().map(NotificationDelivery::getNotification).toList();
@@ -186,11 +162,11 @@ public class MailDeliveryService implements NotificationChannelEnqueuer {
     }
 
     private List<MailMessageBuilder.UnsubscribeLink> unsubscribeLinks(List<Notification> notifications) {
-        Map<NotificationType, Notification> byType = new EnumMap<>(NotificationType.class);
-        notifications.forEach(n -> byType.putIfAbsent(n.getType(), n));
+        Map<NotificationCatalog, Notification> byEvent = new EnumMap<>(NotificationCatalog.class);
+        notifications.forEach(n -> byEvent.putIfAbsent(NotificationCatalog.of(n.getType(), n.getSeverity()), n));
         List<MailMessageBuilder.UnsubscribeLink> links = new ArrayList<>();
-        byType.forEach((type, n) -> unsubscribe.url(n.getUser(), type)
-                .ifPresent(url -> links.add(new MailMessageBuilder.UnsubscribeLink(NotificationTexts.label(type), url))));
+        byEvent.forEach((event, n) -> unsubscribe.url(n.getUser(), event)
+                .ifPresent(url -> links.add(new MailMessageBuilder.UnsubscribeLink(event.label(), url))));
         return links;
     }
 

@@ -5,11 +5,14 @@ import fr.ses10doigts.tradeIO5.model.entity.execution.StepSide;
 import fr.ses10doigts.tradeIO5.model.entity.execution.StepStatus;
 import fr.ses10doigts.tradeIO5.model.entity.notification.Notification;
 import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationFlow;
+import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationPreference;
+import fr.ses10doigts.tradeIO5.model.entity.notification.PreferenceChannel;
 import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationSeverity;
 import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationType;
 import fr.ses10doigts.tradeIO5.model.entity.user.UserTradingSettings;
 import fr.ses10doigts.tradeIO5.repository.UserTradingSettingsRepository;
 import fr.ses10doigts.tradeIO5.repository.execution.RainbowLiveOrderStepRepository;
+import fr.ses10doigts.tradeIO5.repository.notification.NotificationPreferenceRepository;
 import fr.ses10doigts.tradeIO5.repository.notification.NotificationRepository;
 import fr.ses10doigts.tradeIO5.security.model.User;
 import fr.ses10doigts.tradeIO5.security.repository.UserRepository;
@@ -55,6 +58,7 @@ class DailyRecapServiceTest {
     private DailyRecapService service;
     private User user;
     private UserTradingSettings row;
+    private NotificationPreferenceRepository preferenceRows;
 
     @BeforeEach
     void setUp() {
@@ -68,8 +72,9 @@ class DailyRecapServiceTest {
         when(steps.findSentBetween(any(), any(), any(), any())).thenReturn(List.of());
         when(notifications.findByUserAndFlowAndTypeNotAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(any(), any(), any(), any(), any())).thenReturn(List.of());
         when(notifications.findByUserAndFlowAndClearedAtIsNull(any(), any())).thenReturn(List.of());
+        preferenceRows = mock(NotificationPreferenceRepository.class);
         service = new DailyRecapService(mock(UserRepository.class), settingsRepository, new NotificationSettingsService(settingsRepository), steps,
-                notifications, notificationService, new FixedDomainClock(NOW), mock(PlatformTransactionManager.class));
+                notifications, notificationService, new NotificationPreferenceService(preferenceRows), new FixedDomainClock(NOW), mock(PlatformTransactionManager.class));
     }
 
     private static RainbowLiveOrderStep step(String asset, StepSide side) {
@@ -120,7 +125,7 @@ class DailyRecapServiceTest {
         assertEquals(Optional.empty(), DailyRecapService.message(LocalDate.of(2026, 12, 3), Map.of(), Map.of()));
         Map<String, Integer> orders = new TreeMap<>(Map.of("BTC achat", 2, "ETH vente", 1));
         Optional<String> m = DailyRecapService.message(LocalDate.of(2026, 12, 3), orders, Map.of(NotificationType.PLAN_PROBLEM, 1));
-        assertEquals("Récap du 03/12 : ordres exécutés : BTC achat ×2, ETH vente ×1 ; événements : plan d'ordres en difficulté ×1.", m.orElseThrow());
+        assertEquals("Récap du 03/12 : ordres exécutés : BTC achat ×2, ETH vente ×1 ; événements : plan d'ordres bloqué ou en échec ×1.", m.orElseThrow());
         assertFalse(m.orElseThrow().matches(".*\\d+[.,]\\d+.*"), "aucun montant décimal");
     }
 
@@ -167,13 +172,31 @@ class DailyRecapServiceTest {
         assertNotNull(previous.getClearedAt());
     }
 
+    private NotificationPreference off(NotificationCatalog event, PreferenceChannel channel) {
+        return NotificationPreference.builder().user(user).eventCode(event.name()).channel(channel).enabled(false).build();
+    }
+
     @Test
-    @DisplayName("process : récap désactivé => jalon avancé sans notification (pas de fenêtre géante à la réactivation)")
+    @DisplayName("process : récap sans aucun canal => jalon avancé sans notification (pas de fenêtre géante à la réactivation)")
     void disabled() {
-        row.setRecapEnabled(false);
+        when(preferenceRows.findByUser(user)).thenReturn(List.of(off(NotificationCatalog.DAILY_RECAP, PreferenceChannel.ON_APP),
+                off(NotificationCatalog.DAILY_RECAP, PreferenceChannel.TELEGRAM), off(NotificationCatalog.DAILY_RECAP, PreferenceChannel.MAIL)));
         when(steps.findSentBetween(any(), any(), any(), any())).thenReturn(List.of(step("BTC", StepSide.BUY)));
         assertEquals(Boolean.FALSE, service.process(user, NOW));
         assertEquals(NOW, row.getLastRecapAt());
+        verify(notificationService, never()).publish(any(), any());
+    }
+
+    @Test
+    @DisplayName("process : seules les lignes cochées au récap y figurent (ordres exécutés et événements)")
+    void recapColumn() {
+        when(preferenceRows.findByUser(user)).thenReturn(List.of(off(NotificationCatalog.ORDERS_EXECUTED, PreferenceChannel.RECAP),
+                off(NotificationCatalog.CREDENTIAL_PROBLEM, PreferenceChannel.RECAP)));
+        when(steps.findSentBetween(any(), any(), any(), any())).thenReturn(List.of(step("BTC", StepSide.BUY)));
+        when(notifications.findByUserAndFlowAndTypeNotAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(any(), any(), any(), any(), any()))
+                .thenReturn(List.of(Notification.builder().user(user).flow(NotificationFlow.USER).type(NotificationType.CREDENTIAL_PROBLEM)
+                        .severity(NotificationSeverity.ERROR).build()));
+        assertEquals(Boolean.FALSE, service.process(user, NOW));
         verify(notificationService, never()).publish(any(), any());
     }
 }

@@ -19,7 +19,8 @@
   // Libellés propres au module : la page admin ne charge pas ui.js (TIO.labels absent).
   const LABELS = {
     BUY_BLOCKED: 'Achat bloqué', DATA_UNAVAILABLE: 'Données indisponibles', NOT_TRADABLE: 'Actif non tradable',
-    CREDENTIAL_PROBLEM: 'Problème de clé', PLAN_PROBLEM: 'Problème de plan', TRANSIT_STOCK: 'Stock en transit', LINK_SUSPENDED: 'Lien suspendu', DAILY_RECAP: 'Récap quotidien',
+    CREDENTIAL_PROBLEM: 'Problème de clé', PLAN_PROBLEM: 'Plan bloqué ou en échec', PLAN_INCOMPLETE: 'Plan partiel ou expiré', ORDER_UNKNOWN: 'Ordre à l\'issue inconnue',
+    REGIME_SWITCH: 'Changement de régime', BAND_LIMIT: 'Borne d\'exposition', ORDER_CLAMPED: 'Ordre limité', TRANSIT_STOCK: 'Stock en transit', LINK_SUSPENDED: 'Lien suspendu', DAILY_RECAP: 'Récap quotidien',
     DOCTOR_ALARM: 'Alarme système', ASSET_TO_VALIDATE: 'Actif à valider',
   };
   const state = { unreadOnly: false, items: [], total: 0 };

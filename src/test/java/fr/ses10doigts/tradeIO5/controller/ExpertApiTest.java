@@ -59,7 +59,6 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -148,7 +147,7 @@ class ExpertApiTest {
         when(facade.getConnectedUser()).thenReturn(u);
         when(facade.getAuthentication()).thenReturn(new UsernamePasswordAuthenticationToken(u.getUsername(), "x",
                 AuthorityUtils.createAuthorityList(admin ? "ROLE_ADMIN" : "ROLE_USER")));
-        when(preferences.get(any())).thenReturn(new Preferences(null, mode, null, Set.of(), null, List.of()));
+        when(preferences.get(any())).thenReturn(new Preferences(null, mode, null, null, List.of()));
     }
 
     private JsonNode json(ResultActions r) throws Exception {

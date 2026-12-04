@@ -26,7 +26,7 @@
     },
     alert: {
       BUY_BLOCKED: 'Achat bloqué', DATA_UNAVAILABLE: 'Données indisponibles', NOT_TRADABLE: 'Actif non tradable',
-      CREDENTIAL_PROBLEM: 'Problème de clé', PLAN_PROBLEM: 'Problème de plan', TRANSIT_STOCK: 'Stock en transit', LINK_SUSPENDED: 'Lien suspendu', DAILY_RECAP: 'Récap quotidien', DOCTOR_ALARM: 'Alarme système', ASSET_TO_VALIDATE: 'Actif à valider',
+      CREDENTIAL_PROBLEM: 'Problème de clé', PLAN_PROBLEM: 'Plan bloqué ou en échec', PLAN_INCOMPLETE: 'Plan partiel ou expiré', ORDER_UNKNOWN: 'Ordre à l\'issue inconnue', TRANSIT_STOCK: 'Stock en transit', LINK_SUSPENDED: 'Lien suspendu', DAILY_RECAP: 'Récap quotidien', DOCTOR_ALARM: 'Alarme système', ASSET_TO_VALIDATE: 'Actif à valider',
     },
     fee: { GREEN: 'Frais OK', WARNING: 'Frais élevés', RED: 'Frais excessifs' },
   };
@@ -386,7 +386,7 @@
     (v) => { if (v !== active) g.location.href = TIO.href('/app/settings/' + v); }, 'Réglages');
   /** Enregistre les préférences (le PUT remplace le bloc complet : on renvoie les valeurs courantes + le changement). Thème : sombre seul. */
   ui.savePrefs = (prefs, patch) => TIO.put('/api/user/preferences',
-    Object.assign({ displayMode: prefs.displayMode, alertsDisabled: prefs.alertsDisabled, maxOrderUsd: prefs.caps.maxOrderUsd, maxDayUsd: prefs.caps.maxDayUsd }, patch));
+    Object.assign({ displayMode: prefs.displayMode, maxOrderUsd: prefs.caps.maxOrderUsd, maxDayUsd: prefs.caps.maxDayUsd }, patch));
   /** Pastille « i » à droite d'un titre : infobulle au survol (ou au focus/tap) ; `.set(lignes, alerte)` remplit le contenu. */
   ui.info = () => {
     const pop = h('span', { class: 'info-pop', role: 'tooltip' });

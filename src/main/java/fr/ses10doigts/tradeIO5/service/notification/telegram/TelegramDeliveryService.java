@@ -6,21 +6,19 @@ import fr.ses10doigts.tradeIO5.model.entity.notification.DeliveryChannel;
 import fr.ses10doigts.tradeIO5.model.entity.notification.DeliveryStatus;
 import fr.ses10doigts.tradeIO5.model.entity.notification.Notification;
 import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationDelivery;
-import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationFlow;
-import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationSeverity;
-import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationType;
+import fr.ses10doigts.tradeIO5.model.entity.notification.PreferenceChannel;
 import fr.ses10doigts.tradeIO5.model.entity.notification.TelegramBotRole;
 import fr.ses10doigts.tradeIO5.model.entity.notification.TelegramLink;
-import fr.ses10doigts.tradeIO5.model.enumerate.AlertType;
 import fr.ses10doigts.tradeIO5.repository.notification.NotificationDeliveryRepository;
 import fr.ses10doigts.tradeIO5.repository.notification.TelegramLinkRepository;
 import fr.ses10doigts.tradeIO5.service.market.DomainClock;
 import fr.ses10doigts.tradeIO5.service.notification.DeliveryRetryPolicy;
 import fr.ses10doigts.tradeIO5.service.notification.DeferredGroups;
+import fr.ses10doigts.tradeIO5.service.notification.NotificationCatalog;
 import fr.ses10doigts.tradeIO5.service.notification.NotificationChannelEnqueuer;
+import fr.ses10doigts.tradeIO5.service.notification.NotificationPreferenceService;
 import fr.ses10doigts.tradeIO5.service.notification.NotificationDigest;
 import fr.ses10doigts.tradeIO5.service.notification.NotificationSettingsService;
-import fr.ses10doigts.tradeIO5.service.preferences.UserPreferencesService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -31,16 +29,14 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 
 /**
- * Canal Telegram du modèle Notification → Delivery. {@link #enqueue} crée une remise {@code PENDING} si le destinataire est lié et le type éligible ;
+ * Canal Telegram du modèle Notification → Delivery. {@link #enqueue} crée une remise {@code PENDING} si le destinataire est lié et veut l'événement sur Telegram ;
  * {@link #deliverDue} (job de 30 s) l'envoie (remises différées par les heures calmes : regroupées en digest) : {@code SENT}, ou retry en backoff (1, 5, 15 min, {@code FAILED} au 4<sup>e</sup> échec), ou échec terminal
  * immédiat (bot bloqué, chat introuvable : la liaison est alors supprimée). Une notification clôturée entre-temps ou de plus d'1 h n'est plus envoyée
  * ({@code SKIPPED}). Garantie « au moins une fois » : un arrêt entre l'envoi et l'écriture de {@code SENT} peut renvoyer le message une fois.
  *
- * <p>Éligibilité. Flux ADMIN (bot SYSTEM) : alarmes SYSTEM CRIT et « actif à valider » (gravité ERROR) seulement. Flux USER (bot USER) : gravité WARNING
- * ou plus, type choisi par le user pour Telegram et non coupé dans l'app.
+ * <p>Éligibilité : la matrice des préférences ({@link NotificationPreferenceService}), seule. Flux ADMIN : bot SYSTEM ; flux USER : bot USER.
  */
 @Slf4j
 @Service
@@ -50,22 +46,20 @@ public class TelegramDeliveryService implements NotificationChannelEnqueuer {
     private final TelegramLinkRepository links;
     private final TelegramLinkService linkService;
     private final TelegramBotsGateway bots;
-    private final TelegramPreferencesService telegramPrefs;
-    private final UserPreferencesService prefs;
+    private final NotificationPreferenceService preferences;
     private final DomainClock clock;
     private final TransactionTemplate tx;
     private final NotificationSettingsService settings;
 
     public TelegramDeliveryService(NotificationDeliveryRepository deliveries, TelegramLinkRepository links, TelegramLinkService linkService, TelegramBotsGateway bots,
-                                   TelegramPreferencesService telegramPrefs, UserPreferencesService prefs, DomainClock clock,
+                                   NotificationPreferenceService preferences, DomainClock clock,
                                    PlatformTransactionManager txManager, NotificationSettingsService settings) {
         this.settings = settings;
         this.deliveries = deliveries;
         this.links = links;
         this.linkService = linkService;
         this.bots = bots;
-        this.telegramPrefs = telegramPrefs;
-        this.prefs = prefs;
+        this.preferences = preferences;
         this.clock = clock;
         this.tx = new TransactionTemplate(txManager);
     }
@@ -82,24 +76,7 @@ public class TelegramDeliveryService implements NotificationChannelEnqueuer {
     }
 
     boolean eligible(Notification n) {
-        if (n.getType() == NotificationType.DAILY_RECAP) {
-            return n.getFlow() == NotificationFlow.USER && settings.recapWanted(n.getUser(), DeliveryChannel.TELEGRAM);
-        }
-        if (n.getFlow() == NotificationFlow.ADMIN) {
-            return n.getSeverity() == NotificationSeverity.ERROR
-                    && (n.getType() == NotificationType.DOCTOR_ALARM || n.getType() == NotificationType.ASSET_TO_VALIDATE);
-        }
-        if (n.getSeverity().rank() < NotificationSeverity.WARNING.rank()) {
-            return false;
-        }
-        AlertType type;
-        try {
-            type = AlertType.valueOf(n.getType().name());
-        } catch (IllegalArgumentException e) {
-            return false;
-        }
-        Set<AlertType> wanted = telegramPrefs.types(n.getUser());
-        return wanted.contains(type) && !prefs.alertsDisabled(n.getUser()).contains(type);
+        return preferences.wants(n.getUser(), NotificationCatalog.of(n.getType(), n.getSeverity()), PreferenceChannel.TELEGRAM);
     }
 
     /**

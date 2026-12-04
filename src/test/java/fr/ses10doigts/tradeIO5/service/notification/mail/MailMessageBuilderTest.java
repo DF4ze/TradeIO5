@@ -76,7 +76,7 @@ class MailMessageBuilderTest {
         var c = builder.build(notif(NotificationFlow.USER, NotificationType.PLAN_PROBLEM, NotificationSeverity.ERROR, null), "", null);
         assertFalse(c.text().contains("http"));
         assertFalse(c.html().contains("href"));
-        assertTrue(c.subject().contains("plan d'ordres en difficulté"));
+        assertTrue(c.subject().contains("plan d'ordres bloqué ou en échec"));
     }
 
     @Test

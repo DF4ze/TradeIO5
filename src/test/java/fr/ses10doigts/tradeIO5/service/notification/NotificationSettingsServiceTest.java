@@ -1,6 +1,5 @@
 package fr.ses10doigts.tradeIO5.service.notification;
 
-import fr.ses10doigts.tradeIO5.model.entity.notification.DeliveryChannel;
 import fr.ses10doigts.tradeIO5.model.entity.notification.Notification;
 import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationFlow;
 import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationSeverity;
@@ -16,7 +15,6 @@ import java.time.Instant;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -52,25 +50,12 @@ class NotificationSettingsServiceTest {
     }
 
     @Test
-    @DisplayName("défauts sans réglage : récap actif sur tous les canaux à 10:00, aucune heure calme")
+    @DisplayName("défauts sans réglage : récap à 10:00, aucune heure calme")
     void defaults() {
         when(repository.findByUser(user)).thenReturn(Optional.empty());
         NotificationSettingsService.Settings s = service.get(user);
-        assertTrue(s.recapEnabled() && s.recapMail() && s.recapTelegram());
         assertEquals(600, s.recapMinute());
         assertEquals(null, s.quietStartMin());
-        assertTrue(service.recapWanted(user, DeliveryChannel.MAIL));
-    }
-
-    @Test
-    @DisplayName("récap : désactivé ou canal décoché => non voulu ; On App suit l'activation")
-    void recapWanted() {
-        stored(UserTradingSettings.builder().user(user).recapMail(false).build());
-        assertFalse(service.recapWanted(user, DeliveryChannel.MAIL));
-        assertTrue(service.recapWanted(user, DeliveryChannel.TELEGRAM));
-        stored(UserTradingSettings.builder().user(user).recapEnabled(false).build());
-        assertFalse(service.recapWanted(user, DeliveryChannel.TELEGRAM));
-        assertFalse(service.recapWanted(user, DeliveryChannel.ON_APP));
     }
 
     @Test
@@ -114,12 +99,11 @@ class NotificationSettingsServiceTest {
     @DisplayName("mise à jour : validation des heures (pas de 15 min pour le récap), plage vide = aucune")
     void update() {
         when(repository.findByUser(user)).thenReturn(Optional.empty());
-        assertThrows(IllegalArgumentException.class, () -> service.update(user, new NotificationSettingsService.Settings(true, true, true, 605, null, null, null)));
-        assertThrows(IllegalArgumentException.class, () -> service.update(user, new NotificationSettingsService.Settings(true, true, true, 600, 1500, 60, null)));
-        NotificationSettingsService.Settings ok = service.update(user, new NotificationSettingsService.Settings(true, false, true, 540, H22, H22, null));
+        assertThrows(IllegalArgumentException.class, () -> service.update(user, new NotificationSettingsService.Settings(605, null, null, null)));
+        assertThrows(IllegalArgumentException.class, () -> service.update(user, new NotificationSettingsService.Settings(600, 1500, 60, null)));
+        NotificationSettingsService.Settings ok = service.update(user, new NotificationSettingsService.Settings(540, H22, H22, null));
         assertEquals(540, ok.recapMinute());
         assertEquals(null, ok.quietStartMin(), "plage vide = aucune");
-        assertFalse(ok.recapMail());
         assertEquals(NotificationSettingsService.quietEnd(null, null, NIGHT, NotificationDefaults.DEFAULT_ZONE), Optional.empty());
     }
 
@@ -131,11 +115,11 @@ class NotificationSettingsServiceTest {
         stored(UserTradingSettings.builder().user(user).timeZone("Mars/Olympus").build());
         assertEquals("Europe/Paris", service.get(user).timeZone());
         stored(UserTradingSettings.builder().user(user).timeZone("America/Montreal").build());
-        assertEquals("America/Montreal", service.update(user, new NotificationSettingsService.Settings(true, true, true, 600, null, null, null)).timeZone());
-        assertEquals("Asia/Tokyo", service.update(user, new NotificationSettingsService.Settings(true, true, true, 600, null, null, "Asia/Tokyo")).timeZone());
+        assertEquals("America/Montreal", service.update(user, new NotificationSettingsService.Settings(600, null, null, null)).timeZone());
+        assertEquals("Asia/Tokyo", service.update(user, new NotificationSettingsService.Settings(600, null, null, "Asia/Tokyo")).timeZone());
         for (String bad : new String[] {"+02:00", "Etc/GMT+2", "Mars/Olympus"}) {
             assertThrows(IllegalArgumentException.class,
-                    () -> service.update(user, new NotificationSettingsService.Settings(true, true, true, 600, null, null, bad)), bad);
+                    () -> service.update(user, new NotificationSettingsService.Settings(600, null, null, bad)), bad);
         }
         assertTrue(NotificationSettingsService.timeZones().contains("Europe/Paris"));
     }

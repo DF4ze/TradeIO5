@@ -259,6 +259,31 @@ button, input, select { font: inherit; color: inherit; }
 .setting:first-of-type { border-top: 0; }
 .setting .lbl { font-weight: 700; } .setting .desc { font-size: 12px; color: var(--muted); }
 
+/* matrice de notifications : tient sans défilement horizontal, en-tête collant (sous la barre mobile) */
+table.mx { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
+table.mx th, table.mx td { padding: 4px 2px; text-align: left; }
+table.mx thead th { position: sticky; top: calc(60px + env(safe-area-inset-top)); z-index: 2; background: var(--surface); font-size: 11px; color: var(--muted); }
+@media (min-width: 900px) { table.mx thead th { top: 0; } }
+table.mx .mx-cell { width: 52px; text-align: center; }
+@media (min-width: 640px) { table.mx .mx-cell { width: 84px; } }
+table.mx thead th.mx-off { color: color-mix(in srgb, var(--muted) 55%, var(--surface)); }
+table.mx .mx-theme { padding-top: 14px; font-size: 11px; font-weight: 800; color: var(--accent-text); text-transform: uppercase; letter-spacing: .04em; }
+table.mx tbody tr + tr > * { border-top: 1px solid var(--line); }
+table.mx .mx-event { font-weight: 700; overflow-wrap: anywhere; }
+table.mx .mx-event .note { display: block; font-weight: 400; }
+.mx-btn { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--muted); font-size: 16px; font-weight: 800; cursor: pointer; }
+.mx-btn[aria-pressed="true"] { background: color-mix(in srgb, var(--up) 18%, var(--bg)); border-color: color-mix(in srgb, var(--up) 55%, transparent); color: var(--text); }
+.mx-btn:disabled { opacity: .35; cursor: not-allowed; }
+.mx-none { color: var(--muted); }
+@media (max-width: 479px) {
+  table.mx th, table.mx td { padding: 4px 0; }
+  table.mx .mx-cell { width: 46px; }
+  table.mx thead th { font-size: 9.5px; }
+  table.mx .mx-event { padding-right: 4px; font-size: 12px; }
+  table.mx .mx-event .note { display: none; }
+  .mx-btn { width: 38px; height: 38px; }
+}
+
 /* états */
 .state { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 28px 12px; text-align: center; color: var(--muted); }
 .state strong { color: var(--text); }

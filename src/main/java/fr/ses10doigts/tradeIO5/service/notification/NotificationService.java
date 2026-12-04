@@ -9,6 +9,7 @@ import fr.ses10doigts.tradeIO5.model.entity.notification.Notification;
 import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationDelivery;
 import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationFlow;
 import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationType;
+import fr.ses10doigts.tradeIO5.model.entity.notification.PreferenceChannel;
 import fr.ses10doigts.tradeIO5.repository.notification.NotificationDeliveryRepository;
 import fr.ses10doigts.tradeIO5.repository.notification.NotificationRepository;
 import fr.ses10doigts.tradeIO5.security.model.ERole;
@@ -25,6 +26,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.EnumSet;
 import java.util.HashSet;
@@ -46,16 +48,21 @@ public class NotificationService {
     private final NotificationDeliveryRepository deliveries;
     private final UserRepository users;
     private final DomainClock clock;
+    private final NotificationPreferenceService preferences;
     /** Canaux différés (Telegram) ; absents dans les tests unitaires. */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private List<NotificationChannelEnqueuer> channels = List.of();
 
     /**
-     * Notifie {@code recipient} si la condition n'a pas déjà de notification ouverte. Une gravité en hausse clôt l'ancienne et en crée
+     * Notifie {@code recipient} si au moins un canal veut l'événement et si la condition n'a pas déjà de notification ouverte. Une gravité en hausse clôt l'ancienne et en crée
      * une nouvelle (escalade) ; une gravité égale ou plus basse ne change rien. @return true si une notification a été créée.
      */
     @Transactional
     public boolean publish(User recipient, NotificationEvent event) {
+        Set<PreferenceChannel> wanted = wanted(recipient, event);
+        if (wanted.isEmpty()) {
+            return false;
+        }
         Instant now = clock.now();
         Optional<Notification> open = notifications.findFirstByUserAndDedupKeyAndClearedAtIsNullOrderByIdDesc(recipient, event.dedupKey());
         if (open.isPresent()) {
@@ -69,8 +76,10 @@ public class NotificationService {
         Notification created = notifications.save(Notification.builder().user(recipient).flow(event.flow()).type(event.type())
                 .severity(event.severity()).dedupKey(event.dedupKey()).message(cut(event.message())).assetSymbol(event.assetSymbol())
                 .createdAt(now).build());
-        deliveries.save(NotificationDelivery.builder().notification(created).channel(DeliveryChannel.ON_APP).status(DeliveryStatus.SENT)
-                .attempts(1).sentAt(now).build());
+        if (wanted.contains(PreferenceChannel.ON_APP)) {
+            deliveries.save(NotificationDelivery.builder().notification(created).channel(DeliveryChannel.ON_APP).status(DeliveryStatus.SENT)
+                    .attempts(1).sentAt(now).build());
+        }
         for (NotificationChannelEnqueuer channel : channels) {
             try {
                 channel.enqueue(created);
@@ -82,23 +91,43 @@ public class NotificationService {
         return true;
     }
 
-    /** Aligne le flux USER de {@code user} sur les conditions actuelles : notifie les nouvelles, clôt celles qui ont disparu. */
+    /**
+     * Aligne le flux USER de {@code user} sur les conditions actuelles : notifie les nouvelles, clôt celles qui ont disparu ou que le user ne veut
+     * plus sur aucun canal. Un événement ponctuel ({@link NotificationCatalog#oneShot()}) n'est clos que par péremption ou par un plus récent.
+     */
     @Transactional
     public void syncUserFlow(User user, List<NotificationEvent> current) {
         Set<String> keys = new HashSet<>();
         for (NotificationEvent event : current) {
-            keys.add(event.dedupKey());
-            publish(user, event);
+            if (!wanted(user, event).isEmpty()) {
+                keys.add(event.dedupKey());
+                publish(user, event);
+            }
         }
         Instant now = clock.now();
         for (Notification open : notifications.findByUserAndFlowAndClearedAtIsNull(user, NotificationFlow.USER)) {
             // Le récap quotidien n'est pas une condition dérivée : il est remplacé par le suivant (DailyRecapService), jamais clos par l'alignement.
-            if (open.getType() != NotificationType.DAILY_RECAP && !keys.contains(open.getDedupKey())) {
-                open.setClearedAt(now);
-                notifications.save(open);
-                log.info("Notification {} clôturée pour {} (condition disparue) {}", open.getType(), user.getUsername(), open.getDedupKey());
+            if (open.getType() == NotificationType.DAILY_RECAP || keys.contains(open.getDedupKey())) {
+                continue;
             }
+            if (NotificationCatalog.of(open.getType(), open.getSeverity()).oneShot() && !outdated(open, keys, now)) {
+                continue;
+            }
+            open.setClearedAt(now);
+            notifications.save(open);
+            log.info("Notification {} clôturée pour {} (condition disparue) {}", open.getType(), user.getUsername(), open.getDedupKey());
         }
+    }
+
+    /** Événement ponctuel périmé, ou remplacé par un autre de la même cible (clé identique hors dernier segment). */
+    private static boolean outdated(Notification open, Set<String> keys, Instant now) {
+        String target = open.getDedupKey().substring(0, open.getDedupKey().lastIndexOf(':') + 1);
+        return open.getCreatedAt().isBefore(now.minus(Duration.ofDays(NotificationDefaults.ONE_SHOT_TTL_DAYS)))
+                || keys.stream().anyMatch(k -> k.startsWith(target));
+    }
+
+    private Set<PreferenceChannel> wanted(User user, NotificationEvent event) {
+        return preferences.channels(user, NotificationCatalog.of(event.type(), event.severity()));
     }
 
     /** Notifie tous les admins (flux ADMIN). Transaction propre : un échec n'affecte pas l'appelant (cycle de vie des alarmes). */
@@ -123,16 +152,15 @@ public class NotificationService {
     public NotificationPageDto list(User user, boolean unreadOnly, int page, int size) {
         PageRequest request = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), NotificationDefaults.PAGE_MAX));
         Set<NotificationFlow> flows = visibleFlows(user);
-        Page<Notification> found = unreadOnly ? notifications.findByUserAndFlowInAndReadAtIsNullOrderByIdDesc(user, flows, request)
-                : notifications.findByUserAndFlowInOrderByIdDesc(user, flows, request);
+        Page<Notification> found = notifications.findOnApp(user, flows, unreadOnly, request);
         return new NotificationPageDto(found.getContent().stream().map(NotificationService::toDto).toList(), found.getTotalElements(),
                 request.getPageNumber(), request.getPageSize());
     }
 
     @Transactional(readOnly = true)
     public UnreadCountDto unreadCount(User user) {
-        long own = notifications.countByUserAndFlowAndReadAtIsNull(user, NotificationFlow.USER);
-        long admin = isAdmin(user) ? notifications.countByUserAndFlowAndReadAtIsNull(user, NotificationFlow.ADMIN) : 0;
+        long own = notifications.countUnreadOnApp(user, NotificationFlow.USER);
+        long admin = NotificationPreferenceService.isAdmin(user) ? notifications.countUnreadOnApp(user, NotificationFlow.ADMIN) : 0;
         return new UnreadCountDto(own, admin, own + admin);
     }
 
@@ -153,11 +181,7 @@ public class NotificationService {
     }
 
     private static Set<NotificationFlow> visibleFlows(User user) {
-        return isAdmin(user) ? EnumSet.allOf(NotificationFlow.class) : EnumSet.of(NotificationFlow.USER);
-    }
-
-    private static boolean isAdmin(User user) {
-        return user.getRoles() != null && user.getRoles().stream().anyMatch(r -> r.getName() == ERole.ROLE_ADMIN);
+        return NotificationPreferenceService.isAdmin(user) ? EnumSet.allOf(NotificationFlow.class) : EnumSet.of(NotificationFlow.USER);
     }
 
     private static NotificationDto toDto(Notification n) {

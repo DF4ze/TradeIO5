@@ -2,7 +2,7 @@
 statut: index
 sujet: Index des études actives
 modifié_le: 2026-12-04
-empreinte: fee23004a4
+empreinte: 0d80430d00
 ---
 # Études (journal de conception daté)
 
@@ -17,6 +17,7 @@ empreinte: fee23004a4
 | [`etude-dca-tool-mcp.md`](etude-dca-tool-mcp.md) | Étude — Tool MCP de suivi DCA (prix moyen, total investi, PnL) |  |
 | [`etude-diagnostic-docteur-admin.md`](etude-diagnostic-docteur-admin.md) | Étude — Page Admin « Diagnostic / Docteur » + gestionnaire d'alarmes |  |
 | [`etude-notifications-lot-d.md`](../archive/etudes/etude-notifications-lot-d.md) | Étude — Notifications lot D : récap quotidien, heures calmes, seuil de persistance STRATEGY |  |
+| [`etude-notifications-matrice.md`](../archive/etudes/etude-notifications-matrice.md) | Étude — Notifications : matrice événement × canal, catalogue, défauts, migration (à trancher) |  |
 | [`etude-separation-alarmes-systeme-strategie.md`](etude-separation-alarmes-systeme-strategie.md) | Étude — Séparation des alarmes SYSTEM / STRATEGY (Diagnostic vs onglet Stratégie) |  |
 | [`etude-notifications-lot-b-telegram.md`](../archive/etudes/etude-notifications-lot-b-telegram.md) | Étude — Notifications lot B (Telegram) : liaison, long polling, remises, alarme bot |  |
 | [`etude-espace-expert.md`](etude-espace-expert.md) | Étude — Espace Expert : ce qui reste ouvert |  |

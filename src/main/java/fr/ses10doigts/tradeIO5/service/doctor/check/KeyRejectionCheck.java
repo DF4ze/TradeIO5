@@ -36,6 +36,9 @@ import java.util.concurrent.ConcurrentHashMap;
 @Component
 public class KeyRejectionCheck implements DoctorCheck {
 
+    /** Identifiant du contrôle ; son alarme CRIT notifie aussi le propriétaire de la clé. */
+    public static final String ID = "KEY_REJECTED";
+
     private record Verdict(CheckResult result, Instant probedAt) {
     }
 
@@ -55,7 +58,7 @@ public class KeyRejectionCheck implements DoctorCheck {
 
     @Override
     public String id() {
-        return "KEY_REJECTED";
+        return ID;
     }
 
     @Override
@@ -94,7 +97,7 @@ public class KeyRejectionCheck implements DoctorCheck {
                 last = probe(stored, last, now);
                 verdicts.put(stored.getId(), last);
             }
-            results.add(last.result());
+            results.add(last.result().forUser(stored.getUser().getId()));
         }
         verdicts.keySet().retainAll(seen);
         return results;

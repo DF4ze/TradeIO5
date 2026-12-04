@@ -4,7 +4,9 @@ import fr.ses10doigts.tradeIO5.model.dto.NotificationDtos.NotificationPageDto;
 import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationFlow;
 import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationSeverity;
 import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationType;
+import fr.ses10doigts.tradeIO5.model.entity.notification.PreferenceChannel;
 import fr.ses10doigts.tradeIO5.repository.notification.NotificationDeliveryRepository;
+import fr.ses10doigts.tradeIO5.repository.notification.NotificationPreferenceRepository;
 import fr.ses10doigts.tradeIO5.repository.notification.NotificationRepository;
 import fr.ses10doigts.tradeIO5.security.model.ERole;
 import fr.ses10doigts.tradeIO5.security.model.Role;
@@ -41,6 +43,9 @@ class NotificationServiceTest {
     @Autowired private NotificationDeliveryRepository deliveries;
     @Autowired private UserRepository users;
     @Autowired private RoleRepository roles;
+    @Autowired private NotificationPreferenceRepository preferenceRows;
+
+    private NotificationPreferenceService preferences;
 
     private FixedDomainClock clock;
     private NotificationService service;
@@ -51,7 +56,8 @@ class NotificationServiceTest {
     @BeforeEach
     void setUp() {
         clock = new FixedDomainClock(T0);
-        service = new NotificationService(notifications, deliveries, users, clock);
+        preferences = new NotificationPreferenceService(preferenceRows);
+        service = new NotificationService(notifications, deliveries, users, clock, preferences);
         Role adminRole = roles.save(Role.builder().name(ERole.ROLE_ADMIN).build());
         alice = users.save(User.builder().username("alice").email("a@x.fr").password("x").enabled(true).roles(new HashSet<>()).build());
         bob = users.save(User.builder().username("bob").email("b@x.fr").password("x").enabled(true).roles(new HashSet<>()).build());
@@ -172,5 +178,59 @@ class NotificationServiceTest {
                 "Récap du 02/12", null));
         service.syncUserFlow(alice, List.of());
         assertTrue(service.list(alice, false, 0, 20).items().getFirst().active());
+    }
+
+    private void off(User who, NotificationCatalog event, PreferenceChannel... channels) {
+        preferences.update(who, java.util.Arrays.stream(channels)
+                .map(c -> new NotificationPreferenceService.Change(event.name(), c, false)).toList());
+    }
+
+    @Test
+    @DisplayName("aucun canal voulu : rien n'est créé, et l'alerte ouverte est close")
+    void noChannelNoNotification() {
+        service.syncUserFlow(alice, List.of(user("BUY_BLOCKED:7", NotificationSeverity.WARNING)));
+        off(alice, NotificationCatalog.BUY_BLOCKED, PreferenceChannel.ON_APP, PreferenceChannel.TELEGRAM, PreferenceChannel.RECAP);
+        service.syncUserFlow(alice, List.of(user("BUY_BLOCKED:7", NotificationSeverity.WARNING), user("BUY_BLOCKED:8", NotificationSeverity.WARNING)));
+        assertEquals(1, notifications.count());
+        assertFalse(service.list(alice, false, 0, 20).items().getFirst().active());
+    }
+
+    @Test
+    @DisplayName("récap seul : notification créée sans remise On App, absente de la liste et du compteur")
+    void recapOnlyHiddenFromApp() {
+        off(alice, NotificationCatalog.BUY_BLOCKED, PreferenceChannel.ON_APP, PreferenceChannel.TELEGRAM);
+        service.syncUserFlow(alice, List.of(user("BUY_BLOCKED:7", NotificationSeverity.WARNING)));
+        assertEquals(1, notifications.count());
+        assertEquals(0, deliveries.count());
+        assertEquals(0, service.list(alice, false, 0, 20).total());
+        assertEquals(0, service.unreadCount(alice).total());
+        assertEquals(0, service.markAllRead(alice));
+    }
+
+    @Test
+    @DisplayName("événement critique : impossible à retirer de l'app")
+    void criticalStaysInApp() {
+        off(alice, NotificationCatalog.CREDENTIAL_PROBLEM, PreferenceChannel.values());
+        service.publish(alice, new NotificationEvent(NotificationFlow.USER, NotificationType.CREDENTIAL_PROBLEM, NotificationSeverity.ERROR,
+                "CREDENTIAL_PROBLEM:7", "clé", "BTC"));
+        assertEquals(1, service.list(alice, false, 0, 20).total());
+    }
+
+    private static NotificationEvent regime(String day) {
+        return new NotificationEvent(NotificationFlow.USER, NotificationType.REGIME_SWITCH, NotificationSeverity.INFO, "REGIME_SWITCH:4:" + day,
+                "Bull -> Bear", "BTC");
+    }
+
+    @Test
+    @DisplayName("événement ponctuel : reste ouvert sans condition, clos par le suivant de la même cible ou après sa durée de vie")
+    void oneShot() {
+        service.syncUserFlow(alice, List.of(regime("2026-12-02")));
+        service.syncUserFlow(alice, List.of());
+        assertTrue(service.list(alice, false, 0, 20).items().getFirst().active());
+        service.syncUserFlow(alice, List.of(regime("2026-12-05")));
+        assertEquals(1, service.list(alice, false, 0, 20).items().stream().filter(n -> n.active()).count());
+        clock.set(T0.plus(Duration.ofDays(NotificationDefaults.ONE_SHOT_TTL_DAYS + 1)));
+        service.syncUserFlow(alice, List.of());
+        assertEquals(0, service.list(alice, false, 0, 20).items().stream().filter(n -> n.active()).count());
     }
 }

@@ -1,7 +1,7 @@
 ---
 statut: courant
 modifié_le: 2026-12-04
-empreinte: 21165d191c
+empreinte: a4715fdb30
 ---
 # Docteur — diagnostic et alarmes (Admin)
 
@@ -29,7 +29,7 @@ Un contrôle est une sonde pure qui renvoie un `CheckResult` (sujet, statut OK/U
 | `PLAN_PROBLEMS` | SYSTEM. Plans des 3 derniers jours : `FAILED` (CRIT, sauf motif de nature STRATEGY), `EXECUTING` bloqué > 35 min (CRIT), step `REJECTED` (WARN), step `UNKNOWN` = WARN pendant la réconciliation auto (≤ 35 min), CRIT au-delà ([`14-execution-reelle.md`](14-execution-reelle.md)). Évaluateur commun : `AbstractPlanCheck` |
 | `PLAN_STRATEGY` | STRATEGY. Mêmes plans : `PARTIAL`, `EXPIRED`, ordre limité au plafond (`*_CLAMPED`), `FAILED` dont le motif est de nature STRATEGY. **INFO** si tout ce qui n'a pas été exécuté (ou l'actif plafonné) est en simulation (`RainbowLiveOrderPlanAsset.simulated`), WARN sinon, ce WARN restant INFO jusqu'au seuil de persistance (série de jours consécutifs en défaut du même user, § Alarmes) |
 | `TRANSIT_STOCK` | Stocks de transit non résolus depuis > 12 h |
-| `KEY_REJECTED` | Clés à paire générée (Revolut X) refusées par l'exchange : sonde réelle de chaque credential active (`ProviderKeyPairSupport.verify`) au plus toutes les 60 min (`KEY_PROBE_INTERVAL_MINUTES`) ; refus (401/403) ⇒ CRIT, exchange injoignable ⇒ verdict précédent conservé ; credential désactivée ou supprimée ⇒ alarme résolue |
+| `KEY_REJECTED` | Clés à paire générée (Revolut X) refusées par l'exchange : sonde réelle de chaque credential active (`ProviderKeyPairSupport.verify`) au plus toutes les 60 min (`KEY_PROBE_INTERVAL_MINUTES`) ; refus (401/403) ⇒ CRIT, exchange injoignable ⇒ verdict précédent conservé ; credential désactivée ou supprimée ⇒ alarme résolue ; résultat rattaché au propriétaire de la clé : un CRIT notifie aussi ce user ([`16-notifications.md`](16-notifications.md)) |
 | `MAIL_SMTP` | SYSTEM, famille INFRA, impact INFO. Relais SMTP configuré : connexion + authentification (`JavaMailSenderImpl.testConnection`, verdict mis en cache 10 min) ; identifiants refusés (mot de passe d'application révoqué ou erroné) ⇒ CRIT ; relais injoignable ⇒ inconnu (coupure réseau = `INTERNET_ACCESS`). Aucun relais configuré ⇒ aucun résultat. Détail : [`16-notifications.md`](16-notifications.md) |
 | `MAIL_REDIRECT` | SYSTEM, famille INFRA, impact INFO. Relais et `tradeio.mail.redirect-to` configurés : redirection active ⇒ WARN (plus personne ne reçoit ses e-mails), décochée ⇒ OK. Sinon aucun résultat |
 | `TELEGRAM_BOT` | SYSTEM, famille INFRA, impact INFO. Pour chaque bot Telegram configuré (system, user) : long polling arrêté (`TelegramBotStatus.isPollingDown`) ⇒ CRIT ; token rejeté (`getMe` 401) ⇒ CRIT ; Telegram injoignable ⇒ inconnu (coupure réseau = `INTERNET_ACCESS`). Aucun bot configuré ⇒ aucun résultat. Détail : [`16-notifications.md`](16-notifications.md) |

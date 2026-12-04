@@ -49,7 +49,6 @@ public class TelegramLinkService {
     private final TelegramLinkRepository links;
     private final TelegramLinkTokenRepository tokens;
     private final TelegramBotsGateway bots;
-    private final TelegramPreferencesService preferences;
     private final DomainClock clock;
 
     /** Nouveau jeton (l'ancien est invalidé) et son lien. {@code 403} si le bot SYSTEM est demandé par un non-admin, {@code 503} si le bot est indisponible. */
@@ -104,9 +103,6 @@ public class TelegramLinkService {
         link.setLinkedAt(now);
         link.setBotUserId(currentBotId(role, now));
         links.save(link);
-        if (role == TelegramBotRole.USER) {
-            preferences.applyDefaultIfUnset(user);
-        }
         log.info("Telegram : {} lié au bot {}", user.getUsername(), role);
         return LinkResult.LINKED;
     }

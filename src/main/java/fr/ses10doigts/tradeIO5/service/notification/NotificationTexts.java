@@ -21,7 +21,12 @@ public final class NotificationTexts {
             case DATA_UNAVAILABLE -> "données indisponibles";
             case NOT_TRADABLE -> "actif non tradable";
             case CREDENTIAL_PROBLEM -> "problème de clé d'exchange";
-            case PLAN_PROBLEM -> "plan d'ordres en difficulté";
+            case PLAN_PROBLEM -> "plan d'ordres bloqué ou en échec";
+            case PLAN_INCOMPLETE -> "plan d'ordres partiel ou expiré";
+            case ORDER_UNKNOWN -> "ordre à l'issue inconnue";
+            case REGIME_SWITCH -> "changement de régime Bull / Bear";
+            case BAND_LIMIT -> "borne d'exposition atteinte";
+            case ORDER_CLAMPED -> "ordre limité au plafond";
             case TRANSIT_STOCK -> "stock en transit";
             case LINK_SUSPENDED -> "lien suspendu";
             case DAILY_RECAP -> "récap quotidien";

@@ -13,7 +13,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Set;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -49,7 +48,7 @@ class AppPageControllerTest {
         when(facade.getAuthentication()).thenReturn(new UsernamePasswordAuthenticationToken("clem", "x", List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))));
         when(facade.getConnectedUser()).thenReturn(mock(User.class));
         UserPreferencesService prefs = mock(UserPreferencesService.class);
-        when(prefs.get(any())).thenReturn(new Preferences(UiTheme.LIGHT, DisplayMode.ADVANCED, null, Set.of(), new Caps(null, null, 30, 100), List.of()));
+        when(prefs.get(any())).thenReturn(new Preferences(UiTheme.LIGHT, DisplayMode.ADVANCED, null, new Caps(null, null, 30, 100), List.of()));
 
         ClassLoaderTemplateResolver resolver = new ClassLoaderTemplateResolver();
         resolver.setPrefix("templates/");

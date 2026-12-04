@@ -7,12 +7,13 @@ import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationDelivery;
 import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationFlow;
 import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationSeverity;
 import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationType;
-import fr.ses10doigts.tradeIO5.model.enumerate.AlertType;
+import fr.ses10doigts.tradeIO5.model.entity.notification.PreferenceChannel;
 import fr.ses10doigts.tradeIO5.repository.notification.NotificationDeliveryRepository;
 import fr.ses10doigts.tradeIO5.security.model.User;
 import fr.ses10doigts.tradeIO5.service.market.FixedDomainClock;
+import fr.ses10doigts.tradeIO5.service.notification.NotificationCatalog;
+import fr.ses10doigts.tradeIO5.service.notification.NotificationPreferenceService;
 import fr.ses10doigts.tradeIO5.service.notification.NotificationSettingsService;
-import fr.ses10doigts.tradeIO5.service.preferences.UserPreferencesService;
 import fr.ses10doigts.tradeIO5.service.user.email.EmailPolicy;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -46,8 +47,8 @@ class MailDeliveryServiceTest {
 
     private NotificationDeliveryRepository deliveries;
     private MailGateway gateway;
-    private MailPreferencesService mailPrefs;
-    private UserPreferencesService prefs;
+    private NotificationPreferenceService preferences;
+    private Set<NotificationCatalog> wanted;
     private MailMessageBuilder builder;
     private MailUnsubscribeService unsubscribe;
     private MailDeliveryService service;
@@ -60,20 +61,19 @@ class MailDeliveryServiceTest {
         redirect = mock(MailRedirectService.class);
         deliveries = mock(NotificationDeliveryRepository.class);
         gateway = mock(MailGateway.class);
-        mailPrefs = mock(MailPreferencesService.class);
-        prefs = mock(UserPreferencesService.class);
+        preferences = mock(NotificationPreferenceService.class);
+        wanted = EnumSet.of(NotificationCatalog.CREDENTIAL_PROBLEM, NotificationCatalog.SYSTEM_CRIT);
+        when(preferences.wants(any(), any(), eq(PreferenceChannel.MAIL))).thenAnswer(i -> wanted.contains(i.<NotificationCatalog>getArgument(1)));
         builder = mock(MailMessageBuilder.class);
         unsubscribe = mock(MailUnsubscribeService.class);
         settings = mock(NotificationSettingsService.class);
-        service = new MailDeliveryService(deliveries, gateway, mailPrefs, prefs, builder, unsubscribe, new FixedDomainClock(T0),
+        service = new MailDeliveryService(deliveries, gateway, preferences, builder, unsubscribe, new FixedDomainClock(T0),
                 mock(PlatformTransactionManager.class), settings,
                 new MailRecipientResolver(new EmailPolicy(EmailPolicy.DEFAULT_BLOCKED), redirect));
         when(redirect.activeAddress()).thenReturn(Optional.empty());
         user = User.builder().id(1L).username("alice").email("alice@mail.fr").emailVerified(true).build();
         when(gateway.available()).thenReturn(true);
         when(gateway.appUrl()).thenReturn("https://tradeio.example");
-        when(mailPrefs.types(user)).thenReturn(EnumSet.of(NotificationType.CREDENTIAL_PROBLEM, NotificationType.DOCTOR_ALARM));
-        when(prefs.alertsDisabled(user)).thenReturn(Set.of());
         when(unsubscribe.url(any(), any())).thenReturn(Optional.of("https://tradeio.example/unsub"));
         when(builder.build(any(), any(), any())).thenReturn(new MailMessageBuilder.Content("sujet", "texte", "<p>html</p>"));
     }
@@ -94,21 +94,13 @@ class MailDeliveryServiceTest {
     }
 
     @Test
-    @DisplayName("user : types cochés pour le mail, non coupés dans l'app, gravité WARNING au moins")
-    void userEligibility() {
+    @DisplayName("éligibilité : la case E-mail de l'événement ; alarme système scindée CRIT / WARN")
+    void eligibility() {
         assertTrue(service.eligible(credential()));
         assertFalse(service.eligible(notif(NotificationFlow.USER, NotificationType.PLAN_PROBLEM, NotificationSeverity.ERROR)));
-        assertFalse(service.eligible(notif(NotificationFlow.USER, NotificationType.CREDENTIAL_PROBLEM, NotificationSeverity.INFO)));
-        when(prefs.alertsDisabled(user)).thenReturn(Set.of(AlertType.CREDENTIAL_PROBLEM));
-        assertFalse(service.eligible(credential()));
-    }
-
-    @Test
-    @DisplayName("admin : alarme CRIT et actif à valider si le type est coché")
-    void adminEligibility() {
         assertTrue(service.eligible(notif(NotificationFlow.ADMIN, NotificationType.DOCTOR_ALARM, NotificationSeverity.ERROR)));
         assertFalse(service.eligible(notif(NotificationFlow.ADMIN, NotificationType.DOCTOR_ALARM, NotificationSeverity.WARNING)));
-        assertFalse(service.eligible(notif(NotificationFlow.ADMIN, NotificationType.ASSET_TO_VALIDATE, NotificationSeverity.ERROR)), "type non coché");
+        assertFalse(service.eligible(notif(NotificationFlow.ADMIN, NotificationType.ASSET_TO_VALIDATE, NotificationSeverity.ERROR)), "case décochée");
     }
 
     @Test
@@ -221,18 +213,6 @@ class MailDeliveryServiceTest {
     }
 
     @Test
-    @DisplayName("récap : éligible seulement si le user l'a voulu sur ce canal (sans seuil de gravité), flux user seulement")
-    void recapEligibility() {
-        Notification recap = notif(NotificationFlow.USER, NotificationType.DAILY_RECAP, NotificationSeverity.INFO);
-        when(settings.recapWanted(user, DeliveryChannel.MAIL)).thenReturn(true);
-        assertTrue(service.eligible(recap));
-        when(settings.recapWanted(user, DeliveryChannel.MAIL)).thenReturn(false);
-        assertFalse(service.eligible(recap));
-        when(settings.recapWanted(user, DeliveryChannel.MAIL)).thenReturn(true);
-        assertFalse(service.eligible(notif(NotificationFlow.ADMIN, NotificationType.DAILY_RECAP, NotificationSeverity.INFO)));
-    }
-
-    @Test
     @DisplayName("heures calmes : remise différée (next_attempt_at et defer_until = fin de plage), péremption depuis la fin de plage")
     void quietHoursDeferral() {
         Instant end = T0.plus(Duration.ofHours(8));
@@ -258,15 +238,15 @@ class MailDeliveryServiceTest {
     @Test
     @DisplayName("réveil : un seul digest USER + ADMIN, un lien de désinscription par type, pas d'en-tête List-Unsubscribe")
     void digest() {
-        when(mailPrefs.types(user)).thenReturn(EnumSet.of(NotificationType.CREDENTIAL_PROBLEM, NotificationType.ASSET_TO_VALIDATE));
+        wanted.add(NotificationCatalog.ASSET_TO_VALIDATE);
         when(builder.buildDigest(any(), any(), any())).thenReturn(new MailMessageBuilder.Content("digest", "t", "h"));
         NotificationDelivery a = deferred(1L, NotificationFlow.USER, NotificationType.CREDENTIAL_PROBLEM);
         NotificationDelivery b = deferred(2L, NotificationFlow.ADMIN, NotificationType.ASSET_TO_VALIDATE);
         when(deliveries.findDueDeferred(any(), any(), any())).thenReturn(List.of(a, b));
         assertEquals(1, service.deliverDue());
         verify(gateway).send("alice@mail.fr", "digest", "t", "h", null);
-        verify(unsubscribe).url(user, NotificationType.CREDENTIAL_PROBLEM);
-        verify(unsubscribe).url(user, NotificationType.ASSET_TO_VALIDATE);
+        verify(unsubscribe).url(user, NotificationCatalog.CREDENTIAL_PROBLEM);
+        verify(unsubscribe).url(user, NotificationCatalog.ASSET_TO_VALIDATE);
         assertEquals(DeliveryStatus.SENT, a.getStatus());
         assertEquals(DeliveryStatus.SENT, b.getStatus());
     }

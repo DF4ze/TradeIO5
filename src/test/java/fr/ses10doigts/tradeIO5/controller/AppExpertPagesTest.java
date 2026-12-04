@@ -13,7 +13,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Set;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -45,7 +44,7 @@ class AppExpertPagesTest {
         when(facade.getAuthentication()).thenReturn(new UsernamePasswordAuthenticationToken("clem", "x", List.of(new SimpleGrantedAuthority("ROLE_USER"))));
         when(facade.getConnectedUser()).thenReturn(mock(User.class));
         UserPreferencesService prefs = mock(UserPreferencesService.class);
-        when(prefs.get(any())).thenReturn(new Preferences(UiTheme.DARK, mode, null, Set.of(), new Caps(null, null, 30, 100), List.of()));
+        when(prefs.get(any())).thenReturn(new Preferences(UiTheme.DARK, mode, null, new Caps(null, null, 30, 100), List.of()));
         ClassLoaderTemplateResolver resolver = new ClassLoaderTemplateResolver();
         resolver.setPrefix("templates/");
         resolver.setSuffix(".html");

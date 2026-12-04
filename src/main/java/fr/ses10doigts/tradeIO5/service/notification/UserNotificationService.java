@@ -4,9 +4,8 @@ import fr.ses10doigts.tradeIO5.model.dto.AlertDto;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.Alarm;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.AlarmState;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.DoctorStatus;
-import fr.ses10doigts.tradeIO5.model.enumerate.AlertType;
 import fr.ses10doigts.tradeIO5.repository.doctor.AlarmRepository;
-import fr.ses10doigts.tradeIO5.service.preferences.UserPreferencesService;
+import fr.ses10doigts.tradeIO5.service.doctor.check.KeyRejectionCheck;
 import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationFlow;
 import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationSeverity;
 import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationType;
@@ -23,10 +22,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 /**
- * Flux USER : transforme les alertes dérivées de {@link UserAlertService} (état courant des actifs du user, types coupés exclus) en
- * notifications, à la transition. Chaque user, admin compris, n'est notifié que de ses propres actifs.
+ * Flux USER : transforme en notifications, à la transition, les alertes dérivées de {@link UserAlertService}, les alarmes du Docteur qui concernent
+ * le user (lien suspendu, clé rejetée) et les événements de {@link UserEventDetector}. Les préférences s'appliquent dans {@link NotificationService}.
+ * Chaque user, admin compris, n'est notifié que de ses propres actifs.
  */
 @Slf4j
 @Service
@@ -37,7 +38,7 @@ public class UserNotificationService {
     private final NotificationService notifications;
     private final UserRepository users;
     private final AlarmRepository alarms;
-    private final UserPreferencesService prefs;
+    private final UserEventDetector detector;
 
     /** Contrôle du Docteur dont l'alarme WARN notifie le user concerné ({@code LinkSuspensionCheck}). */
     static final String LINK_CHECK_ID = "LINK_SUSPENDED";
@@ -56,8 +57,10 @@ public class UserNotificationService {
     }
 
     public void sync(User user) {
-        List<NotificationEvent> events = new ArrayList<>(events(alerts.alerts(user)));
+        List<NotificationEvent> events = new ArrayList<>(events(alerts.derive(user)));
         events.addAll(linkSuspensions(user));
+        events.addAll(keyRejections(user));
+        events.addAll(detector.events(user));
         notifications.syncUserFlow(user, events);
     }
 
@@ -66,16 +69,25 @@ public class UserNotificationService {
      * clôturée quand l'alarme se résout. Un acquittement admin ne la touche pas ; un lien en simulation ou désactivé (alarme INFO) ne notifie jamais.
      */
     private List<NotificationEvent> linkSuspensions(User user) {
-        if (prefs.alertsDisabled(user).contains(AlertType.LINK_SUSPENDED)) {
-            return List.of();
-        }
-        List<NotificationEvent> out = new ArrayList<>();
-        for (Alarm alarm : alarms.findByCheckIdAndOwnerUserIdAndStateNot(LINK_CHECK_ID, user.getId(), AlarmState.RESOLVED)) {
-            if (alarm.getSeverity().severityRank() >= DoctorStatus.WARN.severityRank()) {
-                out.add(linkEvent(alarm));
-            }
-        }
-        return out;
+        return openAlarms(user, LINK_CHECK_ID, DoctorStatus.WARN).map(UserNotificationService::linkEvent).toList();
+    }
+
+    /** Clés du user refusées par l'exchange (sonde du Docteur, CRIT). */
+    private List<NotificationEvent> keyRejections(User user) {
+        return openAlarms(user, KeyRejectionCheck.ID, DoctorStatus.CRIT).map(UserNotificationService::keyEvent).toList();
+    }
+
+    private Stream<Alarm> openAlarms(User user, String checkId, DoctorStatus atLeast) {
+        return alarms.findByCheckIdAndOwnerUserIdAndStateNot(checkId, user.getId(), AlarmState.RESOLVED).stream()
+                .filter(a -> a.getSeverity().severityRank() >= atLeast.severityRank());
+    }
+
+    /** Sujet {@code <CODE>/<SCOPE> user#<id>} : la clé de déduplication garde le provider et la portée. */
+    static NotificationEvent keyEvent(Alarm alarm) {
+        String subject = alarm.getSubject() == null ? "alarm" + alarm.getId() : alarm.getSubject();
+        int space = subject.indexOf(' ');
+        return new NotificationEvent(NotificationFlow.USER, NotificationType.CREDENTIAL_PROBLEM, NotificationSeverity.ERROR,
+                NotificationType.CREDENTIAL_PROBLEM + ":key:" + (space < 0 ? subject : subject.substring(0, space)), alarm.getMessage(), null);
     }
 
     static NotificationEvent linkEvent(Alarm alarm) {

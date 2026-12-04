@@ -20,8 +20,18 @@
   const bySymbol = (s) => ASSETS[String(s).toUpperCase()];
   const byId = (id) => Object.entries(ASSETS).find(([, a]) => a.id === Number(id));
 
-  let prefs = { theme: 'DARK', displayMode: 'SIMPLE', startingProfile: 'BALANCED', alertsDisabled: [], caps: { maxOrderUsd: null, maxDayUsd: null, absoluteMaxOrderUsd: 30, absoluteMaxDayUsd: 100 }, warnings: [] };
+  let prefs = { theme: 'DARK', displayMode: 'SIMPLE', startingProfile: 'BALANCED', caps: { maxOrderUsd: null, maxDayUsd: null, absoluteMaxOrderUsd: 30, absoluteMaxDayUsd: 100 }, warnings: [] };
   let modulation = { profile: 'BALANCED', settings: { exposureMin: 5, exposureMax: 95, power: 1, bias: 0, regulationMarginPct: null }, limits: { minBandWidthPts: 10, powerMin: 0.5, powerMax: 2, biasMax: 0.5, marginDefaultPct: 25, marginMinPct: 5, marginMaxPct: 50, drawdownCapsPct: { PRUDENT: -15, BALANCED: -25, DYNAMIC: -40, FULL: -60 } } };
+
+  /** Extrait de la matrice de notifications (lecture seule en démo). */
+  function notificationMatrix() {
+    const cell = (on, locked) => ({ enabled: on, locked: !!locked, defaultEnabled: on });
+    const row = (code, label, app, tg, mail, recap) => ({ code, label, help: null, cells: { ON_APP: cell(app !== 0, app === 2), TELEGRAM: cell(!!tg), MAIL: cell(!!mail), RECAP: cell(!!recap) } });
+    return { sections: [{ flow: 'USER',
+      columns: [['ON_APP', 'App'], ['TELEGRAM', 'Telegram'], ['MAIL', 'E-mail'], ['RECAP', 'Récap']].map(([channel, label]) => ({ channel, label, configured: channel !== 'TELEGRAM', reason: channel === 'TELEGRAM' ? 'Telegram non lié.' : null })),
+      groups: [{ label: 'Exécution', rows: [row('PLAN_PROBLEM', 'Plan bloqué ou en échec', 2, 1, 1, 1), row('PLAN_INCOMPLETE', 'Plan partiel ou expiré', 1, 1, 0, 1)] },
+        { label: 'Liens et actifs', rows: [row('BUY_BLOCKED', 'Achat bloqué : cash insuffisant', 1, 1, 0, 1), row('BAND_LIMIT', 'Borne d\'exposition atteinte', 1, 0, 0, 1)] }] }] };
+  }
 
   function summary(period) {
     const n = { '7d': 7, '30d': 30, '90d': 90, '1y': 365, all: 200 }[period] || 30;
@@ -228,6 +238,7 @@
       if (p === '/api/rainbow-live/defaults') return { assets: ['BTC', 'ETH', 'PAXG'], cashCurrency: 'USDC', baseAmount: 10 };
       if (p === '/api/rainbow-live/affectations') return [{ id: 11, assetSymbol: q.get('asset') || 'BTC', name: 'Trend de base', enabled: true, complete: true }];
       if (p === '/api/user/preferences') return prefs;
+      if (p === '/api/user/notifications/preferences') return notificationMatrix();
       if (p === '/api/user/modulation-settings') return modulation;
       if (p === '/api/user/modulation-settings/history') return [
         { at: new Date(Date.now() - 2 * 86400000).toISOString(), source: 'MANUAL', profileBefore: 'BALANCED', profileAfter: 'CUSTOM',
@@ -238,7 +249,7 @@
         { type: 'BUY_BLOCKED', severity: 'WARNING', assetSymbol: 'PAXG', bindingId: 3, message: 'Achat PAXG bloqué : cash insuffisant sur Wallet KRAKEN.', day: iso(0) }];
     }
     if (method === 'PUT') {
-      if (p === '/api/user/preferences') { prefs = Object.assign({}, prefs, body, { caps: Object.assign({}, prefs.caps, { maxOrderUsd: body.maxOrderUsd ?? null, maxDayUsd: body.maxDayUsd ?? null }), alertsDisabled: body.alertsDisabled || [] }); return prefs; }
+      if (p === '/api/user/preferences') { prefs = Object.assign({}, prefs, body, { caps: Object.assign({}, prefs.caps, { maxOrderUsd: body.maxOrderUsd ?? null, maxDayUsd: body.maxDayUsd ?? null }) }); return prefs; }
       if (p === '/api/user/preferences/profile') { const R = { PRUDENT: [20, 50], BALANCED: [30, 70], DYNAMIC: [40, 90], FULL: [0, 100] }[body.profile]; modulation.settings.exposureMin = R[0]; modulation.settings.exposureMax = R[1]; prefs.startingProfile = body.profile; modulation.profile = body.profile; return { profile: body.profile, modulation: modulation.settings }; }
       if (p === '/api/user/modulation-settings') { modulation = Object.assign({}, modulation, { profile: 'CUSTOM', settings: Object.assign({}, modulation.settings, body) }); prefs.startingProfile = 'CUSTOM'; return modulation; }
       if (/\/execution$/.test(p)) refuse("Interrupteur d'exécution");

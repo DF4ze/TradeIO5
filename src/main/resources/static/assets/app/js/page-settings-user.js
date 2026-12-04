@@ -1,9 +1,9 @@
-/* Réglages utilisateur : mode d'affichage, notifications, compte. (Les réglages de stratégie sont sur une autre page.) */
+/* Réglages utilisateur : mode d'affichage, notifications (matrice événement × canal), compte. (Les réglages de stratégie sont sur une autre page.) */
 (function (g) {
   'use strict';
   const TIO = g.TIO, h = TIO.h, ui = TIO.ui;
   const MODES = [{ value: 'SIMPLE', label: 'Simple' }, { value: 'ADVANCED', label: 'Avancé' }, { value: 'EXPERT', label: 'Expert' }];
-  const ALERTS = ['BUY_BLOCKED', 'DATA_UNAVAILABLE', 'NOT_TRADABLE', 'CREDENTIAL_PROBLEM', 'PLAN_PROBLEM', 'TRANSIT_STOCK', 'LINK_SUSPENDED'];
+  const PREFS_URL = '/api/user/notifications/preferences';
   const fail = (e) => TIO.toast(e.message, true);
 
   function displayCard(state, rebuild) {
@@ -16,26 +16,60 @@
       h('div', { class: 'note' }, 'Simple : décisions et PnL. Avancé : + bande d\'exposition, puissance, biais, plafonds, part vendable et achat minimum. Expert : + paramètres de stratégie (page Expert).'), link);
   }
 
-  /** Section « Notifications » : canal On App (cloche) et types de notifications actifs (les types coupés ne génèrent plus de notification). */
-  function notificationsCard(state) {
-    const off = new Set(state.prefs.alertsDisabled || []);
-    return ui.card('Notifications',
-      ui.setting('Dans l\'application', 'Cloche de l\'en-tête', ui.chip('Actif', 'ok')),
-      h('div', { class: 'note' }, 'Événements à notifier :'),
-      ALERTS.map((t) => ui.setting(TIO.labels.alert[t], null, ui.switchEl({ label: TIO.labels.alert[t], checked: !off.has(t), onChange: async (on, input) => {
-        if (on) off.delete(t); else off.add(t);
-        try { state.prefs = await ui.savePrefs(state.prefs, { alertsDisabled: [...off] }); } catch (e) { fail(e); if (on) off.add(t); else off.delete(t); input.checked = !on; }
-      } }).el)),
-      h('div', { class: 'note' }, 'Une notification est émise quand la situation apparaît, pas à chaque vérification. Autres canaux : e-mail et Telegram ci-dessous.'));
+  const SECTION_TITLES = { USER: 'Notifications', ADMIN: 'Notifications : administration' };
+
+  /** Case de la matrice : ✔ / · (bouton), cadenas si forcée, tiret si la case n'existe pas ; grisée si le canal n'est pas configuré. */
+  function matrixCell(row, column, save) {
+    const cell = row.cells[column.channel];
+    const wrap = (child) => h('td', { class: 'mx-cell' }, child);
+    if (!cell) return wrap(h('span', { class: 'mx-none', title: 'Non proposé', 'aria-label': 'Non proposé' }, '—'));
+    const name = row.label + ' : ' + column.label;
+    if (cell.locked) return wrap(h('span', { role: 'img', title: 'Toujours actif (événement critique)', 'aria-label': name + ', toujours actif' }, '🔒'));
+    const btn = h('button', { class: 'mx-btn', type: 'button', 'aria-pressed': String(cell.enabled), 'aria-label': name, disabled: !column.configured }, cell.enabled ? '✔' : '·');
+    btn.addEventListener('click', () => save({ code: row.code, channel: column.channel, enabled: !cell.enabled }, btn));
+    return wrap(btn);
   }
 
-  const BOT_LABELS = { system: ['Alarmes système (administrateur)', 'Alarmes Docteur critiques et actifs à valider'], user: ['Événements de votre compte', 'Types cochés ci-dessous'] };
+  /** Tableau d'une section (flux user ou admin) : lignes = événements groupés par thème, colonnes = canaux. Tout vient de l'API. */
+  function matrixCard(section, redraw) {
+    const save = async (change, btn) => {
+      btn.disabled = true;
+      try { redraw(await TIO.put(PREFS_URL, { changes: [change] })); TIO.toast('Enregistré'); } catch (e) { fail(e); btn.disabled = false; }
+    };
+    const head = h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Événement'),
+      section.columns.map((c) => h('th', { scope: 'col', class: 'mx-cell' + (c.configured ? '' : ' mx-off'), title: c.reason || null }, c.label + (c.configured ? '' : ' *')))));
+    const body = section.groups.map((g) => h('tbody', null,
+      h('tr', null, h('th', { class: 'mx-theme', colspan: String(section.columns.length + 1), scope: 'colgroup' }, g.label)),
+      g.rows.map((r) => h('tr', null, h('th', { scope: 'row', class: 'mx-event' }, r.label, r.help ? h('span', { class: 'note' }, r.help) : null),
+        section.columns.map((c) => matrixCell(r, c, save))))));
+    const reasons = section.columns.filter((c) => !c.configured).map((c) => h('div', { class: 'note' }, '* ' + c.label + ' : ' + c.reason + ' Réglages conservés.'));
+    return ui.card(SECTION_TITLES[section.flow], h('table', { class: 'mx' }, head, body), reasons);
+  }
 
-  /** Carte « Telegram » : lier / délier chaque bot (lien à usage unique, 15 min) et choisir les types envoyés. Masquée si aucun bot n'est configuré. */
+  /** Matrices événement × canal (user, puis administration pour un admin), légende et retour aux défauts (confirmé par un second clic). */
+  function matrixBlock(matrix) {
+    const box = h('div', { class: 'stack span-all' });
+    const redraw = (data) => {
+      const reset = h('button', { class: 'btn', type: 'button' }, 'Rétablir les défauts');
+      let armed = false;
+      reset.addEventListener('click', async () => {
+        if (!armed) { armed = true; reset.textContent = 'Confirmer : effacer mes réglages'; reset.classList.add('btn--danger'); return; }
+        try { redraw(await TIO.post(PREFS_URL + '/reset')); TIO.toast('Défauts rétablis'); } catch (e) { fail(e); }
+      });
+      TIO.mount(box, data.sections.map((s) => matrixCard(s, redraw)),
+        h('div', { class: 'note' }, '✔ activé · désactivé 🔒 toujours actif (événement critique) — non proposé. Hors application, les messages ne contiennent ni montant ni solde.'),
+        h('div', { class: 'row' }, reset));
+    };
+    redraw(matrix);
+    return box;
+  }
+
+  const BOT_LABELS = { system: ['Alarmes système (administrateur)', 'Lignes « Administration » du tableau'], user: ['Événements de votre compte', 'Lignes cochées dans la colonne Telegram'] };
+
+  /** Carte « Telegram » : lier / délier chaque bot (lien à usage unique, 15 min). Masquée si aucun bot n'est configuré. */
   function telegramCard(tg) {
     const bots = tg.bots.filter((b) => b.available);
     if (!bots.length) return null;
-    const wanted = new Set(tg.types || []);
     const rows = bots.map((b) => {
       const out = h('div', { class: 'note' });
       const status = ui.chip(b.linked ? 'Lié' : 'Non lié', b.linked ? 'ok' : 'warn');
@@ -54,42 +88,22 @@
       });
       return h('div', null, ui.setting(BOT_LABELS[b.role][0], BOT_LABELS[b.role][1], h('div', { class: 'row' }, status, test, btn)), out);
     });
-    const userBot = bots.find((b) => b.role === 'user');
-    const types = userBot ? [h('div', { class: 'note' }, 'Types envoyés sur Telegram (le texte ne contient ni montant ni solde, le détail est dans l\'application) :'),
-      ALERTS.map((t) => ui.setting(TIO.labels.alert[t], null, ui.switchEl({ label: TIO.labels.alert[t] + ' sur Telegram', checked: wanted.has(t), onChange: async (on, input) => {
-        if (on) wanted.add(t); else wanted.delete(t);
-        try { await TIO.put('/api/user/telegram/types', { types: [...wanted] }); } catch (e) { fail(e); if (on) wanted.delete(t); else wanted.add(t); input.checked = !on; }
-      } }).el))] : [];
-    return ui.card('Telegram', rows, types, h('div', { class: 'note' }, '/stop dans le chat délie aussi le compte. Les types coupés dans la section Notifications restent coupés.'));
+    return ui.card('Telegram', rows, h('div', { class: 'note' }, '/stop dans le chat délie aussi le compte.'));
   }
-
-  const ADMIN_MAIL_LABELS = { DOCTOR_ALARM: 'Alarmes système critiques', ASSET_TO_VALIDATE: 'Actif à valider' };
 
   const ADDRESS_STATES = { PLACEHOLDER: ['Adresse provisoire', 'warn'], UNVERIFIED: ['Non vérifiée', 'warn'], VERIFIED: ['Vérifiée', 'ok'] };
 
-  /** Carte « E-mail » : adresse et état de vérification (lecture seule), puis types envoyés par mail si un relais SMTP est configuré. */
+  /** Carte « E-mail » : adresse et état de vérification (lecture seule). */
   function mailCard(m) {
     const [stateLabel, tone] = ADDRESS_STATES[m.addressState] || ['', 'warn'];
     const chip = ui.chip(stateLabel + (m.verifiedAt ? ' le ' + new Date(m.verifiedAt).toLocaleDateString('fr-FR') : ''), tone);
     const status = m.addressState === 'VERIFIED' ? null : h('div', { class: 'note' }, 'Aucun e-mail n\'est envoyé tant que l\'adresse n\'est pas vérifiée. Pour la changer ou recevoir un nouveau lien : demander à l\'administrateur.');
-    const address = (extra) => ui.setting('Adresse', null, h('div', { class: 'row' }, h('strong', null, m.address || ''), chip, extra || null));
-    if (!m.available) return ui.card('E-mail', address(), status);
-    const wanted = new Set(m.types || []);
-    const label = (t) => TIO.labels.alert[t] || ADMIN_MAIL_LABELS[t] || t;
-    const test = m.testEnabled ? h('button', { class: 'btn', type: 'button' }, 'Tester l\'envoi') : null;
+    const test = m.available && m.testEnabled ? h('button', { class: 'btn', type: 'button' }, 'Tester l\'envoi') : null;
     if (test) test.addEventListener('click', async () => {
       try { await TIO.post('/api/user/mail/test'); TIO.toast('E-mail de test envoyé'); } catch (e) { fail(e); }
     });
-    const row = (t, suffix) => ui.setting(label(t), null, ui.switchEl({ label: label(t) + suffix, checked: wanted.has(t), onChange: async (on, input) => {
-      if (on) wanted.add(t); else wanted.delete(t);
-      try { await TIO.put('/api/user/mail/types', { types: [...wanted] }); } catch (e) { fail(e); if (on) wanted.delete(t); else wanted.add(t); input.checked = !on; }
-    } }).el);
-    return ui.card('E-mail',
-      address(test), status,
-      h('div', { class: 'note' }, 'Types envoyés par e-mail (le texte ne contient ni montant ni solde, le détail est dans l\'application) :'),
-      ALERTS.map((t) => row(t, ' par e-mail')),
-      (m.adminTypes || []).length ? [h('div', { class: 'note' }, 'Administration :'), m.adminTypes.map((t) => row(t, ' par e-mail'))] : null,
-      h('div', { class: 'note' }, 'Chaque e-mail contient aussi un lien pour ne plus recevoir ce type. Les types coupés dans la section Notifications restent coupés.'));
+    return ui.card('E-mail', ui.setting('Adresse', null, h('div', { class: 'row' }, h('strong', null, m.address || ''), chip, test)), status,
+      m.available ? h('div', { class: 'note' }, 'Chaque e-mail contient un lien pour ne plus recevoir l\'événement concerné.') : null);
   }
 
   const pad = (n) => String(n).padStart(2, '0');
@@ -112,20 +126,15 @@
     return sel;
   }
 
-  /** Carte « Récap et heures calmes » : récap quotidien (heure, canaux) et plage pendant laquelle Telegram / e-mail sont différés, dans le fuseau du user. */
-  function recapCard(s, zones, tg, mail) {
-    const save = async (patch, input, undo) => {
-      const next = Object.assign({}, s, patch);
-      try { Object.assign(s, await TIO.put('/api/user/notifications/settings', next)); TIO.toast('Enregistré'); } catch (e) { fail(e); if (undo) undo(); if (input) input.checked = !input.checked; }
+  /** Carte « Récap et heures calmes » : heure du récap et plage pendant laquelle Telegram / e-mail sont différés, dans le fuseau du user. */
+  function recapCard(s, zones) {
+    const save = async (patch) => {
+      try { Object.assign(s, await TIO.put('/api/user/notifications/settings', Object.assign({}, s, patch))); TIO.toast('Enregistré'); } catch (e) { fail(e); }
     };
-    const sw = (key, text) => ui.setting(text, null, ui.switchEl({ label: text, checked: !!s[key], onChange: (on, input) => save({ [key]: on }, input) }).el);
     return ui.card('Récap quotidien et heures calmes',
       ui.setting('Fuseau horaire', 'Utilisé pour l\'heure du récap et les heures calmes.', zoneSelect(s.timeZone, zones, (v) => save({ timeZone: v }))),
-      sw('recapEnabled', 'Récap quotidien'),
       ui.setting('Heure du récap', 'Aucun envoi s\'il n\'y a rien à dire.', timeSelect(s.recapMinute, 15, false, 'Heure du récap', (v) => save({ recapMinute: v }))),
-      mail && mail.available ? sw('recapMail', 'Récap par e-mail') : null,
-      tg ? sw('recapTelegram', 'Récap sur Telegram') : null,
-      h('div', { class: 'note' }, 'Le récap regroupe les ordres réels exécutés (non notifiés à l\'unité) et les événements du jour, sans montant. Toujours visible dans l\'application.'),
+      h('div', { class: 'note' }, 'Le récap regroupe les événements de la colonne Récap, sans montant. Ses canaux : ligne « Récap quotidien » du tableau.'),
       ui.setting('Heures calmes : début', 'Telegram et e-mail différés pendant la plage, puis regroupés en un message par canal ; l\'application est inchangée.', timeSelect(s.quietStartMin, 30, true, 'Début des heures calmes', (v) => save({ quietStartMin: v, quietEndMin: v == null ? null : (s.quietEndMin == null ? 420 : s.quietEndMin) }))),
       ui.setting('Heures calmes : fin', null, timeSelect(s.quietEndMin, 30, true, 'Fin des heures calmes', (v) => save({ quietEndMin: v, quietStartMin: v == null ? null : (s.quietStartMin == null ? 1320 : s.quietStartMin) }))),
       h('div', { class: 'note' }, 'Les alarmes système critiques (administrateurs) ne sont jamais différées.'));
@@ -139,9 +148,9 @@
 
   TIO.start(function (root) {
     const holder = h('div', { class: 'grid grid--2' });
-    const build = () => ui.load(holder, () => Promise.all([TIO.get('/api/user/preferences'), TIO.demo ? null : TIO.get('/api/user/telegram').catch(() => null), TIO.demo ? null : TIO.get('/api/user/mail').catch(() => null), TIO.demo ? null : TIO.get('/api/user/notifications/settings').catch(() => null), TIO.demo ? [] : TIO.get('/api/user/notifications/settings/time-zones').catch(() => [])]), ([prefs, tg, mail, recap, zones]) => {
+    const build = () => ui.load(holder, () => Promise.all([TIO.get('/api/user/preferences'), TIO.demo ? null : TIO.get('/api/user/telegram').catch(() => null), TIO.demo ? null : TIO.get('/api/user/mail').catch(() => null), TIO.demo ? null : TIO.get('/api/user/notifications/settings').catch(() => null), TIO.demo ? [] : TIO.get('/api/user/notifications/settings/time-zones').catch(() => []), TIO.get(PREFS_URL)]), ([prefs, tg, mail, recap, zones, matrix]) => {
       const state = { prefs };
-      return [displayCard(state, build), notificationsCard(state), recap ? recapCard(recap, zones, tg, mail) : null, tg ? telegramCard(tg) : null, mail ? mailCard(mail) : null, accountCard()].filter(Boolean);
+      return [displayCard(state, build), accountCard(), mail ? mailCard(mail) : null, tg ? telegramCard(tg) : null, matrixBlock(matrix), recap ? recapCard(recap, zones) : null].filter(Boolean);
     });
     build();
     TIO.mount(root, ui.pageHeader('Réglages utilisateur', 'Votre compte et votre affichage.'), ui.demoBanner(), ui.settingsTabs('user'), holder);

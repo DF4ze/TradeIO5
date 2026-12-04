@@ -75,27 +75,6 @@ public class UserTradingSettings {
     @Column(length = 16)
     private DisplayMode displayMode;
 
-    /** Types d'alertes coupés par l'utilisateur, noms séparés par des virgules (null => aucun). */
-    @Column(length = 200)
-    private String alertsDisabled;
-
-    /** Types d'alertes poussés sur Telegram (bot user), noms séparés par des virgules ; null = jamais réglé (défaut posé à la première liaison), vide = aucun. */
-    @Column(length = 200)
-    private String telegramTypes;
-
-    /** Types de notification envoyés par e-mail, noms de {@code NotificationType} séparés par des virgules ; null = jamais réglé (défauts), vide = aucun. */
-    @Column(length = 200)
-    private String mailTypes;
-
-    /** Récap quotidien actif ; null = oui. */
-    private Boolean recapEnabled;
-
-    /** Récap envoyé par e-mail ; null = oui. */
-    private Boolean recapMail;
-
-    /** Récap envoyé sur Telegram (bot user, si lié) ; null = oui. */
-    private Boolean recapTelegram;
-
     /** Heure du récap, en minutes depuis minuit (heure du user) ; null = défaut ({@code NotificationDefaults.DEFAULT_RECAP_MINUTE}). */
     private Integer recapMinute;
 
