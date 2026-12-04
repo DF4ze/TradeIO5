@@ -11,7 +11,7 @@
     TIO.mount(link, state.prefs.displayMode === 'EXPERT' ? ['Espace Expert : stratégies, presets et modulation détaillée sur ', h('a', { href: '/app/expert' }, 'la page Expert'), '.'] : '');
     return ui.card('Mode d\'affichage',
       ui.segmented(MODES, state.prefs.displayMode, async (v) => {
-        try { state.prefs = await ui.savePrefs(state.prefs, { displayMode: v }); document.body.dataset.mode = v.toLowerCase(); TIO.toast('Mode ' + MODES.find((m) => m.value === v).label + ' enregistré'); rebuild(); } catch (e) { fail(e); }
+        try { state.prefs = await ui.savePrefs(state.prefs, { displayMode: v }); document.body.dataset.mode = v.toLowerCase(); const nav = document.getElementById('tio-nav-expert'); if (nav) nav.hidden = v !== 'EXPERT'; TIO.toast('Mode ' + MODES.find((m) => m.value === v).label + ' enregistré'); rebuild(); } catch (e) { fail(e); }
       }, 'Mode d\'affichage'),
       h('div', { class: 'note' }, 'Simple : décisions et PnL. Avancé : + bande d\'exposition, puissance, biais, plafonds, part vendable et achat minimum. Expert : + paramètres de stratégie (page Expert).'), link);
   }

@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
+import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -83,7 +84,7 @@ class AppExpertPagesTest {
             for (String url : List.of("/app/expert", "/app/expert/trend", "/app/expert/rainbow", "/app/expert/affectation")) {
                 mvc.perform(get(url)).andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/app"));
             }
-            assertFalse(render(mvc, "/app").contains("Espace Expert"), mode + " : pas d'entrée Espace Expert");
+            assertTrue(Pattern.compile("id=\"tio-nav-expert\"[^>]*hidden").matcher(render(mvc, "/app")).find(), mode + " : entrée Espace Expert masquée");
         }
     }
 
