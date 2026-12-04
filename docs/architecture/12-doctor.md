@@ -1,7 +1,7 @@
 ---
 statut: courant
 modifié_le: 2026-12-04
-empreinte: d524d86168
+empreinte: 21165d191c
 ---
 # Docteur — diagnostic et alarmes (Admin)
 
@@ -58,6 +58,6 @@ Un contrôle qui lève une exception produit un WARN sujet `_contrôle`. Seuils 
 
 ## API et interface
 Endpoints `/api/admin/doctor/*` : [`api/rest-endpoints.md`](../api/rest-endpoints.md). Ack et report journalisés (`AdminAction.DOCTOR`, cible `alarm:<id>`).
-Onglet « Diagnostic » de `/admin` (`fragments/admin/doctor.html`, `js/admin/doctor.js`) : alarmes **SYSTEM** uniquement (`/alarms?category=SYSTEM`), statut global (`worst` = SYSTEM), contrôles SYSTEM par famille, bouton « Relancer », journal des jobs paginé. Pastille de l'onglet = alarmes SYSTEM ouvertes (CRIT rouge, sinon WARN), rafraîchie toutes les 60 s.
+Onglet « Diagnostic » de `/admin` (`fragments/admin/doctor.html`, `js/admin/doctor.js`) : alarmes **SYSTEM** uniquement (`/alarms?category=SYSTEM`), statut global (`worst` = SYSTEM), contrôles SYSTEM par famille, bouton « Relancer », journal des jobs agrégé (`JobRunSummaryService`) : liste unique, une ligne par job (frise des 20 dernières exécutions, compteurs 24 h / 7 j, jobs dont le dernier run est en défaut en tête), dépliable sur l'historique paginé du job (un seul déplié à la fois). Jobs, alarmes et contrôles se chargent indépendamment. Pastille de l'onglet = alarmes SYSTEM ouvertes (CRIT rouge, sinon WARN), rafraîchie toutes les 60 s.
 Onglet « Stratégie » (`fragments/admin/strategy.html`, `js/admin/strategy.js`) : alarmes **STRATEGY** (`/alarms?category=STRATEGY`, INFO comprises), compteurs CRIT / WARN / INFO, contrôles STRATEGY. Pastille = STRATEGY CRIT + WARN (INFO exclue), mise à jour par le polling de `doctor.js`. Rendu partagé des deux onglets : `js/admin/alarms.js` (`window.AdminAlarms`), styles `fragments/admin/alarmStyles.html`.
 Un compteur (CRIT ⇒ rouge, sinon orange, masqué à 0) = alarmes SYSTEM **et** STRATEGY en WARN / CRIT (INFO jamais comptée), augmenté des propositions de nouvel actif à valider, apparaît sur l'entrée « Administration » du menu `/app` pour les admins : `app/fragments.html` (`#tio-admin-count`), `static/assets/app/js/admin-alarms.js` (poll `/api/admin/doctor` toutes les 60 s, lit `menuCount` ; mise à jour immédiate sur l'évènement `tio:alarms-changed` émis par `doctor.js` après acquittement / report), style `.tab-count` dans `tradeio.css`. `menuCount` = (CRIT + WARN SYSTEM + CRIT + WARN STRATEGY) ouvertes non acquittées − alarmes `NEW_ASSET_PROPOSAL` ouvertes + propositions `PROPOSE` (`pendingAssets`) : une proposition = 1 point, conservée après acquittement de son alarme ; les pastilles des onglets « Diagnostic » et « Stratégie » restent le compte de leurs alarmes.

@@ -18,17 +18,6 @@
 	<div id="adm-doctor-checks" class="mb-3"></div>
 
 	<h6>Journal des jobs</h6>
-	<div class="table-responsive">
-		<table class="table table-sm align-middle">
-			<thead>
-				<tr><th>Début (UTC)</th><th>Job</th><th>Déclencheur</th><th>Statut</th><th>Durée</th><th>Erreurs</th><th>Détail</th></tr>
-			</thead>
-			<tbody id="adm-doctor-jobs"></tbody>
-		</table>
-	</div>
-	<div class="d-flex align-items-center gap-2">
-		<button type="button" class="btn btn-sm btn-outline-secondary" id="adm-doctor-jobs-prev">Précédent</button>
-		<span class="small" id="adm-doctor-jobs-page"></span>
-		<button type="button" class="btn btn-sm btn-outline-secondary" id="adm-doctor-jobs-next">Suivant</button>
-	</div>
+	<p class="text-muted small mb-1">Une ligne par job, défauts en tête (statut du dernier run). Frise : 20 dernières exécutions, la plus récente à droite. Cliquer pour l'historique. Heures en UTC.</p>
+	<div id="adm-doctor-jobs" class="dr-jobs"></div>
 </div>

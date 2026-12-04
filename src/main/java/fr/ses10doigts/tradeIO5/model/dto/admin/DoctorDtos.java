@@ -10,6 +10,7 @@ import fr.ses10doigts.tradeIO5.model.entity.doctor.JobRun;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.JobRunStatus;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.JobTrigger;
 import fr.ses10doigts.tradeIO5.service.doctor.DoctorReport;
+import fr.ses10doigts.tradeIO5.service.doctor.JobRunSummaryService;
 import org.springframework.data.domain.Page;
 
 import java.time.Instant;
@@ -55,6 +56,14 @@ public final class DoctorDtos {
         public static JobRunPage of(Page<JobRun> page) {
             return new JobRunPage(page.getContent().stream().map(JobRunView::of).toList(), page.getNumber(), page.getSize(),
                     page.getTotalElements());
+        }
+    }
+
+    /** Une ligne du journal agrégé ; {@code recent} : dernières exécutions, plus récente d'abord. */
+    public record JobSummaryView(String jobName, JobRunView last, List<JobRunView> recent, long runs24h, long issues7d) {
+        public static JobSummaryView of(JobRunSummaryService.JobSummary s) {
+            return new JobSummaryView(s.jobName(), JobRunView.of(s.last()), s.recent().stream().map(JobRunView::of).toList(),
+                    s.runs24h(), s.issues7d());
         }
     }
 

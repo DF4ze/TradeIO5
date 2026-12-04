@@ -16,6 +16,7 @@ import fr.ses10doigts.tradeIO5.service.admin.NewAssetProposalAdminService;
 import fr.ses10doigts.tradeIO5.service.doctor.AlarmService;
 import fr.ses10doigts.tradeIO5.service.doctor.DoctorReport;
 import fr.ses10doigts.tradeIO5.service.doctor.DoctorService;
+import fr.ses10doigts.tradeIO5.service.doctor.JobRunSummaryService;
 import fr.ses10doigts.tradeIO5.service.market.instrument.ExecutionDefaults;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -50,6 +51,7 @@ public class DoctorAdminController {
     private final DoctorService doctor;
     private final AlarmService alarms;
     private final JobRunRepository jobRuns;
+    private final JobRunSummaryService jobSummaries;
     private final AdminActionLogService journal;
     private final NewAssetProposalRepository proposals;
     private final IAuthenticationFacade authenticationFacade;
@@ -101,12 +103,21 @@ public class DoctorAdminController {
         return DoctorDtos.AlarmView.of(alarm);
     }
 
-    /** Journal des exécutions de jobs, plus récentes d'abord. */
+    /** Journal agrégé : une entrée par job, les jobs en défaut d'abord. */
+    @GetMapping("/jobs/summary")
+    public List<DoctorDtos.JobSummaryView> jobSummary() {
+        return jobSummaries.summaries().stream().map(DoctorDtos.JobSummaryView::of).toList();
+    }
+
+    /** Journal des exécutions de jobs, plus récentes d'abord ; {@code job} absent = tous. */
     @GetMapping("/jobs")
     public DoctorDtos.JobRunPage jobs(@RequestParam(defaultValue = "0") int page,
-                                      @RequestParam(defaultValue = "" + ExecutionDefaults.DEFAULT_PAGE_SIZE) int size) {
-        return DoctorDtos.JobRunPage.of(jobRuns.findAllByOrderByStartedAtDesc(
-                PageRequest.of(Math.max(0, page), Math.min(Math.max(1, size), MAX_PAGE_SIZE))));
+                                      @RequestParam(defaultValue = "" + ExecutionDefaults.DEFAULT_PAGE_SIZE) int size,
+                                      @RequestParam(required = false) String job) {
+        PageRequest request = PageRequest.of(Math.max(0, page), Math.min(Math.max(1, size), MAX_PAGE_SIZE));
+        return DoctorDtos.JobRunPage.of(job == null || job.isBlank()
+                ? jobRuns.findAllByOrderByStartedAtDesc(request)
+                : jobRuns.findByJobNameOrderByStartedAtDesc(job, request));
     }
 
     private DoctorDtos.Report toDto(DoctorReport report) {

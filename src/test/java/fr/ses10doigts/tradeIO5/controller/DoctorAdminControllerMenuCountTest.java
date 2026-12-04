@@ -12,6 +12,7 @@ import fr.ses10doigts.tradeIO5.service.admin.NewAssetProposalAdminService;
 import fr.ses10doigts.tradeIO5.service.doctor.AlarmService;
 import fr.ses10doigts.tradeIO5.service.doctor.DoctorReport;
 import fr.ses10doigts.tradeIO5.service.doctor.DoctorService;
+import fr.ses10doigts.tradeIO5.service.doctor.JobRunSummaryService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -35,7 +36,7 @@ class DoctorAdminControllerMenuCountTest {
     @BeforeEach
     void setUp() {
         when(doctor.report()).thenReturn(new DoctorReport(Instant.parse("2026-11-24T10:00:00Z"), DoctorStatus.OK, List.of()));
-        controller = new DoctorAdminController(doctor, alarms, mock(JobRunRepository.class), mock(AdminActionLogService.class), proposals, null);
+        controller = new DoctorAdminController(doctor, alarms, mock(JobRunRepository.class), mock(JobRunSummaryService.class), mock(AdminActionLogService.class), proposals, null);
     }
 
     private void state(long crit, long warn, long proposalAlarms, int pending) {

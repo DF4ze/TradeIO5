@@ -1,13 +1,14 @@
-/* Onglet Diagnostic (alarmes SYSTEM) : GET /api/admin/doctor (rapport), /alarms?category=SYSTEM, /jobs ; POST /run, /alarms/{id}/ack|snooze. Observateur uniquement. Rendu partagé : alarms.js. Maintient aussi la pastille de l'onglet Stratégie. */
+/* Onglet Diagnostic (alarmes SYSTEM) : GET /api/admin/doctor (rapport), /alarms?category=SYSTEM, /jobs/summary, /jobs?job= ; POST /run, /alarms/{id}/ack|snooze. Observateur uniquement. Rendu partagé : alarms.js. Maintient aussi la pastille de l'onglet Stratégie. */
 (function () {
   'use strict';
   const core = window.AdminCore;
   if (!core) { return; }
   const { el, api, run, byId } = core;
 
-  const JOBS_PAGE_SIZE = 15;
+  const JOBS_PAGE_SIZE = 10;
   const REFRESH_MS = 60000;
-  let jobsPage = 0;
+  /** Job déplié (un au plus) -> page d'historique affichée. */
+  const openJobs = new Map();
   let timer = null;
 
   const { SEV_CLASS, setTabBadge, renderChecks, alarmCard } = window.AdminAlarms;
@@ -36,26 +37,98 @@
       : [core.empty('Aucune alarme ouverte.')]));
   }
 
-  async function loadJobs() {
-    const d = await api('GET', '/api/admin/doctor/jobs?page=' + jobsPage + '&size=' + JOBS_PAGE_SIZE);
-    byId('adm-doctor-jobs').replaceChildren(...(d.items.length ? d.items.map((j) => el('tr', null,
-      el('td', { text: core.fmtDate(j.startedAt) }), el('td', { text: j.jobName }), el('td', { text: j.trigger }),
-      el('td', null, el('span', { class: 'badge text-bg-' + (JOB_CLASS[j.status] || 'secondary'), text: j.status })),
-      el('td', { text: j.durationMs + ' ms' }), el('td', { text: j.errors }),
-      el('td', { class: 'small', text: j.errorMessage || j.summary || '' })))
-      : [el('tr', null, el('td', { colspan: 7 }, core.empty('Aucun job journalisé.')))]));
+  const jobBadge = (status) => el('span', { class: 'badge text-bg-' + (JOB_CLASS[status] || 'secondary'), text: status });
+  const fmtDuration = (ms) => (ms < 1000 ? ms + ' ms' : (ms / 1000).toFixed(1).replace('.', ',') + ' s');
+  const runTitle = (j) => core.fmtDate(j.startedAt) + ' · ' + j.status + ' · ' + fmtDuration(j.durationMs);
+
+  /** Historique paginé d'un job déplié ; la page courante est conservée dans openJobs. */
+  async function loadHistory(name, box) {
+    const page = openJobs.get(name) || 0;
+    const d = await api('GET', '/api/admin/doctor/jobs?job=' + encodeURIComponent(name) + '&page=' + page + '&size=' + JOBS_PAGE_SIZE);
     const pages = Math.max(1, Math.ceil(d.total / d.size));
-    byId('adm-doctor-jobs-page').textContent = 'Page ' + (d.page + 1) + ' / ' + pages;
-    byId('adm-doctor-jobs-prev').disabled = d.page <= 0;
-    byId('adm-doctor-jobs-next').disabled = d.page + 1 >= pages;
+    const nav = (label, target, disabled) => {
+      const b = el('button', { type: 'button', class: 'btn btn-sm btn-outline-secondary', text: label });
+      b.disabled = disabled;
+      b.addEventListener('click', () => { openJobs.set(name, target); run(b, () => loadHistory(name, box)); });
+      return b;
+    };
+    box.replaceChildren(
+      el('div', { class: 'table-responsive' }, el('table', { class: 'table table-sm align-middle' },
+        el('thead', null, el('tr', null, ['Début (UTC)', 'Déclencheur', 'Statut', 'Durée', 'Erreurs', 'Détail'].map((t) => el('th', { text: t })))),
+        el('tbody', null, d.items.map((j) => el('tr', null,
+          el('td', { text: core.fmtDate(j.startedAt) }), el('td', { text: j.trigger }), el('td', null, jobBadge(j.status)),
+          el('td', { text: fmtDuration(j.durationMs) }), el('td', { text: j.errors }),
+          el('td', { text: j.errorMessage || j.summary || '' })))))),
+      pages > 1 ? el('div', { class: 'dr-job-nav d-flex align-items-center gap-2' },
+        nav('Plus récentes', page - 1, page <= 0),
+        el('span', { class: 'small', text: 'Page ' + (page + 1) + ' / ' + pages }),
+        nav('Plus anciennes', page + 1, page + 1 >= pages)) : '');
   }
 
-  async function load() {
+  /** Un seul job déplié à la fois. */
+  function closeAll() {
+    openJobs.clear();
+    const box = byId('adm-doctor-jobs');
+    box.querySelectorAll('.dr-job-hist').forEach((h) => h.classList.add('d-none'));
+    box.querySelectorAll('.dr-job-row').forEach((r) => r.setAttribute('aria-expanded', 'false'));
+  }
+
+  function jobItem(s) {
+    const history = el('div', { class: 'dr-job-hist d-none' });
+    const row = el('button', { type: 'button', class: 'dr-job-row', 'aria-expanded': 'false' },
+      el('span', null, el('div', { class: 'dr-job-name', text: s.jobName }),
+        el('div', { class: 'text-muted small', text: s.runs24h + ' run(s) / 24 h · ' + s.issues7d + ' en défaut / 7 j' })),
+      el('span', { class: 'dr-strip', 'aria-hidden': 'true' },
+        s.recent.slice().reverse().map((j) => el('i', { class: 'st-' + j.status, title: runTitle(j) }))),
+      el('span', null, el('div', { text: core.fmtDate(s.last.startedAt) }),
+        el('div', { class: 'text-muted small', text: fmtDuration(s.last.durationMs) })),
+      el('span', null, jobBadge(s.last.status)));
+    const show = (open) => {
+      history.classList.toggle('d-none', !open);
+      row.setAttribute('aria-expanded', String(open));
+    };
+    row.addEventListener('click', () => {
+      if (openJobs.has(s.jobName)) { openJobs.delete(s.jobName); show(false); return; }
+      closeAll();
+      openJobs.set(s.jobName, 0);
+      show(true);
+      run(null, () => loadHistory(s.jobName, history));
+    });
+    const item = el('div', { class: 'dr-job' }, row, history);
+    if (openJobs.has(s.jobName)) { show(true); run(null, () => loadHistory(s.jobName, history)); }
+    return item;
+  }
+
+  async function loadJobs() {
+    const jobs = await api('GET', '/api/admin/doctor/jobs/summary');
+    byId('adm-doctor-jobs').replaceChildren(...(jobs.length ? jobs.map(jobItem)
+      : [el('div', { class: 'p-2' }, core.empty('Aucun job journalisé.'))]));
+  }
+
+  async function loadReport() {
     const report = await api('GET', '/api/admin/doctor');
     renderBadge(report);
     showChecks(report);
-    await Promise.all([loadAlarms(), loadJobs()]);
   }
+
+  /** Charge une section sans attendre les autres ; « Chargement… » tant qu'elle est vide. */
+  async function section(id, loader) {
+    const box = byId(id);
+    if (!box.children.length) { box.replaceChildren(core.empty('Chargement…')); }
+    try {
+      await loader();
+    } catch (e) {
+      box.replaceChildren(core.empty('Chargement impossible.'));
+      throw e;
+    }
+  }
+
+  /* Le rapport peut attendre une passe complète des contrôles (sondes réseau) : il ne retarde ni les alarmes ni les jobs. */
+  const load = () => Promise.all([
+    section('adm-doctor-jobs', loadJobs),
+    section('adm-doctor-alarms', loadAlarms),
+    section('adm-doctor-checks', loadReport)
+  ]);
 
   const reload = () => run(null, load);
 
@@ -66,8 +139,6 @@
     await Promise.all([loadAlarms(), loadJobs()]);
   }));
   byId('adm-doctor-showresolved').addEventListener('change', () => run(null, loadAlarms));
-  byId('adm-doctor-jobs-prev').addEventListener('click', () => { jobsPage = Math.max(0, jobsPage - 1); run(null, loadJobs); });
-  byId('adm-doctor-jobs-next').addEventListener('click', () => { jobsPage += 1; run(null, loadJobs); });
 
   /* Badge d'onglet maintenu à jour même quand l'onglet n'est pas ouvert. */
   async function pollBadge() {
