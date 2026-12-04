@@ -15,7 +15,7 @@
   --s0: #ef7a70; --s1: #f0a35f; --s2: #e6cb68; --s3: #86c98c; --s4: #62b4c4; --s5: #8b93dc; --s6: #b98ad0;
   --shadow: 0 10px 30px rgba(0, 0, 0, .18);
   --glow-1: rgba(150, 110, 240, .17); --glow-2: rgba(130, 110, 230, .09);
-  --nav-bg: rgba(23, 26, 39, .92);
+  --nav-bg: rgba(23, 26, 39, .92); --nav-shadow: 8px 0 28px rgba(0, 0, 0, .45);
   color-scheme: dark;
 }
 :root[data-theme="light"] {
@@ -24,7 +24,7 @@
   --up: #17794a; --down: #c8372f; --warn: #946200; --sim: #0b7f91;
   --shadow: 0 10px 30px rgba(40, 40, 90, .08);
   --glow-1: rgba(150, 110, 240, .10); --glow-2: rgba(130, 110, 230, .06);
-  --nav-bg: rgba(255, 255, 255, .94);
+  --nav-bg: rgba(255, 255, 255, .94); --nav-shadow: 8px 0 28px rgba(40, 40, 90, .16);
   color-scheme: light;
 }
 :root {
@@ -68,7 +68,7 @@ button, input, select { font: inherit; color: inherit; }
 .row--between { justify-content: space-between; }
 .grow { flex: 1 1 auto; }
 
-/* navigation : pilule flottante en bas (mobile), barre latérale flottante (PC) */
+/* navigation : pilule flottante en bas (mobile), barre latérale accrochée au bord gauche (PC) */
 .tio-nav {
   position: fixed; z-index: 20; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom)); transform: translateX(-50%);
   display: flex; gap: 2px; padding: 6px; border-radius: 999px; border: 1px solid var(--line);
@@ -96,10 +96,13 @@ button, input, select { font: inherit; color: inherit; }
 @media (max-width: 380px) { .tio-nav a.tab { font-size: 10px; padding: 7px 4px; } }
 @media (min-width: 900px) { .tio-nav a.tab .tab-count { top: 50%; right: 12px; transform: translateY(-50%); } }
 @media (min-width: 900px) {
-  .tio-main { margin-left: 236px; margin-right: 24px; max-width: none; padding: 26px 8px 40px; }
+  .tio-main { margin-left: 218px; margin-right: 24px; max-width: none; padding: 26px 8px 40px; }
   .tio-nav {
-    left: 18px; top: 18px; bottom: 18px; transform: none; width: 200px; flex-direction: column; border-radius: 28px; padding: 16px 12px; gap: 6px;
+    left: 0; top: 0; bottom: 0; transform: none; width: 200px; flex-direction: column; border: 0; border-radius: 0 18px 18px 0; box-shadow: var(--nav-shadow); padding: 16px 12px; gap: 6px;
   }
+  /* liseré spectre sur le bord droit */
+  .tio-nav::after { content: ""; position: absolute; inset: 0; padding-right: 2px; border-radius: inherit; background: linear-gradient(to bottom, var(--s0), var(--s1), var(--s2), var(--s3), var(--s4), var(--s5), var(--s6)); opacity: .6; pointer-events: none;
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; }
   .tio-nav .logo { display: flex; align-items: center; gap: 8px; padding: 4px 10px 14px; font-weight: 800; font-size: 17px; color: var(--text); text-decoration: none; }
   .tio-nav { max-width: none; overflow-x: visible; }
   .tio-nav a.tab { flex: none; flex-direction: row; gap: 10px; min-width: 0; padding: 11px 14px; font-size: 13.5px; border-radius: 16px; }
@@ -663,7 +666,7 @@ details.fold > .fold-body { padding: 0 0 6px 48px; }
 .tio-pop { position: fixed; z-index: 40; top: calc(60px + env(safe-area-inset-top)); right: 16px; border: 1px solid var(--line); border-radius: 18px;
   background: var(--surface); box-shadow: var(--shadow); box-sizing: border-box; }
 .tio-pop[hidden] { display: none; }
-@media (min-width: 900px) { .tio-pop { top: auto; right: auto; left: 230px; bottom: 18px; } .tio-panel { max-height: min(560px, calc(100dvh - 40px)); } }
+@media (min-width: 900px) { .tio-pop { top: auto; right: auto; left: 212px; bottom: 18px; } .tio-panel { max-height: min(560px, calc(100dvh - 40px)); } }
 .tio-menu { display: flex; flex-direction: column; min-width: 220px; padding: 6px; }
 .tio-menu a, .tio-menu button { display: flex; align-items: center; min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: transparent;
   color: var(--text); font: inherit; font-size: 14px; text-align: left; text-decoration: none; cursor: pointer; }

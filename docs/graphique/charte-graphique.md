@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-10-30
-modifié_le: 2026-11-23
-empreinte: d960e15318
+modifié_le: 2026-12-04
+empreinte: 8a6a2fd6eb
 ---
 # Charte graphique — piste B « Rainbow doux » (sombre et clair)
 
@@ -85,7 +85,7 @@ Interdits : aplat Rainbow, plus de deux éléments Rainbow saturés dans un mêm
 |---|---|
 | Statut | OK `--up` · ATTENTION `--warn` · BLOQUÉ `--down` · INCONNU `--muted` avec contour pointillé ; toujours libellé + pastille |
 | Navigation mobile | pilule flottante en bas, 4 onglets (Accueil, Actifs gérés, Journal, Réglages), onglet actif en dégradé violet |
-| Navigation PC | barre latérale arrondie flottante (200 px) : logo, onglets, avatar en bas |
+| Navigation PC | barre latérale (200 px) accrochée au bord gauche, pleine hauteur, sans bordure ; coins droits arrondis (18 px), ombre portée vers la droite (`--nav-shadow`) ; liseré spectre 2 px sur le bord droit, épousant l'arrondi (opacité 60 %) ; logo, onglets, avatar en bas |
 | En-tête | salutation, pastille verte « Exécution réelle » (ou « Simulation »), pastille violette « Prochaine passe dans N h » |
 | Segmenté | pilule sur fond `--bg`, option active en dégradé violet |
 | Interrupteur | piste 34×20 px, active en dégradé violet |
