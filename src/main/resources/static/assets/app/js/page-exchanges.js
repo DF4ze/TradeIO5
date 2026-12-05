@@ -1,8 +1,13 @@
-/* Exchanges : liste des exchanges de l'utilisateur et gestion de leurs clés (lecture seule / écriture). Les secrets ne sont jamais renvoyés par l'API. */
+/* Exchanges : liste des exchanges de l'utilisateur, gestion de leurs clés (lecture seule / écriture) et actifs disponibles. Les secrets ne sont jamais renvoyés par l'API. */
 (function (g) {
   'use strict';
   const TIO = g.TIO, h = TIO.h, ui = TIO.ui;
   const nameOf = (code) => TIO.providerName(code);
+  /** Au-delà de ce nombre d'actifs, un champ de recherche est proposé. */
+  const SEARCH_FROM = 12;
+  /** Nombre d'actifs affichés avant « Afficher tout ». */
+  const PAGE_SIZE = 48;
+  const volume = (n) => new Intl.NumberFormat('fr-FR', { notation: 'compact', maximumFractionDigits: 1 }).format(Number(n)) + ' $';
 
   TIO.start(function (root) {
     const st = { data: null, sel: new URLSearchParams(g.location.search).get('p'), adding: false, replace: {}, confirm: false };
@@ -137,6 +142,59 @@
       return ui.card(title, ...body, ui.cardOpts({ aside: asideChip }));
     }
 
+    // actifs éligibles de l'exchange sélectionné (catalogue en base) ; découverte à la demande ; état gardé par exchange
+    const assetStates = new Map();
+    function assetsCard(code) {
+      let s = assetStates.get(code);
+      if (!s) { s = { data: null, error: null, busy: false, q: '', all: false, draw: null }; assetStates.set(code, s); }
+      const info = h('div', { class: 'note', role: 'status', 'aria-live': 'polite' });
+      const grid = h('div', { class: 'asset-grid' });
+      const more = h('div', { class: 'row' });
+      const search = h('input', { type: 'search', placeholder: 'Rechercher un symbole (ex. SOL)', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Rechercher un actif par symbole' });
+      search.value = s.q;
+      const searchBox = h('div', { class: 'asset-search' }, h('div', { class: 'field' }, search));
+      const btn = h('button', { class: 'btn btn--primary', type: 'button', onclick: () => run(true) }, 'Lancer la découverte');
+      const tile = (a) => h('div', { class: 'asset-tile asset-tile--static' },
+        h('span', { class: 'asset-tile-head' }, ui.coin(a.symbol), h('span', { class: 'asset-sym' }, a.symbol)),
+        h('span', { class: 'muted small' }, a.volumeUsd == null ? 'Volume non vérifié' : 'Vol. 24 h ' + volume(a.volumeUsd)),
+        h('span', { class: 'asset-badges' }, a.state === 'CALIBRE' ? ui.chip('Calibré', 'ok') : ui.chip('En attente de validation', 'sim'),
+          a.alreadyLinked ? ui.chip('Déjà géré', 'accent') : null));
+      function draw() {
+        btn.disabled = s.busy;
+        btn.textContent = s.busy ? 'Chargement…' : 'Lancer la découverte';
+        const d = s.data, all = d ? d.assets : [];
+        searchBox.classList.toggle('hidden', all.length <= SEARCH_FROM);
+        const q = s.q.trim().toUpperCase();
+        const found = q ? all.filter((a) => a.symbol.includes(q)) : all;
+        const shown = s.all ? found : found.slice(0, PAGE_SIZE);
+        TIO.mount(grid, shown.map(tile));
+        TIO.mount(more, found.length > shown.length ? h('button', { class: 'btn', type: 'button', onclick: () => { s.all = true; draw(); } }, 'Afficher les ' + found.length) : null);
+        let text = '';
+        if (s.error) text = s.error;
+        else if (!d) text = 'Chargement…';
+        else if (!d.fetchedAt) text = 'Catalogue jamais chargé : lancez la découverte.';
+        else if (!all.length) text = 'Aucun actif éligible sur cet exchange.';
+        else if (!found.length) text = 'Aucun actif ne correspond à « ' + s.q.trim() + ' ».';
+        else text = found.length + ' actif' + (found.length > 1 ? 's' : '') + ' · catalogue du ' + new Date(d.fetchedAt).toLocaleString('fr-FR');
+        TIO.mount(info, text);
+      }
+      async function run(discover) {
+        s.busy = true; s.error = null; s.draw();
+        try {
+          const base = '/api/exchanges/' + code;
+          s.data = discover ? await TIO.post(base + '/discover') : await TIO.get(base + '/assets');
+        } catch (e) { s.error = e.message; if (discover) TIO.toast(e.message, true); }
+        s.busy = false; s.draw();
+      }
+      search.addEventListener('input', () => { s.q = search.value; s.all = false; draw(); });
+      s.draw = draw; // la réponse d'un appel en cours s'affiche dans la dernière carte montée
+      draw();
+      if (!s.data && !s.busy) run(false);
+      return ui.card('Actifs disponibles', h('div', { class: 'note' }, 'Actifs achetables depuis USDC, volume au-dessus du seuil.'),
+        h('div', { class: 'row' }, btn, h('a', { class: 'btn', href: TIO.href('/app/onboarding') }, '+ Ajouter un actif')),
+        searchBox, info, grid, more);
+    }
+
     function renderDetail() {
       const ex = view(), sup = supported();
       if (!ex && !sup) {
@@ -163,7 +221,7 @@
           h('button', { class: 'btn', type: 'button', onclick: async () => {
             try { await g.navigator.clipboard.writeText(st.data.serverIp); TIO.toast('Adresse copiée'); } catch (e) { TIO.toast('Copie impossible : sélectionnez l\'adresse', true); }
           } }, 'Copier'))) : null;
-      TIO.mount(detail, head, ip, keys, danger);
+      TIO.mount(detail, head, ip, keys, assetsCard(st.sel), danger);
     }
     function render() { renderList(); renderDetail(); }
 

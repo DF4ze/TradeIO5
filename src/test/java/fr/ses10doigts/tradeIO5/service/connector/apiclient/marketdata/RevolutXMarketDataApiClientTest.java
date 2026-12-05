@@ -14,16 +14,25 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class RevolutXMarketDataApiClientTest {
 
-    private static final String BODY = "{\"data\":[{\"start\":1700086400000,\"open\":\"2\",\"high\":\"3\",\"low\":\"1\",\"close\":\"2.5\",\"volume\":\"10\"},"
-            + "{\"start\":1700000000000,\"open\":\"1\",\"high\":\"2\",\"low\":\"0.5\",\"close\":\"1.5\",\"volume\":\"5\"}],\"metadata\":{\"timestamp\":1}}";
+    private static final String BODY = "{\"data\":[{\"start\":1700006400000,\"open\":\"2\",\"high\":\"3\",\"low\":\"1\",\"close\":\"2.5\",\"volume\":\"10\"},"
+            + "{\"start\":1699920000000,\"open\":\"1\",\"high\":\"2\",\"low\":\"0.5\",\"close\":\"1.5\",\"volume\":\"5\"}],\"metadata\":{\"timestamp\":1}}";
 
     @Test
     void mapsAndSortsCandles() {
         List<MarketData> c = RevolutXMarketDataApiClient.mapCandles(new Reply(200, BODY), "BTC-USDC", TimeFrame.D1);
         assertEquals(2, c.size());
-        assertEquals(Instant.ofEpochMilli(1700000000000L), c.getFirst().getTimestamp());
+        assertEquals(Instant.ofEpochMilli(1699920000000L), c.getFirst().getTimestamp());
         assertEquals("BTC-USDC", c.getFirst().getPair());
         assertEquals(0, new java.math.BigDecimal("1.5").compareTo(c.getFirst().getClose()));
+    }
+
+    @Test
+    void dailyCandlesOpenedAtLondonMidnightAreAlignedOnUtcDay() {
+        Instant day = Instant.parse("2026-10-24T00:00:00Z");
+        assertEquals(day, RevolutXMarketDataApiClient.candleTime(Instant.parse("2026-10-23T23:00:00Z"), TimeFrame.D1));
+        assertEquals(day, RevolutXMarketDataApiClient.candleTime(day, TimeFrame.D1));
+        Instant hour = Instant.parse("2026-10-23T23:00:00Z");
+        assertEquals(hour, RevolutXMarketDataApiClient.candleTime(hour, TimeFrame.H1));
     }
 
     @Test

@@ -14,7 +14,7 @@ empreinte: 22a2acc359
 - Affectations : System vs User (ex. "BTC Système").
 - Changement de lien/affectation => reset moteur.
 - Noms uniques par actif.
-- Signal calculé par lien, sur les candles du provider du lien (D1, fenêtre 720 j). Pas de fallback silencieux : fallback = gros WARNING.
+- Signal calculé par lien, sur les candles du provider du lien (D1, fenêtre 720 j). Pas de fallback silencieux : fallback = gros WARNING. Historique trop court chez le provider : complément Binance accepté (2026-12-05, avec WARNING).
 - `preferredRoute` porté par le lien. Armement auto à la première activation.
 - Affectation et lien (2026-11-10) : on joue le lien, pas l'Affectation ; une Affectation sans lien n'est jamais jouée (plus de flag `enabled`).
 - Affectation Système = définition commune (presets système de base), nommée « BTC Système » / « ETH Système » / « PAXG Système », rattachée par défaut au premier lien d'un actif ; Affectation Utilisateur = propre à l'utilisateur, jamais partagée.

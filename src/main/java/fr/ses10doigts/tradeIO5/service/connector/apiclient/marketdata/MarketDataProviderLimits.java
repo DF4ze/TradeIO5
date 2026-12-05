@@ -47,6 +47,12 @@ public final class MarketDataProviderLimits {
         return source == MarketDataSource.KRAKEN ? KRAKEN_OHLC_MAX : MAX_D1_HISTORY_CANDLES;
     }
 
+    /**
+     * Fenêtre D1 (jours) du signal live, et profondeur maximale complétée par Binance quand l'historique d'un provider est
+     * plus court. Au-delà, rien n'est complété (une demande « tout l'historique » reste à la profondeur de la fenêtre).
+     */
+    public static final int D1_SIGNAL_WINDOW_CANDLES = KRAKEN_OHLC_MAX;
+
     private MarketDataProviderLimits() {
     }
 }

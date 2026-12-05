@@ -7,6 +7,8 @@ import fr.ses10doigts.tradeIO5.service.connector.credential.ExchangeKeysService;
 import fr.ses10doigts.tradeIO5.service.connector.credential.ExchangeKeysService.ExchangeView;
 import fr.ses10doigts.tradeIO5.service.connector.credential.ExchangeKeysService.SupportedExchange;
 import fr.ses10doigts.tradeIO5.service.connector.credential.ExchangeKeysService.TestResult;
+import fr.ses10doigts.tradeIO5.service.market.eligibility.EligibleAssetsQueryService;
+import fr.ses10doigts.tradeIO5.service.market.eligibility.EligibleAssetsQueryService.ExchangeAssets;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -35,6 +37,7 @@ public class ExchangeController {
 
     private final ExchangeKeysService exchangeService;
     private final IAuthenticationFacade authenticationFacade;
+    private final EligibleAssetsQueryService assetsQuery;
 
     @org.springframework.beans.factory.annotation.Value("${tradeio.server.public-ip:}")
     private String serverIp;
@@ -43,6 +46,19 @@ public class ExchangeController {
     public ExchangesDto list() {
         return new ExchangesDto(exchangeService.list(authenticationFacade.getConnectedUser()), exchangeService.supported(),
                 serverIp == null || serverIp.isBlank() ? null : serverIp.strip());
+    }
+
+    /** Actifs éligibles de l'exchange, lus au catalogue en base (aucun appel réseau). */
+    @GetMapping("/{provider}/assets")
+    public ExchangeAssets assets(@PathVariable WebProviderCode provider) {
+        return assetsQuery.forExchange(authenticationFacade.getConnectedUser(), provider);
+    }
+
+    /** Découverte : relit le catalogue public de l'exchange (au plus une fois par délai minimal) puis renvoie ses actifs. */
+    @PostMapping("/{provider}/discover")
+    public ExchangeAssets discover(@PathVariable WebProviderCode provider) {
+        assetsQuery.discover(provider);
+        return assetsQuery.forExchange(authenticationFacade.getConnectedUser(), provider);
     }
 
     @PostMapping("/{provider}/test")

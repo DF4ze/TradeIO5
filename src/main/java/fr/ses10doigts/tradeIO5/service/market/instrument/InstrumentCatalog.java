@@ -133,6 +133,37 @@ public class InstrumentCatalog {
         lastFailure.remove(provider.getCode());
     }
 
+    /**
+     * Découverte demandée par un utilisateur : relit l'exchange sauf si le catalogue a moins de
+     * {@link ExecutionDefaults#CATALOG_DISCOVERY_MIN_INTERVAL} ; mêmes garde-fous après un échec que le rafraîchissement automatique.
+     *
+     * @return vrai si l'exchange a été relu
+     * @throws InstrumentLookupException exchange injoignable (ou échec trop récent)
+     */
+    public synchronized boolean discover(WebProvider provider) {
+        WebProviderCode code = provider.getCode();
+        Instant now = clock.now();
+        if (lastFetchedAt(code).map(at -> at.plus(ExecutionDefaults.CATALOG_DISCOVERY_MIN_INTERVAL).isAfter(now)).orElse(false)) {
+            return false;
+        }
+        Instant failedAt = lastFailure.get(code);
+        if (failedAt != null && failedAt.plus(ExecutionDefaults.CATALOG_RETRY_AFTER_FAILURE).isAfter(now)) {
+            throw new InstrumentLookupException(code + " : exchange injoignable il y a peu, réessayez dans quelques minutes");
+        }
+        try {
+            refresh(provider);
+        } catch (InstrumentLookupException e) {
+            lastFailure.put(code, now);
+            throw e;
+        }
+        return true;
+    }
+
+    /** Date de dernière lecture du catalogue de l'exchange ; vide s'il n'a jamais été chargé. Aucun appel réseau. */
+    public Optional<Instant> lastFetchedAt(WebProviderCode provider) {
+        return repository.findTopByProviderOrderByFetchedAtDesc(provider).map(ExchangeInstrument::getFetchedAt);
+    }
+
     private void store(WebProviderCode code, List<InstrumentListClient.Listed> listed, Instant now) {
         Map<String, ExchangeInstrument> existing = repository.findByProvider(code).stream()
                 .collect(Collectors.toMap(ExchangeInstrument::getInstId, Function.identity(), (a, b) -> a, HashMap::new));

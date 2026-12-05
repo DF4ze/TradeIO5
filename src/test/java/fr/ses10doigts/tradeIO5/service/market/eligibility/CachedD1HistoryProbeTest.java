@@ -50,8 +50,8 @@ class CachedD1HistoryProbeTest {
     @Test
     @DisplayName("Lit jusqu'à la veille (dernière bougie close) et plafonne à 120 jours")
     void readsUpToLastClosedDay() {
-        when(engine.getDailyDatasetOnSource(eq("SOL"), eq(MarketDataSource.KRAKEN), eq(AssetEligibilityDefaults.MIN_D1_DAYS), eq(LAST_CLOSED)))
-                .thenReturn(daily(120));
+        when(engine.getDailyDatasetOnSource(eq("SOL"), eq(MarketDataSource.KRAKEN), eq(AssetEligibilityDefaults.D1_PROBE_DAYS), eq(LAST_CLOSED)))
+                .thenReturn(daily(150));
 
         assertEquals(OptionalInt.of(120), probe.closedDays(WebProviderCode.KRAKEN, "SOL"));
     }

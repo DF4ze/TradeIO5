@@ -6,6 +6,7 @@ import fr.ses10doigts.tradeIO5.model.entity.dca.bench.RainbowLiveBinding;
 import fr.ses10doigts.tradeIO5.model.entity.exchange.WebProvider;
 import fr.ses10doigts.tradeIO5.model.entity.market.ExchangeInstrument;
 import fr.ses10doigts.tradeIO5.model.enumerate.WebProviderCode;
+import fr.ses10doigts.tradeIO5.repository.ProviderRepository;
 import fr.ses10doigts.tradeIO5.repository.WalletRepository;
 import fr.ses10doigts.tradeIO5.repository.dca.bench.RainbowLiveBindingRepository;
 import fr.ses10doigts.tradeIO5.repository.market.AssetBlocklistRepository;
@@ -17,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -48,6 +50,11 @@ public class EligibleAssetsQueryService {
                                 CalibrationState state) {
     }
 
+    /** Actifs éligibles d'un exchange ; {@code fetchedAt} nul = catalogue jamais chargé. */
+    public record ExchangeAssets(WebProviderCode provider, Instant fetchedAt, List<EligibleAsset> assets) {
+    }
+
+    private final ProviderRepository providers;
     private final WalletRepository wallets;
     private final RainbowLiveBindingRepository bindings;
     private final InstrumentCatalog catalog;
@@ -74,15 +81,52 @@ public class EligibleAssetsQueryService {
             }
             mine = Map.of(wanted, mine.get(wanted));
         }
-        Set<String> linked = bindings.findByUserOrderByPriorityAscAssetSymbolAsc(user).stream()
-                .map(b -> key(b.getWallet().getWebProviderCode(), b.getAssetSymbol())).collect(Collectors.toSet());
-        Set<String> blocked = blocklist.findAll().stream().map(b -> b.getAssetSymbol()).collect(Collectors.toSet());
+        Set<String> linked = linkedKeys(user);
+        Set<String> blocked = blockedSymbols();
         BigDecimal min = settings.minVolumeUsd();
         List<EligibleAsset> out = new ArrayList<>();
         for (WebProviderCode code : mine.keySet()) {
             out.addAll(forProvider(code, needle, max, min, blocked, linked));
         }
         return out.stream().sorted(ORDER).limit(max).toList();
+    }
+
+    /**
+     * Tous les actifs éligibles d'un exchange (sans borne), qu'il soit déjà connecté ou non (le catalogue est public). Aucun appel réseau.
+     *
+     * @throws IllegalArgumentException exchange sans catalogue
+     */
+    @Transactional(readOnly = true)
+    public ExchangeAssets forExchange(User user, WebProviderCode code) {
+        requireCatalog(code);
+        List<EligibleAsset> assets = forProvider(code, "", Integer.MAX_VALUE, settings.minVolumeUsd(), blockedSymbols(), linkedKeys(user))
+                .stream().sorted(ORDER).toList();
+        return new ExchangeAssets(code, catalog.lastFetchedAt(code).orElse(null), assets);
+    }
+
+    /**
+     * Relit le catalogue public de l'exchange ({@link InstrumentCatalog#discover}). Hors transaction : appel réseau.
+     *
+     * @throws IllegalArgumentException exchange sans catalogue ou inconnu
+     */
+    public void discover(WebProviderCode code) {
+        requireCatalog(code);
+        catalog.discover(providers.findByCode(code).orElseThrow(() -> new IllegalArgumentException("Exchange inconnu : " + code)));
+    }
+
+    private void requireCatalog(WebProviderCode code) {
+        if (!catalog.supports(code)) {
+            throw new IllegalArgumentException("Pas de catalogue pour l'exchange " + code);
+        }
+    }
+
+    private Set<String> linkedKeys(User user) {
+        return bindings.findByUserOrderByPriorityAscAssetSymbolAsc(user).stream()
+                .map(b -> key(b.getWallet().getWebProviderCode(), b.getAssetSymbol())).collect(Collectors.toSet());
+    }
+
+    private Set<String> blockedSymbols() {
+        return blocklist.findAll().stream().map(b -> b.getAssetSymbol()).collect(Collectors.toSet());
     }
 
     private static final Comparator<EligibleAsset> ORDER = Comparator

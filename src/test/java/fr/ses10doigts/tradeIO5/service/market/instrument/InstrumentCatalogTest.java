@@ -213,4 +213,24 @@ class InstrumentCatalogTest {
         assertTrue(secondRead.isAfter(firstRead));
         assertEquals(3, CLIENT.calls);
     }
+
+    @Test
+    @DisplayName("Découverte manuelle : relit après le délai minimal, pas avant")
+    void discoverRespectsMinInterval() {
+        assertTrue(catalog.discover(okx));
+        assertFalse(catalog.discover(okx));
+        assertEquals(1, CLIENT.calls);
+        CLOCK.set(Instant.parse("2026-10-10T08:11:00Z"));
+        assertTrue(catalog.discover(okx));
+        assertEquals(2, CLIENT.calls);
+    }
+
+    @Test
+    @DisplayName("Découverte en échec : pas de nouvel appel avant le délai après échec")
+    void discoverFailureIsThrottled() {
+        CLIENT.failure = new InstrumentLookupException("panne");
+        assertThrows(InstrumentLookupException.class, () -> catalog.discover(okx));
+        assertThrows(InstrumentLookupException.class, () -> catalog.discover(okx));
+        assertEquals(1, CLIENT.calls);
+    }
 }

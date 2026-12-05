@@ -43,7 +43,7 @@ Tout est scopé à l'utilisateur connecté (JWT cookie) ; ressource d'un autre u
 | Étaler le cash sur N jours/mois | `GET /api/rainbow-live/onboarding/proposals?walletId=&days=` | `days` ∈ bornes admin (7–365, défaut `autonomyDays` = 90) ; lecture seule |
 | Appliquer les montants proposés | `PUT /bindings/{id}` `{baseAmount}` | déclenchement **manuel** (rien ne se lie tout seul) |
 
-[GUI] page **Ajouter un actif** (`/app/onboarding`) : actif → comparateur de frais de tous les exchanges (`GET /onboarding/path-quotes`) → montant de base par jour ; pas de choix de profil (le profil déjà paramétré s'applique, réglable dans Réglages). Page **Exchanges** (`/app/exchanges`) : clés lecture / écriture par exchange (`GET /api/exchanges`, tests et suppressions : cf. [`../api/rest-endpoints.md`](../api/rest-endpoints.md)). Les actions ci-dessus (lier, proposer des montants) restent des endpoints sans écran dédié.
+[GUI] page **Ajouter un actif** (`/app/onboarding`) : actif → comparateur de frais de tous les exchanges (`GET /onboarding/path-quotes`) → montant de base par jour ; pas de choix de profil (le profil déjà paramétré s'applique, réglable dans Réglages). Page **Exchanges** (`/app/exchanges`) : clés lecture / écriture par exchange et actifs disponibles avec découverte et recherche (`GET /api/exchanges`, `GET /api/exchanges/{p}/assets`, `POST …/discover`, tests et suppressions : cf. [`../api/rest-endpoints.md`](../api/rest-endpoints.md)). Les actions ci-dessus (lier, proposer des montants) restent des endpoints sans écran dédié.
 
 ### 1.3 Liens (bindings) = « mes actifs »
 

@@ -327,6 +327,7 @@ table.mx .mx-event .note { display: block; font-weight: 400; }
 .asset-tile-head { display: inline-flex; align-items: center; gap: 10px; min-width: 0; font-weight: 800; }
 .asset-tile .chip { max-width: 100%; height: auto; min-height: 24px; padding: 3px 10px; white-space: normal; line-height: 1.2; }
 .asset-sym { overflow-wrap: anywhere; }
+.asset-tile--static { cursor: default; }
 .asset-badges { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
 .asset-sel { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 16px; border: 1px solid var(--accent); }
 .route { display: flex; align-items: center; gap: 10px; padding: 8px 0; cursor: pointer; }

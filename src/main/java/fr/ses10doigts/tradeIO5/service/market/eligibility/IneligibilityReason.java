@@ -15,7 +15,7 @@ public enum IneligibilityReason {
     NO_BUY_ROUTE("aucune route d'achat depuis USDC chez cet exchange"),
     VOLUME_TOO_LOW("volume 24 h inférieur au minimum"),
     VOLUME_UNKNOWN("volume 24 h inconnu"),
-    HISTORY_TOO_SHORT("historique D1 inférieur à " + AssetEligibilityDefaults.MIN_D1_DAYS + " jours"),
+    HISTORY_TOO_SHORT("historique D1 inférieur à " + AssetEligibilityDefaults.MIN_D1_DAYS + " jours (complément Binance inclus)"),
     HISTORY_UNAVAILABLE("historique D1 illisible, réessayez plus tard");
 
     private final String label;

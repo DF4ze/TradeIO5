@@ -93,7 +93,40 @@ class MarketDatasetEngineDailyTest {
         ArgumentCaptor<Instant> since = ArgumentCaptor.forClass(Instant.class);
         verify(krakenClient).getCandles(eq("PAXGUSD"), eq(TimeFrame.D1), since.capture(), eq(END), eq(LOOKBACK));
         assertEquals(Instant.parse("2024-10-23T00:00:00Z"), since.getValue()); // 719 j avant 2026-10-12
-        verify(binanceClient, never()).getCandles(anyString(), any(), any(), any(), anyInt());
+    }
+
+    private static MarketData candle(String pair, String day) {
+        return MarketData.builder().pair(pair).timeFrame(TimeFrame.D1).timestamp(Instant.parse(day + "T00:00:00Z"))
+                .open(BigDecimal.ONE).high(BigDecimal.TEN).low(BigDecimal.ONE).close(BigDecimal.TEN)
+                .volume(BigDecimal.ONE).build();
+    }
+
+    @Test
+    @DisplayName("Historique court chez le provider : bougies antérieures prises sur Binance, celles du provider conservées")
+    void shortHistoryCompletedWithBinance() {
+        defaultRows();
+        when(krakenClient.getCandles(anyString(), eq(TimeFrame.D1), any(), any(), anyInt())).thenReturn(candles("PAXGUSD"));
+        when(binanceClient.getCandles(eq("PAXGUSDT"), eq(TimeFrame.D1), any(), any(), eq(719)))
+                .thenReturn(List.of(candle("PAXGUSDT", "2026-10-11"), candle("PAXGUSDT", "2026-10-12")));
+
+        DailyDataset result = engine.getDailyDatasetForAsset("PAXG", LOOKBACK, END, MarketDataSource.KRAKEN);
+
+        assertEquals(MarketDataSource.KRAKEN, result.source());
+        assertFalse(result.substituted());
+        assertEquals(List.of("PAXGUSDT", "PAXGUSD"), result.dataset().getMarketDatas().stream().map(MarketData::getPair).toList());
+    }
+
+    @Test
+    @DisplayName("Complément Binance en échec : série du provider seule")
+    void binanceCompletionFailureKeepsProviderSeries() {
+        defaultRows();
+        when(krakenClient.getCandles(anyString(), eq(TimeFrame.D1), any(), any(), anyInt())).thenReturn(candles("PAXGUSD"));
+        when(binanceClient.getCandles(anyString(), eq(TimeFrame.D1), any(), any(), anyInt()))
+                .thenThrow(new ProviderUnavailableException(MarketDataSource.BINANCE, "PAXGUSDT", "down", null));
+
+        DailyDataset result = engine.getDailyDatasetForAsset("PAXG", LOOKBACK, END, MarketDataSource.KRAKEN);
+
+        assertEquals(1, result.dataset().getMarketDatas().size());
     }
 
     @Test

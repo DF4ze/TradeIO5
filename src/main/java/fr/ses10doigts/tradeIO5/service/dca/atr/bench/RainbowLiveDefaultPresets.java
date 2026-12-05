@@ -1,5 +1,6 @@
 package fr.ses10doigts.tradeIO5.service.dca.atr.bench;
 
+import fr.ses10doigts.tradeIO5.service.connector.apiclient.marketdata.MarketDataProviderLimits;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.RainbowAtrConfig;
 import fr.ses10doigts.tradeIO5.service.dca.ReentryMode;
 import fr.ses10doigts.tradeIO5.service.dca.atr.RainbowAtrGlobals;
@@ -23,7 +24,7 @@ public final class RainbowLiveDefaultPresets {
      * le plus haut de cette fenêtre ; un actif sans ATH depuis 720 j est considéré mort. Si un actif exige un jour plus
      * d'historique, il faudra agir (cf. docs/known-gaps/rainbow-dca-chantiers-ouverts.md).
      */
-    public static final int D1_LOOKBACK_CANDLES = 720;
+    public static final int D1_LOOKBACK_CANDLES = MarketDataProviderLimits.D1_SIGNAL_WINDOW_CANDLES;
     /** Fuseau explicite des jobs du bench (les autres jobs suivent le fuseau JVM). */
     public static final String SCHEDULER_ZONE = "UTC";
     public static final String PASS_2355_CRON_PROPERTY = "tradeio.rainbow-live.pass-2355-cron";

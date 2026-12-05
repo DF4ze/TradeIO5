@@ -16,6 +16,9 @@ public final class AssetEligibilityDefaults {
     /** Historique D1 minimal (jours de bougies closes) chez le provider du lien. */
     public static final int MIN_D1_DAYS = 120;
 
+    /** Profondeur D1 demandée pour le vérifier (complément Binance compris) : marge au-dessus de {@link #MIN_D1_DAYS}. */
+    public static final int D1_PROBE_DAYS = 150;
+
     /** Défaut du volume spot 24 h minimum, en USD (réglable en admin). */
     public static final BigDecimal DEFAULT_MIN_VOLUME_USD = new BigDecimal("1000000");
 

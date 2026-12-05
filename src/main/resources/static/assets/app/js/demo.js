@@ -235,6 +235,8 @@
       if (p === '/api/rainbow-live/assets/eligible') { const n = (q.get('q') || '').toUpperCase(), lim = Number(q.get('limit')) || 50;
         return ['BTC', 'ETH', 'SOL', 'XRP', 'DOGE', 'ADA', 'LINK', 'AVAX', 'DOT', 'LTC', 'TRX', 'PAXG', 'ATOM', 'UNI'].map((s, i) => ({ symbol: s, provider: 'OKX', volumeUsd: 9e9 / (i + 1), volumeVerified: i !== 6,
           alreadyLinked: ['BTC', 'ETH', 'PAXG'].includes(s), state: ['BTC', 'ETH', 'PAXG'].includes(s) ? 'CALIBRE' : 'EN_ATTENTE_VALIDATION' })).filter((a) => !n || a.symbol.includes(n)).slice(0, lim); }
+      if ((m = p.match(/^\/api\/exchanges\/(\w+)\/assets$/))) return { provider: m[1], fetchedAt: new Date().toISOString(), assets: ['BTC', 'ETH', 'SOL', 'XRP', 'DOGE', 'PAXG'].map((s, i) => ({ symbol: s, provider: m[1],
+        volumeUsd: 9e9 / (i + 1), volumeVerified: true, alreadyLinked: i < 2, state: i < 2 ? 'CALIBRE' : 'EN_ATTENTE_VALIDATION' })) };
       if (p === '/api/rainbow-live/defaults') return { assets: ['BTC', 'ETH', 'PAXG'], cashCurrency: 'USDC', baseAmount: 10 };
       if (p === '/api/rainbow-live/affectations') return [{ id: 11, assetSymbol: q.get('asset') || 'BTC', name: 'Trend de base', enabled: true, complete: true }];
       if (p === '/api/user/preferences') return prefs;
@@ -262,6 +264,7 @@
       if (/\/fee-test$/.test(p)) refuse('Recalcul du Fee Test');
       if (p.startsWith('/api/credentials')) refuse('Enregistrement de clé');
       if (/^\/api\/exchanges\/\w+\/test$/.test(p)) refuse('Test de connexion');
+      if (/^\/api\/exchanges\/\w+\/discover$/.test(p)) refuse('Découverte des actifs');
       if (p === '/api/rainbow-live/bindings') refuse("Création d'un lien");
     }
     throw new TIO.ApiError(404, 'Non disponible en mode démo : ' + method + ' ' + p);

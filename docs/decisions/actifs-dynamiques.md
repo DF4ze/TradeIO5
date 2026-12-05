@@ -16,7 +16,7 @@ Plus de liste figée d'actifs (naguère BTC, ETH, PAXG) : ajouter DOGE, SOL, etc
 - **Les providers font foi** : catalogue **dérivé** de `InstrumentCatalog` (`exchange_instrument`, refresh 24 h). Pas de table d'activation, pas de whitelist admin. La ligne `asset` est créée au 1er lien.
 - **Ouvert à tout actif éligible** chez un provider connecté du user. Aucun plafond dur sur le nombre d'actifs (surveiller la charge : candles, calage D1b).
 - **Existence chez un provider** : route d'achat `PathFinder` depuis USDC (≤ 2 jambes, passerelle comprise, ex. PAXG sur Kraken) **et** bougies D1 chez ce provider. Un actif dispo chez un seul exchange est valide (le lien = provider × actif). Un actif joignable seulement via fiat est inéligible.
-- **Historique minimal : 120 jours** de bougies D1 (seuil D1b). Au-dessus : lien possible, drapeaux D1b (`PROVISOIRE` < 24 mois…).
+- **Historique minimal : 120 jours** de bougies D1 (seuil D1b), **repli Binance accepté** (2026-12-05) : les bougies antérieures à l'historique du provider sont prises sur Binance. Au-dessus : lien possible, drapeaux D1b (`PROVISOIRE` < 24 mois…).
 - **Exclusions automatiques** : stablecoins, fiat, tokens à levier / dérivés (3L, UP/DOWN…), illiquides, et tokens « earn » / staking / wrapped dont l'encodage propre à un provider ressemble à un nouvel actif (filtre par provider, testé).
 - **Seuil d'illiquidité** : volume spot 24 h minimum chez le provider du lien, **réglable en admin** (défaut 1 M$).
 - **Liste noire admin** (`asset_blocklist`, journal d'audit admin) : bloque les nouveaux liens ; liens existants => exécution suspendue + alarme.

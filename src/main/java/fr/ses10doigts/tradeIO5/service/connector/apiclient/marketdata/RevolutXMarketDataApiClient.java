@@ -14,6 +14,8 @@ import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -40,6 +42,9 @@ public class RevolutXMarketDataApiClient implements MarketDataApiClient {
         this.clock = clock;
     }
 
+    /** Avance de la borne basse d'une requête D1, pour recevoir la bougie du 1er jour ouverte à 23:00 UTC la veille. */
+    private static final Duration DAY_START_MARGIN = Duration.ofHours(1);
+
     @Override
     public MarketDataSource getSource() {
         return MarketDataSource.REVOLUT_X;
@@ -62,10 +67,14 @@ public class RevolutXMarketDataApiClient implements MarketDataApiClient {
     }
 
     private List<MarketData> fetchPage(String symbol, TimeFrame timeFrame, int minutes, Instant start, Instant until, int pageLimit) {
-        long[] window = window(start, until, pageLimit, minutes, clock.now());
+        Instant from = start != null && timeFrame == TimeFrame.D1 ? start.minus(DAY_START_MARGIN) : start;
+        long[] window = window(from, until, pageLimit, minutes, clock.now());
         String query = "interval=" + minutes + "&since=" + window[0] + "&until=" + window[1];
         Reply reply = RevolutXRequests.publicGet(RevolutXRequests.PUBLIC_ROOT, CANDLES_PATH + symbol, query);
         List<MarketData> candles = mapCandles(reply, symbol, timeFrame);
+        candles = candles.stream()
+                .filter(c -> (start == null || !c.getTimestamp().isBefore(start)) && (until == null || !c.getTimestamp().isAfter(until)))
+                .toList();
         return candles.size() > pageLimit ? candles.subList(0, pageLimit) : candles;
     }
 
@@ -103,13 +112,21 @@ public class RevolutXMarketDataApiClient implements MarketDataApiClient {
         if (data != null && data.isArray()) {
             for (JsonNode c : data) {
                 candles.add(MarketData.builder().pair(symbol).timeFrame(timeFrame)
-                        .timestamp(Instant.ofEpochMilli(c.get("start").asLong()))
+                        .timestamp(candleTime(Instant.ofEpochMilli(c.get("start").asLong()), timeFrame))
                         .open(new BigDecimal(c.get("open").asText())).high(new BigDecimal(c.get("high").asText()))
                         .low(new BigDecimal(c.get("low").asText())).close(new BigDecimal(c.get("close").asText()))
                         .volume(new BigDecimal(c.get("volume").asText())).build());
             }
         }
         return candles.stream().sorted(Comparator.comparing(MarketData::getTimestamp)).toList();
+    }
+
+    /**
+     * Les bougies D1 Revolut X s'ouvrent à minuit heure de Londres (23:00 UTC la veille en été) : ramenées au minuit UTC le
+     * plus proche, grille D1 commune à tous les providers (cache DB, comptage des jours). H1 inchangé.
+     */
+    static Instant candleTime(Instant start, TimeFrame timeFrame) {
+        return timeFrame == TimeFrame.D1 ? start.plus(Duration.ofHours(12)).truncatedTo(ChronoUnit.DAYS) : start;
     }
 
     static int nativeInterval(TimeFrame timeFrame) {

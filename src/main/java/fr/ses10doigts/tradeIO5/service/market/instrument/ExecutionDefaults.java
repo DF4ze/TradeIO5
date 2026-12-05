@@ -43,6 +43,8 @@ public final class ExecutionDefaults {
     /** Catalogue d'instruments : rafraîchi au plus 1×/jour ; après un échec, pas de nouvelle tentative avant ce délai. */
     public static final Duration CATALOG_REFRESH_AFTER = Duration.ofHours(24);
     public static final Duration CATALOG_RETRY_AFTER_FAILURE = Duration.ofMinutes(5);
+    /** Découverte manuelle (page Exchanges) : le catalogue n'est pas relu s'il a moins de ce délai. */
+    public static final Duration CATALOG_DISCOVERY_MIN_INTERVAL = Duration.ofMinutes(10);
 
     /** Durée de vie du cache mémoire des frais du compte. */
     public static final Duration FEE_CACHE_TTL = Duration.ofHours(24);
