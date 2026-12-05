@@ -45,6 +45,8 @@ Flyway est **actif** (local, recette, VPS prod depuis le 2026-11-11 ; prod à la
 
 `V26__options_switch_rainbow.sql` : ajoute les trois colonnes d'options de switch à `rainbow_preset` et `rainbow_live_run`, et `switch_cooldown` / `virtual_cash` à `rainbow_live_engine_state` (défauts 0). Idempotente. Détail : [`../architecture/08e-rainbow-switch.md`](../architecture/08e-rainbow-switch.md).
 
+`V27__wallet_virtuel_plus_haut.sql` : ajoute `wallet_peak` à `rainbow_live_engine_state` (défaut 0). Idempotente. Détail : [`../architecture/08e-rainbow-switch.md`](../architecture/08e-rainbow-switch.md).
+
 ## Restes legacy
 
 `V5__nettoyage_legacy.sql` (appliquée en prod le 2026-11-23) a supprimé les restes du modèle d'avant les Affectations (colonnes `preset_id` et leurs FK / uniques, tables `rainbow_live_preset`, `rainbow_live_trend_config`, `rainbow_asset_strategy`, `rainbow_live_user_settings`, colonne `rainbow_live_preset_event.strategy_revision`), idempotente. Restent à nettoyer : [`../known-gaps/nettoyages.md`](../known-gaps/nettoyages.md).

@@ -77,13 +77,21 @@ class RainbowSwitchTest {
     }
 
     @Test
-    @DisplayName("Rejeu virtuel : le rachat porte sur le produit des ventes non réinvesti")
-    void virtualCashFundsRebuy() {
+    @DisplayName("Rejeu virtuel : le rachat porte sur le cash restant = plus haut du wallet - actif du jour")
+    void remainingCashFundsRebuy() {
         RainbowSignal s = step(RainbowAtrState.initial(), 1.0, tuning(false, 0, 50), RainbowSwitch.TO_BULL).signal();
         Sizer.Order order = new ReferenceSizer(java.math.BigDecimal.ONE)
                 .size(s, java.math.BigDecimal.TEN, java.math.BigDecimal.ZERO, 200.0);
         assertEquals(100.0, order.buyAmount().doubleValue(), 1e-9);
-        assertEquals(60.0, RainbowAtrState.initial().settle(100, 0).settle(0, 40).virtualCash(), 1e-9);
+        // achat 100 au cours 1, vente totale, rachat total (cash virtuel 0), puis cours divisé par 2 : le plus haut (100) reste
+        RainbowAtrState st = RainbowAtrState.initial().settle(0, 1, 0, 100).settle(100, 1, 100, 0);
+        assertEquals(100.0, st.remainingCash(0, 1), 1e-9);
+        st = st.settle(0, 1, 0, 100);
+        assertEquals(0.0, st.virtualCash(), 1e-9);
+        assertEquals(0.0, st.remainingCash(100, 1), 1e-9);
+        assertEquals(50.0, st.remainingCash(100, 0.5), 1e-9);
+        // la hausse du cours relève le plus haut
+        assertEquals(300.0, st.settle(100, 3, 0, 0).remainingCash(0, 3), 1e-9);
     }
 
     @Test

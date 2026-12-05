@@ -30,7 +30,8 @@ public final class RainbowAtrReplay {
             double fixedGain,
             boolean active,
             double valuationPrice,
-            double fixedInvested
+            double fixedInvested,
+            int switchOrder
     ) {
         /** Valorisation au prix de valorisation (= clôture tant qu'aucune barre n'est inactive, cf. {@link RainbowAtrReplay#run}). */
         public double potentialGain() { return position * valuationPrice - costBasis; }
@@ -39,6 +40,17 @@ public final class RainbowAtrReplay {
     }
 
     private RainbowAtrReplay() {
+    }
+
+    /** Ordre de switch de la barre : 0 aucun, 1 vente totale, 2 vente sans bag, 3 rachat, 4 rachat sans cash. */
+    private static int switchOrder(RainbowSignal sig, double sellQty, double buyAmount) {
+        if (sig.switchSell()) {
+            return sellQty > 0 ? 1 : 2;
+        }
+        if (sig.switchRebuyPct() > 0) {
+            return buyAmount > 0 ? 3 : 4;
+        }
+        return 0;
     }
 
     /**
@@ -150,7 +162,8 @@ public final class RainbowAtrReplay {
             RainbowSignal sig = r.signal();
 
             boolean trade = sig.sellKind() != RainbowSignal.SellKind.NONE || sig.buyKind() != RainbowSignal.BuyKind.NONE;
-            Sizer.Order order = trade ? sizer.size(sig, BigDecimal.valueOf(vp), BigDecimal.valueOf(pos), st.virtualCash()) : Sizer.Order.NONE;
+            Sizer.Order order = trade ? sizer.size(sig, BigDecimal.valueOf(vp), BigDecimal.valueOf(pos), st.remainingCash(pos, vp)) : Sizer.Order.NONE;
+            double posBefore = pos;
 
             double sellQty = order.sellQuantity().doubleValue();
             double sellProc = 0;
@@ -164,7 +177,7 @@ public final class RainbowAtrReplay {
             }
             double buyAmt = order.buyAmount().doubleValue();
             double buyQty = 0;
-            st = st.settle(sellProc, buyAmt);
+            st = st.settle(posBefore, vp, sellProc, buyAmt);
             if (sig.buyKind() != RainbowSignal.BuyKind.NONE) {
                 buyQty = buyAmt / vp;
                 pos += buyQty;
@@ -186,7 +199,8 @@ public final class RainbowAtrReplay {
                     rowSell, sig.sellFraction(), sellQty, sellProc,
                     sig.buyArmedNow(), sig.sellArmedNow(),
                     st.buyArmed(), st.sellArmed(), st.buyLocked(), st.cooldown(), st.reserveQty(),
-                    pos, costBasis, invested, saleProceeds, realized, fixedQty * vp - fixedInvested, active, vp, fixedInvested));
+                    pos, costBasis, invested, saleProceeds, realized, fixedQty * vp - fixedInvested, active, vp, fixedInvested,
+                    switchOrder(sig, sellQty, buyAmt)));
         }
         return new Result(rows, st);
     }

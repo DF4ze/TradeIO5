@@ -289,7 +289,7 @@ public final class RainbowAtrStrategy {
 
         RainbowAtrState next = new RainbowAtrState(buyArmed, sellArmed, buyLocked, lowestSinceArmed, highestSinceArmed,
                 buyArmedDays, sellArmedDays, cooldown, reserve, ms.next(), switchCooldown,
-                s.virtualCash());
+                s.virtualCash(), s.walletPeak());
         RainbowSignal signal = new RainbowSignal(true, zone, buyKind, Double.isNaN(buyMult) ? 0.0 : buyMult, buyAthFac,
                 sellKind, sellFraction, sellAthFac, moonModeI, moonEntryI, buyArmedNow, sellArmedNow, athD, null, null,
                 switchSell, rebuy ? rebuyPct : 0.0);

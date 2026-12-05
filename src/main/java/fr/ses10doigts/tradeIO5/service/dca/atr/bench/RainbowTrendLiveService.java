@@ -111,7 +111,7 @@ public class RainbowTrendLiveService {
 
         double base = set.globals().baseAmount();
         Sizer.Order order = new ReferenceSizer(BigDecimal.valueOf(base))
-                .size(signal, BigDecimal.valueOf(close), BigDecimal.valueOf(position), state.virtualCash());
+                .size(signal, BigDecimal.valueOf(close), BigDecimal.valueOf(position), state.remainingCash(position, close));
         RainbowLivePassBlock block = buildBlock(band, close, signal, step.state());
         applyWanted(block, signal, order, close);
         // vente live = fraction du signal x position TRADABLE réelle du lien (bagPercent x réelle), pas la position virtuelle du moteur
@@ -122,7 +122,7 @@ public class RainbowTrendLiveService {
 
         long candleTime = ds.time(dayIdx);
         RainbowAtrState next = step.state()
-                .settle(order.sellQuantity().doubleValue() * close, order.buyAmount().doubleValue());
+                .settle(position, close, order.sellQuantity().doubleValue() * close, order.buyAmount().doubleValue());
         double nextPosition = Math.max(0.0, position - order.sellQuantity().doubleValue()
                 + order.buyAmount().doubleValue() / close);
         Runnable commit = () -> {

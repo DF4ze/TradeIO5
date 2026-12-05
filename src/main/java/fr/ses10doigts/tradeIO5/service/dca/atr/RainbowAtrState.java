@@ -10,26 +10,43 @@ package fr.ses10doigts.tradeIO5.service.dca.atr;
  * @param moon               automate To the moon ({@link RainbowMoon})
  * @param switchCooldown     jours sans achat restants après un switch Bull -> Bear
  * @param virtualCash        produit des ventes VIRTUELLES non réinvesti : base du rachat au switch quand aucun wallet n'existe
+ * @param walletPeak         plus haute valeur atteinte par le wallet virtuel (cash + actif au cours du jour)
  */
 public record RainbowAtrState(
         boolean buyArmed, boolean sellArmed, boolean buyLocked,
         double lowestSinceArmed, double highestSinceArmed,
         int buyArmedDays, int sellArmedDays, int cooldown,
-        double reserveQty, RainbowMoon.State moon, int switchCooldown, double virtualCash
+        double reserveQty, RainbowMoon.State moon, int switchCooldown, double virtualCash, double walletPeak
 ) {
 
     public RainbowAtrState(boolean buyArmed, boolean sellArmed, boolean buyLocked, double lowestSinceArmed,
                            double highestSinceArmed, int buyArmedDays, int sellArmedDays, int cooldown, double reserveQty,
                            RainbowMoon.State moon) {
         this(buyArmed, sellArmed, buyLocked, lowestSinceArmed, highestSinceArmed, buyArmedDays, sellArmedDays, cooldown,
-                reserveQty, moon, 0, 0.0);
+                reserveQty, moon, 0, 0.0, 0.0);
     }
 
-    /** État après les ordres du jour : le cash virtuel reçoit le produit des ventes et paie les achats (jamais négatif). */
-    public RainbowAtrState settle(double saleProceeds, double buyAmount) {
+    /**
+     * Cash restant du wallet virtuel, base du rachat au switch : plus haute valeur atteinte par (cash + actif au cours du jour),
+     * moins l'actif du jour. Jamais inférieur au cash virtuel.
+     */
+    public double remainingCash(double position, double price) {
+        double asset = position * price;
+        return Math.max(walletPeak, virtualCash + asset) - asset;
+    }
+
+    /**
+     * État après les ordres du jour : le cash virtuel reçoit le produit des ventes et paie les achats (jamais négatif), le plus haut
+     * du wallet virtuel est mis à jour au cours du jour.
+     *
+     * @param position position AVANT les ordres du jour
+     */
+    public RainbowAtrState settle(double position, double price, double saleProceeds, double buyAmount) {
+        double asset = position * price;
+        double cash = Math.max(0.0, virtualCash + saleProceeds - buyAmount);
+        double peak = Math.max(Math.max(walletPeak, virtualCash + asset), cash + asset - saleProceeds + buyAmount);
         return new RainbowAtrState(buyArmed, sellArmed, buyLocked, lowestSinceArmed, highestSinceArmed,
-                buyArmedDays, sellArmedDays, cooldown, reserveQty, moon, switchCooldown,
-                Math.max(0.0, virtualCash + saleProceeds - buyAmount));
+                buyArmedDays, sellArmedDays, cooldown, reserveQty, moon, switchCooldown, cash, peak);
     }
 
     public static RainbowAtrState initial() {
@@ -39,6 +56,6 @@ public record RainbowAtrState(
 
     public RainbowAtrState withMoon(RainbowMoon.State m) {
         return new RainbowAtrState(buyArmed, sellArmed, buyLocked, lowestSinceArmed, highestSinceArmed,
-                buyArmedDays, sellArmedDays, cooldown, reserveQty, m, switchCooldown, virtualCash);
+                buyArmedDays, sellArmedDays, cooldown, reserveQty, m, switchCooldown, virtualCash, walletPeak);
     }
 }

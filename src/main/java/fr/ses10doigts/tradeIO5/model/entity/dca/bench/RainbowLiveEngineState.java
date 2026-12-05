@@ -63,6 +63,8 @@ public class RainbowLiveEngineState {
     private int switchCooldown;
     /** Produit des ventes virtuelles non réinvesti (cf. {@link RainbowAtrState#virtualCash()}). */
     private double virtualCash;
+    /** Plus haute valeur du wallet virtuel (cf. {@link RainbowAtrState#walletPeak()}). */
+    private double walletPeak;
 
     /** Position VIRTUELLE du moteur (quantité), base de la réserve moon et des ventes ; indépendante de tout wallet. */
     private double positionQty;
@@ -74,7 +76,7 @@ public class RainbowLiveEngineState {
     public RainbowAtrState toState() {
         return new RainbowAtrState(buyArmed, sellArmed, buyLocked, nan(lowestSinceArmed), nan(highestSinceArmed),
                 buyArmedDays, sellArmedDays, cooldown, reserveQty,
-                new RainbowMoon.State(moonActive, nan(moonPeak)), switchCooldown, virtualCash);
+                new RainbowMoon.State(moonActive, nan(moonPeak)), switchCooldown, virtualCash, walletPeak);
     }
 
     public void apply(RainbowAtrState s) {
@@ -91,6 +93,7 @@ public class RainbowLiveEngineState {
         moonPeak = nullable(s.moon().peak());
         switchCooldown = s.switchCooldown();
         virtualCash = s.virtualCash();
+        walletPeak = s.walletPeak();
     }
 
     public static RainbowLiveEngineState of(AssetAffectation affectation, LocalDate day, RainbowAtrState s) {

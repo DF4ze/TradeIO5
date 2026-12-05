@@ -41,7 +41,7 @@ Binance est proposé dans « Provider de référence » des presets (et dans le 
 ## Options au switch Bull / Bear (2026-12-05)
 - Portées par les presets Rainbow, désactivées par défaut ; simulateur et live.
 - Bull -> Bear : option vente de tout le bag ; option délai sans achat en jours. Le délai bloque tous les achats et s'arrête sur un switch inverse Bear -> Bull.
-- Bear -> Bull : option rachat de X % du cash, base = cash du wallet entier.
+- Bear -> Bull : option rachat de X % du cash, base = cash du wallet entier. Sans wallet réel (simulation) : cash restant = plus haute valeur atteinte par le wallet (cash + actif au cours du jour) − actif du jour.
 - Remplacent l'option « coupure au switch » (fraction vendue, ré-entrée en % du capital initial).
 
 Mécanisme : [`../architecture/08e-rainbow-switch.md`](../architecture/08e-rainbow-switch.md).

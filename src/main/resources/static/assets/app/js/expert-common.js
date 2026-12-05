@@ -141,9 +141,9 @@
       R('tuning', 'cooldownAfterSellOn', 'Délai après vente actif', '', 'Sinon aucun délai n’est posé après une vente.', 'bool'),
       R('tuning', 'blockBuyAfterSellUntilDown2', 'Achat bloqué après vente', '', 'Jusqu’à un nouveau franchissement sous la borne −2.', 'bool')]],
     ['Switch de tendance', [
-      R('tuning', 'sellAllOnBearSwitch', 'Bull → Bear : vendre tout le bag', '', 'Réglage du preset joué en Down. Vend 100 % de la position du lien (réserve moon comprise).', 'bool'),
-      R('tuning', 'bearSwitchCooldownDays', 'Bull → Bear : jours sans achat', 'j', 'Preset joué en Down. Aucun achat pendant ce délai, annulé si retour en Bull. 0 = aucun.', 'int'),
-      R('tuning', 'bullSwitchRebuyCashPct', 'Bear → Bull : rachat du cash', '%', 'Preset joué en Up. Achète ce % du cash disponible du wallet. 0 = désactivé.')]],
+      R('tuning', 'sellAllOnBearSwitch', 'Bull → Bear : vendre tout le bag', '', 'Vend 100 % de la position du lien (réserve moon comprise).', 'bool', { only: 'DOWN' }),
+      R('tuning', 'bearSwitchCooldownDays', 'Bull → Bear : jours sans achat', 'j', 'Aucun achat pendant ce délai, annulé si retour en Bull. 0 = aucun.', 'int', { only: 'DOWN' }),
+      R('tuning', 'bullSwitchRebuyCashPct', 'Bear → Bull : rachat du cash', '%', 'Achète ce % du cash restant. En simulation sans wallet : plus haute valeur atteinte (cash + actif) moins l’actif du jour. 0 = désactivé.', 'num', { only: 'UP' })]],
     ['Modulation ATH', [
       R('globals', 'athOn', 'Modulation ATH', '', 'Active les facteurs selon la distance à l’ATH.', 'bool'),
       R('globals', 'athRefDdBuyPct', 'Drawdown de référence achat', '%', 'Distance à l’ATH où le facteur d’achat est maximal.'),

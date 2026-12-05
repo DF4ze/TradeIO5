@@ -45,6 +45,28 @@ class SimulationEngineTest {
     }
 
     @Test
+    void switchOrdersAreFlaggedForTheChart() {
+        SimulationInput base = input(SimulationType.AFFECTATION, SimulationFixtures.synthetic(900, TODAY), null, null, null);
+        SimulationResultDto r = run(new SimulationInput(base.type(), base.assetSymbol(), base.candles(), base.trend(), base.rangeMapping(),
+                base.trendLabel(), withSwitchOptions(base.up()), withSwitchOptions(base.down()), null, base.from(), base.to()));
+        var cols = r.chart().cols();
+        List<Number> sw = cols.get("sw");
+        assertFalse(r.switches().isEmpty());
+        assertEquals(r.switches().size(), sw.stream().filter(v -> v.intValue() != 0).count());
+        for (int i = 0; i < sw.size(); i++) {
+            if (sw.get(i).intValue() == 1) {
+                assertEquals(0.0, cols.get("pos").get(i).doubleValue(), 1e-12);
+                assertTrue(cols.get("sellProc").get(i).doubleValue() > 0);
+            }
+        }
+    }
+
+    private static RainbowAtrParamSet withSwitchOptions(RainbowAtrParamSet set) {
+        return new RainbowAtrParamSet(set.name(), set.tuning().toBuilder().set("sellAllOnBearSwitch", true)
+                .set("bullSwitchRebuyCashPct", 50.0).build(), set.globals());
+    }
+
+    @Test
     void trendAloneHasNoWalletNorLines() {
         SimulationResultDto r = run(input(SimulationType.TREND, SimulationFixtures.synthetic(700, TODAY), null, null, null));
         assertTrue(r.lines().isEmpty());

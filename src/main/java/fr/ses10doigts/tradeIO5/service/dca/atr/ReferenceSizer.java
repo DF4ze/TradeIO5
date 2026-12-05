@@ -26,13 +26,13 @@ public record ReferenceSizer(BigDecimal baseAmount, AthCap athCap) implements Si
         return new Order(buy, sell);
     }
 
-    /** Comme {@link #size(RainbowSignal, BigDecimal, BigDecimal)}, le rachat au switch étant chiffré sur le cash virtuel. */
-    public Order size(RainbowSignal s, BigDecimal close, BigDecimal position, double virtualCash) {
+    /** Comme {@link #size(RainbowSignal, BigDecimal, BigDecimal)}, le rachat au switch étant chiffré sur le cash restant du wallet virtuel. */
+    public Order size(RainbowSignal s, BigDecimal close, BigDecimal position, double remainingCash) {
         Order order = size(s, close, position);
         if (s.switchRebuyPct() <= 0) {
             return order;
         }
-        return new Order(BigDecimal.valueOf(virtualCash * s.switchRebuyPct() / 100.0), order.sellQuantity());
+        return new Order(BigDecimal.valueOf(remainingCash * s.switchRebuyPct() / 100.0), order.sellQuantity());
     }
 
     /** Mise du signal : plafonnée quand le plafond ATH réduit le multiplicateur, calcul historique sinon. */

@@ -447,16 +447,22 @@
         if (cols.set && i > 0 && cols.set[i] !== cols.set[i - 1]) out.push({ time: t, position: 'belowBar', shape: 'square', color: cols.set[i] ? C.up : C.down, text: cols.set[i] ? 'Bull' : 'Bear', size: 0.6 });
         if (!cols.set && i > 0 && d.trend[i] !== d.trend[i - 1] && d.trend[i]) out.push({ time: t, position: 'belowBar', shape: 'square', color: d.trend[i] === 1 ? C.up : C.down, text: TRENDS[d.trend[i]], size: 0.6 });
         if (!cols.buyKind) continue;
+        const sw = cols.sw ? cols.sw[i] : 0;
+        if (sw) {
+          const sell = sw < 3, done = sw === 1 || sw === 3;
+          out.push({ time: t, position: sell ? 'aboveBar' : 'belowBar', shape: done ? (sell ? 'arrowDown' : 'arrowUp') : 'circle', color: done ? C.text : C.muted, size: done ? 2 : 0.8,
+            text: sw === 1 ? 'SWITCH -' + f(cols.sellProc[i]) : sw === 3 ? 'SWITCH +' + f(cols.buyAmt[i]) : sw === 2 ? 'SWITCH bag vide' : 'SWITCH cash 0' });
+        }
         if (cols.blocked && cols.blocked[i]) {
           const b = cols.blocked[i], sell = b === 2;
           out.push({ time: t, position: sell ? 'aboveBar' : 'belowBar', shape: sell ? 'arrowDown' : 'arrowUp', color: C.muted,
             text: (b === 3 ? 'sous minimum ' : 'bloqué ') + (sell ? '-' : '+') + f(cols.blockedAmt[i]) });
         }
         if (cols.moonEntry[i]) out.push({ time: t, position: 'aboveBar', shape: 'arrowDown', color: C.warn, text: 'MOON' });
-        if (cols.sellKind[i] === 2) out.push({ time: t, position: 'aboveBar', shape: 'arrowDown', color: C.s1, text: 'STOP MOON -' + f(cols.sellProc[i]) });
-        else if (cols.sellKind[i] === 1) out.push({ time: t, position: 'aboveBar', shape: 'arrowDown', color: C.down, text: '-' + f(cols.sellProc[i]) });
-        if (cols.buyKind[i] === 2) out.push({ time: t, position: 'belowBar', shape: 'arrowUp', color: C.sim, text: '+' + f(cols.buyAmt[i]) });
-        else if (cols.buyKind[i] === 1) out.push({ time: t, position: 'belowBar', shape: 'arrowUp', color: C.up, text: '+' + f(cols.buyAmt[i]) });
+        if (sw !== 1 && cols.sellKind[i] === 2) out.push({ time: t, position: 'aboveBar', shape: 'arrowDown', color: C.s1, text: 'STOP MOON -' + f(cols.sellProc[i]) });
+        else if (sw !== 1 && cols.sellKind[i] === 1) out.push({ time: t, position: 'aboveBar', shape: 'arrowDown', color: C.down, text: '-' + f(cols.sellProc[i]) });
+        if (sw !== 3 && cols.buyKind[i] === 2) out.push({ time: t, position: 'belowBar', shape: 'arrowUp', color: C.sim, text: '+' + f(cols.buyAmt[i]) });
+        else if (sw !== 3 && cols.buyKind[i] === 1) out.push({ time: t, position: 'belowBar', shape: 'arrowUp', color: C.up, text: '+' + f(cols.buyAmt[i]) });
       }
       return out;
     }
@@ -518,6 +524,7 @@
       if (c.sma) {
         const set = data.sets && data.sets[cl('set')];
         const sig = [];
+        if (cl('sw')) sig.push(['SWITCH : vente totale', 'SWITCH : vente totale demandée, bag vide', 'SWITCH : rachat du cash', 'SWITCH : rachat demandé, cash 0'][cl('sw') - 1]);
         if (cl('buyKind')) sig.push((cl('buyKind') === 2 ? 'ACHAT déclenché ' : 'ACHAT zone ') + '+' + F.num(cl('buyAmt'), 2) + ' (×' + F.num(cl('multZone'), 2) + ' zone × ' + F.num(cl('buyFac'), 2) + ' ATH)');
         if (cl('sellKind')) sig.push((cl('sellKind') === 2 ? 'STOP MOON ' : 'VENTE ') + F.num(cl('sellFrac') * 100, 1) + ' % = ' + F.num(cl('sellProc'), 2));
         if (cl('blocked')) sig.push((cl('blocked') === 3 ? 'ORDRE SOUS LE MINIMUM ' : cl('blocked') === 2 ? 'VENTE BLOQUÉE ' : 'ACHAT BLOQUÉ ') + F.num(cl('blockedAmt'), 2));

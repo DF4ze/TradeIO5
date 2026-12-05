@@ -165,7 +165,7 @@ public final class LinkSignalReplay {
         RainbowAtrStrategy.StepResult step = stepOn(ds, i, set, dayClose, high, state, stepAth, virtual, active, cfg.athCap(),
                 RainbowSwitch.at(setOfBar, i));
         Sizer.Order finalOrder = new ReferenceSizer(BigDecimal.valueOf(set.globals().baseAmount()), cfg.athCap())
-                .size(step.signal(), BigDecimal.valueOf(dayClose), BigDecimal.valueOf(virtual), state.virtualCash());
+                .size(step.signal(), BigDecimal.valueOf(dayClose), BigDecimal.valueOf(virtual), state.remainingCash(virtual, dayClose));
         double nextVirtual = Math.max(0.0, virtual - finalOrder.sellQuantity().doubleValue()
                 + finalOrder.buyAmount().doubleValue() / dayClose);
 
@@ -196,7 +196,7 @@ public final class LinkSignalReplay {
         RainbowSignal signal = decStep.signal();
         double base = decSet.globals().baseAmount();
         ReferenceSizer sizer = new ReferenceSizer(BigDecimal.valueOf(base), cfg.athCap());
-        Sizer.Order order = sizer.size(signal, BigDecimal.valueOf(price), BigDecimal.valueOf(virtual), state.virtualCash());
+        Sizer.Order order = sizer.size(signal, BigDecimal.valueOf(price), BigDecimal.valueOf(virtual), state.remainingCash(virtual, price));
         LiveDemand demand = new LiveDemand(order.buyAmount().doubleValue(),
                 tradable -> sizer.size(signal, BigDecimal.valueOf(price), BigDecimal.valueOf(tradable)).sellQuantity().doubleValue(),
                 price, base).withLinkBaseAmount(cfg.linkBaseAmount()).withSwitch(signal.switchSell(), signal.switchRebuyPct());
@@ -215,7 +215,7 @@ public final class LinkSignalReplay {
         Audit audit = new Audit(bandOf(decData, i, decSet, decClose), stepAth.includingToday(decData.high(i)),
                 step.state().reserveQty(), signal);
         pendingStep = new RainbowAtrStrategy.StepResult(step.state()
-                .settle(finalOrder.sellQuantity().doubleValue() * dayClose, finalOrder.buyAmount().doubleValue()), step.signal());
+                .settle(virtual, dayClose, finalOrder.sellQuantity().doubleValue() * dayClose, finalOrder.buyAmount().doubleValue()), step.signal());
         pendingNextVirtual = nextVirtual;
         pendingIdx = i;
         return new Prepared(day, i, price, dayClose, decSet.name(), decRegime == null ? null : decRegime.name(), virtual, demand,

@@ -14,7 +14,7 @@ Suite de [`08-rainbow-live.md`](08-rainbow-live.md). Décisions : [`../decisions
 |---|---|---|
 | `sellAllOnBearSwitch` | Down | au switch Bull -> Bear : vente de 100 % de la position (réserve moon comprise) |
 | `bearSwitchCooldownDays` (≥ 0) | Down | aucun achat pendant N jours après la bougie du switch (bougie du switch bloquée aussi si N > 0 ou vente totale) |
-| `bullSwitchRebuyCashPct` (0..100) | Up | au switch Bear -> Bull : achat de X % du cash |
+| `bullSwitchRebuyCashPct` (0..100) | Up | au switch Bear -> Bull : achat de X % du cash restant |
 
 Absents du pine : le Java ne s'en écarte que si une option est activée. Empreintes (`RainbowAtrConfig#hash` via `RainbowAtrTuning#hashForm`, config effective via `RainbowLiveTrendConfigs#toHashJson`) inchangées options désactivées ; en activer une ré-amorce l'état moteur (aucun ordre rétroactif).
 
@@ -23,7 +23,8 @@ Absents du pine : le Java ne s'en écarte que si une option est activée. Emprei
 - Détection : `RainbowSwitch.at(setOfBar, i)` (jeu de la veille ≠ jeu du jour), passée à `RainbowAtrStrategy#step`.
 - Un switch inverse (Bear -> Bull) met fin au délai sans achat.
 - Rachat : remplace l'achat du jour, ignore cooldown, verrou et armements ; une vente (moon) sur la même bougie l'emporte.
-- État (`RainbowAtrState`, `rainbow_live_engine_state`) : `switchCooldown`, `virtualCash` (produit des ventes virtuelles non réinvesti : base du rachat sans wallet réel).
+- État (`RainbowAtrState`, `rainbow_live_engine_state`) : `switchCooldown`, `virtualCash` (produit des ventes virtuelles non réinvesti), `walletPeak` (plus haute valeur de cash virtuel + actif au cours du jour).
+- Cash restant : avec wallet (live, simulateur complet) = cash du wallet ; sans wallet (simulation Rainbow / Affectation, position virtuelle du moteur) = `walletPeak − actif du jour` (`RainbowAtrState#remainingCash`). Il peut dépasser le cash dégagé par la simulation : l'excédent augmente alors le capital affiché, comme un achat DCA.
 
 ## Dimensionnement par lien (`SizingCore`, live et simulateur complet)
 
@@ -35,6 +36,11 @@ Absents du pine : le Java ne s'en écarte que si une option est activée. Emprei
 ## Simulateur
 
 Preset seul : seul le switch d'entrée dans le régime testé s'applique. Affectation : les deux. `RainbowAtrEngine` (bench / optimiseur) ignore ces options. La coupure hors ligne E1 / E2 est un mécanisme distinct ([`15k-coupure-switch.md`](15k-coupure-switch.md)).
+
+## Interface
+
+- Onglet Rainbow : chaque panneau n'affiche que les champs lus par son régime (attribut `only` de `X.RAINBOW_GROUPS`).
+- Graphique de simulation Rainbow / Affectation : un ordre de switch a son marqueur (`SWITCH -x` / `SWITCH +x`, `SWITCH bag vide`, `SWITCH cash 0`), colonne `sw` (`DayRow#switchOrder`) : 0 aucun, 1 vente, 2 vente sans bag, 3 rachat, 4 rachat sans cash.
 
 ## Limites
 

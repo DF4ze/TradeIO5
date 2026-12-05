@@ -172,6 +172,7 @@ button, input, select { font: inherit; color: inherit; }
   --c: var(--muted); display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px;
   font-size: 11px; font-weight: 700; color: color-mix(in srgb, var(--c) 78%, var(--text)); background: color-mix(in srgb, var(--c) 16%, transparent); white-space: nowrap;
 }
+.chip[hidden] { display: none; }
 .chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
 .chip--ok { --c: var(--up); } .chip--warn { --c: var(--warn); } .chip--down { --c: var(--down); } .chip--accent { --c: var(--accent); } .chip--sim { --c: var(--sim); }
 .chip--unknown { --c: var(--muted); border: 1px dashed var(--muted); background: transparent; }

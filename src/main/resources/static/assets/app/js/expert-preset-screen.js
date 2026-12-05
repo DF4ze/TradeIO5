@@ -29,6 +29,8 @@
   X.presetScreen = function (cfg, root, opts) {
     opts = opts || {};
     const rg = opts.regime || null, rgSuffix = rg ? '.' + rg : '';
+    // champ « only » : réglage lu uniquement par le preset joué sur ce régime
+    const groups = rg ? cfg.groups.map(([title, fields, gopts]) => [title, fields.filter((f) => !f.only || f.only === rg), gopts]) : cfg.groups;
     const st = { assets: [], asset: null, provider: X.param('provider') || '', presets: [], header: null, baseline: null, form: null, range: { mode: '24m', from: null, to: null }, signal: rg || 'UP' };
     const selBox = h('div', { class: 'xgrid' }), presetBox = h('div', { class: 'stack' }), simBox = h('div', { class: 'stack' }), rangeBox = h('div');
     const url = (suffix) => API + '/' + cfg.kind + '-presets' + (suffix || '');
@@ -86,7 +88,7 @@
       st.header = d.header;
       st.baseline = cfg.toValues(d);
       const a = assetInfo();
-      st.form = X.form(cfg.groups, st.baseline, { providers: ((a && a.providers) || []).map((p) => p.provider), simulationProviders: (a && a.simulationProviders) || [], onChange: refresh });
+      st.form = X.form(groups, st.baseline, { providers: ((a && a.providers) || []).map((p) => p.provider), simulationProviders: (a && a.simulationProviders) || [], onChange: refresh });
       st.form.setReadOnly(!st.header.editable);
       try { g.localStorage.setItem('tio.expert.preset.' + cfg.kind + '.' + st.asset + rgSuffix, String(id)); } catch (e) { /* ignoré */ }
       const mem = X.memory.get(cfg.simType, st.asset, id);
