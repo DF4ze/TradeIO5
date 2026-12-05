@@ -19,6 +19,7 @@ import fr.ses10doigts.tradeIO5.service.dca.atr.RainbowAtrReplay;
 import fr.ses10doigts.tradeIO5.service.dca.atr.RainbowAtrReplay.DayRow;
 import fr.ses10doigts.tradeIO5.service.dca.atr.RainbowAtrResult;
 import fr.ses10doigts.tradeIO5.service.dca.atr.RainbowReplayColumns;
+import fr.ses10doigts.tradeIO5.service.dca.atr.RainbowSwitch;
 import fr.ses10doigts.tradeIO5.service.expert.ExpertValidationException;
 import fr.ses10doigts.tradeIO5.service.tree.trend.TrendMixCalculator;
 import fr.ses10doigts.tradeIO5.service.tree.trend.TrendRegime;
@@ -123,7 +124,8 @@ public final class SimulationEngine {
                 }
                 rainbowLabel = chosen.name() + " sur " + in.signal();
             }
-            List<DayRow> rows = RainbowAtrReplay.run(ds, sets, setOfBar, start, end);
+            RainbowSwitch[] rainbowSwitches = in.type() == SimulationType.AFFECTATION ? null : entrySwitches(regime, in.signal());
+            List<DayRow> rows = RainbowAtrReplay.runFull(ds, sets, setOfBar, start, end, null, rainbowSwitches).rows();
             if (rows.isEmpty()) {
                 throw new ExpertValidationException("from", "aucune bougie rejouable dans la plage (SMA / ATR pas encore définis)");
             }
@@ -182,6 +184,16 @@ public final class SimulationEngine {
         return new ChartDto(d, trend, active, cols, null, List.of(), Map.<String, Number>of("shortWindow", tp.shortWindow(), "mediumWindow", tp.mediumWindow(),
                 "longWindow", tp.longWindow(), "enter", tp.enter(), "exit", tp.exit(), "confirm", tp.confirm(),
                 "atrMultiplier", tp.atrMultiplier()));
+    }
+
+    /** Jeu unique : seul le switch d'ENTRÉE dans le régime testé s'applique (options du preset simulé). */
+    private static RainbowSwitch[] entrySwitches(TrendRegime[] regime, TrendRegime tested) {
+        RainbowSwitch[] out = new RainbowSwitch[regime.length];
+        for (int i = 0; i < out.length; i++) {
+            boolean entry = i > 0 && regime[i] == tested && regime[i - 1] != null && regime[i - 1] != tested;
+            out[i] = !entry ? RainbowSwitch.NONE : tested == TrendRegime.UP ? RainbowSwitch.TO_BULL : RainbowSwitch.TO_BEAR;
+        }
+        return out;
     }
 
     private static ChartDto rainbowChart(List<DayRow> rows, TrendRegime[] regime, RainbowAtrParamSet[] sets) {

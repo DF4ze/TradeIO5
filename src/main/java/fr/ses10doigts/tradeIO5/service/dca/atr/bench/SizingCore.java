@@ -52,6 +52,12 @@ public final class SizingCore {
      */
     public static Decision decide(String assetSymbol, LiveDemand demand, double tradable, CashLedger ledger,
                                   LiveModulation modulation) {
+        if (demand.fullExit()) {
+            return fullExit(assetSymbol, demand, tradable, modulation);
+        }
+        if (demand.buyCashPct() > 0 && demand.sellQty(tradable) <= 0) {
+            return rebuy(assetSymbol, demand, ledger, modulation);
+        }
         double buyAmount = demand.buyAmount();
         double close = demand.close();
         RainbowLiveAction action = RainbowLiveAction.NONE;
@@ -111,6 +117,50 @@ public final class SizingCore {
             }
         }
         return new Decision(action, reason, amount, quantity, journal);
+    }
+
+    /** Vente totale au switch : toute la position tradable, sans modulation (ni puissance, ni biais, ni bande). */
+    private static Decision fullExit(String assetSymbol, LiveDemand demand, double tradable, LiveModulation modulation) {
+        if (tradable <= EPSILON) {
+            return new Decision(RainbowLiveAction.NONE, LiveBlockReason.NONE, null, null, null);
+        }
+        double amount = tradable * demand.close();
+        applyToExposure(modulation, RainbowLiveAction.SELL, amount);
+        log.info("Bench Rainbow live : switch Bull -> Bear, vente totale de {} ({})", assetSymbol, tradable);
+        return new Decision(RainbowLiveAction.SELL, LiveBlockReason.NONE, amount, tradable,
+                switchJournal("FULL_EXIT", RainbowLiveAction.SELL, amount, tradable));
+    }
+
+    /** Rachat au switch : % du cash restant, sans puissance ni biais, plafonné par l'exposition max de l'utilisateur. */
+    private static Decision rebuy(String assetSymbol, LiveDemand demand, CashLedger ledger, LiveModulation modulation) {
+        double wanted = ledger.remaining() * Math.min(demand.buyCashPct(), 100.0) / 100.0;
+        if (wanted <= EPSILON) {
+            return new Decision(RainbowLiveAction.BLOCKED, LiveBlockReason.INSUFFICIENT_CASH, null, null, null);
+        }
+        double amount = modulation == null ? wanted : modulation.capBuyToBand(wanted);
+        if (amount <= EPSILON) {
+            log.info("Bench Rainbow live : rachat au switch de {} ramené à 0 par la bande d'exposition", assetSymbol);
+            return new Decision(RainbowLiveAction.NONE, LiveBlockReason.BAND_LIMIT, null, null,
+                    switchJournal("REBUY", RainbowLiveAction.NONE, null, null));
+        }
+        double quantity = amount / demand.close();
+        if (!ledger.tryReserve(amount)) {
+            return new Decision(RainbowLiveAction.BLOCKED, LiveBlockReason.INSUFFICIENT_CASH, amount, quantity, null);
+        }
+        applyToExposure(modulation, RainbowLiveAction.BUY, amount);
+        log.info("Bench Rainbow live : switch Bear -> Bull, rachat de {} : {} % du cash = {} USD", assetSymbol,
+                demand.buyCashPct(), amount);
+        return new Decision(RainbowLiveAction.BUY, LiveBlockReason.NONE, amount, quantity,
+                switchJournal("REBUY", RainbowLiveAction.BUY, amount, quantity));
+    }
+
+    private static Map<String, Object> switchJournal(String kind, RainbowLiveAction action, Double amount, Double quantity) {
+        Map<String, Object> journal = new java.util.LinkedHashMap<>();
+        journal.put("switch", kind);
+        journal.put("action", action.name());
+        journal.put("finalAmountUsd", amount);
+        journal.put("finalQuantity", quantity);
+        return journal;
     }
 
     /** Met à jour l'exposition du wallet pour le lien suivant (action acceptée uniquement). */

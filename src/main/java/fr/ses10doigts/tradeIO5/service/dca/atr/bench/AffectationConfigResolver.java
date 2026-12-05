@@ -44,7 +44,7 @@ public class AffectationConfigResolver {
      */
     public String effectiveHash(AssetAffectation affectation) {
         String payload = analysisWindowMonths(affectation) + "|"
-                + RainbowLiveTrendConfigs.toJson(RainbowLiveTrendConfigs.toDto(trendConfig(affectation)));
+                + RainbowLiveTrendConfigs.toHashJson(RainbowLiveTrendConfigs.toDto(trendConfig(affectation)));
         try {
             return HexFormat.of().formatHex(
                     MessageDigest.getInstance("SHA-256").digest(payload.getBytes(StandardCharsets.UTF_8)), 0, 8);

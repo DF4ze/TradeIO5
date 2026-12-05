@@ -143,6 +143,7 @@
       buyReentryMode: 'Réarmement achat', sellReentryMode: 'Réarmement vente', trailingStopBuyPct: 'Stop suiveur achat (%)', trailingStopSellPct: 'Stop suiveur vente (%)',
       cooldownDays: 'Délai (jours)', fixedDelayDays: 'Délai fixe (jours)', sellFraction: 'Fraction vendue', allowSellDuringCooldown: 'Vente autorisée pendant le délai',
       cooldownAfterSellOn: 'Délai après vente', blockBuyAfterSellUntilDown2: 'Achat bloqué après vente jusqu’à down2',
+      sellAllOnBearSwitch: 'Bull → Bear : vendre tout', bearSwitchCooldownDays: 'Bull → Bear : jours sans achat', bullSwitchRebuyCashPct: 'Bear → Bull : rachat du cash (%)',
       athOn: 'Modulation ATH', athRefDdBuyPct: 'ATH : drawdown de référence achat (%)', athRefDdSellPct: 'ATH : drawdown de référence vente (%)', athBuyMin: 'ATH : facteur achat min',
       athBuyMax: 'ATH : facteur achat max', athSellMax: 'ATH : facteur vente max', athSellMin: 'ATH : facteur vente min', moonOn: 'To the moon', moonReservePct: 'Réserve moon (%)',
       moonReserveRatchet: 'Réserve à cliquet', moonTrailingStopPct: 'Stop suiveur moon (%)', moonStopSellPct: 'Vente au stop moon (%)', multX2: 'Multiplicateur X2', multX1: 'Multiplicateur X1',

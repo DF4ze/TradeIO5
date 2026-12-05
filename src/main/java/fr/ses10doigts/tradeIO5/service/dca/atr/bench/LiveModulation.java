@@ -40,6 +40,16 @@ public final class LiveModulation {
         return exposure;
     }
 
+    /** Achat borné par le seul plafond dur de la bande d'exposition (exposition inconnue : montant inchangé). */
+    public double capBuyToBand(double amountUsd) {
+        if (exposure == null || !exposure.isKnown()) {
+            return amountUsd;
+        }
+        double marginPct = settings.regulationMarginPct() != null ? settings.regulationMarginPct() : limits.getRegulationMarginPct().doubleValue();
+        Band band = new Band(settings.exposureMin(), settings.exposureMax(), marginPct, limits.getSellBoostMax().doubleValue());
+        return Math.max(0.0, Math.min(amountUsd, ExposureModulator.buyCapUsd(exposure.assetsValue(), exposure.totalValue(), band)));
+    }
+
     public Outcome modulate(double signalBuyUsd, double signalSellQty, double close) {
         boolean known = exposure != null && exposure.isKnown();
         // marge choisie par l'utilisateur, sinon défaut admin

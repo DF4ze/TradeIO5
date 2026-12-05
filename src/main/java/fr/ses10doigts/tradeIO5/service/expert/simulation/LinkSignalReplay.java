@@ -13,6 +13,7 @@ import fr.ses10doigts.tradeIO5.service.dca.atr.RainbowAtrStrategy;
 import fr.ses10doigts.tradeIO5.service.dca.atr.RainbowSetSelector;
 import fr.ses10doigts.tradeIO5.service.dca.atr.RainbowSetSelector.RangeMapping;
 import fr.ses10doigts.tradeIO5.service.dca.atr.RainbowSignal;
+import fr.ses10doigts.tradeIO5.service.dca.atr.RainbowSwitch;
 import fr.ses10doigts.tradeIO5.service.dca.atr.ReferenceSizer;
 import fr.ses10doigts.tradeIO5.service.dca.atr.Sizer;
 import fr.ses10doigts.tradeIO5.service.dca.atr.bench.LiveDemand;
@@ -161,9 +162,10 @@ public final class LinkSignalReplay {
         AthReference stepAth = cfg.athBefore().getOrDefault(day, ath);
 
         // ÉTAT : avance sur la bougie FINALE (le live rejoue la veille sur la bougie clôturée : état, position virtuelle)
-        RainbowAtrStrategy.StepResult step = stepOn(ds, i, set, dayClose, high, state, stepAth, virtual, active, cfg.athCap());
+        RainbowAtrStrategy.StepResult step = stepOn(ds, i, set, dayClose, high, state, stepAth, virtual, active, cfg.athCap(),
+                RainbowSwitch.at(setOfBar, i));
         Sizer.Order finalOrder = new ReferenceSizer(BigDecimal.valueOf(set.globals().baseAmount()), cfg.athCap())
-                .size(step.signal(), BigDecimal.valueOf(dayClose), BigDecimal.valueOf(virtual));
+                .size(step.signal(), BigDecimal.valueOf(dayClose), BigDecimal.valueOf(virtual), state.virtualCash());
         double nextVirtual = Math.max(0.0, virtual - finalOrder.sellQuantity().doubleValue()
                 + finalOrder.buyAmount().doubleValue() / dayClose);
 
@@ -188,18 +190,20 @@ public final class LinkSignalReplay {
             decRegime = preg[i];
             decData = pds;
             decClose = override;
-            decStep = stepOn(pds, i, decSet, override, pds.high(i), state, stepAth, virtual, active, cfg.athCap());
+            decStep = stepOn(pds, i, decSet, override, pds.high(i), state, stepAth, virtual, active, cfg.athCap(),
+                    RainbowSwitch.at(pset, i));
         }
         RainbowSignal signal = decStep.signal();
         double base = decSet.globals().baseAmount();
         ReferenceSizer sizer = new ReferenceSizer(BigDecimal.valueOf(base), cfg.athCap());
-        Sizer.Order order = sizer.size(signal, BigDecimal.valueOf(price), BigDecimal.valueOf(virtual));
+        Sizer.Order order = sizer.size(signal, BigDecimal.valueOf(price), BigDecimal.valueOf(virtual), state.virtualCash());
         LiveDemand demand = new LiveDemand(order.buyAmount().doubleValue(),
                 tradable -> sizer.size(signal, BigDecimal.valueOf(price), BigDecimal.valueOf(tradable)).sellQuantity().doubleValue(),
-                price, base).withLinkBaseAmount(cfg.linkBaseAmount());
+                price, base).withLinkBaseAmount(cfg.linkBaseAmount()).withSwitch(signal.switchSell(), signal.switchRebuyPct());
         double wantedSell = order.sellQuantity().doubleValue();
-        RainbowLiveAction wanted = wantedSell > EPSILON ? RainbowLiveAction.SELL
-                : order.buyAmount().doubleValue() > EPSILON ? RainbowLiveAction.BUY : RainbowLiveAction.NONE;
+        RainbowLiveAction wanted = wantedSell > EPSILON || signal.switchSell() ? RainbowLiveAction.SELL
+                : order.buyAmount().doubleValue() > EPSILON || signal.switchRebuyPct() > 0 ? RainbowLiveAction.BUY
+                : RainbowLiveAction.NONE;
         double wantedAmount = wanted == RainbowLiveAction.SELL ? wantedSell * price : order.buyAmount().doubleValue();
         Double fixedOverride = cfg.fixedBaseAmount();
         double fixedBase = fixedOverride != null && fixedOverride > 0 ? fixedOverride
@@ -210,7 +214,8 @@ public final class LinkSignalReplay {
         double stakeMultiple = base > 0 ? order.buyAmount().doubleValue() / base : 0.0;
         Audit audit = new Audit(bandOf(decData, i, decSet, decClose), stepAth.includingToday(decData.high(i)),
                 step.state().reserveQty(), signal);
-        pendingStep = step;
+        pendingStep = new RainbowAtrStrategy.StepResult(step.state()
+                .settle(finalOrder.sellQuantity().doubleValue() * dayClose, finalOrder.buyAmount().doubleValue()), step.signal());
         pendingNextVirtual = nextVirtual;
         pendingIdx = i;
         return new Prepared(day, i, price, dayClose, decSet.name(), decRegime == null ? null : decRegime.name(), virtual, demand,
@@ -238,13 +243,13 @@ public final class LinkSignalReplay {
     /** Un pas de la machine Rainbow sur la bougie {@code i} de {@code data} avec le jeu {@code set} (bornes non calculables : pas invalide). */
     private static RainbowAtrStrategy.StepResult stepOn(RainbowAtrDataset data, int i, RainbowAtrParamSet set, double close,
                                                         double high, RainbowAtrState state, AthReference ath, double position,
-                                                        boolean active, AthCap athCap) {
+                                                        boolean active, AthCap athCap, RainbowSwitch sw) {
         double sma = data.sma(set.tuning().smaPeriod())[i];
         double atr = data.atr(set.tuning().atrPeriod())[i];
         if (Double.isNaN(sma) || Double.isNaN(atr)) {
             return RainbowAtrStrategy.stepInvalid(state, close, high, ath, set.globals(), active);
         }
         return RainbowAtrStrategy.step(state, RainbowAtrBand.of(close, sma, atr, set.tuning()), high, ath, position, set.tuning(),
-                set.globals(), active, athCap);
+                set.globals(), active, athCap, sw);
     }
 }

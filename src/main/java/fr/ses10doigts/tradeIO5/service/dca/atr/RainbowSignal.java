@@ -9,6 +9,7 @@ package fr.ses10doigts.tradeIO5.service.dca.atr;
  *   multipliée par {@code sellAthFactor}, plafonnée à 1 et à la position hors réserve moon) ;</li>
  *   <li>contexte : zone, mode moon, distance ATH, armements de la bougie ; {@code activeSet} / {@code trend}
  *   renseignés par l'orchestrateur (la machine ne les connaît pas).</li>
+ *   <li>switch : {@code switchSell} = vente totale du bag ; {@code switchRebuyPct} &gt; 0 = achat de ce % du cash.</li>
  * </ul>
  */
 public record RainbowSignal(
@@ -16,8 +17,15 @@ public record RainbowSignal(
         BuyKind buyKind, double multZone, double buyAthFactor,
         SellKind sellKind, double sellFraction, double sellAthFactor,
         boolean moonMode, boolean moonEntry, boolean buyArmedNow, boolean sellArmedNow,
-        double athDistance, String activeSet, String trend
+        double athDistance, String activeSet, String trend, boolean switchSell, double switchRebuyPct
 ) {
+
+    public RainbowSignal(boolean valid, int zone, BuyKind buyKind, double multZone, double buyAthFactor, SellKind sellKind,
+                         double sellFraction, double sellAthFactor, boolean moonMode, boolean moonEntry, boolean buyArmedNow,
+                         boolean sellArmedNow, double athDistance, String activeSet, String trend) {
+        this(valid, zone, buyKind, multZone, buyAthFactor, sellKind, sellFraction, sellAthFactor, moonMode, moonEntry,
+                buyArmedNow, sellArmedNow, athDistance, activeSet, trend, false, 0.0);
+    }
 
     public enum BuyKind { NONE, ZONE, TRIGGERED }
 
@@ -31,6 +39,7 @@ public record RainbowSignal(
 
     public RainbowSignal withContext(String activeSet, String trend) {
         return new RainbowSignal(valid, zone, buyKind, multZone, buyAthFactor, sellKind, sellFraction, sellAthFactor,
-                moonMode, moonEntry, buyArmedNow, sellArmedNow, athDistance, activeSet, trend);
+                moonMode, moonEntry, buyArmedNow, sellArmedNow, athDistance, activeSet, trend,
+                switchSell, switchRebuyPct);
     }
 }

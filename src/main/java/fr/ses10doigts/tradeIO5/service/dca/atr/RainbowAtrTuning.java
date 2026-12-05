@@ -29,6 +29,9 @@ import java.util.Map;
  * @param allowSellDuringCooldown    autorise l'armement de vente pendant le cooldown (jamais l'achat)
  * @param cooldownAfterSellOn        si false, aucun cooldown posé après une vente (ni stop moon)
  * @param blockBuyAfterSellUntilDown2 après une vente, bloque les achats jusqu'à un nouveau franchissement sous DOWN2
+ * @param sellAllOnBearSwitch        jeu Down : au switch Bull -> Bear, vend tout le bag (réserve moon comprise)
+ * @param bearSwitchCooldownDays     jeu Down : jours sans achat après le switch Bull -> Bear (annulés par un switch inverse)
+ * @param bullSwitchRebuyCashPct     jeu Up : au switch Bear -> Bull, achat de ce % du cash disponible (0 = désactivé)
  */
 public record RainbowAtrTuning(
         int smaPeriod, int atrPeriod,
@@ -36,8 +39,28 @@ public record RainbowAtrTuning(
         ReentryMode buyReentryMode, ReentryMode sellReentryMode,
         double trailingStopBuyPct, double trailingStopSellPct,
         int cooldownDays, int fixedDelayDays, double sellFraction,
-        boolean allowSellDuringCooldown, boolean cooldownAfterSellOn, boolean blockBuyAfterSellUntilDown2
+        boolean allowSellDuringCooldown, boolean cooldownAfterSellOn, boolean blockBuyAfterSellUntilDown2,
+        boolean sellAllOnBearSwitch, int bearSwitchCooldownDays, double bullSwitchRebuyCashPct
 ) {
+
+    /** Sans options de switch (comportement du pine). */
+    public RainbowAtrTuning(int smaPeriod, int atrPeriod, double atrMultDown2, double atrMultDown1, double atrMultUp1,
+                            double atrMultUp2, double atrMultUp3, ReentryMode buyReentryMode, ReentryMode sellReentryMode,
+                            double trailingStopBuyPct, double trailingStopSellPct, int cooldownDays, int fixedDelayDays,
+                            double sellFraction, boolean allowSellDuringCooldown, boolean cooldownAfterSellOn,
+                            boolean blockBuyAfterSellUntilDown2) {
+        this(smaPeriod, atrPeriod, atrMultDown2, atrMultDown1, atrMultUp1, atrMultUp2, atrMultUp3, buyReentryMode,
+                sellReentryMode, trailingStopBuyPct, trailingStopSellPct, cooldownDays, fixedDelayDays, sellFraction,
+                allowSellDuringCooldown, cooldownAfterSellOn, blockBuyAfterSellUntilDown2, false, 0, 0.0);
+    }
+
+    /**
+     * Forme canonique du hash de config : options de switch toutes désactivées ⇒ chaîne identique à celle d'avant leur
+     * ajout (les états moteur persistés restent valides).
+     */
+    public String hashForm() {
+        return toString().replace(", sellAllOnBearSwitch=false, bearSwitchCooldownDays=0, bullSwitchRebuyCashPct=0.0", "");
+    }
 
     /** Valeurs par défaut du mode CUSTOM du pine. */
     public static RainbowAtrTuning pineCustomDefault() {
@@ -62,7 +85,9 @@ public record RainbowAtrTuning(
         private int smaPeriod, atrPeriod, cooldownDays, fixedDelayDays;
         private double down2, down1, up1, up2, up3, trailBuy, trailSell, sellFraction;
         private ReentryMode buyMode, sellMode;
-        private boolean allowSell, cooldownOn, block;
+        private boolean allowSell, cooldownOn, block, sellAll;
+        private int switchCooldown;
+        private double rebuyPct;
 
         private Builder(RainbowAtrTuning t) {
             smaPeriod = t.smaPeriod; atrPeriod = t.atrPeriod;
@@ -71,6 +96,7 @@ public record RainbowAtrTuning(
             trailBuy = t.trailingStopBuyPct; trailSell = t.trailingStopSellPct;
             cooldownDays = t.cooldownDays; fixedDelayDays = t.fixedDelayDays; sellFraction = t.sellFraction;
             allowSell = t.allowSellDuringCooldown; cooldownOn = t.cooldownAfterSellOn; block = t.blockBuyAfterSellUntilDown2;
+            sellAll = t.sellAllOnBearSwitch; switchCooldown = t.bearSwitchCooldownDays; rebuyPct = t.bullSwitchRebuyCashPct;
         }
 
         public Builder set(String name, Object v) {
@@ -92,6 +118,9 @@ public record RainbowAtrTuning(
                 case "allowSellDuringCooldown" -> allowSell = (Boolean) v;
                 case "cooldownAfterSellOn" -> cooldownOn = (Boolean) v;
                 case "blockBuyAfterSellUntilDown2" -> block = (Boolean) v;
+                case "sellAllOnBearSwitch" -> sellAll = (Boolean) v;
+                case "bearSwitchCooldownDays" -> switchCooldown = (Integer) v;
+                case "bullSwitchRebuyCashPct" -> rebuyPct = (Double) v;
                 default -> throw new IllegalArgumentException("Paramètre inconnu : " + name);
             }
             return this;
@@ -99,7 +128,8 @@ public record RainbowAtrTuning(
 
         public RainbowAtrTuning build() {
             return new RainbowAtrTuning(smaPeriod, atrPeriod, down2, down1, up1, up2, up3, buyMode, sellMode,
-                    trailBuy, trailSell, cooldownDays, fixedDelayDays, sellFraction, allowSell, cooldownOn, block);
+                    trailBuy, trailSell, cooldownDays, fixedDelayDays, sellFraction, allowSell, cooldownOn, block,
+                    sellAll, switchCooldown, rebuyPct);
         }
     }
 
@@ -117,6 +147,9 @@ public record RainbowAtrTuning(
         require(v, "fixedDelayDays", fixedDelayDays > 0, "délai > 0");
         require(v, "cooldownDays", cooldownDays >= 0, "cooldown ≥ 0");
         require(v, "sellFraction", sellFraction > 0 && sellFraction <= 1.0, "fraction vendue dans ]0, 1]");
+        require(v, "bearSwitchCooldownDays", bearSwitchCooldownDays >= 0, "cooldown au switch ≥ 0");
+        require(v, "bullSwitchRebuyCashPct", bullSwitchRebuyCashPct >= 0 && bullSwitchRebuyCashPct <= 100,
+                "rachat au switch dans [0, 100] %");
         require(v, "atrMultDown1", atrMultDown1 >= 0, "borne DOWN1 ≥ 0");
         require(v, "atrMultDown2", atrMultDown2 >= atrMultDown1, "borne DOWN2 ≥ DOWN1");
         require(v, "atrMultUp1", atrMultUp1 >= 0, "borne UP1 ≥ 0");

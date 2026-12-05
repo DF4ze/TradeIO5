@@ -3,8 +3,8 @@ statut: decision
 sujet: espace-expert
 cree_le: 2026-11-10
 origine: memoire-claude-migree
-modifié_le: 2026-12-04
-empreinte: e8bcd61b88
+modifié_le: 2026-12-05
+empreinte: 037e850312
 ---
 # espace-expert
 
@@ -38,5 +38,10 @@ Cadre, périmètre et sorties : [`../etudes/etude-optimisation-mode-autonome.md`
 ## Simulation sur les candles d'un autre provider (2026-11-24)
 Binance est proposé dans « Provider de référence » des presets (et dans le menu Provider du simulateur) même quand l'actif n'est pas configuré chez Binance : sert à simuler un actif à historique D1 court sur son seul exchange (ex. TAO sur OKX). Avertissement orange obligatoire : les bougies peuvent différer d'un provider à l'autre. Simulation seule, aucun effet sur le live. Détail : [`../architecture/13-espace-expert.md`](../architecture/13-espace-expert.md).
 
-## Option « coupure au switch » (2026-11-23)
-Clem veut la coupure du bag au switch Bull → Bear (fraction vendue, taille de ré-entrée) comme **option de paramétrage de l'Espace Expert**, désactivée par défaut. Mesures et position : [`full-autonome-v1.md`](full-autonome-v1.md) (« Coupure au switch : option Expert »). Pas encore implémentée.
+## Options au switch Bull / Bear (2026-12-05)
+- Portées par les presets Rainbow, désactivées par défaut ; simulateur et live.
+- Bull -> Bear : option vente de tout le bag ; option délai sans achat en jours. Le délai bloque tous les achats et s'arrête sur un switch inverse Bear -> Bull.
+- Bear -> Bull : option rachat de X % du cash, base = cash du wallet entier.
+- Remplacent l'option « coupure au switch » (fraction vendue, ré-entrée en % du capital initial).
+
+Mécanisme : [`../architecture/08e-rainbow-switch.md`](../architecture/08e-rainbow-switch.md).

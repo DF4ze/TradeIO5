@@ -2,8 +2,8 @@
 statut: decision
 sujet: full-autonome-v1
 cree_le: 2026-11-20
-modifié_le: 2026-11-24
-empreinte: 18e1ca2bd4
+modifié_le: 2026-12-05
+empreinte: 4054d2980c
 ---
 # Full Autonome v1 — état courant (tranché)
 
@@ -39,7 +39,7 @@ Autonomies équivalentes : 559 à 3 090 j, hors des bornes 7–365 j de l'onboar
 - **Preset de départ des nouveaux actifs = preset BTC (2026-11-23)**, réglé ensuite à la main par Clem. D1a : BTC et ETH transfèrent à égalité (90 % / 80 % des actifs), aucune règle de choix ne se démarque. Pas de réglage automatique de preset.
 
 ## Coupure au switch : option Expert (2026-11-23)
-Positions de Clem après E1 / E2 : la coupure n'est **ni adoptée par défaut ni rejetée** (avantage dépendant du cycle sur ETH, gain surtout lié à la ré-entrée). Elle doit devenir une **option de paramétrage de l'Espace Expert** : activation, fraction vendue au switch Bull → Bear, taille de ré-entrée au switch Bear → Bull (en % du capital initial ; mesurée 0 / 5 / 10 / 20 %, 20 % = meilleure testée, optimum non encadré). Défaut = désactivée (comportement actuel inchangé). Mécanisme mesuré : [`../architecture/15k-coupure-switch.md`](../architecture/15k-coupure-switch.md). Cadre de l'Espace Expert : [`espace-expert.md`](espace-expert.md). Implémentation (live, rejeu, simulateur, onboarding) : **non faite**, à spécifier avec Clem (portée par lien ou par preset, entité et migration Flyway, affichage du risque : plafond de drawdown calibré sur le passé, pas une garantie).
+Position de Clem après E1 / E2 : la coupure n'est **ni adoptée par défaut ni rejetée** (avantage dépendant du cycle sur ETH, gain surtout lié à la ré-entrée). Mécanisme mesuré : [`../architecture/15k-coupure-switch.md`](../architecture/15k-coupure-switch.md). Forme retenue de l'option : [`espace-expert.md`](espace-expert.md).
 
 ## Reste à faire (ordre, corrigé 2026-11-20)
 Le bench continue en **timing pur** (modulation ATH et de volume retirée, voir [`fil-rouge-dca-automatisation.md`](fil-rouge-dca-automatisation.md)).

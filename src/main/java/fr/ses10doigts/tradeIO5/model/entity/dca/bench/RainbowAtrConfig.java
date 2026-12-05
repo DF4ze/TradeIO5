@@ -53,6 +53,9 @@ public class RainbowAtrConfig {
     private boolean allowSellDuringCooldown;
     private boolean cooldownAfterSellOn;
     private boolean blockBuyAfterSellUntilDown2;
+    private boolean sellAllOnBearSwitch;
+    private int bearSwitchCooldownDays;
+    private double bullSwitchRebuyCashPct;
 
     // --- Globals
     private boolean athOn;
@@ -83,6 +86,8 @@ public class RainbowAtrConfig {
                 .cooldownDays(t.cooldownDays()).fixedDelayDays(t.fixedDelayDays()).sellFraction(t.sellFraction())
                 .allowSellDuringCooldown(t.allowSellDuringCooldown()).cooldownAfterSellOn(t.cooldownAfterSellOn())
                 .blockBuyAfterSellUntilDown2(t.blockBuyAfterSellUntilDown2())
+                .sellAllOnBearSwitch(t.sellAllOnBearSwitch()).bearSwitchCooldownDays(t.bearSwitchCooldownDays())
+                .bullSwitchRebuyCashPct(t.bullSwitchRebuyCashPct())
                 .athOn(g.athOn()).athRefDdBuyPct(g.athRefDdBuyPct()).athRefDdSellPct(g.athRefDdSellPct())
                 .athBuyMin(g.athBuyMin()).athBuyMax(g.athBuyMax()).athSellMax(g.athSellMax()).athSellMin(g.athSellMin())
                 .moonOn(g.moonOn()).moonReservePct(g.moonReservePct()).moonReserveRatchet(g.moonReserveRatchet())
@@ -96,7 +101,8 @@ public class RainbowAtrConfig {
         return new RainbowAtrTuning(smaPeriod, atrPeriod, atrMultDown2, atrMultDown1, atrMultUp1, atrMultUp2, atrMultUp3,
                 buyReentryMode, sellReentryMode, trailingStopBuyPct, trailingStopSellPct,
                 cooldownDays, fixedDelayDays, sellFraction,
-                allowSellDuringCooldown, cooldownAfterSellOn, blockBuyAfterSellUntilDown2);
+                allowSellDuringCooldown, cooldownAfterSellOn, blockBuyAfterSellUntilDown2,
+                sellAllOnBearSwitch, bearSwitchCooldownDays, bullSwitchRebuyCashPct);
     }
 
     public RainbowAtrGlobals toGlobals() {
@@ -109,7 +115,7 @@ public class RainbowAtrConfig {
     public String hash() {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256")
-                    .digest((toTuning() + "|" + toGlobals()).getBytes(StandardCharsets.UTF_8));
+                    .digest((toTuning().hashForm() + "|" + toGlobals()).getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(digest, 0, 8);
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);

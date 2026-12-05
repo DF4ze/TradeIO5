@@ -18,6 +18,7 @@ import fr.ses10doigts.tradeIO5.service.dca.atr.RainbowAtrState;
 import fr.ses10doigts.tradeIO5.service.dca.atr.RainbowAtrStrategy;
 import fr.ses10doigts.tradeIO5.service.dca.atr.RainbowSetSelector;
 import fr.ses10doigts.tradeIO5.service.dca.atr.RainbowSignal;
+import fr.ses10doigts.tradeIO5.service.dca.atr.RainbowSwitch;
 import fr.ses10doigts.tradeIO5.service.dca.atr.ReferenceSizer;
 import fr.ses10doigts.tradeIO5.service.dca.atr.Sizer;
 import fr.ses10doigts.tradeIO5.service.tree.trend.TrendMixCalculator;
@@ -102,24 +103,26 @@ public class RainbowTrendLiveService {
         RainbowAtrBand band = valid ? RainbowAtrBand.of(close, sma, atr, set.tuning()) : null;
 
         RainbowAtrStrategy.StepResult step = valid
-                ? RainbowAtrStrategy.step(state, band, high, ath, position, set.tuning(), set.globals())
+                ? RainbowAtrStrategy.step(state, band, high, ath, position, set.tuning(), set.globals(), true, null,
+                        RainbowSwitch.at(setOfBar, dayIdx))
                 : RainbowAtrStrategy.stepInvalid(state, close, high, ath, set.globals());
         TrendRegime dayRegime = regime[dayIdx];
         RainbowSignal signal = step.signal().withContext(set.name(), dayRegime == null ? null : dayRegime.name());
 
         double base = set.globals().baseAmount();
         Sizer.Order order = new ReferenceSizer(BigDecimal.valueOf(base))
-                .size(signal, BigDecimal.valueOf(close), BigDecimal.valueOf(position));
+                .size(signal, BigDecimal.valueOf(close), BigDecimal.valueOf(position), state.virtualCash());
         RainbowLivePassBlock block = buildBlock(band, close, signal, step.state());
-        applyWanted(block, order, close);
+        applyWanted(block, signal, order, close);
         // vente live = fraction du signal x position TRADABLE réelle du lien (bagPercent x réelle), pas la position virtuelle du moteur
         LiveDemand demand = new LiveDemand(order.buyAmount().doubleValue(),
                 tradable -> new ReferenceSizer(BigDecimal.valueOf(base))
                         .size(signal, BigDecimal.valueOf(close), BigDecimal.valueOf(tradable)).sellQuantity().doubleValue(),
-                close, base);
+                close, base).withSwitch(signal.switchSell(), signal.switchRebuyPct());
 
         long candleTime = ds.time(dayIdx);
-        RainbowAtrState next = step.state();
+        RainbowAtrState next = step.state()
+                .settle(order.sellQuantity().doubleValue() * close, order.buyAmount().doubleValue());
         double nextPosition = Math.max(0.0, position - order.sellQuantity().doubleValue()
                 + order.buyAmount().doubleValue() / close);
         Runnable commit = () -> {
@@ -239,7 +242,7 @@ public class RainbowTrendLiveService {
                 .buyArmed(st.buyArmed())
                 .sellArmed(st.sellArmed())
                 .buyLocked(st.buyLocked())
-                .cooldownRemaining(st.cooldown())
+                .cooldownRemaining(Math.max(st.cooldown(), st.switchCooldown()))
                 .moonReserveQty(st.reserveQty())
                 .actionPrice(close)
                 .actionType(RainbowLiveAction.NONE);
@@ -252,18 +255,18 @@ public class RainbowTrendLiveService {
     }
 
     /** Action voulue par le moteur (sans plafond de portefeuille) ; achat ET vente le même jour : la vente l'emporte. */
-    private static void applyWanted(RainbowLivePassBlock block, Sizer.Order order, double close) {
+    private static void applyWanted(RainbowLivePassBlock block, RainbowSignal signal, Sizer.Order order, double close) {
         double buyAmount = order.buyAmount().doubleValue();
         double sellQty = order.sellQuantity().doubleValue();
         if (buyAmount > 0 && sellQty > 0) {
             log.warn("Bench Rainbow (Trend Mix) : achat ET vente le même jour (achat {} USDC, vente {}) : la vente l'emporte",
                     buyAmount, sellQty);
         }
-        if (sellQty > EPSILON) {
+        if (sellQty > EPSILON || signal.switchSell()) {
             block.setActionType(RainbowLiveAction.SELL);
             block.setActionQuantity(sellQty);
             block.setActionAmountUsdc(sellQty * close);
-        } else if (buyAmount > EPSILON) {
+        } else if (buyAmount > EPSILON || signal.switchRebuyPct() > 0) {
             block.setActionType(RainbowLiveAction.BUY);
             block.setActionAmountUsdc(buyAmount);
             block.setActionQuantity(buyAmount / close);

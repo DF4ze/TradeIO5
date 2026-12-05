@@ -89,6 +89,15 @@ public final class RainbowAtrReplay {
     /** {@code athCap} : plafond utilisateur de la mise ATH ({@code null} = aucun) ; la position virtuelle suit les montants plafonnés. */
     public static Result runFull(RainbowAtrDataset ds, RainbowAtrParamSet[] sets, int[] setOfBar,
                                  int startIdx, int endIdx, AthCap athCap) {
+        return runFull(ds, sets, setOfBar, startIdx, endIdx, athCap, null);
+    }
+
+    /**
+     * @param switches switch par bougie du dataset (rejeu à jeu unique) ; {@code null} = déduit de {@code setOfBar}
+     *                 (deux jeux [BEAR, BULL])
+     */
+    public static Result runFull(RainbowAtrDataset ds, RainbowAtrParamSet[] sets, int[] setOfBar,
+                                 int startIdx, int endIdx, AthCap athCap, RainbowSwitch[] switches) {
         if (setOfBar.length != ds.size()) {
             throw new IllegalArgumentException("setOfBar doit couvrir tout le dataset");
         }
@@ -132,19 +141,22 @@ public final class RainbowAtrReplay {
             }
             double athToday = ath.includingToday(hi);
             RainbowAtrBand band = RainbowAtrBand.of(cl, sma, atr, t);
-            RainbowAtrStrategy.StepResult r = RainbowAtrStrategy.step(st, band, hi, ath, pos, t, g, active, athCap);
+            // options de switch : deux jeux [BEAR, BULL], ou switchs fournis par l'appelant
+            RainbowSwitch sw = switches != null ? switches[i]
+                    : sets.length == 2 && i > startIdx ? RainbowSwitch.at(setOfBar, i) : RainbowSwitch.NONE;
+            RainbowAtrStrategy.StepResult r = RainbowAtrStrategy.step(st, band, hi, ath, pos, t, g, active, athCap, sw);
             ath = ath.observe(hi, ds.time(i));
             st = r.state();
             RainbowSignal sig = r.signal();
 
             boolean trade = sig.sellKind() != RainbowSignal.SellKind.NONE || sig.buyKind() != RainbowSignal.BuyKind.NONE;
-            Sizer.Order order = trade ? sizer.size(sig, BigDecimal.valueOf(vp), BigDecimal.valueOf(pos)) : Sizer.Order.NONE;
+            Sizer.Order order = trade ? sizer.size(sig, BigDecimal.valueOf(vp), BigDecimal.valueOf(pos), st.virtualCash()) : Sizer.Order.NONE;
 
             double sellQty = order.sellQuantity().doubleValue();
             double sellProc = 0;
             if (sig.sellKind() != RainbowSignal.SellKind.NONE) {
                 sellProc = sellQty * vp;
-                double cost = costBasis * sellQty / pos;
+                double cost = pos > 0 ? costBasis * sellQty / pos : 0.0; // vente totale au switch possible sur position nulle
                 realized += sellProc - cost;
                 costBasis -= cost;
                 pos -= sellQty;
@@ -152,6 +164,7 @@ public final class RainbowAtrReplay {
             }
             double buyAmt = order.buyAmount().doubleValue();
             double buyQty = 0;
+            st = st.settle(sellProc, buyAmt);
             if (sig.buyKind() != RainbowSignal.BuyKind.NONE) {
                 buyQty = buyAmt / vp;
                 pos += buyQty;
@@ -163,10 +176,14 @@ public final class RainbowAtrReplay {
                 fixedInvested += base;
             }
 
+            // ordre de switch sans matière (cash ou position virtuels nuls) : aucune transaction sur la ligne
+            RainbowSignal.BuyKind rowBuy = sig.switchRebuyPct() > 0 && buyAmt <= 0 ? RainbowSignal.BuyKind.NONE : sig.buyKind();
+            RainbowSignal.SellKind rowSell = sig.switchSell() && sellQty <= 0 ? RainbowSignal.SellKind.NONE : sig.sellKind();
+
             rows.add(new DayRow(i, ds.time(i), ds.open(i), hi, ds.low(i), cl, k, band, athToday, sig.athDistance(),
                     sig.buyAthFactor(), sig.sellAthFactor(), sig.moonMode(), sig.moonEntry(),
-                    sig.buyKind(), sig.multZone(), buyAmt, buyQty,
-                    sig.sellKind(), sig.sellFraction(), sellQty, sellProc,
+                    rowBuy, sig.multZone(), buyAmt, buyQty,
+                    rowSell, sig.sellFraction(), sellQty, sellProc,
                     sig.buyArmedNow(), sig.sellArmedNow(),
                     st.buyArmed(), st.sellArmed(), st.buyLocked(), st.cooldown(), st.reserveQty(),
                     pos, costBasis, invested, saleProceeds, realized, fixedQty * vp - fixedInvested, active, vp, fixedInvested));

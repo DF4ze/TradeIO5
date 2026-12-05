@@ -1,8 +1,8 @@
 ---
 statut: index
 sujet: Table de routage de la documentation
-modifié_le: 2026-12-02
-empreinte: 03f11398ee
+modifié_le: 2026-12-05
+empreinte: ab34eca765
 ---
 # TradeIO-5 — Documentation
 
@@ -31,7 +31,7 @@ Table de routage : ne lire que la ligne utile. Hiérarchie de confiance : `decis
 | [`decisions/architecture-interface.md`](decisions/architecture-interface.md) | UX, pages, charte, logo |
 | [`decisions/definition-pnl.md`](decisions/definition-pnl.md) | calcul du PnL |
 | [`decisions/docteur-admin-ux.md`](decisions/docteur-admin-ux.md) | Docteur, page admin d'exécution, kill switch |
-| [`decisions/espace-expert.md`](decisions/espace-expert.md) | presets système/expert, option « coupure au switch » voulue (non implémentée) |
+| [`decisions/espace-expert.md`](decisions/espace-expert.md) | presets système/expert, options au switch Bull / Bear |
 | [`decisions/flyway-defauts-presets.md`](decisions/flyway-defauts-presets.md) | Flyway, défauts, sauvegarde DB |
 | [`decisions/providers.md`](decisions/providers.md) | providers, Revolut X, monétisation |
 | [`decisions/actifs-dynamiques.md`](decisions/actifs-dynamiques.md) | liste d'actifs non figée : source providers, éligibilité, simulation seule avant validation, liste noire, lots |
@@ -52,6 +52,7 @@ Table de routage : ne lire que la ligne utile. Hiérarchie de confiance : `decis
 | [`architecture/08b-rainbow-bindings-expert.md`](architecture/08b-rainbow-bindings-expert.md) | liens (bindings), disponibilité, presets Expert |
 | [`architecture/08c-rainbow-chemin-achat-wallet.md`](architecture/08c-rainbow-chemin-achat-wallet.md) | dimensionnement réel, Fee Test, PathFinder, groupes d'actifs |
 | [`architecture/08d-rainbow-modulation.md`](architecture/08d-rainbow-modulation.md) | modulation : paramètres admin/user |
+| [`architecture/08e-rainbow-switch.md`](architecture/08e-rainbow-switch.md) | options de switch Bull / Bear : vente totale, délai sans achat, rachat du cash |
 | [`architecture/09-trend.md`](architecture/09-trend.md) | Trend unifié |
 | [`architecture/10-execution-plan.md`](architecture/10-execution-plan.md) | plan d'ordres dry-run |
 | [`architecture/14-execution-reelle.md`](architecture/14-execution-reelle.md) | exécution réelle : verrous, credentials, run, constats exchange |

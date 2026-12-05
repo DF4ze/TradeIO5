@@ -7,6 +7,9 @@
   const stage = (title, text, kind) => h('div', { class: 'st ' + (kind || '') }, h('div', { class: 't' }, title), h('div', { class: 'd' }, text));
   const calc = (label, value, hint) => h('div', { class: 'row row--between' }, h('div', null, h('div', null, label), hint ? h('div', { class: 'muted small' }, hint) : null), h('div', { class: 'num' }, value));
 
+  const switchTitle = (m) => m.switch === 'FULL_EXIT' ? 'Switch Bull → Bear : vente de tout le bag' : 'Switch Bear → Bull : rachat d\'une part du cash';
+  const switchText = (m) => !TIO.isNum(m.finalAmountUsd) ? 'Bloqué par le plafond de bande' : F.usd(m.finalAmountUsd);
+
   /** Frise Signal → Modulation → Plafonds → Plan → Exécution → Résultat pour une décision (et le plan du même jour). */
   function pipeline(sym, d, plan) {
     const m = TIO.parseMod(d.modulation);
@@ -15,13 +18,15 @@
     const buy = m && m.signalBuyUsd > 0, sell = m && m.signalSellQty > 0;
     const final = m ? (TIO.isNum(m.finalAmountUsd) ? m.finalAmountUsd : m.modulatedBuyUsd) : null;
     const reduced = m && buy && TIO.isNum(final) && final < m.modulatedBuyUsd - eps;
+    const sw = m && m.switch;
 
-    const sSignal = m ? stage('Signal', buy ? 'Achat de base ' + F.usd(m.signalBuyUsd) : sell ? 'Vente ' + F.qty(m.signalSellQty) + ' ' + sym : 'Aucun signal aujourd\'hui', buy || sell ? 'ok' : '') : stage('Signal', F.dash, 'unknown');
-    const sMod = m ? (m.exposureStatus === 'UNKNOWN'
+    const sSignal = sw ? stage('Signal', switchTitle(m), 'ok') : m ? stage('Signal', buy ? 'Achat de base ' + F.usd(m.signalBuyUsd) : sell ? 'Vente ' + F.qty(m.signalSellQty) + ' ' + sym : 'Aucun signal aujourd\'hui', buy || sell ? 'ok' : '') : stage('Signal', F.dash, 'unknown');
+    const sMod = sw ? stage('Modulation', 'Non appliquée à un ordre de switch') : m ? (m.exposureStatus === 'UNKNOWN'
       ? stage('Modulation', 'Exposition inconnue : bande ignorée · × ' + F.num(m.sideBuy, 2) + ' = ' + F.usd(m.modulatedBuyUsd), 'warn')
       : stage('Modulation', '× ' + F.num(m.sideBuy, 2) + ' (puissance) × ' + F.num(m.bandBuy, 2) + ' (bande) = ' + F.usd(m.modulatedBuyUsd) + (m.productCapped ? ' · produit plafonné' : ''), 'ok')) : stage('Modulation', F.dash, 'unknown');
     let capText = 'Aucun plafond atteint', capKind = 'ok';
     if (d.blockReason) { capText = TIO.blockLabel(d.blockReason); capKind = TIO.statusKind(d.blockReason) === 'unknown' ? 'warn' : TIO.statusKind(d.blockReason); }
+    else if (sw && !TIO.isNum(m.finalAmountUsd)) { capText = 'Plafond de bande atteint'; capKind = 'warn'; }
     else if (m && m.hardCap) { capText = 'Plafond de bande atteint · ' + F.usd(final); capKind = 'warn'; }
     else if (reduced) { capText = 'Réduit à ' + F.usd(final) + ' (cash, position ou plafonds)'; capKind = 'warn'; }
     const sCap = m || d.blockReason ? stage('Plafonds', capText, capKind) : stage('Plafonds', F.dash, 'unknown');
@@ -44,6 +49,7 @@
     const m = TIO.parseMod(d.modulation);
     if (!m) return ui.empty('Pas de détail pour ce jour', 'Le détail du calcul est conservé à partir de la première passe.');
     const final = TIO.isNum(m.finalAmountUsd) ? m.finalAmountUsd : m.modulatedBuyUsd;
+    if (m.switch) return [h('p', null, switchTitle(m) + ' : ' + switchText(m) + '. Ni puissance ni biais ne s\'appliquent.')];
     const out = [];
     const st = d.strategyState, trend = st && TIO.trendLabel(st.trendRegime);
     const athPct = st && TIO.isNum(st.athDistance) ? st.athDistance * 100 : null;

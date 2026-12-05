@@ -2,7 +2,7 @@
 statut: courant
 vérifié_le: 2026-11-11
 modifié_le: 2026-12-05
-empreinte: 73e5c5759a
+empreinte: 13edad302e
 ---
 # Flyway et défauts d'initialisation
 
@@ -42,6 +42,8 @@ Flyway est **actif** (local, recette, VPS prod depuis le 2026-11-11 ; prod à la
 `V24__reinitialisation_mot_de_passe.sql` : ajoute `users.password_changed_at` et crée `password_reset_token`. Idempotente. Détail : [`../architecture/07-security.md`](../architecture/07-security.md#mot-de-passe).
 
 `V25__source_bougies_one_trading.sql` : ajoute `ONE_TRADING` (en fin d'enum) à `asset_provider.source`, `candle.source` et `rainbow_live_binding_run.live_candle_source`. Idempotente (information_schema + PREPARE/EXECUTE). Détail : [`../architecture/04-market-data.md`](../architecture/04-market-data.md).
+
+`V26__options_switch_rainbow.sql` : ajoute les trois colonnes d'options de switch à `rainbow_preset` et `rainbow_live_run`, et `switch_cooldown` / `virtual_cash` à `rainbow_live_engine_state` (défauts 0). Idempotente. Détail : [`../architecture/08e-rainbow-switch.md`](../architecture/08e-rainbow-switch.md).
 
 ## Restes legacy
 

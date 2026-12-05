@@ -46,6 +46,14 @@ public final class RainbowLiveTrendConfigs {
         }
     }
 
+    /**
+     * Forme canonique pour l'empreinte de config : un jeu sans option de switch donne le JSON d'avant leur ajout (les
+     * états moteur persistés restent valides).
+     */
+    static String toHashJson(TrendConfigDto dto) {
+        return toJson(dto).replace(",\"sellAllOnBearSwitch\":false,\"bearSwitchCooldownDays\":0,\"bullSwitchRebuyCashPct\":0.0", "");
+    }
+
     public static TrendConfigDto fromJson(String json) {
         try {
             return JSON.readValue(json, TrendConfigDto.class);

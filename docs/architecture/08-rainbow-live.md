@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-11-07
-modifié_le: 2026-12-04
-empreinte: 77b9270211
+modifié_le: 2026-12-05
+empreinte: be0fd67005
 ---
 # Rainbow DCA ATR live — Affectations, signal quotidien, liens (bindings), API REST
 
@@ -95,3 +95,4 @@ Suite des chantiers : [`known-gaps/rainbow-dca-chantiers-ouverts.md`](../known-g
 - [`08b-rainbow-bindings-expert.md`](08b-rainbow-bindings-expert.md) — Rainbow live — Bindings, disponibilité, presets Expert
 - [`08c-rainbow-chemin-achat-wallet.md`](08c-rainbow-chemin-achat-wallet.md) — Rainbow live — Dimensionnement réel, chemin d'achat, groupes d'actifs
 - [`08d-rainbow-modulation.md`](08d-rainbow-modulation.md) — Rainbow live — Modulation (admin + utilisateur)
+- [`08e-rainbow-switch.md`](08e-rainbow-switch.md) — Rainbow — Options de switch Bull / Bear
