@@ -31,12 +31,12 @@ public final class ProviderSymbolMapper {
         return quote == null ? null : forSource(assetSymbol, source, quote);
     }
 
-    /** Cotation de la convention : Binance USDT, Kraken USD, OKX USDT, Revolut X USDC ; {@code null} hors de ces exchanges. */
+    /** Cotation de la convention : Binance USDT, Kraken USD, OKX USDT, Revolut X et One Trading USDC ; {@code null} hors de ces exchanges. */
     public static String defaultQuote(MarketDataSource source) {
         return switch (source) {
             case BINANCE, OKX -> "USDT";
             case KRAKEN -> "USD";
-            case REVOLUT_X -> "USDC";
+            case REVOLUT_X, ONE_TRADING -> "USDC";
             default -> null;
         };
     }
@@ -46,7 +46,7 @@ public final class ProviderSymbolMapper {
         return switch (source) {
             case BINANCE -> assetSymbol + quote;
             case KRAKEN -> ("BTC".equals(assetSymbol) ? "XBT" : assetSymbol) + quote;
-            case OKX, REVOLUT_X -> assetSymbol + "-" + quote;
+            case OKX, REVOLUT_X, ONE_TRADING -> assetSymbol + "-" + quote;
             default -> null;
         };
     }

@@ -12,7 +12,11 @@ public final class LiveCandleSource {
 
     /** {@code null} si le wallet n'est pas rattaché à un exchange de marché de confiance (testnet inclus : prix non réels). */
     public static MarketDataSource of(Wallet wallet) {
-        WebProviderCode code = wallet == null ? null : wallet.getWebProviderCode();
+        return wallet == null ? null : forProvider(wallet.getWebProviderCode());
+    }
+
+    /** Source unique « exchange -> client de bougies publiques » ; {@code null} pour un exchange sans bougies. */
+    public static MarketDataSource forProvider(WebProviderCode code) {
         if (code == null) {
             return null;
         }
@@ -21,6 +25,7 @@ public final class LiveCandleSource {
             case KRAKEN -> MarketDataSource.KRAKEN;
             case OKX -> MarketDataSource.OKX;
             case REVOLUT_X -> MarketDataSource.REVOLUT_X;
+            case ONE_TRADING -> MarketDataSource.ONE_TRADING;
             default -> null;
         };
     }

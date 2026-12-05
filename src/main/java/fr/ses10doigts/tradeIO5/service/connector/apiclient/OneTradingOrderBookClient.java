@@ -17,8 +17,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Carnet public One Trading : {@code GET /order-book/{instrument_code}?level=1&depth=<n>} ({@code depth} l'emporte sur
- * {@code level}) ; {@code bids} / {@code asks} = objets {@code {price, amount}} du meilleur au moins bon. Pas de repli ticker
+ * Carnet public One Trading : {@code GET /order-book/{instrument_code}?level=2} (carnet agrégé ; le paramètre {@code depth}
+ * est refusé au-delà de 1 : HTTP 400 {@code INVALID_DEPTH}, il n'est donc pas envoyé et la profondeur demandée est coupée
+ * localement) ; {@code bids} / {@code asks} = objets {@code {price, amount}} du meilleur au moins bon. Pas de repli ticker
  * (page ticker non lue en doc) : carnet indisponible ou vide => {@link InstrumentLookupException}. Aucune clé, aucun ordre.
  */
 @Component
@@ -36,16 +37,20 @@ public class OneTradingOrderBookClient implements OrderBookClient {
         if (!OneTradingRequests.usable(provider)) {
             throw new InstrumentLookupException("One Trading : provider non déclaré ou désactivé");
         }
-        String path = BOOK_PATH + OneTradingRequests.nativeCode(instId) + "?level=1&depth=" + Math.max(depth, 1);
+        String path = BOOK_PATH + OneTradingRequests.nativeCode(instId) + "?level=2";
         try {
             OneTradingRequests.Reply reply = OneTradingRequests.publicGet(provider, path);
             if (!reply.ok()) {
                 throw new InstrumentLookupException("One Trading : carnet en erreur HTTP " + reply.status());
             }
-            return new BookResult(parse(reply.body()), PathEstimation.BOOK);
+            return new BookResult(truncate(parse(reply.body()), Math.max(depth, 1)), PathEstimation.BOOK);
         } catch (BalanceUnavailableException e) {
             throw new InstrumentLookupException(e.getMessage(), e);
         }
+    }
+
+    private static OrderBookSnapshot truncate(OrderBookSnapshot book, int depth) {
+        return new OrderBookSnapshot(book.bids().stream().limit(depth).toList(), book.asks().stream().limit(depth).toList());
     }
 
     /** Package-private pour les tests. */

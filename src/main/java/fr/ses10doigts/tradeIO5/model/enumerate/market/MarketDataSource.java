@@ -12,6 +12,7 @@ public enum MarketDataSource {
     COINBASE(CEX),
     OKX(CEX),
     REVOLUT_X(CEX),
+    ONE_TRADING(CEX),
 
     UNISWAP(DEX),
     SUSHISWAP(DEX),

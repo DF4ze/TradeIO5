@@ -108,7 +108,7 @@ class OneTradingReadersTest {
     }
 
     @Test
-    @DisplayName("carnet : niveaux price/amount, chemin avec code natif et depth")
+    @DisplayName("carnet : niveaux price/amount, level=2 avec code natif, profondeur coupée localement")
     void orderBook() {
         routes.put("/fast/v1/order-book/BTC_USDC", """
                 {"instrument_code":"BTC_USDC","bids":[{"price":"99.5","amount":"1"},{"price":"99","amount":"2"}],
@@ -116,7 +116,8 @@ class OneTradingReadersTest {
         BookResult book = new OneTradingOrderBookClient().fetchBook(provider(true), "BTC-USDC", 16);
         assertEquals(2, book.book().bids().size());
         assertEquals(0, new BigDecimal("100").compareTo(book.book().asks().getFirst().price()));
-        assertEquals("/fast/v1/order-book/BTC_USDC?level=1&depth=16", received.getFirst().uri());
+        assertEquals("/fast/v1/order-book/BTC_USDC?level=2", received.getFirst().uri());
+        assertEquals(1, new OneTradingOrderBookClient().fetchBook(provider(true), "BTC-USDC", 1).book().bids().size());
         routes.put("/fast/v1/order-book/ETH_USDC", "{\"bids\":[],\"asks\":[]}");
         assertThrows(InstrumentLookupException.class, () -> new OneTradingOrderBookClient().fetchBook(provider(true), "ETH-USDC", 5));
     }

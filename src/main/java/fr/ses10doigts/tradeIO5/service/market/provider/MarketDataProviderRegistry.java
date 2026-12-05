@@ -41,7 +41,11 @@ public class MarketDataProviderRegistry {
                 },
                 // Web : Revolut X (candles publiques, sans ApiCredential)
                 MarketDataSource.REVOLUT_X, param -> {
-                    return new RevolutXMarketDataProvider((MarketDataApiClient) param);
+                    return new PublicCandlesMarketDataProvider((MarketDataApiClient) param);
+                },
+                // Web : One Trading (candles publiques, sans ApiCredential)
+                MarketDataSource.ONE_TRADING, param -> {
+                    return new PublicCandlesMarketDataProvider((MarketDataApiClient) param);
                 }
         );
     }

@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-10-27
-modifié_le: 2026-11-14
-empreinte: 111e012c21
+modifié_le: 2026-12-04
+empreinte: fa49d22357
 ---
 # Providers de données externes
 
@@ -39,9 +39,10 @@ Vérifié le : 2026-11-04 (`service/connector/apiclient/OneTrading*`, `service/e
 - **Provider déclaré par l'admin** (onglet Providers), pas semé : URL de base attendue `https://api.onetrading.com/fast/v1`. Provider absent, sans URL ou désactivé ⇒ aucun appel réseau (`OneTradingRequests.usable`) : instruments / carnet ⇒ `InstrumentLookupException`, lecteurs ⇒ `BalanceUnavailableException`, port d'ordres ⇒ `TradeCredentialRejectedException`.
 - **Authentification** : `Authorization: Bearer <clé API>` ; ni secret, ni signature, ni passphrase (`TradeCredentialService.KEY_ONLY_PROVIDERS` : `secretKey` et `passphrase` ignorés, stockés nuls, en lecture comme en Trade). `ExchangeKeysService.SupportedExchange.needsSecret` vaut `false` pour One Trading. Portées de clé One Trading : Read, Trade, Withdraw (jamais Withdraw).
 - Transport commun `OneTradingRequests` (réponse brute `Reply(status, body)`, interprétée par l'appelant ; 401/403 ⇒ clé refusée en lecture).
-- Lecture : `OneTradingInstrumentListClient` (`GET /instruments?type=SPOT`, `state=ACTIVE` ⇒ négociable, `lotSz=10^-amount_precision`, `tickSz=10^-market_precision`, `costMin=min_size` en cotation, `minSz=lotSz` faute de taille minimale en base dans la doc, `nativePair=BTC_USDC`) ; `OneTradingOrderBookClient` (`GET /order-book/{code}?level=1&depth=n`, pas de repli ticker) ; `OneTradingTradingFeeProvider` (`GET /account/fees`, palier `SPOT`, frais par groupe de produits et non par instrument, **lus comme des % du montant : unité à confirmer sur une réponse réelle**) ; `OneTradingBalanceReader` (`GET /account/balances`, `available`) ; `OneTradingFillReader` (`GET /account/trades`, fenêtres de 30 jours depuis 2024-01-01, `cursor`, pas de `clOrdId`, futures ignorés).
+- Lecture : `OneTradingInstrumentListClient` (`GET /instruments?type=SPOT`, `state=ACTIVE` ⇒ négociable, `lotSz=10^-amount_precision`, `tickSz=10^-market_precision`, `costMin=min_size` en cotation, `minSz=lotSz` faute de taille minimale en base dans la doc, `nativePair=BTC_USDC`) ; `OneTradingOrderBookClient` (`GET /order-book/{code}?level=2`, `depth` non envoyé (400 `INVALID_DEPTH` au-delà de 1), profondeur coupée localement ; pas de repli ticker) ; `OneTradingTradingFeeProvider` (`GET /account/fees`, palier `SPOT`, frais par groupe de produits et non par instrument, **lus comme des % du montant : unité à confirmer sur une réponse réelle**) ; `OneTradingBalanceReader` (`GET /account/balances`, `available`) ; `OneTradingFillReader` (`GET /account/trades`, fenêtres de 30 jours depuis 2024-01-01, `cursor`, pas de `clOrdId`, futures ignorés).
 - Instruments : code interne `BASE-QUOTE`, code One Trading `BASE_QUOTE`.
-- Non fait : bougies (pas de `MarketDataApiClient` / `MarketDataSource.ONE_TRADING`), repli ticker du carnet.
+- **Candles** : `OneTradingMarketDataApiClient` (public, URL du provider déclaré, H1 et D1) : cf. [`04-market-data.md`](04-market-data.md).
+- Non fait : repli ticker du carnet.
 
 ## Bitvavo (exchange, clé API + secret, API v2)
 

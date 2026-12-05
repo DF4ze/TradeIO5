@@ -65,9 +65,9 @@ class CachedD1HistoryProbeTest {
     }
 
     @Test
-    @DisplayName("Provider sans client de bougies (Bitvavo, Gate EU, One Trading) : 0 jour, aucun appel")
+    @DisplayName("Provider sans client de bougies (Bitvavo, Gate EU) : 0 jour, aucun appel")
     void providerWithoutCandleClient() {
-        for (WebProviderCode code : new WebProviderCode[]{WebProviderCode.BITVAVO, WebProviderCode.GATE_EU, WebProviderCode.ONE_TRADING}) {
+        for (WebProviderCode code : new WebProviderCode[]{WebProviderCode.BITVAVO, WebProviderCode.GATE_EU}) {
             assertEquals(OptionalInt.of(0), probe.closedDays(code, "SOL"));
         }
         verify(engine, never()).getDailyDatasetOnSource(any(), any(), anyInt(), any());

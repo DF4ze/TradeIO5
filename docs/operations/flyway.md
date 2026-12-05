@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-11-11
-modifié_le: 2026-12-04
-empreinte: d4e255acbf
+modifié_le: 2026-12-05
+empreinte: 73e5c5759a
 ---
 # Flyway et défauts d'initialisation
 
@@ -40,6 +40,8 @@ Flyway est **actif** (local, recette, VPS prod depuis le 2026-11-11 ; prod à la
 `V18__affectation_systeme.sql` : crée `system_affectation` (une ligne par actif : nom, Trend, Rainbow Up / Down, `updated_by`, `updated_at` ; unique par actif, FK vers `trend_preset` / `rainbow_preset`) ; aucune donnée reprise (absence de ligne = presets de base). Idempotente (`CREATE TABLE IF NOT EXISTS`). Détail : [`../architecture/13-espace-expert.md`](../architecture/13-espace-expert.md).
 
 `V24__reinitialisation_mot_de_passe.sql` : ajoute `users.password_changed_at` et crée `password_reset_token`. Idempotente. Détail : [`../architecture/07-security.md`](../architecture/07-security.md#mot-de-passe).
+
+`V25__source_bougies_one_trading.sql` : ajoute `ONE_TRADING` (en fin d'enum) à `asset_provider.source`, `candle.source` et `rainbow_live_binding_run.live_candle_source`. Idempotente (information_schema + PREPARE/EXECUTE). Détail : [`../architecture/04-market-data.md`](../architecture/04-market-data.md).
 
 ## Restes legacy
 
