@@ -29,7 +29,7 @@ import java.util.Optional;
  * <p>
  * Les achats/ventes faits via l'interface Kraken (Buy Crypto, achats récurrents « DCA », Convert) ne passent pas par le carnet d'ordres
  * et sont absents de {@code TradesHistory} : ils sont lus dans le <b>Ledger</b> ({@code POST /0/private/Ledgers}, permission « Query
- * ledger entries ») où chaque opération est une paire d'écritures {@code spend}/{@code receive} de même {@code refid}. Si la clé n'a pas
+ * ledger entries ») où chaque opération est une paire d'écritures {@code spend}/{@code receive} de même {@code refid} (lu sans filtre {@code type}, filtré côté client). Si la clé n'a pas
  * cette permission, seuls les trades du carnet sont importés (avertissement journalisé).
  */
 @Slf4j
@@ -61,6 +61,21 @@ public class KrakenFillReader implements ExchangeFillReader {
 
     @Override
     public List<ImportedFill> fetchFills(ApiCredential credential, Instant since) {
+        List<ImportedFill> out = new ArrayList<>(fetchBookFills(credential, since));
+        try {
+            Instant ledgerSince = since == null ? null : java.util.Collections.min(List.of(since, clock.now().minus(LEDGER_MIN_WINDOW)));
+            out.addAll(withoutBookTrades(fetchLedgerFills(credential, ledgerSince), List.copyOf(out)));
+        } catch (CredentialRejectedException e) {
+            log.warn("Kraken : Ledgers refusé ({}) : achats faits via l'interface non importés — ajouter la permission « Query ledger entries » à la clé de lecture", e.getMessage());
+        } catch (BalanceUnavailableException e) {
+            // un échec du Ledger (API, réseau, réponse illisible) ne doit pas jeter les trades de TradesHistory déjà lus
+            log.warn("Kraken : Ledgers indisponible ({}) : achats faits via l'interface non importés cette fois, {} trade(s) du carnet conservés", e.getMessage(), out.size());
+        }
+        return out;
+    }
+
+    /** Trades du carnet d'ordres ({@code TradesHistory}). Package-private (tests). */
+    List<ImportedFill> fetchBookFills(ApiCredential credential, Instant since) {
         List<ImportedFill> out = new ArrayList<>();
         fetchPaged(credential, "TradesHistory", Map.of(), since, "trades", (id, node) -> {
             ImportedFill fill = parse(id, node);
@@ -68,34 +83,40 @@ public class KrakenFillReader implements ExchangeFillReader {
                 out.add(fill);
             }
         });
-        try {
-            Instant ledgerSince = since == null ? null : java.util.Collections.min(List.of(since, clock.now().minus(LEDGER_MIN_WINDOW)));
-            out.addAll(withoutBookTrades(fetchLedgerFills(credential, ledgerSince), List.copyOf(out)));
-        } catch (CredentialRejectedException e) {
-            log.warn("Kraken : Ledgers refusé ({}) : achats faits via l'interface non importés — ajouter la permission « Query ledger entries » à la clé de lecture", e.getMessage());
-        }
         return out;
     }
 
-    /** Achats/ventes « Buy Crypto » / DCA / Convert : écritures {@code spend} + {@code receive} regroupées par {@code refid}. */
-    private List<ImportedFill> fetchLedgerFills(ApiCredential credential, Instant since) {
+    /**
+     * Achats/ventes « Buy Crypto » / DCA / Convert : écritures {@code spend} + {@code receive} regroupées par {@code refid}.
+     * Package-private (tests).
+     */
+    List<ImportedFill> fetchLedgerFills(ApiCredential credential, Instant since) {
         List<LedgerEntry> entries = new ArrayList<>();
-        // le filtre type=spend renvoie déjà les deux écritures (spend + receive) de chaque opération : un seul appel suffit
-        {
-            fetchPaged(credential, "Ledgers", Map.of("type", "spend"), since, "ledger", (id, n) -> {
-                try {
-                    entries.add(new LedgerEntry(n.path("refid").asText(id), n.path("type").asText("spend"), n.path("asset").asText(""),
-                            new BigDecimal(n.path("amount").asText("0")), new BigDecimal(n.path("fee").asText("0")),
-                            Instant.ofEpochMilli((long) (n.path("time").asDouble() * 1000))));
-                } catch (NumberFormatException e) {
-                    throw new BalanceUnavailableException("Kraken : écriture de ledger illisible (" + id + ")", e);
-                }
-            });
-        }
+        // Kraken n'accepte plus type=spend en requête (enum : all, trade, deposit, ...) : on lit tout (all) et on filtre sur le type de chaque entrée
+        int[] read = {0};
+        fetchPaged(credential, "Ledgers", Map.of(), since, "ledger", (id, n) -> {
+            read[0]++;
+            ledgerEntry(id, n).ifPresent(entries::add);
+        });
         List<ImportedFill> fills = toFills(entries);
-        log.info("Kraken Ledgers : {} écriture(s) spend/receive lues, {} achat(s)/vente(s) appariés (autres ignorés : crypto/crypto ou orphelins)",
-                entries.size(), fills.size());
+        log.info("Kraken Ledgers : {} écriture(s) lues, {} spend/receive retenues, {} achat(s)/vente(s) appariés (autres ignorés : crypto/crypto ou orphelins)",
+                read[0], entries.size(), fills.size());
         return fills;
+    }
+
+    /** Écriture {@code spend}/{@code receive} d'une entrée de Ledger ; vide pour tout autre type. Package-private (tests). */
+    static Optional<LedgerEntry> ledgerEntry(String id, JsonNode n) {
+        String type = n.path("type").asText("");
+        if (!"spend".equals(type) && !"receive".equals(type)) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(new LedgerEntry(n.path("refid").asText(id), type, n.path("asset").asText(""),
+                    new BigDecimal(n.path("amount").asText("0")), new BigDecimal(n.path("fee").asText("0")),
+                    Instant.ofEpochMilli((long) (n.path("time").asDouble() * 1000))));
+        } catch (NumberFormatException e) {
+            throw new BalanceUnavailableException("Kraken : Ledgers écriture illisible (" + id + ")", e);
+        }
     }
 
     /** Écart d'heure toléré entre un trade du carnet et son écriture de Ledger. */
@@ -214,7 +235,7 @@ public class KrakenFillReader implements ExchangeFillReader {
                 break;
             }
             if (errors.isArray() && !errors.isEmpty()) {
-                String message = "Kraken : erreur API " + errors;
+                String message = "Kraken : " + method + " erreur API " + errors;
                 throw errors.toString().matches(".*(Invalid key|Invalid signature|Permission denied).*")
                         ? new CredentialRejectedException(message) : new BalanceUnavailableException(message);
             }

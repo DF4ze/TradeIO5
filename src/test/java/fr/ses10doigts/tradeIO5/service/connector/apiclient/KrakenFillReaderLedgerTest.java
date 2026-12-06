@@ -1,6 +1,11 @@
 package fr.ses10doigts.tradeIO5.service.connector.apiclient;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import fr.ses10doigts.tradeIO5.model.entity.exchange.ApiCredential;
 import fr.ses10doigts.tradeIO5.model.enumerate.TradeSide;
+import fr.ses10doigts.tradeIO5.service.connector.balance.BalanceUnavailableException;
+import fr.ses10doigts.tradeIO5.service.connector.balance.CredentialRejectedException;
 import fr.ses10doigts.tradeIO5.service.connector.apiclient.KrakenFillReader.LedgerEntry;
 import fr.ses10doigts.tradeIO5.service.connector.trades.ImportedFill;
 import org.junit.jupiter.api.Test;
@@ -8,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -75,5 +81,75 @@ class KrakenFillReaderLedgerTest {
         List<ImportedFill> kept = KrakenFillReader.withoutBookTrades(ledger, List.of(book));
         assertEquals(1, kept.size());
         assertEquals("ledger-OTHER", kept.getFirst().tradeId());
+    }
+
+    private static final ObjectMapper MAPPER = new ObjectMapper();
+
+    private static JsonNode json(String raw) throws Exception {
+        return MAPPER.readTree(raw);
+    }
+
+    @Test
+    void filtreClientNeGardeQueSpendEtReceive() throws Exception {
+        Optional<LedgerEntry> spend = KrakenFillReader.ledgerEntry("L1", json(
+                "{\"refid\":\"R1\",\"time\":1764691200.5,\"type\":\"spend\",\"asset\":\"USDC\",\"amount\":\"-9.9\",\"fee\":\"0.1\"}"));
+        Optional<LedgerEntry> receive = KrakenFillReader.ledgerEntry("L2", json(
+                "{\"refid\":\"R1\",\"time\":1764691200.5,\"type\":\"receive\",\"asset\":\"PAXG\",\"amount\":\"0.0024\",\"fee\":\"0\"}"));
+        assertTrue(spend.isPresent());
+        assertEquals("R1", spend.get().refid());
+        assertEquals("USDC", spend.get().asset());
+        assertTrue(receive.isPresent());
+        for (String other : List.of("trade", "deposit", "withdrawal", "staking", "transfer", "margin", "conversion", "")) {
+            assertTrue(KrakenFillReader.ledgerEntry("X", json("{\"refid\":\"R\",\"type\":\"" + other + "\",\"asset\":\"USDC\",\"amount\":\"-1\"}")).isEmpty(), other);
+        }
+    }
+
+    @Test
+    void ecritureIllisibleLeveUneErreurAvecLaMethode() {
+        BalanceUnavailableException e = assertThrows(BalanceUnavailableException.class, () -> KrakenFillReader.ledgerEntry("L9", json(
+                "{\"refid\":\"R\",\"type\":\"spend\",\"asset\":\"USDC\",\"amount\":\"abc\"}")));
+        assertTrue(e.getMessage().contains("Ledgers"));
+    }
+
+    private static final ImportedFill BOOK = new ImportedFill("T1", "O1", null, "PAXG", "USDC", TradeSide.BUY,
+            new BigDecimal("4000"), new BigDecimal("0.01"), new BigDecimal("0.1"), "USDC", T);
+
+    private static KrakenFillReader readerWithLedger(RuntimeException ledgerFailure) {
+        return new KrakenFillReader(() -> T) {
+            @Override
+            List<ImportedFill> fetchBookFills(ApiCredential credential, Instant since) {
+                return List.of(BOOK);
+            }
+
+            @Override
+            List<ImportedFill> fetchLedgerFills(ApiCredential credential, Instant since) {
+                throw ledgerFailure;
+            }
+        };
+    }
+
+    @Test
+    void echecApiDuLedgerConserveLesTradesDuCarnet() {
+        List<ImportedFill> fills = readerWithLedger(new BalanceUnavailableException("Kraken : Ledgers erreur API [\"EGeneral:Invalid arguments\"]"))
+                .fetchFills(null, T.minusSeconds(3600));
+        assertEquals(List.of(BOOK), fills);
+    }
+
+    @Test
+    void permissionLedgerRefuseeConserveLesTradesDuCarnet() {
+        List<ImportedFill> fills = readerWithLedger(new CredentialRejectedException("Kraken : Ledgers erreur API [\"EGeneral:Permission denied\"]"))
+                .fetchFills(null, null);
+        assertEquals(List.of(BOOK), fills);
+    }
+
+    @Test
+    void echecDuCarnetRemonteToujours() {
+        KrakenFillReader reader = new KrakenFillReader(() -> T) {
+            @Override
+            List<ImportedFill> fetchBookFills(ApiCredential credential, Instant since) {
+                throw new BalanceUnavailableException("Kraken : TradesHistory erreur API [\"EGeneral:Invalid arguments\"]");
+            }
+        };
+        assertThrows(BalanceUnavailableException.class, () -> reader.fetchFills(null, null));
     }
 }
