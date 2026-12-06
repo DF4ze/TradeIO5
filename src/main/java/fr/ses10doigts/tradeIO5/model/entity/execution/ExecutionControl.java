@@ -54,6 +54,18 @@ public class ExecutionControl {
     @Column(precision = 19, scale = 4)
     private BigDecimal absoluteMaxDayUsd;
 
+    /** Interrupteur du retour dans la bande (défaut : coupé ; coupé ou sans demande ACTIVE => comportement inchangé). */
+    @Column(nullable = false)
+    private boolean returnEnabled;
+
+    /** Plafond absolu d'un ordre de retour (USD) ; nul => plafond absolu ordinaire. */
+    @Column(precision = 19, scale = 4)
+    private BigDecimal returnMaxOrderUsd;
+
+    /** Plafond absolu d'une journée d'ordres de retour par utilisateur (USD) ; nul => plafond absolu ordinaire. */
+    @Column(precision = 19, scale = 4)
+    private BigDecimal returnMaxDayUsd;
+
     /** Fee Test : seuil d'avertissement (% de coût total). */
     @Column(precision = 10, scale = 4)
     private BigDecimal feeWarnPct;

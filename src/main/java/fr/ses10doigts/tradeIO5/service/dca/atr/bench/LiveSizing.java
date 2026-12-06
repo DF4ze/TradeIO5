@@ -51,6 +51,11 @@ final class LiveSizing {
 
     /** Écrit le snapshot et l'action live du lien dans {@code block} d'après la demande du preset. */
     void apply(RainbowLiveLiveBlock block, LiveDemand demand) {
+        apply(block, demand, null);
+    }
+
+    /** Idem avec l'ordre de retour dans la bande du jour pour ce lien ({@code null} ⇒ aucun : comportement inchangé). */
+    void apply(RainbowLiveLiveBlock block, LiveDemand demand, ReturnCore.LinkOrder returnOrder) {
         block.setStatus(reading.status());
         block.setWalletId(reading.walletId());
         block.setFetchedAt(reading.fetchedAt());
@@ -70,7 +75,7 @@ final class LiveSizing {
         block.setTradableQty(tradable);
         block.setCashReserved(ledger.reserved());
 
-        SizingCore.Decision decision = SizingCore.decide(assetSymbol, demand, tradable, ledger, modulation);
+        SizingCore.Decision decision = SizingCore.decide(assetSymbol, demand, tradable, ledger, modulation, returnOrder);
         block.setActionType(decision.action());
         block.setBlockReason(decision.blockReason());
         block.setActionAmountUsdc(decision.amountUsdc());

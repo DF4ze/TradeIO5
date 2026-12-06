@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-11-08
-modifié_le: 2026-12-02
-empreinte: c2d2a4302b
+modifié_le: 2026-12-06
+empreinte: 8d5d2e52a5
 ---
 # Espace Expert : simulateur complet (rejeu multi-liens)
 
@@ -26,6 +26,9 @@ Front (`/app/expert/simulateur`, `page-expert-simulateur.js`, `expert-chart.js`)
 - après un jour sans run live d'un lien, son état moteur est ré-amorcé par rejeu de la fenêtre d'analyse, comme `loadOrBootstrap` ;
 - source des candles = celle du lien, sans fallback silencieux.
 Deux exécutions : wallet recalé sur les snapshots du jour (cash, quantité de chaque actif, cash déjà réservé par les liens servis avant) et wallet en continu. Rapport `ParityReport` (JSON + `toMarkdown()`) : verdict global et par lien, écarts classés par cause (config actuelle ≠ config du run, 23:55 vs clôture, jeu/régime, signal, cash commun `INSUFFICIENT_CASH`, exposition inconnue d'un côté, dimensionnement, jour manquant, inexpliqué). Acceptation : ≥ 95 % de jours identiques (même action, montant à 1 % près) par lien et global, écarts résiduels tous expliqués ; BTC accepté à 18/19 ([`../decisions/espace-expert.md`](../decisions/espace-expert.md)). Limite : config actuelle utilisée (l'état moteur d'avant la recréation des presets n'est pas reconstituable).
+
+## Retour dans la bande (option du rejeu)
+Corps `full.returnRequest {direction SELL|BUY, mode IMMEDIATE|LIMIT_PRICE, startDay?, limitPct?, bandMin?, bandMax?, dayCapUsd?, orderCapUsd?}` (défauts : début de plage, bande de la simulation, plafonds absolus 30 / 100) ; absent ⇒ résultats identiques à avant. Même `ReturnCore` que le live ([`08d`](08d-rainbow-modulation.md#retour-dans-la-bande-lot-1-moteur-éteint-par-défaut)) ; coûts via `OrderReplay`. Parité (`FullReplayService#cause`) : un écart avec un retour appliqué (côté live ou rejeu) est classé **`RETURN`**, jamais masqué par une autre cause.
 
 ## Politique, plafond ATH, coûts, épisodes
 Politique de modulation dans le temps, plafond de mise ATH, coûts du rejeu (frais, minimum d'ordre, carry) et timeline des épisodes / répartition du gain : [`13a-rejeu-politique-ath-couts.md`](13a-rejeu-politique-ath-couts.md). Recherche de paramètres : [`15-optimiseur.md`](15-optimiseur.md).

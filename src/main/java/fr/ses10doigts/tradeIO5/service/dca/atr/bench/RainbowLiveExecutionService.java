@@ -22,6 +22,7 @@ import fr.ses10doigts.tradeIO5.service.market.dataset.DailyDataset;
 import fr.ses10doigts.tradeIO5.service.market.dataset.MarketDatasetEngine;
 import fr.ses10doigts.tradeIO5.service.tree.trend.TrendMixCalculator;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.ObjectProvider;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -78,6 +79,8 @@ public class RainbowLiveExecutionService {
     private final UserTradingSettingsService userSettingsService;
     private final RainbowModulationControlService modulationControl;
     private final PortfolioSnapshotService snapshotService;
+    /** Retour dans la bande : bean facultatif (absent ⇒ passe strictement inchangée). */
+    private final ObjectProvider<ReturnLiveService> returnLive;
 
     /**
      * Récapitulatif d'une passe (log + réponse de l'endpoint admin). Durées en ms : {@code loadMs} = chargement des séries D1,
@@ -386,8 +389,10 @@ public class RainbowLiveExecutionService {
                           Map<Long, LiveDemand> demands, Map<Long, AssetSeries> affectationSeries,
                           Map<Long, MarketDataSource> referenceSources, Counters counters) {
         Map<Long, CashLedger> ledgers = new HashMap<>();
+        ReturnLiveService live = returnLive.getIfAvailable();
         ModulationPass modulation = new ModulationPass(userSettingsService.effectiveSettings(user), modulationControl.current(),
-                closesOf(affectationById, demands), new ExposureBook(), new HashMap<>());
+                closesOf(affectationById, demands), new ExposureBook(), new HashMap<>(),
+                live == null ? null : live.begin(user.getId()), slots);
         for (LiveSlot slot : slots) {
             try {
                 LinkSignal signal = signalOf(ctx, slot, affectationById.get(slot.affectationId()), demands, affectationSeries,
@@ -571,6 +576,10 @@ public class RainbowLiveExecutionService {
             if (ledger != null && previous.getActionType() == RainbowLiveAction.BUY) {
                 ledger.forceReserve(previous.getActionAmountUsdc() == null ? 0.0 : previous.getActionAmountUsdc());
             }
+            if (modulation.returns() != null && SizingCore.returnAppliedIn(previous.getModulation())
+                    && previous.getActionAmountUsdc() != null) {
+                modulation.returns().noteReplayed(previous.getActionAmountUsdc());
+            }
             if (previous.getActionType() != null && previous.getActionAmountUsdc() != null) {
                 modulation.book().replay(slot.walletId(), previous.getActionType(), previous.getActionAmountUsdc());
             }
@@ -584,8 +593,12 @@ public class RainbowLiveExecutionService {
         RainbowLiveLiveBlock block = new RainbowLiveLiveBlock();
         ExposureLedger exposure = modulation.book().ledgerFor(slot.walletId(), reading, modulation.closes());
         LiveModulation linkModulation = new LiveModulation(modulation.settings(), modulation.limits(), exposure);
+        ReturnCore.LinkOrder returnOrder = modulation.returns() == null ? null
+                : modulation.returns().orderFor(slot.bindingId(), slot.walletId(), day, modulation.settings().exposureMin(),
+                modulation.settings().exposureMax(), LiveModulation.marginPct(modulation.settings(), modulation.limits()), reading,
+                modulation.closes(), modulation.returns().linksOf(slot.walletId(), modulation.slots()));
         LiveSizing.of(asset, reading, ledgerOf(ledgers, slot.walletId(), reading), slot.bagPercent(), linkModulation)
-                .apply(block, signal.demand().withLinkBaseAmount(binding.getBaseAmount()));
+                .apply(block, signal.demand().withLinkBaseAmount(binding.getBaseAmount()), returnOrder);
         block.setCandleSource(signal.source());
         block.setCandleSourceSubstituted(signal.substituted());
         bindingRunService.upsert(binding, day, block);
@@ -605,7 +618,8 @@ public class RainbowLiveExecutionService {
 
     /** Modulation d'un utilisateur pour la passe : réglages effectifs, paramètres admin, clôtures et expositions par wallet. */
     private record ModulationPass(ModulationSettings settings, RainbowModulationControl limits, Map<String, Double> closes,
-                                  ExposureBook book, Map<Long, PortfolioReading> readings) {
+                                  ExposureBook book, Map<Long, PortfolioReading> readings, ReturnLiveService.Pass returns,
+                                  List<LiveSlot> slots) {
     }
 
     /** Ledger du pool (créé à la première lecture {@code OK} du wallet) ; {@code null} si la lecture n'est pas exploitable. */

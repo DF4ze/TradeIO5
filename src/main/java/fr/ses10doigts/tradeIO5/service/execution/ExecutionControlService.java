@@ -95,6 +95,46 @@ public class ExecutionControlService {
         return saved;
     }
 
+    /** Interrupteur et plafonds absolus dédiés au retour dans la bande (ordre / jour par utilisateur, USD). */
+    public record ReturnLimits(boolean enabled, BigDecimal maxOrderUsd, BigDecimal maxDayUsd) {
+        public static ReturnLimits of(ExecutionControl c) {
+            return new ReturnLimits(c.isReturnEnabled(), returnMaxOrderUsd(c), returnMaxDayUsd(c));
+        }
+    }
+
+    /** Plafond d'un ordre de retour : valeur dédiée, sinon plafond absolu ordinaire. */
+    public static BigDecimal returnMaxOrderUsd(ExecutionControl c) {
+        return c.getReturnMaxOrderUsd() != null ? c.getReturnMaxOrderUsd() : absoluteMaxOrderUsd(c);
+    }
+
+    /** Plafond journalier (par utilisateur) du retour : valeur dédiée, sinon plafond absolu ordinaire. */
+    public static BigDecimal returnMaxDayUsd(ExecutionControl c) {
+        return c.getReturnMaxDayUsd() != null ? c.getReturnMaxDayUsd() : absoluteMaxDayUsd(c);
+    }
+
+    /** Remplace interrupteur et plafonds du retour ; {@link IllegalArgumentException} (rien écrit) si hors bornes. */
+    @Transactional
+    public ExecutionControl updateReturnLimits(ReturnLimits limits, String by) {
+        if (limits == null) {
+            throw new IllegalArgumentException("Plafonds de retour manquants");
+        }
+        range("Plafond de retour par ordre", limits.maxOrderUsd(), MAX_ABSOLUTE_USD);
+        range("Plafond de retour par jour", limits.maxDayUsd(), MAX_ABSOLUTE_USD);
+        if (limits.maxDayUsd().compareTo(limits.maxOrderUsd()) < 0) {
+            throw new IllegalArgumentException("Le plafond de retour par jour doit être ≥ au plafond de retour par ordre");
+        }
+        ExecutionControl control = repository.findById(ExecutionControl.SINGLETON_ID)
+                .orElseGet(() -> ExecutionControl.initial(clock.now()));
+        control.setReturnEnabled(limits.enabled());
+        control.setReturnMaxOrderUsd(limits.maxOrderUsd());
+        control.setReturnMaxDayUsd(limits.maxDayUsd());
+        control.setUpdatedAt(clock.now());
+        control.setUpdatedBy(by);
+        ExecutionControl saved = repository.save(control);
+        log.info("Retour dans la bande modifié par {} : {}", by, limits);
+        return saved;
+    }
+
     private static void validate(Limits l) {
         if (l == null) {
             throw new IllegalArgumentException("Plafonds manquants");

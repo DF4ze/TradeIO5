@@ -13,10 +13,22 @@ import java.util.List;
 
 public interface RainbowLiveOrderStepRepository extends JpaRepository<RainbowLiveOrderStep, Long> {
 
-    /** Étapes d'un utilisateur envoyées depuis {@code since} (consommation du plafond journalier). */
-    @Query("select s from RainbowLiveOrderStep s where s.plan.user = :user and s.submittedAt >= :since and s.status in :statuses")
+    /**
+     * Étapes ordinaires (DCA) d'un utilisateur envoyées depuis {@code since} (consommation du plafond journalier) : les étapes d'un
+     * ordre de retour dans la bande ont leur propre compteur ({@link #findSentReturnSince}).
+     */
+    @Query("select s from RainbowLiveOrderStep s where s.plan.user = :user and s.submittedAt >= :since and s.status in :statuses "
+            + "and not exists (select a.id from RainbowLiveOrderPlanAsset a where a.plan = s.plan and a.assetSymbol = s.assetSymbol "
+            + "and a.origin is not null and (s.walletId is null or a.walletId = s.walletId))")
     List<RainbowLiveOrderStep> findSentSince(@Param("user") User user, @Param("since") Instant since,
                                              @Param("statuses") Collection<StepStatus> statuses);
+
+    /** Étapes d'ordres de retour dans la bande envoyées depuis {@code since} (compteur journalier dédié). */
+    @Query("select s from RainbowLiveOrderStep s where s.plan.user = :user and s.submittedAt >= :since and s.status in :statuses "
+            + "and exists (select a.id from RainbowLiveOrderPlanAsset a where a.plan = s.plan and a.assetSymbol = s.assetSymbol "
+            + "and a.origin is not null and (s.walletId is null or a.walletId = s.walletId))")
+    List<RainbowLiveOrderStep> findSentReturnSince(@Param("user") User user, @Param("since") Instant since,
+                                                   @Param("statuses") Collection<StepStatus> statuses);
 
     /** Étapes d'un utilisateur envoyées dans {@code [from, to)} avec l'un de ces statuts (récap quotidien : ordres réels exécutés). */
     @Query("select s from RainbowLiveOrderStep s where s.plan.user = :user and s.submittedAt >= :from and s.submittedAt < :to and s.status in :statuses "

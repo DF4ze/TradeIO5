@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-10-12
-modifié_le: 2026-11-14
-empreinte: 2a9e260ff9
+modifié_le: 2026-12-06
+empreinte: 88a7119898
 ---
 # Plan d'ordres dry-run (lot B, étape b)
 
@@ -55,6 +55,10 @@ Pas de persistance, pas d'écriture, aucune dépendance à un port d'ordre ; lec
 - **Raisons de blocage** (`PlanBlockReason`) : `NO_PATH`, `BELOW_MIN` (taille < `minSz` ou coût < `costMin` du catalogue), `INSUFFICIENT_FUNDS_AFTER_FEES`, `NOT_TRADABLE_WITHOUT_FIAT` (aucune route sans fiat, ou lecture `NOT_TRADABLE`), `READING_UNAVAILABLE` (lecture `UNAVAILABLE`/absente, marché ou catalogue illisible). Action `NONE`/`BLOCKED` du bloc ⇒ `NO_ACTION`, aucune étape. Un actif bloqué n'empêche pas les autres.
 - **Carry (achat sous le minimum du provider)** : la mise effective d'un achat = `actionAmountUsdc` du jour + `carry_in`. Si le chemin est `BELOW_MIN`, toute la mise effective est reportée (`carry_out` = mise effective, plan `BLOCKED` pour cet actif, raison conservée) ; si l'achat passe, le carry est consommé (`carry_out` = 0) ; vente, `NO_ACTION`, `DISABLED` et tout autre blocage laissent le carry inchangé (`carry_out` = `carry_in`). Pas de sur-achat jusqu'au minimum.
 - **Statut du plan** : `DISABLED` si tous les actifs le sont ; `PLANNED` dès qu'un actif a des étapes (ou rien à faire) ; `BLOCKED` si des actions voulues n'ont donné aucune étape. `totalCostPct` / `feeTestLevel` du plan = le pire parmi les actifs exécutables ; `blockReason` = `BTC:NO_PATH;PAXG:BELOW_MIN`.
+
+## Origine `RETURN` (retour dans la bande)
+
+`AssetInput.origin` (`PlanOrigin`, nul pour le DCA) vaut `RETURN` quand le journal du bloc live porte un retour appliqué (`SizingCore.returnAppliedIn`, [`08d`](08d-rainbow-modulation.md#retour-dans-la-bande-lot-1-moteur-éteint-par-défaut)) ; copié sur la ligne d'actif (`rainbow_live_order_plan_asset.origin`). Il n'entre dans `inputsHash` **que s'il est non nul** (hash inchangé sinon). Un ordre de retour ignore le carry entrant (la mise n'est pas grossie), ne reporte rien s'il est sous le minimum (reste `BELOW_MIN`, sans carry) et laisse le carry stocké du DCA inchangé : le reliquat est repris par le recalcul du lendemain.
 
 ## Entités (`model/entity/execution`)
 

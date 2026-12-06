@@ -8,6 +8,8 @@ import fr.ses10doigts.tradeIO5.model.entity.dca.bench.RainbowLiveLiveBlock;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.RainbowLiveBindingRun;
 import fr.ses10doigts.tradeIO5.model.entity.execution.PlanStatus;
 import fr.ses10doigts.tradeIO5.model.entity.execution.RainbowLiveOrderPlan;
+import fr.ses10doigts.tradeIO5.model.entity.execution.PlanOrigin;
+import fr.ses10doigts.tradeIO5.service.dca.atr.bench.SizingCore;
 import fr.ses10doigts.tradeIO5.model.entity.execution.RainbowLiveOrderPlanAsset;
 import fr.ses10doigts.tradeIO5.model.entity.execution.RainbowLiveOrderStep;
 import fr.ses10doigts.tradeIO5.model.entity.execution.StepOrderType;
@@ -243,7 +245,8 @@ public class OrderPlanService {
             plan.addAsset(RainbowLiveOrderPlanAsset.builder().assetSymbol(a.assetSymbol()).priority(a.priority())
                     .walletId(a.walletId()).action(a.action()).outcome(a.outcome()).blockReason(a.blockReason())
                     .costPct(a.costPct()).feeTestLevel(a.feeTestLevel()).warning(a.warning())
-                    .carryInUsd(a.carryInUsd()).carryOutUsd(a.carryOutUsd()).baseAmount(base).simulated(a.simulated()).build());
+                    .carryInUsd(a.carryInUsd()).carryOutUsd(a.carryOutUsd()).baseAmount(base).simulated(a.simulated())
+                    .origin(originOf(inputs, a)).build());
             a.steps().forEach(s -> plan.addStep(RainbowLiveOrderStep.builder().rank(s.rank()).assetSymbol(s.assetSymbol())
                     .instId(s.instId()).side(s.side()).ordType(StepOrderType.LIMIT_IOC).sz(s.sz()).px(s.px())
                     .quoteAmount(s.quoteAmount()).walletId(a.walletId())
@@ -265,6 +268,13 @@ public class OrderPlanService {
             case DISABLED -> UserResult.DISABLED;
             default -> UserResult.PLANNED;
         };
+    }
+
+    /** Origine (retour dans la bande) de l'entrée à l'origine de la ligne du plan ; nulle pour un ordre ordinaire. */
+    private static PlanOrigin originOf(List<AssetInput> inputs, PlanDraft.AssetDraft draft) {
+        return inputs.stream().filter(i -> i.assetSymbol().equals(draft.assetSymbol()) && i.priority() == draft.priority()
+                        && Objects.equals(i.walletId(), draft.walletId())).map(AssetInput::origin).filter(Objects::nonNull)
+                .findFirst().orElse(null);
     }
 
     /** Base amount du preset du binding au jour du plan (nul si le run du preset est absent). */
@@ -312,7 +322,13 @@ public class OrderPlanService {
                 binding.getWallet().getId(), binding.getWallet().getWebProviderCode(), binding.getWallet().getCredential(),
                 block.getStatus(), block.getActionType(), decimal(block.getActionAmountUsdc()),
                 decimal(block.getActionQuantity()), cashOf(binding, block), transit, carryIn, base, binding.getPreferredRoute(),
-                binding.isSimulation(), minBuyOf(binding), hold, binding.getId());
+                binding.isSimulation(), minBuyOf(binding), hold, binding.getId(), originOf(block));
+    }
+
+    /** {@code RETURN} si l'action du bloc vient d'un ordre de retour appliqué (journal de modulation) ; nul sinon. */
+    private static PlanOrigin originOf(RainbowLiveLiveBlock block) {
+        boolean order = block.getActionType() == RainbowLiveAction.BUY || block.getActionType() == RainbowLiveAction.SELL;
+        return order && SizingCore.returnAppliedIn(block.getModulation()) ? PlanOrigin.RETURN : null;
     }
 
     private static BigDecimal minBuyOf(RainbowLiveBinding binding) {

@@ -96,7 +96,7 @@ public class OrderExecutor {
         }
     }
 
-    private record AssetView(String symbol, Long walletId, BigDecimal costPct, boolean simulated) {
+    private record AssetView(String symbol, Long walletId, BigDecimal costPct, boolean simulated, boolean returnOrigin) {
         /** Clé de blocage et de journal : un même actif peut être exécuté sur plusieurs wallets. */
         String key() {
             return keyOf(symbol, walletId);
@@ -443,6 +443,9 @@ public class OrderExecutor {
             return Optional.of(ExecutionBlockReason.NO_BASE_AMOUNT);
         }
         ExecutionControl ctl = control.current();
+        if (asset.returnOrigin()) {
+            return returnCapBlock(plan, asset, assetSteps, run, ctl);
+        }
         UserPreferencesService.UserCaps userCaps = preferences == null ? null : preferences.caps(plan.user());
         BigDecimal orderCap = ctl.getMaxOrderMultiplier().multiply(binding.baseAmount());
         if (userCaps != null && userCaps.maxOrderUsd() != null) {
@@ -479,6 +482,33 @@ public class OrderExecutor {
             return Optional.of(ExecutionBlockReason.CAP_DAY);
         }
         return Optional.empty();
+    }
+
+    /**
+     * Plafonds d'un ordre de retour dans la bande : plafond absolu par ordre dédié (ordre limité + alerte comme {@code CAP_*_CLAMPED}) et
+     * plafond journalier dédié par utilisateur (bloquant), sur un compteur séparé de celui du DCA.
+     */
+    private Optional<ExecutionBlockReason> returnCapBlock(PlanView plan, AssetView asset, List<StepView> assetSteps, Run run,
+                                                          ExecutionControl ctl) {
+        BigDecimal orderCap = ExecutionControlService.returnMaxOrderUsd(ctl);
+        BigDecimal assetNotional = BigDecimal.ZERO;
+        for (StepView step : assetSteps) {
+            if (step.cash()) {
+                BigDecimal amount = step.quoteAmount();
+                if (amount.compareTo(orderCap) > 0) {
+                    clampOrder(plan, asset, run, step, orderCap, ExecutionBlockReason.CAP_ABSOLUTE_ORDER);
+                    amount = orderCap;
+                }
+                assetNotional = assetNotional.add(amount);
+            }
+        }
+        Instant dayStart = clock.now().truncatedTo(ChronoUnit.DAYS);
+        BigDecimal daySpent = tx.execute(status -> steps.findSentReturnSince(plan.user(), dayStart, SENT).stream()
+                .filter(s -> s.getInstId().endsWith("-" + CASH_STABLE))
+                .map(RainbowLiveOrderStep::getQuoteAmount).reduce(BigDecimal.ZERO, BigDecimal::add));
+        BigDecimal dayTotal = (daySpent == null ? BigDecimal.ZERO : daySpent).add(assetNotional);
+        return dayTotal.compareTo(ExecutionControlService.returnMaxDayUsd(ctl)) > 0
+                ? Optional.of(ExecutionBlockReason.CAP_ABSOLUTE_DAY) : Optional.empty();
     }
 
     /** Ordre limité au plafond par ordre : alerte forte (journal WARN, audit {@code ALERT}, verdict du Docteur via le motif du plan). */
@@ -830,7 +860,7 @@ public class OrderExecutor {
     private PlanView loadPlan(Long planId) {
         PlanView view = tx.execute(status -> plans.findById(planId).map(plan -> new PlanView(plan.getId(), plan.getUser(), plan.getDay(),
                 plan.getExpiresAt(), plan.getStatus(),
-                plan.getAssets().stream().map(a -> new AssetView(a.getAssetSymbol(), a.getWalletId(), a.getCostPct(), a.isSimulated())).toList(),
+                plan.getAssets().stream().map(a -> new AssetView(a.getAssetSymbol(), a.getWalletId(), a.getCostPct(), a.isSimulated(), a.getOrigin() != null)).toList(),
                 plan.getSteps().stream().map(s -> new StepView(s.getId(), s.getRank(), s.getAssetSymbol(), s.getWalletId(), s.getInstId(), s.getSide(),
                         s.getSz(), s.getPx(), s.getQuoteAmount(), s.getClOrdId(), s.getFeePct(),
                         s.getFeePct().add(s.getSpreadPct()).add(s.getSlippagePct()), s.getStatus(), s.getSentSz(),

@@ -23,6 +23,7 @@ import fr.ses10doigts.tradeIO5.service.UserTradingSettingsService;
 import fr.ses10doigts.tradeIO5.service.UserTradingSettingsService.ModulationSettings;
 import fr.ses10doigts.tradeIO5.service.dca.atr.AthReference;
 import fr.ses10doigts.tradeIO5.service.dca.atr.RainbowAtrDataset;
+import fr.ses10doigts.tradeIO5.service.dca.atr.bench.SizingCore;
 import fr.ses10doigts.tradeIO5.service.dca.atr.bench.AffectationConfigResolver;
 import fr.ses10doigts.tradeIO5.service.dca.atr.bench.LiveCandleSource;
 import fr.ses10doigts.tradeIO5.service.dca.atr.bench.LiveSlot;
@@ -76,6 +77,7 @@ public class FullReplayService {
     private static final String CAUSE_CASH = "cash commun : INSUFFICIENT_CASH différent (ordre de service/priorité, cash réservé, wallet du jour)";
     private static final String CAUSE_EXPOSURE_UNKNOWN = "exposition inconnue d'un côté (actif détenu sans prix ce jour-là : bande non modulée)";
     private static final String CAUSE_SIZING = "dimensionnement (actif détenu sans lien non rejoué, réglages de modulation modifiés depuis)";
+    private static final String CAUSE_RETURN = "retour dans la bande : ordre RETURN présent d'un seul côté (demande de retour live ≠ demande rejouée)";
     private static final String CAUSE_MISSING = "jour manquant (pas de run live ou bougie absente)";
     private static final String CAUSE_UNKNOWN = "inexpliqué";
 
@@ -86,7 +88,16 @@ public class FullReplayService {
      */
     public record Request(Long bindingId, String asset, Long walletId, LocalDate from, LocalDate to, Double cash0, Double qty0,
                           Double baseAmount, Double bagPercent, Double exposureMin, Double exposureMax, Double power,
-                          Double bias, Double regulationMarginPct, boolean withCosts) {
+                          Double bias, Double regulationMarginPct, boolean withCosts,
+                          MultiLinkReplayEngine.ReturnReplay returnReplay) {
+
+        /** Sans demande de retour dans la bande (parité telle qu'avant : aucun retour rejoué). */
+        public Request(Long bindingId, String asset, Long walletId, LocalDate from, LocalDate to, Double cash0, Double qty0,
+                       Double baseAmount, Double bagPercent, Double exposureMin, Double exposureMax, Double power, Double bias,
+                       Double regulationMarginPct, boolean withCosts) {
+            this(bindingId, asset, walletId, from, to, cash0, qty0, baseAmount, bagPercent, exposureMin, exposureMax, power, bias,
+                    regulationMarginPct, withCosts, null);
+        }
 
         /** Sans rejeu des coûts (aucun appel réseau). */
         public Request(Long bindingId, String asset, Long walletId, LocalDate from, LocalDate to, Double cash0, Double qty0,
@@ -199,9 +210,9 @@ public class FullReplayService {
         List<MultiLinkReplayEngine.Link> engineLinks = su.engineLinks();
         int bindingCount = su.bindingCount();
         MultiLinkReplayEngine.Result free = MultiLinkReplayEngine.run(new MultiLinkReplayEngine.Input(engineLinks, cash0, settings,
-                limits, settingsByDay, Map.of(), Map.of(), Map.of()));
+                limits, settingsByDay, Map.of(), Map.of(), Map.of(), null, null, null, null, req.returnReplay()));
         MultiLinkReplayEngine.Result pinnedResult = MultiLinkReplayEngine.run(new MultiLinkReplayEngine.Input(engineLinks, cash0,
-                settings, limits, settingsByDay, pinned, Map.of(), Map.of()));
+                settings, limits, settingsByDay, pinned, Map.of(), Map.of(), null, null, null, null, req.returnReplay()));
 
         Map<String, Integer> causes = new LinkedHashMap<>();
         List<ParityReport.Row> rows = new ArrayList<>();
@@ -242,7 +253,7 @@ public class FullReplayService {
         log.info("Parité rejeu wallet={} ({} lien(s)) : {}/{} jours-liens identiques (décision), {} inexpliqués", walletId,
                 links.size(), totalPinned.matching(), totalPinned.compared(), totalPinned.unexplained());
         ParityReport.CostReport costReport = req.withCosts()
-                ? costReport(user, links, engineLinks, cash0, settings, limits, settingsByDay, pinned, notes) : null;
+                ? costReport(user, links, engineLinks, cash0, settings, limits, settingsByDay, pinned, notes, req.returnReplay()) : null;
         return new ParityReport(walletId, firstDay, lastDay, cash0, totalPinned, totalFree, pinnedResult.finalValue(),
                 pinnedResult.fixedFinalValue(), ACCEPTANCE_PCT, accepted, reports, rows, causes, notes, costReport);
     }
@@ -258,12 +269,13 @@ public class FullReplayService {
     private ParityReport.CostReport costReport(User user, List<LinkData> links, List<MultiLinkReplayEngine.Link> engineLinks,
                                                double cash0, ModulationSettings settings, RainbowModulationControl limits,
                                                Map<LocalDate, ModulationSettings> settingsByDay,
-                                               Map<LocalDate, MultiLinkReplayEngine.Pin> pinned, List<String> notes) {
+                                               Map<LocalDate, MultiLinkReplayEngine.Pin> pinned, List<String> notes,
+                                               MultiLinkReplayEngine.ReturnReplay returnReplay) {
         try {
             ReplayCostsFactory.Built built = buildCosts(links);
             OrderReplay.Schedule schedule = built.schedule();
             MultiLinkReplayEngine.Result costed = MultiLinkReplayEngine.run(new MultiLinkReplayEngine.Input(engineLinks, cash0,
-                    settings, limits, settingsByDay, pinned, Map.of(), Map.of(), built.costs()));
+                    settings, limits, settingsByDay, pinned, Map.of(), Map.of(), built.costs(), null, null, null, returnReplay));
             List<ParityReport.Row> rows = new ArrayList<>();
             int plans = 0;
             int outcomeOk = 0;
@@ -329,7 +341,8 @@ public class FullReplayService {
             }
         }
         MultiLinkReplayEngine.Result result = MultiLinkReplayEngine.run(new MultiLinkReplayEngine.Input(su.engineLinks(), su.cash0(),
-                su.settings(), su.limits(), su.settingsByDay(), Map.of(), Map.of(), Map.of(), costs));
+                su.settings(), su.limits(), su.settingsByDay(), Map.of(), Map.of(), Map.of(), costs, null, null, null,
+                su.req().returnReplay()));
         notes.add("Rejeu libre (wallet simulé en continu) " + (costs == null ? "sans" : "avec") + " frais ; PnL au prix moyen pondéré, "
                 + "position d'ouverture valorisée au cours du 1er jour de la plage ; actifs détenus sans lien exclus.");
         List<EpisodeTimeline.AssetSeries> series = EpisodeSeries.build(result, su.engineLinks());
@@ -549,6 +562,9 @@ public class FullReplayService {
         if (liveRun == null || liveRun.getSignal() == null) {
             return CAUSE_MISSING;
         }
+        if (returnApplied(live) || returnApplied(sim)) {
+            return CAUSE_RETURN; // jamais masqué par une autre cause : un ordre de retour non reproduit reste un écart classé RETURN
+        }
         RainbowLivePassBlock signal = liveRun.getSignal();
         RainbowLiveAction wanted = signal.getActionType() == null ? RainbowLiveAction.NONE : signal.getActionType();
         if (wanted != sim.wantedAction()) {
@@ -571,6 +587,16 @@ public class FullReplayService {
             return liveUnknown != simUnknown ? CAUSE_EXPOSURE_UNKNOWN : CAUSE_SIZING;
         }
         return CAUSE_UNKNOWN;
+    }
+
+    /** Le journal du bloc live porte un ordre de retour appliqué (JSON {@code "return":{...,"applied":true}}). */
+    private static boolean returnApplied(RainbowLiveLiveBlock live) {
+        return SizingCore.returnAppliedIn(live.getModulation());
+    }
+
+    private static boolean returnApplied(MultiLinkReplayEngine.LinkDay sim) {
+        return sim.modulation() != null && sim.modulation().get(SizingCore.RETURN_KEY) instanceof Map<?, ?> info
+                && Boolean.TRUE.equals(info.get(SizingCore.APPLIED_KEY));
     }
 
     private static String describe(RainbowLiveAction action, Double amount, Double quantity) {

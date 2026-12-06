@@ -381,6 +381,32 @@ class OrderPlannerTest {
         verify(books, times(1)).fetchBook(any(), eq("BTC-USDC"), anyInt());
     }
 
+    private AssetInput returnBuy(String amount, String carryIn) {
+        return new AssetInput("PAXG", 0, true, 7L, WebProviderCode.OKX, credential, PortfolioStatus.OK, RainbowLiveAction.BUY,
+                d(amount), d("0.001"), cash("1000"), Map.of(), d(carryIn), null, null, false, null, null, null,
+                fr.ses10doigts.tradeIO5.model.entity.execution.PlanOrigin.RETURN);
+    }
+
+    @Test
+    @DisplayName("Retour : origine dans le hash seulement si non nulle (hash ordinaire inchangé)")
+    void originInHashOnlyWhenSet() {
+        AssetInput plain = buyWithCarry("100", "0");
+        AssetInput ret = returnBuy("100", "0");
+        assertNotEquals(OrderPlanner.inputsHash(List.of(plain)), OrderPlanner.inputsHash(List.of(ret)));
+        assertEquals(OrderPlanner.inputsHash(List.of(plain)), OrderPlanner.inputsHash(List.of(buyWithCarry("100", "0"))));
+    }
+
+    @Test
+    @DisplayName("Retour : le carry du DCA ne grossit pas l'ordre et reste inchangé (même sous le minimum : reporté sans carry)")
+    void returnIgnoresCarry() {
+        PlanDraft.AssetDraft passed = asset(planner.plan(List.of(returnBuy("100", "7"))), "PAXG");
+        assertEquals(0, d("7").compareTo(passed.carryInUsd()));
+        assertEquals(0, d("7").compareTo(passed.carryOutUsd()));
+        PlanDraft.AssetDraft below = asset(planner.plan(List.of(returnBuy("0.005", "7"))), "PAXG");
+        assertEquals(PlanBlockReason.BELOW_MIN, below.blockReason());
+        assertEquals(0, d("7").compareTo(below.carryOutUsd()), "aucun report de la mise du retour");
+    }
+
     @Test
     @DisplayName("Hash des entrées : déterministe, insensible à l'ordre, sensible aux montants")
     void inputsHash() {

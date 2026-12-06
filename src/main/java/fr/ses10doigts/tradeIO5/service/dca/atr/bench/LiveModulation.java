@@ -36,6 +36,11 @@ public final class LiveModulation {
         this.exposure = exposure;
     }
 
+    /** Marge de régulation effective : celle choisie par l'utilisateur, sinon le défaut admin (partagée avec le retour dans la bande). */
+    public static double marginPct(ModulationSettings settings, RainbowModulationControl limits) {
+        return settings.regulationMarginPct() != null ? settings.regulationMarginPct() : limits.getRegulationMarginPct().doubleValue();
+    }
+
     public ExposureLedger exposure() {
         return exposure;
     }
@@ -45,7 +50,7 @@ public final class LiveModulation {
         if (exposure == null || !exposure.isKnown()) {
             return amountUsd;
         }
-        double marginPct = settings.regulationMarginPct() != null ? settings.regulationMarginPct() : limits.getRegulationMarginPct().doubleValue();
+        double marginPct = marginPct(settings, limits);
         Band band = new Band(settings.exposureMin(), settings.exposureMax(), marginPct, limits.getSellBoostMax().doubleValue());
         return Math.max(0.0, Math.min(amountUsd, ExposureModulator.buyCapUsd(exposure.assetsValue(), exposure.totalValue(), band)));
     }
@@ -53,7 +58,7 @@ public final class LiveModulation {
     public Outcome modulate(double signalBuyUsd, double signalSellQty, double close) {
         boolean known = exposure != null && exposure.isKnown();
         // marge choisie par l'utilisateur, sinon défaut admin
-        double marginPct = settings.regulationMarginPct() != null ? settings.regulationMarginPct() : limits.getRegulationMarginPct().doubleValue();
+        double marginPct = marginPct(settings, limits);
         Band band = new Band(settings.exposureMin(), settings.exposureMax(), marginPct,
                 limits.getSellBoostMax().doubleValue());
         Factors factors = known ? ExposureModulator.factors(exposure.exposurePct(), band) : new Factors(1.0, 1.0, 0.0, 0.0);

@@ -14,6 +14,7 @@ import fr.ses10doigts.tradeIO5.model.entity.dca.bench.PortfolioStatus;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.RainbowLiveAction;
 import fr.ses10doigts.tradeIO5.model.entity.execution.AssetPlanOutcome;
 import fr.ses10doigts.tradeIO5.model.entity.execution.PlanBlockReason;
+import fr.ses10doigts.tradeIO5.model.entity.execution.PlanOrigin;
 import fr.ses10doigts.tradeIO5.model.entity.execution.PlanStatus;
 import fr.ses10doigts.tradeIO5.model.entity.execution.StepSide;
 import fr.ses10doigts.tradeIO5.model.enumerate.WebProviderCode;
@@ -143,12 +144,18 @@ public class OrderPlanner {
      */
     private static PlanDraft.AssetDraft withCarry(AssetInput in, PlanDraft.AssetDraft draft) {
         boolean buy = in.action() == RainbowLiveAction.BUY;
+        if (in.origin() == PlanOrigin.RETURN) { // retour : aucun report ; le carry stocké du DCA reste tel quel
+            return draft.withCarry(in.carryInUsd(), in.carryInUsd());
+        }
         return draft.withCarry(in.carryInUsd(), OrderCore.carryOut(buy, draft.outcome(), draft.blockReason(), in.carryInUsd(),
                 OrderCore.effectiveAmount(in.amountUsd() == null ? BigDecimal.ZERO : in.amountUsd(), in.carryInUsd())));
     }
 
     /** Mise du jour + carry entrant. */
     private static BigDecimal effectiveAmount(AssetInput in) {
+        if (in.origin() == PlanOrigin.RETURN) { // le carry du DCA ne grossit jamais un ordre de retour
+            return in.amountUsd();
+        }
         return OrderCore.effectiveAmount(in.amountUsd(), in.carryInUsd());
     }
 
@@ -401,6 +408,9 @@ public class OrderPlanner {
             }
             if (i.holdReason() != null) {
                 canonical.append("hold|");
+            }
+            if (i.origin() != null) { // dans le hash seulement si non nul : hash inchangé pour tout ordre ordinaire
+                canonical.append("origin=").append(i.origin()).append('|');
             }
             if (i.minBuyUsd() != null) {
                 canonical.append("min=").append(plain(i.minBuyUsd())).append('|');

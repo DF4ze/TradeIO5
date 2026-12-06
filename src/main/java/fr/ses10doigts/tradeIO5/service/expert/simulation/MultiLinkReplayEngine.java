@@ -3,6 +3,9 @@ package fr.ses10doigts.tradeIO5.service.expert.simulation;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.LiveBlockReason;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.PortfolioStatus;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.RainbowLiveAction;
+import fr.ses10doigts.tradeIO5.model.entity.dca.bench.ReturnDirection;
+import fr.ses10doigts.tradeIO5.model.entity.dca.bench.ReturnMode;
+import fr.ses10doigts.tradeIO5.model.entity.dca.bench.ReturnStatus;
 import fr.ses10doigts.tradeIO5.model.entity.modulation.RainbowModulationControl;
 import fr.ses10doigts.tradeIO5.service.dca.atr.AthCap;
 import fr.ses10doigts.tradeIO5.service.dca.atr.RainbowAtrPresets;
@@ -13,9 +16,11 @@ import fr.ses10doigts.tradeIO5.service.dca.atr.bench.ExposureLedger;
 import fr.ses10doigts.tradeIO5.service.dca.atr.bench.LiveModulation;
 import fr.ses10doigts.tradeIO5.service.dca.atr.bench.LiveSlot;
 import fr.ses10doigts.tradeIO5.service.dca.atr.bench.PortfolioReading;
+import fr.ses10doigts.tradeIO5.service.dca.atr.bench.ReturnCore;
 import fr.ses10doigts.tradeIO5.service.dca.atr.bench.SizingCore;
 import fr.ses10doigts.tradeIO5.service.expert.simulation.policy.DayState;
 import fr.ses10doigts.tradeIO5.service.expert.simulation.policy.ModulationPolicy;
+import fr.ses10doigts.tradeIO5.service.modulation.ModulationDefaults;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -38,6 +43,10 @@ import java.util.TreeSet;
  * Politique de modulation facultative ({@link ModulationPolicy}) : par jour, elle reçoit l'état du wallet ({@link DayState}, rien
  * de postérieur au jour) et les réglages de base, et renvoie les réglages du jour, bornés par les limites admin
  * ({@link UserTradingSettingsService#clamp}). Sans politique, comportement strictement inchangé.
+ * <p>
+ * Demande de retour dans la bande facultative ({@link ReturnReplay}) : le même {@link ReturnCore} que le live calcule chaque jour
+ * l'ordre du wallet, réparti sur les liens au prorata de leur valeur tradable puis arbitré avec le signal par {@link SizingCore}.
+ * Sans demande ({@code null}), comportement strictement inchangé.
  */
 public final class MultiLinkReplayEngine {
 
@@ -70,7 +79,15 @@ public final class MultiLinkReplayEngine {
     public record Input(List<Link> links, double cash0, ModulationSettings settings, RainbowModulationControl limits,
                         Map<LocalDate, ModulationSettings> settingsByDay, Map<LocalDate, Pin> pinned,
                         Map<String, Double> frozenQty, Map<String, Map<LocalDate, Double>> frozenCloses, Costs costs,
-                        ModulationPolicy policy, AthCap athCap, SwitchCut cut) {
+                        ModulationPolicy policy, AthCap athCap, SwitchCut cut, ReturnReplay returnReplay) {
+
+        /** Sans demande de retour dans la bande. */
+        public Input(List<Link> links, double cash0, ModulationSettings settings, RainbowModulationControl limits,
+                     Map<LocalDate, ModulationSettings> settingsByDay, Map<LocalDate, Pin> pinned,
+                     Map<String, Double> frozenQty, Map<String, Map<LocalDate, Double>> frozenCloses, Costs costs,
+                     ModulationPolicy policy, AthCap athCap, SwitchCut cut) {
+            this(links, cash0, settings, limits, settingsByDay, pinned, frozenQty, frozenCloses, costs, policy, athCap, cut, null);
+        }
 
         /** Sans coupure au switch. */
         public Input(List<Link> links, double cash0, ModulationSettings settings, RainbowModulationControl limits,
@@ -100,6 +117,23 @@ public final class MultiLinkReplayEngine {
                      Map<LocalDate, ModulationSettings> settingsByDay, Map<LocalDate, Pin> pinned,
                      Map<String, Double> frozenQty, Map<String, Map<LocalDate, Double>> frozenCloses) {
             this(links, cash0, settings, limits, settingsByDay, pinned, frozenQty, frozenCloses, null);
+        }
+    }
+
+    /**
+     * Demande de retour dans la bande (simulation) : à partir de {@code startDay}, ramener l'exposition dans {@code [bandMin, bandMax]}
+     * (en %) en {@code direction} ; {@code limitPct} = prix limite X en % de mouvement par actif (vente : −, achat : +), 0 = régulation
+     * immédiate (le mode {@code IMMEDIATE} ignore {@code limitPct}). Plafonds de retour dédiés : {@code dayCapUsd} par jour (wallet),
+     * {@code orderCapUsd} par ordre de lien. Annulée si la bande de l'utilisateur change, terminée quand l'exposition est dans la bande.
+     */
+    public record ReturnReplay(ReturnDirection direction, ReturnMode mode, LocalDate startDay, double limitPct, double bandMin,
+                               double bandMax, double dayCapUsd, double orderCapUsd) {
+
+        public ReturnReplay {
+            if (direction == null || mode == null || startDay == null || limitPct < 0 || bandMin < 0 || bandMax < bandMin
+                    || bandMax > ModulationDefaults.EXPOSURE_CEILING_PCT || dayCapUsd < 0 || orderCapUsd < 0) {
+                throw new IllegalArgumentException("demande de retour invalide");
+            }
         }
     }
 
@@ -231,6 +265,11 @@ public final class MultiLinkReplayEngine {
         double maxStake = 0.0;
         double maxFinalStake = 0.0;
         long cappedBuys = 0;
+        ReturnReplay returnReplay = in.returnReplay();
+        ReturnCore.Request returnRequest = null;
+        ReturnStatus returnStatus = returnReplay == null ? null : ReturnStatus.ACTIVE;
+        Map<String, Double> returnFMax = new HashMap<>();
+        double[] returnBand = null; // bande de l'utilisateur au départ de la demande : tout changement ultérieur l'annule
 
         for (LocalDate day : days) {
             Pin pin = in.pinned().get(day);
@@ -316,6 +355,7 @@ public final class MultiLinkReplayEngine {
                 }
             });
             ModulationSettings settings = in.settingsByDay().getOrDefault(day, in.settings());
+            ModulationSettings userSettings = settings;
             if (in.policy() != null) {
                 DayState state = dayState(day, cash, positions, closes, peak, lastAssets, prepared, links, regimeRuns);
                 settings = UserTradingSettingsService.clamp(in.policy().settingsFor(state, settings), in.limits());
@@ -324,6 +364,25 @@ public final class MultiLinkReplayEngine {
             double cashBefore = cash;
             Map<String, Double> qtyBefore = new HashMap<>(qty);
 
+            Map<Long, ReturnCore.LinkOrder> returnOrders = Map.of();
+            if (returnStatus == ReturnStatus.ACTIVE && !day.isBefore(returnReplay.startDay()) && !prepared.isEmpty()) {
+                ExposureLedger start = ExposureLedger.of(new PortfolioReading(cash, positions, null, PortfolioStatus.OK, 0L), closes);
+                if (returnBand != null && (Math.abs(returnBand[0] - userSettings.exposureMin()) > EPSILON
+                        || Math.abs(returnBand[1] - userSettings.exposureMax()) > EPSILON)) {
+                    returnStatus = ReturnStatus.CANCELLED; // changement de bande : ancienne demande annulée
+                } else if (start.isKnown()) {
+                    if (returnRequest == null) {
+                        returnRequest = returnRequestOf(returnReplay, links, prepared, qty, positions, closes, cash);
+                        returnBand = new double[]{userSettings.exposureMin(), userSettings.exposureMax()};
+                    }
+                    returnOrders = returnOrdersOf(returnReplay, returnRequest, returnFMax, start, links, prepared, qty, closes,
+                            LiveModulation.marginPct(userSettings, in.limits()));
+                    if (returnOrders == null) {
+                        returnStatus = ReturnStatus.DONE;
+                        returnOrders = Map.of();
+                    }
+                }
+            }
             CashLedger ledger = null;
             ExposureLedger exposure = null;
             Map<Long, SizingCore.Decision> decisions = new HashMap<>();
@@ -348,7 +407,7 @@ public final class MultiLinkReplayEngine {
                 double tradable = qty.getOrDefault(asset, 0.0) * link.slot().bagPercent() / 100.0;
                 double reservedBefore = ledger.reserved();
                 decisions.put(id, SizingCore.decide(asset, p.demand(), tradable, ledger,
-                        new LiveModulation(settings, in.limits(), exposure)));
+                        new LiveModulation(settings, in.limits(), exposure), returnOrders.get(id)));
                 audit.put(id, new double[]{reservedBefore, tradable});
             }
             // wallet mis à jour une fois tous les liens du jour décidés
@@ -384,11 +443,15 @@ public final class MultiLinkReplayEngine {
                 if (prevBase != null && Math.abs(prevBase - p.fixedBase()) > EPSILON) {
                     carryIn = 0.0; // base_amount du preset changé : carry remis à zéro (comme le live)
                 }
+                double storedCarry = carryIn;
+                if (d.fromReturn()) {
+                    carryIn = 0.0; // ordre de retour : recalculé chaque jour sur l'exposition réelle, aucun reliquat reporté
+                }
                 OrderReplay.Executed e = costs.orders().execute(new OrderReplay.Request(asset, d.action(),
                         d.amountUsdc() == null ? 0.0 : d.amountUsdc(), d.quantity() == null ? 0.0 : d.quantity(), carryIn,
                         cashLeft, costs.minBuyUsd().get(id), costs.preferredRoute().get(id), closes));
                 if (d.action() == RainbowLiveAction.BUY || d.action() == RainbowLiveAction.SELL) {
-                    carry.put(id, e.carryOut());
+                    carry.put(id, d.fromReturn() ? storedCarry : e.carryOut());
                 } else {
                     carry.put(id, carryIn);
                 }
@@ -495,6 +558,78 @@ public final class MultiLinkReplayEngine {
         double fixedFinal = walletDays.isEmpty() ? in.cash0() : walletDays.getLast().fixedValue();
         return new Result(linkDays, walletDays, in.cash0(), qty0, finalValue, fixedFinal, costDays, totalCost, fixedCost, trades, signals,
                 policyDays, new StakeStats(maxStake, maxFinalStake, cappedBuys), cutEvents);
+    }
+
+    /**
+     * Demande figée au premier jour exploitable : prix et quantités de départ de chaque actif, valeur des actifs sans lien (constante) et
+     * cash ; immédiate ⇒ aucune jambe.
+     */
+    private static ReturnCore.Request returnRequestOf(ReturnReplay replay, List<Link> links,
+                                                      Map<Long, LinkSignalReplay.Prepared> prepared, Map<String, Double> qty,
+                                                      Map<String, Double> positions, Map<String, Double> closes, double cash) {
+        if (replay.mode() == ReturnMode.IMMEDIATE) {
+            return ReturnCore.Request.immediate(replay.direction(), replay.bandMin(), replay.bandMax());
+        }
+        Map<String, double[]> holdings = new LinkedHashMap<>();
+        for (Link link : links) {
+            LinkSignalReplay.Prepared p = prepared.get(link.slot().bindingId());
+            String asset = link.slot().assetSymbol();
+            if (p != null && !holdings.containsKey(asset)) {
+                holdings.put(asset, new double[]{closes.get(asset), qty.getOrDefault(asset, 0.0)});
+            }
+        }
+        double other = 0.0;
+        for (Map.Entry<String, Double> position : positions.entrySet()) {
+            if (!holdings.containsKey(position.getKey())) {
+                other += position.getValue() * closes.getOrDefault(position.getKey(), 0.0);
+            }
+        }
+        double bandPct = replay.direction() == ReturnDirection.SELL ? replay.bandMax() : replay.bandMin();
+        return new ReturnCore.Request(replay.direction(), ReturnMode.LIMIT_PRICE, replay.bandMin(), replay.bandMax(),
+                ReturnCore.limitLegs(replay.direction(), bandPct, replay.limitPct(), holdings, cash, other));
+    }
+
+    /**
+     * Ordres de retour du jour par lien (au prorata de la valeur tradable, plafond d'ordre appliqué) ; {@code null} ⇒ exposition revenue
+     * dans la bande (demande terminée). Le cliquet {@code fMax} est mis à jour en place.
+     */
+    private static Map<Long, ReturnCore.LinkOrder> returnOrdersOf(ReturnReplay replay, ReturnCore.Request request,
+                                                                  Map<String, Double> fMax, ExposureLedger start, List<Link> links,
+                                                                  Map<Long, LinkSignalReplay.Prepared> prepared,
+                                                                  Map<String, Double> qty, Map<String, Double> closes,
+                                                                  double marginPct) {
+        Map<String, ReturnCore.Quote> quotes = new HashMap<>();
+        Map<Long, Double> weights = new LinkedHashMap<>();
+        for (Link link : links) {
+            Long id = link.slot().bindingId();
+            String asset = link.slot().assetSymbol();
+            if (prepared.get(id) == null) {
+                continue;
+            }
+            double price = closes.get(asset);
+            quotes.putIfAbsent(asset, new ReturnCore.Quote(price, qty.getOrDefault(asset, 0.0)));
+            weights.put(id, qty.getOrDefault(asset, 0.0) * link.slot().bagPercent() / ModulationDefaults.PERCENT * price);
+        }
+        ReturnCore.Day day = ReturnCore.compute(request, fMax, new ReturnCore.Market(start.assetsValue(), start.totalValue(), quotes),
+                marginPct, replay.dayCapUsd());
+        fMax.putAll(day.fMax());
+        if (day.status() == ReturnStatus.DONE) {
+            return null;
+        }
+        Map<String, Object> info = new LinkedHashMap<>();
+        info.put("mode", request.mode().name());
+        info.put("gapUsd", day.gapUsd());
+        info.put("marginUsd", day.marginUsd());
+        info.put("walletOrderUsd", day.orderUsd());
+        info.put("dayCapUsd", replay.dayCapUsd());
+        info.put("orderCapUsd", replay.orderCapUsd());
+        info.put("capped", day.capped());
+        info.put("progress", day.progress());
+        info.put("fMax", day.fMax());
+        Map<Long, ReturnCore.LinkOrder> orders = new HashMap<>();
+        ReturnCore.prorate(day.orderUsd(), weights, request.direction() == ReturnDirection.SELL).forEach((id, share) ->
+                orders.put(id, new ReturnCore.LinkOrder(request.direction(), Math.min(share, replay.orderCapUsd()), info)));
+        return orders;
     }
 
     /**

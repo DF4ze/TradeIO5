@@ -51,6 +51,14 @@ public class ExecutionControlInitializer implements CommandLineRunner {
             row.setAbsoluteMaxDayUsd(DEFAULT_ABSOLUTE_MAX_DAY_USD);
             changed = true;
         }
+        if (row.getReturnMaxOrderUsd() == null) { // défaut = plafond absolu courant (jamais plus large)
+            row.setReturnMaxOrderUsd(row.getAbsoluteMaxOrderUsd());
+            changed = true;
+        }
+        if (row.getReturnMaxDayUsd() == null) {
+            row.setReturnMaxDayUsd(row.getAbsoluteMaxDayUsd());
+            changed = true;
+        }
         if (row.getFeeWarnPct() == null || row.getFeeRedPct() == null) {
             BigDecimal warn = row.getFeeWarnPct() != null ? row.getFeeWarnPct() : property(ExecutionDefaults.FEE_TEST_WARN_PROPERTY, DEFAULT_FEE_TEST_WARN_PCT);
             BigDecimal red = row.getFeeRedPct() != null ? row.getFeeRedPct() : property(ExecutionDefaults.FEE_TEST_RED_PROPERTY, DEFAULT_FEE_TEST_RED_PCT);

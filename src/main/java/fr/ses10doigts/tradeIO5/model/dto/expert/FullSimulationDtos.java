@@ -30,7 +30,15 @@ public final class FullSimulationDtos {
      */
     public record FullRequest(Long walletId, LocalDate from, LocalDate to, Double cash0, Double exposureMin, Double exposureMax,
                               Double power, Double bias, Double regulationMarginPct, Boolean withCosts, List<LinkOverride> links,
-                              PolicySpec policy, AthCapSpec athCap) {
+                              PolicySpec policy, AthCapSpec athCap, ReturnSpec returnRequest) {
+
+        /** Sans demande de retour dans la bande. */
+        public FullRequest(Long walletId, LocalDate from, LocalDate to, Double cash0, Double exposureMin, Double exposureMax,
+                           Double power, Double bias, Double regulationMarginPct, Boolean withCosts, List<LinkOverride> links,
+                           PolicySpec policy, AthCapSpec athCap) {
+            this(walletId, from, to, cash0, exposureMin, exposureMax, power, bias, regulationMarginPct, withCosts, links, policy,
+                    athCap, null);
+        }
 
         /** Sans plafond de mise ATH. */
         public FullRequest(Long walletId, LocalDate from, LocalDate to, Double cash0, Double exposureMin, Double exposureMax,
@@ -44,6 +52,17 @@ public final class FullSimulationDtos {
                            Double power, Double bias, Double regulationMarginPct, Boolean withCosts, List<LinkOverride> links) {
             this(walletId, from, to, cash0, exposureMin, exposureMax, power, bias, regulationMarginPct, withCosts, links, null);
         }
+    }
+
+    /**
+     * Demande de retour dans la bande de la simulation (facultative ; nulle ⇒ aucun retour, résultats inchangés) : {@code direction}
+     * ({@code SELL} | {@code BUY}), {@code mode} ({@code IMMEDIATE} | {@code LIMIT_PRICE}), {@code startDay} (défaut : début de plage),
+     * {@code limitPct} = prix limite X en % de mouvement par actif (mode {@code LIMIT_PRICE}, ≥ 0 ; 0 = régulation immédiate),
+     * {@code bandMin}/{@code bandMax} (défaut : bande de la simulation), plafonds dédiés {@code dayCapUsd} / {@code orderCapUsd}
+     * (défaut : plafonds absolus actuels de l'exécution).
+     */
+    public record ReturnSpec(String direction, String mode, LocalDate startDay, Double limitPct, Double bandMin, Double bandMax,
+                             Double dayCapUsd, Double orderCapUsd) {
     }
 
     /**

@@ -90,6 +90,11 @@ public class RainbowLiveOrderPlanAsset {
     @Column(name = "simulated", nullable = false)
     private boolean simulated;
 
+    /** Origine non ordinaire de l'ordre (retour dans la bande) ; nulle pour le DCA ordinaire. */
+    @Enumerated(EnumType.STRING)
+    @Column(length = 16)
+    private PlanOrigin origin;
+
     /** Base amount du preset au jour du plan (instantané) : un changement de base remet le carry à zéro. */
     @Column(name = "base_amount", precision = 24, scale = 8)
     private BigDecimal baseAmount;

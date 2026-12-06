@@ -2,6 +2,7 @@ package fr.ses10doigts.tradeIO5.service.dca.atr.bench;
 
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.LiveBlockReason;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.RainbowLiveAction;
+import fr.ses10doigts.tradeIO5.model.entity.dca.bench.ReturnDirection;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.Map;
@@ -17,6 +18,14 @@ import java.util.Map;
 public final class SizingCore {
 
     private static final double EPSILON = 1e-9;
+    /** Clé du bloc de journal du retour dans la bande ({@code return}) et son drapeau « ordre d'origine retour ». */
+    public static final String RETURN_KEY = "return";
+    public static final String APPLIED_KEY = "applied";
+
+    /** Le journal JSON d'un bloc live porte un ordre de retour appliqué ({@code "return":{...,"applied":true}}). */
+    public static boolean returnAppliedIn(String journalJson) {
+        return journalJson != null && journalJson.contains("\"" + RETURN_KEY + "\"") && journalJson.contains("\"" + APPLIED_KEY + "\":true");
+    }
     private static final com.fasterxml.jackson.databind.ObjectMapper JOURNAL_MAPPER = new com.fasterxml.jackson.databind.ObjectMapper();
 
     private SizingCore() {
@@ -28,6 +37,11 @@ public final class SizingCore {
      */
     public record Decision(RainbowLiveAction action, LiveBlockReason blockReason, Double amountUsdc, Double quantity,
                            Map<String, Object> journal) {
+
+        /** Vrai si l'ordre est un ordre de retour dans la bande (origine {@code RETURN}, journal {@code return.applied}). */
+        public boolean fromReturn() {
+            return journal != null && journal.get(RETURN_KEY) instanceof Map<?, ?> info && Boolean.TRUE.equals(info.get(APPLIED_KEY));
+        }
 
         /** Journal sérialisé (JSON) ; {@code null} sans modulation. */
         public String journalJson() {
@@ -52,6 +66,112 @@ public final class SizingCore {
      */
     public static Decision decide(String assetSymbol, LiveDemand demand, double tradable, CashLedger ledger,
                                   LiveModulation modulation) {
+        return decide(assetSymbol, demand, tradable, ledger, modulation, null);
+    }
+
+    /**
+     * Idem avec la part du lien dans l'ordre de retour dans la bande du jour ({@code null} ⇒ strictement la décision sans retour).
+     * Retour prioritaire si sens opposé au signal ; même sens : le plus grand des deux, sans cumul ({@link ReturnCore#resolve}) ; les
+     * ordres de switch (vente totale, rachat) restent prioritaires et ignorent le retour. Le bloc {@code return} du journal indique
+     * l'ordre, s'il a été appliqué et si le signal voulait l'inverse.
+     */
+    public static Decision decide(String assetSymbol, LiveDemand demand, double tradable, CashLedger ledger,
+                                  LiveModulation modulation, ReturnCore.LinkOrder returnOrder) {
+        boolean switchOrder = demand.fullExit() || (demand.buyCashPct() > 0 && demand.sellQty(tradable) <= 0);
+        if (returnOrder == null || switchOrder) {
+            return decideSignal(assetSymbol, demand, tradable, ledger, modulation);
+        }
+        Decision returned = decideReturn(assetSymbol, demand, tradable, ledger, modulation, returnOrder);
+        if (returned != null) {
+            return returned;
+        }
+        Decision signal = decideSignal(assetSymbol, demand, tradable, ledger, modulation);
+        Map<String, Object> journal = signal.journal() == null ? new java.util.LinkedHashMap<>() : signal.journal();
+        journal.put(RETURN_KEY, returnJournal(returnOrder, false, false, 0.0));
+        return new Decision(signal.action(), signal.blockReason(), signal.amountUsdc(), signal.quantity(), journal);
+    }
+
+    /** Signal du jour modulé, sans effet de bord : {@code {action, montant USD}} (la vente l'emporte sur l'achat, comme ci-dessous). */
+    private static ReturnSignal signalOf(LiveDemand demand, double tradable, LiveModulation modulation) {
+        double buyAmount = demand.buyAmount();
+        double signalSell = demand.sellQty(tradable);
+        double sellQty = signalSell;
+        if (modulation != null && (buyAmount > EPSILON || signalSell > 0)) {
+            LiveModulation.Outcome modulated = modulation.modulate(buyAmount, signalSell, demand.close());
+            buyAmount = modulated.buyAmount();
+            sellQty = modulated.sellQty();
+        }
+        if (signalSell > 0) {
+            double qty = Math.min(sellQty, tradable);
+            return new ReturnSignal(qty > EPSILON ? RainbowLiveAction.SELL : RainbowLiveAction.NONE, qty * demand.close());
+        }
+        if (demand.buyAmount() > EPSILON && buyAmount > EPSILON) {
+            return new ReturnSignal(RainbowLiveAction.BUY, buyAmount);
+        }
+        return new ReturnSignal(RainbowLiveAction.NONE, 0.0);
+    }
+
+    private record ReturnSignal(RainbowLiveAction action, double usd) {
+    }
+
+    /** Décision d'origine retour, ou {@code null} si le signal l'emporte (ou si le retour ne peut rien placer). */
+    private static Decision decideReturn(String assetSymbol, LiveDemand demand, double tradable, CashLedger ledger,
+                                         LiveModulation modulation, ReturnCore.LinkOrder order) {
+        double close = demand.close();
+        boolean sell = order.direction() == ReturnDirection.SELL;
+        double wanted = sell ? Math.min(order.usd(), tradable * close)
+                : (modulation == null ? order.usd() : modulation.capBuyToBand(order.usd()));
+        if (wanted <= EPSILON) {
+            return null;
+        }
+        ReturnSignal signal = signalOf(demand, tradable, modulation);
+        ReturnCore.Resolution resolution = ReturnCore.resolve(order.direction(), wanted, signal.action(), signal.usd());
+        if (!resolution.fromReturn()) {
+            return null;
+        }
+        double amount = resolution.amountUsd();
+        double quantity = amount / close;
+        Map<String, Object> journal = new java.util.LinkedHashMap<>();
+        journal.put(RETURN_KEY, returnJournal(order, true, resolution.signalOpposite(), amount));
+        journal.put("action", resolution.action().name());
+        journal.put("finalAmountUsd", amount);
+        journal.put("finalQuantity", quantity);
+        if (sell) {
+            applyToExposure(modulation, RainbowLiveAction.SELL, amount);
+            log.info("Bench Rainbow live : retour dans la bande, vente de {} : {} USD", assetSymbol, amount);
+            return withExposure(new Decision(RainbowLiveAction.SELL, LiveBlockReason.NONE, amount, quantity, journal), modulation);
+        }
+        if (!ledger.tryReserve(amount)) {
+            log.info("Bench Rainbow live : retour dans la bande, achat {} USD de {} bloqué, cash restant {} USD", amount, assetSymbol,
+                    ledger.remaining());
+            journal.put("action", RainbowLiveAction.BLOCKED.name());
+            return new Decision(RainbowLiveAction.BLOCKED, LiveBlockReason.INSUFFICIENT_CASH, amount, quantity, journal);
+        }
+        applyToExposure(modulation, RainbowLiveAction.BUY, amount);
+        log.info("Bench Rainbow live : retour dans la bande, achat de {} : {} USD", assetSymbol, amount);
+        return withExposure(new Decision(RainbowLiveAction.BUY, LiveBlockReason.NONE, amount, quantity, journal), modulation);
+    }
+
+    private static Decision withExposure(Decision decision, LiveModulation modulation) {
+        ExposureLedger exposure = modulation == null ? null : modulation.exposure();
+        if (exposure != null && exposure.isKnown()) {
+            decision.journal().put("exposureAfter", Math.round(exposure.exposurePct() * 1e6) / 1e6);
+        }
+        return decision;
+    }
+
+    private static Map<String, Object> returnJournal(ReturnCore.LinkOrder order, boolean applied, boolean signalOpposite, double amount) {
+        Map<String, Object> info = new java.util.LinkedHashMap<>(order.info());
+        info.put("direction", order.direction().name());
+        info.put("linkOrderUsd", order.usd());
+        info.put(APPLIED_KEY, applied);
+        info.put("signalOpposite", signalOpposite);
+        info.put("appliedUsd", applied ? amount : 0.0);
+        return info;
+    }
+
+    private static Decision decideSignal(String assetSymbol, LiveDemand demand, double tradable, CashLedger ledger,
+                                         LiveModulation modulation) {
         if (demand.fullExit()) {
             return fullExit(assetSymbol, demand, tradable, modulation);
         }

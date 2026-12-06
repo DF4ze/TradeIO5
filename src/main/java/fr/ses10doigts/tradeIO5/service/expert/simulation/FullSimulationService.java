@@ -15,6 +15,11 @@ import fr.ses10doigts.tradeIO5.model.dto.expert.FullSimulationDtos.FullLinkMetaD
 import fr.ses10doigts.tradeIO5.model.dto.expert.FullSimulationDtos.FullMetaDto;
 import fr.ses10doigts.tradeIO5.model.dto.expert.FullSimulationDtos.FullOrderDto;
 import fr.ses10doigts.tradeIO5.model.dto.expert.FullSimulationDtos.FullRequest;
+import fr.ses10doigts.tradeIO5.model.dto.expert.FullSimulationDtos.ReturnSpec;
+import fr.ses10doigts.tradeIO5.configuration.initializer.ExecutionControlInitializer;
+import fr.ses10doigts.tradeIO5.model.entity.dca.bench.ReturnDirection;
+import fr.ses10doigts.tradeIO5.model.entity.dca.bench.ReturnMode;
+import fr.ses10doigts.tradeIO5.service.modulation.ModulationDefaults;
 import fr.ses10doigts.tradeIO5.model.dto.expert.FullSimulationDtos.FullSeriesDto;
 import fr.ses10doigts.tradeIO5.model.dto.expert.FullSimulationDtos.FullSimulationResultDto;
 import fr.ses10doigts.tradeIO5.model.dto.expert.FullSimulationDtos.LinkDefaultDto;
@@ -113,7 +118,13 @@ public class FullSimulationService {
 
     /** Demande validée : tout est résolu sauf les données (bougies, wallet réel, coûts). */
     public record Plan(Long walletId, LocalDate from, LocalDate to, Double cash0, ModulationSettings settings, boolean withCosts,
-                       List<PlannedLink> links, PolicySpec policy, AthCap athCap) {
+                       List<PlannedLink> links, PolicySpec policy, AthCap athCap, MultiLinkReplayEngine.ReturnReplay returnReplay) {
+
+        /** Sans demande de retour dans la bande. */
+        public Plan(Long walletId, LocalDate from, LocalDate to, Double cash0, ModulationSettings settings, boolean withCosts,
+                    List<PlannedLink> links, PolicySpec policy, AthCap athCap) {
+            this(walletId, from, to, cash0, settings, withCosts, links, policy, athCap, null);
+        }
 
         /** Sans plafond de mise ATH. */
         public Plan(Long walletId, LocalDate from, LocalDate to, Double cash0, ModulationSettings settings, boolean withCosts,
@@ -276,6 +287,7 @@ public class FullSimulationService {
         } catch (ExpertValidationException e) {
             errors.putAll(e.getFields());
         }
+        MultiLinkReplayEngine.ReturnReplay returnReplay = returnReplayOf(req.returnRequest(), settings, from, to, errors);
         List<RainbowLiveBinding> all = bindingRepository.findByUserOrderByPriorityAscAssetSymbolAsc(ctx.user());
         if (all.isEmpty()) {
             throw new ExpertApiException(ExpertApiException.Code.BINDING_NOT_FOUND, "Aucun lien : reliez un actif à un wallet avant de simuler");
@@ -325,7 +337,57 @@ public class FullSimulationService {
         if (!errors.isEmpty()) {
             throw new ExpertValidationException(errors);
         }
-        return new Plan(walletId, from, to, req.cash0(), settings, req.withCosts() == null || req.withCosts(), planned, req.policy(), athCap);
+        return new Plan(walletId, from, to, req.cash0(), settings, req.withCosts() == null || req.withCosts(), planned, req.policy(), athCap,
+                returnReplay);
+    }
+
+    /**
+     * Valide la demande de retour dans la bande (facultative) : sens, mode, jour de départ dans la plage, bande (défaut : celle de la
+     * simulation), prix limite, plafonds dédiés (défaut : plafonds absolus actuels de l'exécution). Erreurs ajoutées à {@code errors}.
+     */
+    private static MultiLinkReplayEngine.ReturnReplay returnReplayOf(ReturnSpec spec, ModulationSettings settings, LocalDate from,
+                                                                    LocalDate to, Map<String, String> errors) {
+        if (spec == null) {
+            return null;
+        }
+        ReturnDirection direction = enumOf(ReturnDirection.class, spec.direction(), "returnRequest.direction", errors);
+        ReturnMode mode = enumOf(ReturnMode.class, spec.mode(), "returnRequest.mode", errors);
+        LocalDate startDay = spec.startDay() != null ? spec.startDay() : from;
+        if (startDay.isBefore(from) || startDay.isAfter(to)) {
+            errors.put("returnRequest.startDay", "doit être dans la plage simulée");
+        }
+        double limitPct = spec.limitPct() == null ? 0.0 : spec.limitPct();
+        if (!Double.isFinite(limitPct) || limitPct < 0) {
+            errors.put("returnRequest.limitPct", "doit être un % de mouvement >= 0 (0 = régulation immédiate)");
+        }
+        double bandMin = spec.bandMin() != null ? spec.bandMin() : settings.exposureMin();
+        double bandMax = spec.bandMax() != null ? spec.bandMax() : settings.exposureMax();
+        if (!(Double.isFinite(bandMin) && Double.isFinite(bandMax) && bandMin >= ModulationDefaults.EXPOSURE_FLOOR_PCT
+                && bandMax <= ModulationDefaults.EXPOSURE_CEILING_PCT && bandMin < bandMax)) {
+            errors.put("returnRequest.band", "bande invalide (0 <= min < max <= 100)");
+        }
+        double dayCap = spec.dayCapUsd() != null ? spec.dayCapUsd() : ExecutionControlInitializer.DEFAULT_ABSOLUTE_MAX_DAY_USD.doubleValue();
+        double orderCap = spec.orderCapUsd() != null ? spec.orderCapUsd()
+                : ExecutionControlInitializer.DEFAULT_ABSOLUTE_MAX_ORDER_USD.doubleValue();
+        if (!(Double.isFinite(dayCap) && dayCap >= 0)) {
+            errors.put("returnRequest.dayCapUsd", "doit être >= 0");
+        }
+        if (!(Double.isFinite(orderCap) && orderCap >= 0)) {
+            errors.put("returnRequest.orderCapUsd", "doit être >= 0");
+        }
+        if (direction == null || mode == null || errors.keySet().stream().anyMatch(k -> k.startsWith("returnRequest"))) {
+            return null;
+        }
+        return new MultiLinkReplayEngine.ReturnReplay(direction, mode, startDay, limitPct, bandMin, bandMax, dayCap, orderCap);
+    }
+
+    private static <E extends Enum<E>> E enumOf(Class<E> type, String value, String field, Map<String, String> errors) {
+        try {
+            return Enum.valueOf(type, value == null ? "" : value.trim().toUpperCase(java.util.Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            errors.put(field, "valeurs possibles : " + java.util.Arrays.toString(type.getEnumConstants()));
+            return null;
+        }
     }
 
     // ---------------------------------------------------------------- calcul
@@ -349,7 +411,7 @@ public class FullSimulationService {
         List<FullLinkMetaDto> metas = data.metas();
         ModulationPolicy policy = plan.policy() == null ? null : ModulationPolicies.from(plan.policy());
         hooks.computing().run();
-        MultiLinkReplayEngine.Result result = run(data, plan.settings(), policy, plan.athCap());
+        MultiLinkReplayEngine.Result result = run(data, plan.settings(), policy, plan.athCap(), plan.returnReplay());
         if (result.walletDays().isEmpty()) {
             throw new ExpertValidationException("from", "aucun jour rejouable dans la plage (SMA / ATR pas encore définis)");
         }
@@ -387,8 +449,14 @@ public class FullSimulationService {
 
     /** Un rejeu du wallet chargé avec la politique et le plafond de mise ATH donnés ({@code null} = réglages constants / aucun plafond). */
     MultiLinkReplayEngine.Result run(Loaded data, ModulationSettings settings, ModulationPolicy policy, AthCap athCap) {
+        return run(data, settings, policy, athCap, null);
+    }
+
+    /** Idem avec une demande de retour dans la bande ({@code null} = aucune : résultat identique au rejeu sans demande). */
+    MultiLinkReplayEngine.Result run(Loaded data, ModulationSettings settings, ModulationPolicy policy, AthCap athCap,
+                                     MultiLinkReplayEngine.ReturnReplay returnReplay) {
         return MultiLinkReplayEngine.run(new MultiLinkReplayEngine.Input(data.links(), data.cash0(), settings,
-                modulationControl.current(), Map.of(), Map.of(), Map.of(), Map.of(), data.costs(), policy, athCap));
+                modulationControl.current(), Map.of(), Map.of(), Map.of(), Map.of(), data.costs(), policy, athCap, null, returnReplay));
     }
 
     /**

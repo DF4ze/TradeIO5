@@ -54,6 +54,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -197,6 +198,32 @@ class OrderPlanServiceTest {
         var asset = planRepository.findFirstByUserAndDayOrderByRevisionDesc(alice, DAY).orElseThrow().getAssets().getFirst();
         assertEquals(0, BigDecimal.ONE.compareTo(asset.getCarryOutUsd()));
         assertEquals(0, BigDecimal.ONE.compareTo(asset.getBaseAmount()));
+    }
+
+    @Test
+    @DisplayName("Origine RETURN : posée sur la ligne d'actif (et dans le hash) si le journal live porte un retour appliqué ; nulle sinon")
+    void originReturnPersisted() {
+        seed(alice, "PAXG", 1, true);
+        var run = runRepository.findAll().getFirst();
+        List<AssetInput> seen = new java.util.ArrayList<>();
+        Long walletId = bindingRepository.findAll().getFirst().getWallet().getId();
+        when(planner.plan(anyList())).thenAnswer(inv -> {
+            seen.addAll(inv.getArgument(0));
+            return new PlanDraft(List.of(new PlanDraft.AssetDraft("PAXG", 0, walletId, RainbowLiveAction.BUY, AssetPlanOutcome.BLOCKED,
+                    fr.ses10doigts.tradeIO5.model.entity.execution.PlanBlockReason.BELOW_MIN, null, null, null, List.of())),
+                    PlanStatus.BLOCKED, null, null, "PAXG:BELOW_MIN");
+        });
+        service(new ExecutionSettings(), runsWithBase(1.0)).planAll(DAY);
+        assertNull(seen.getFirst().origin());
+        assertNull(planRepository.findFirstByUserAndDayOrderByRevisionDesc(alice, DAY).orElseThrow().getAssets().getFirst().getOrigin());
+
+        run.getLive().setModulation("{\"return\":{\"applied\":true,\"signalOpposite\":false}}");
+        runRepository.save(run);
+        seen.clear();
+        service(new ExecutionSettings(), runsWithBase(1.0)).planAll(DAY);
+        assertEquals(fr.ses10doigts.tradeIO5.model.entity.execution.PlanOrigin.RETURN, seen.getFirst().origin());
+        assertEquals(fr.ses10doigts.tradeIO5.model.entity.execution.PlanOrigin.RETURN,
+                planRepository.findFirstByUserAndDayOrderByRevisionDesc(alice, DAY).orElseThrow().getAssets().getFirst().getOrigin());
     }
 
     private void seed(User user, String asset, double amount, boolean enabled) {

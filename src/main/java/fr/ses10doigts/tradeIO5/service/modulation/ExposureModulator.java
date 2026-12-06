@@ -10,7 +10,7 @@ package fr.ses10doigts.tradeIO5.service.modulation;
 public final class ExposureModulator {
 
     private static final double EPSILON = 1e-9;
-    private static final double PERCENT = 100.0;
+    private static final double PERCENT = ModulationDefaults.PERCENT;
 
     /** Bande utilisateur et paramètres admin : {@code marginPct} en % de la largeur, {@code boost} = G (accentuation max). */
     public record Band(double min, double max, double marginPct, double boost) {

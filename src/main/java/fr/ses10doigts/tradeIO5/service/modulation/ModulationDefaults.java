@@ -112,6 +112,16 @@ public final class ModulationDefaults {
     public static final double NEUTRAL_POWER = 1d;
     public static final double NEUTRAL_BIAS = 0d;
 
+    /** Conversion pourcentage / fraction, mutualisée (bande, marge, retour dans la bande). */
+    public static final double PERCENT = 100d;
+
+    /**
+     * Retour dans la bande ({@code ReturnCore}) : part de l'écart à la cible visée chaque jour (« écart / 2 », avant plancher de marge) et
+     * avancement maximal d'une demande (1 = cible atteinte ; mode immédiat).
+     */
+    public static final double RETURN_GAP_FRACTION = 0.5d;
+    public static final double RETURN_FULL_PROGRESS = 1d;
+
     /** Bornes de l'exposition (en % de la valeur du portefeuille). */
     public static final double EXPOSURE_FLOOR_PCT = 0d;
     public static final double EXPOSURE_CEILING_PCT = 100d;

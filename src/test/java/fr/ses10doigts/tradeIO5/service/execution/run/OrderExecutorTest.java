@@ -278,6 +278,54 @@ class OrderExecutorTest {
         assertTrue(plan.getExecutionBlockReason().contains("BTC@10:CAP_ABSOLUTE_ORDER_CLAMPED"), plan.getExecutionBlockReason());
     }
 
+    /** L'actif ajouté devient un ordre de retour dans la bande (plafonds et compteur dédiés). */
+    private void markReturn() {
+        plan.getAssets().getLast().setOrigin(fr.ses10doigts.tradeIO5.model.entity.execution.PlanOrigin.RETURN);
+    }
+
+    @Test
+    @DisplayName("Retour : plafond dédié par ordre (20) plus serré que l'absolu ordinaire (30) : ordre limité + alerte CAP_ABSOLUTE_ORDER_CLAMPED")
+    void returnOrderCapClamps() {
+        addAsset("BTC", btcUsdc, "28", 100L);
+        markReturn();
+        baseAmount = new BigDecimal("50");
+        control.setReturnMaxOrderUsd(new BigDecimal("20"));
+        control.setReturnMaxDayUsd(new BigDecimal("100"));
+        ExecutionResult r = runLive();
+        assertTrue(r.blocked().isEmpty());
+        assertEquals(0, new BigDecimal("0.0002").compareTo(exchange.submitted.getFirst().sz()), "28 USD voulus => 20 USD (plafond retour)");
+        assertTrue(plan.getExecutionBlockReason().contains("BTC@10:CAP_ABSOLUTE_ORDER_CLAMPED"), plan.getExecutionBlockReason());
+    }
+
+    @Test
+    @DisplayName("Retour : le compteur journalier du DCA n'est pas consommé par le retour (90 USD de DCA du jour, 8 USD de retour <= 10 USD dédiés)")
+    void returnDayCapIgnoresDca() {
+        addAsset("BTC", btcUsdc, "8", 100L);
+        markReturn();
+        baseAmount = new BigDecimal("50");
+        control.setReturnMaxOrderUsd(new BigDecimal("30"));
+        control.setReturnMaxDayUsd(new BigDecimal("10"));
+        RainbowLiveOrderStep earlierDca = RainbowLiveOrderStep.builder().id(7L).assetSymbol("BTC").instId("BTC-USDC")
+                .quoteAmount(new BigDecimal("90")).status(StepStatus.FILLED).build();
+        when(steps.findSentSince(any(), any(), any())).thenReturn(List.of(earlierDca));
+        assertTrue(runLive().blocked().isEmpty());
+    }
+
+    @Test
+    @DisplayName("Retour : plafond journalier dédié bloquant (5 USD déjà envoyés en retour + 8 > 10)")
+    void returnDayCapBlocks() {
+        addAsset("BTC", btcUsdc, "8", 100L);
+        markReturn();
+        baseAmount = new BigDecimal("50");
+        control.setReturnMaxOrderUsd(new BigDecimal("30"));
+        control.setReturnMaxDayUsd(new BigDecimal("10"));
+        RainbowLiveOrderStep earlierReturn = RainbowLiveOrderStep.builder().id(8L).assetSymbol("BTC").instId("BTC-USDC")
+                .quoteAmount(new BigDecimal("5")).status(StepStatus.FILLED).build();
+        when(steps.findSentReturnSince(any(), any(), any())).thenReturn(List.of(earlierReturn));
+        assertEquals(ExecutionBlockReason.CAP_ABSOLUTE_DAY, runLive().blocked().get("BTC@10"));
+        assertEquals(0, exchange.totalCalls());
+    }
+
     @Test
     @DisplayName("Plafond par jour (absolu) : reste bloquant")
     void absoluteDayCapBlocks() {
