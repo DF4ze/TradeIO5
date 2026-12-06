@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-11-07
-modifié_le: 2026-11-24
-empreinte: 471a0eaa37
+modifié_le: 2026-12-06
+empreinte: 24e288ba7e
 ---
 # Endpoints REST — Rainbow live (bindings, wallet, décisions, modulation, run)
 

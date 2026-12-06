@@ -2,8 +2,8 @@
 statut: decision
 sujet: actifs-dynamiques
 cree_le: 2026-11-24
-modifié_le: 2026-11-24
-empreinte: c0486fefee
+modifié_le: 2026-12-06
+empreinte: b72ecc3f36
 ---
 # Actifs dynamiques (liste d'actifs non figée)
 

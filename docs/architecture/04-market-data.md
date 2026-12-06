@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-11-10
-modifié_le: 2026-12-04
-empreinte: ecb5961f60
+modifié_le: 2026-12-06
+empreinte: 4a7fad82f2
 ---
 # Données de marché (candles)
 

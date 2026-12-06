@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-11-11
-modifié_le: 2026-12-05
-empreinte: 13edad302e
+modifié_le: 2026-12-06
+empreinte: 96e344a008
 ---
 # Flyway et défauts d'initialisation
 

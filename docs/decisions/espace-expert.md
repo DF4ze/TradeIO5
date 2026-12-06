@@ -3,8 +3,8 @@ statut: decision
 sujet: espace-expert
 cree_le: 2026-11-10
 origine: memoire-claude-migree
-modifié_le: 2026-12-05
-empreinte: 037e850312
+modifié_le: 2026-12-06
+empreinte: 30287dc514
 ---
 # espace-expert
 

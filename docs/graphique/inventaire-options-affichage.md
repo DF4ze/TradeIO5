@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-11-06
-modifié_le: 2026-12-04
-empreinte: c1435ff112
+modifié_le: 2026-12-06
+empreinte: c2d9cfd9f5
 ---
 # Inventaire GUI — actions utilisateur et informations affichées
 

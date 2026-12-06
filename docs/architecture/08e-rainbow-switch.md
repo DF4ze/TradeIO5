@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-12-05
-modifié_le: 2026-12-05
-empreinte: eaa5889f86
+modifié_le: 2026-12-06
+empreinte: 6dcb2ffd60
 ---
 # Rainbow — Options de switch Bull / Bear
 

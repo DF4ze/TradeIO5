@@ -3,8 +3,8 @@ statut: decision
 sujet: liens-strategie-provider-actif
 cree_le: 2026-11-10
 origine: memoire-claude-migree
-modifié_le: 2026-11-10
-empreinte: 22a2acc359
+modifié_le: 2026-12-06
+empreinte: 1f46fbf41c
 ---
 # liens-strategie-provider-actif
 

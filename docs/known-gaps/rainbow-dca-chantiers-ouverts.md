@@ -1,8 +1,8 @@
 ---
 statut: gap
 vérifié_le: 2026-10-11
-modifié_le: 2026-11-14
-empreinte: ff45c9cb04
+modifié_le: 2026-12-06
+empreinte: 2b10d4c5a5
 ---
 # Rainbow DCA ATR — chantiers ouverts
 

@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-11-07
-modifié_le: 2026-12-02
-empreinte: 88e016e18c
+modifié_le: 2026-12-06
+empreinte: f8f2c1a13d
 ---
 # Ports d'ordres par exchange et testeur d'ordre
 
