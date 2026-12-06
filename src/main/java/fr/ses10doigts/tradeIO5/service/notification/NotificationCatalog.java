@@ -33,6 +33,7 @@ public enum NotificationCatalog {
     NOT_TRADABLE(NotificationFlow.USER, Theme.LINKS, Level.IMPORTANT, "Actif non tradable", "Aucun chemin sans monnaie fiat sur cet exchange."),
     BAND_LIMIT(NotificationFlow.USER, Theme.LINKS, Level.INFO, "Borne d'exposition atteinte", "Un ordre a été ramené à zéro par votre bande d'exposition."),
     REGIME_SWITCH(NotificationFlow.USER, Theme.STRATEGY, Level.IMPORTANT, "Changement de régime Bull / Bear", "La stratégie change de jeu de réglages."),
+    CARRY(NotificationFlow.USER, Theme.STRATEGY, Level.INFO, "Achat reporté (carry)", "Un achat sous le minimum du provider est reporté au jour suivant."),
     /** Source à venir : déclaré, jamais émis ni affiché. */
     MACRO_EVENT(NotificationFlow.USER, Theme.STRATEGY, Level.IMPORTANT, "Évènement macro", "Calendrier macro et fenêtres de risque."),
     ORDERS_EXECUTED(NotificationFlow.USER, Theme.SUMMARY, Level.INFO, "Ordres réels exécutés", "Regroupés dans le récap quotidien."),

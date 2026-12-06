@@ -7,6 +7,8 @@ public enum NotificationType {
     BUY_BLOCKED, DATA_UNAVAILABLE, NOT_TRADABLE, CREDENTIAL_PROBLEM, PLAN_PROBLEM, PLAN_INCOMPLETE, ORDER_UNKNOWN, TRANSIT_STOCK, LINK_SUSPENDED,
     /** Événements sans bannière ({@code UserEventDetector}). */
     REGIME_SWITCH, BAND_LIMIT, ORDER_CLAMPED,
+    /** Achat reporté (carry) sous le minimum du provider ; condition qui dure jusqu'à l'achat ({@code UserEventDetector}). */
+    CARRY,
     /** Récap quotidien des événements du jour (flux USER, INFO) ; ni alerte ni type coupable : voir {@code DailyRecapService}. */
     DAILY_RECAP,
     /** Alarme SYSTEM du Docteur (WARN / CRIT), flux ADMIN. */

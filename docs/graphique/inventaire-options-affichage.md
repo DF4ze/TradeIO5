@@ -52,7 +52,7 @@ Unique par (user, actif, wallet). `GET /api/rainbow-live/bindings`, `POST` (cré
 | Réglage | Champ | Contraintes / effet |
 |---|---|---|
 | Wallet | `walletId` | du user ; clé unique (actif, wallet) ⇒ 409 si déjà lié |
-| Montant de base du lien | `baseAmount` (> 0, fini) ; `resetBaseAmount=true` | vide = montant du preset Rainbow joué ; ne met à l'échelle que les **achats** ; modifier le montant remet le **carry à zéro** (le dire à l'utilisateur) |
+| Montant de base du lien | `baseAmount` (> 0, fini) ; `resetBaseAmount=true` | vide = montant du preset Rainbow joué ; ne met à l'échelle que les **achats** ; modifier le montant du lien **ne remet pas** le carry à zéro (le carry n'est remis à zéro que si le `baseAmount` du preset change) ; l'UI le dit quand un carry est en cours |
 | Achat minimum | `PUT /{id}` `minBuyUsd` (`resetMinBuy` pour retirer) | sous ce montant l'achat est reporté en carry |
 | Part de la position offerte | `bagPercent` 0–100 (défaut 100) | dynamique : % de la position réelle que la stratégie peut vendre |
 | Priorité de passage du cash | `priority` | défaut = rang d'actif (BTC 0, ETH 1, PAXG 2) ; ordre de consommation du cash commun |
@@ -89,7 +89,7 @@ Effet : le Rainbow reste seul à acheter/vendre ; la modulation ne fait que chan
 
 ### 1.6 Carry (mise sous le minimum du provider)
 
-Aucune action dédiée : l'utilisateur **augmente sa mise** (`baseAmount` du lien) ou laisse le report s'accumuler. Option de carry toujours visible [Prévu] ; carry sur `INSUFFICIENT_FUNDS` = idée, non retenue.
+Aucune action dédiée : l'utilisateur **augmente sa mise** (`baseAmount` du lien) ou laisse le report s'accumuler. Affichage seul [OK] : puce « Carry » (Actifs gérés), « repris / reporté » (Journal), carte Accueil, notification `CARRY` ; pas d'interrupteur. `INSUFFICIENT_FUNDS` : écarté.
 
 ### 1.7 Ce que l'utilisateur ne peut PAS faire
 

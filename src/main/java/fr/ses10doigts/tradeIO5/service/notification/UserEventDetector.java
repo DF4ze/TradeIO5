@@ -1,5 +1,6 @@
 package fr.ses10doigts.tradeIO5.service.notification;
 
+import fr.ses10doigts.tradeIO5.model.dto.execution.OrderPlanDtos.AssetDto;
 import fr.ses10doigts.tradeIO5.model.dto.execution.OrderPlanDtos.PlanDto;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.AssetAffectation;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.BindingExecutionMode;
@@ -23,6 +24,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -34,7 +36,7 @@ import java.util.Optional;
 
 /**
  * Événements du flux user qui ne sont pas des alertes affichées en bannière : ordre limité au plafond, borne d'exposition atteinte, changement de
- * jeu Bull / Bear. Lecture en base uniquement, aucun appel exchange.
+ * jeu Bull / Bear, achat reporté (carry). Lecture en base uniquement, aucun appel exchange.
  */
 @Component
 @RequiredArgsConstructor
@@ -52,7 +54,9 @@ public class UserEventDetector {
         List<RainbowLiveBinding> active = bindings.findByUserOrderByPriorityAscAssetSymbolAsc(user).stream()
                 .filter(b -> b.executionMode() != BindingExecutionMode.DISABLED).toList();
         List<NotificationEvent> out = new ArrayList<>();
-        planQuery.latest(user).flatMap(UserEventDetector::clamped).ifPresent(out::add);
+        Optional<PlanDto> latest = planQuery.latest(user);
+        latest.flatMap(UserEventDetector::clamped).ifPresent(out::add);
+        latest.ifPresent(plan -> out.addAll(carries(plan)));
         out.addAll(bandLimits(user, active, today));
         out.addAll(regimeSwitches(active, today));
         return out;
@@ -64,6 +68,21 @@ public class UserEventDetector {
             return Optional.empty();
         }
         return Optional.of(event(NotificationType.ORDER_CLAMPED, plan.day().toString(), "Ordre limité au plafond (" + reason + ")", null));
+    }
+
+    /**
+     * Carry : une notification par ligne d'actif du dernier plan dont le report sortant est positif (état dérivé du plan, pas de compteur). Les
+     * lignes en simulation sont ignorées (rien n'est réellement reporté). Clé par lien (wallet × actif) : elle disparaît, donc la notification
+     * se clôt, dès que le carry retombe à 0 (achat passé). Le montant du message est celui du report à l'ouverture.
+     */
+    static List<NotificationEvent> carries(PlanDto plan) {
+        return plan.assets().stream().filter(a -> !a.simulated() && a.carryOutUsd() != null && a.carryOutUsd().signum() > 0)
+                .map(a -> event(NotificationType.CARRY, a.walletId() + ":" + a.assetSymbol(), carryMessage(a), a.assetSymbol())).toList();
+    }
+
+    private static String carryMessage(AssetDto a) {
+        return "Achat de " + a.carryOutUsd().setScale(2, RoundingMode.HALF_UP).toPlainString() + " USDC reporté sur " + a.assetSymbol()
+                + " (sous le minimum du provider)";
     }
 
     /**

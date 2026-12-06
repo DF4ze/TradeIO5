@@ -27,9 +27,8 @@ Besoin : pouvoir régler ses `asset_provider` depuis la GUI, au minimum :
 
 Besoin : une vue **liste des exécutions** (plans/étapes réels) avec pour chacune : état, mise, chemin, frais (réels et Fee Test), slippage, raison de blocage, horodatages, tous les détails ; **filtrer et rechercher** (par période, actif, binding/wallet, statut, raison).
 
-Carry (chantier décidé, non codé, cf. [`../known-gaps/rainbow-dca-chantiers-ouverts.md`](../known-gaps/rainbow-dca-chantiers-ouverts.md) §5d) : quand la mise du jour est sous le minimum du provider (`BELOW_MIN`), elle est reportée au run suivant, cumulée jusqu'à ce que l'ordre passe. L'interface doit :
-- **signaler** qu'un binding est en carry (badge sur le binding et sur l'exécution concernée) et afficher la **somme actuelle reportée** ;
-- rendre visible que l'utilisateur a le choix : **augmenter sa mise** ou laisser le report continuer ;
-- afficher dans le journal le carry entrant et sortant de chaque exécution ;
-- rendre l'option de carry **toujours visible** pour l'utilisateur ; le carry est remis à zéro quand il modifie son base amount (le prévenir : sinon un achat plus gros que prévu surprendrait) ;
-- idée : proposer aussi le carry sur `INSUFFICIENT_FUNDS` (aujourd'hui seul `BELOW_MIN` reporte).
+Carry (affichage fait, cf. [`../known-gaps/rainbow-dca-chantiers-ouverts.md`](../known-gaps/rainbow-dca-chantiers-ouverts.md) §5d) : quand la mise du jour est sous le minimum du provider (`BELOW_MIN`), elle est reportée au run suivant, cumulée jusqu'à ce que l'ordre passe. L'interface :
+- signale le lien en carry (puce sur le lien, Actifs gérés) avec la **somme actuelle reportée** ;
+- affiche dans le journal le carry entrant et sortant de chaque exécution ;
+- prévient, dans les réglages du lien, que changer le montant de base du lien ne remet pas le carry à zéro ;
+- n'a pas d'interrupteur : le carry est automatique.

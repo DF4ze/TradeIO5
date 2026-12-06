@@ -389,7 +389,7 @@
       if (!out.length && !inn.length) return ui.empty('Rien de reporté', 'Les montants trop petits pour l\'exchange sont reportés au jour suivant.');
       return [h('div', { class: 'num value-lg warn' }, F.usd(total)), h('div', { class: 'muted small' }, 'à reporter au prochain jour (sous le minimum de l\'exchange)'),
         h('div', { class: 'list' }, out.concat(inn.filter((a) => !out.includes(a))).map((a) => h('div', { class: 'item' }, h('span', { class: 'carry', 'aria-hidden': 'true' }), h('span', { class: 'num' }, a.assetSymbol),
-          h('span', { class: 'grow' }), h('span', { class: 'small muted' }, (a.carryInUsd > 0 ? 'repris ' + F.usd(a.carryInUsd) : '') + (a.carryOutUsd > 0 ? ' reporté ' + F.usd(a.carryOutUsd) : '')))))];
+          h('span', { class: 'grow' }), h('span', { class: 'small muted' }, ui.carryLabel(a.carryInUsd, a.carryOutUsd)))))];
     });
   }
 

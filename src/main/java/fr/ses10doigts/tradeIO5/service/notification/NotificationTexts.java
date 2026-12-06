@@ -27,6 +27,7 @@ public final class NotificationTexts {
             case REGIME_SWITCH -> "changement de régime Bull / Bear";
             case BAND_LIMIT -> "borne d'exposition atteinte";
             case ORDER_CLAMPED -> "ordre limité au plafond";
+            case CARRY -> "achat reporté (carry)";
             case TRANSIT_STOCK -> "stock en transit";
             case LINK_SUSPENDED -> "lien suspendu";
             case DAILY_RECAP -> "récap quotidien";

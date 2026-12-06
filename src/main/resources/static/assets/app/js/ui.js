@@ -87,6 +87,8 @@
     return el;
   };
   ui.note = (text) => h('div', { class: 'note' }, text);
+  /** Libellé du carry d'une ligne d'actif du plan (« repris X », « reporté X ») ; vide si aucun. */
+  ui.carryLabel = (inUsd, outUsd) => [Number(inUsd) > 0 ? 'repris ' + F.usd(inUsd) : '', Number(outUsd) > 0 ? 'reporté ' + F.usd(outUsd) : ''].filter(Boolean).join(' · ');
 
   // ---------- états ----------
   ui.loading = function (lines) {

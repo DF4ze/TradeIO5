@@ -21,6 +21,7 @@ empreinte: faed275474
 - **Récap quotidien** : les ordres réels exécutés vont dans le récap, pas en notif unitaire. L'heure du récap est un paramètre de notification du user : défaut **10:00**, dans le fuseau du user. Récap actif par défaut sur On App, Mail et Telegram ; sur Mail et Telegram : comptes et actifs seulement, **sans montant**. Rien à dire = pas de récap.
 - **Heures calmes** (lot D) : plage par user pendant laquelle les remises Telegram / Mail sont différées (On App inchangé), désactivées par défaut. Seule l'alarme SYSTEM CRIT du flux admin n'est jamais différée ; « actif à valider » et le flux user le sont.
 - **Fuseau par user** (défaut Europe/Paris), rangé avec les réglages de notification, pour les heures calmes et le récap.
+- **Carry** : un achat reporté sous le minimum du provider est notifié une fois par lien (pas de relance tant que le report dure, clôture quand l'achat passe) ; lignes en simulation ignorées ; événement informatif, sans montant hors de l'app.
 - **Digest au réveil** : les remises différées sont regroupées en un message par canal (Telegram : un par bot ; Mail : un seul, flux user et admin réunis) ; une seule en attente = envoi tel quel ; éligibilité revérifiée au réveil.
 - GUI : **cloche** (badge non-lus) dans l'en-tête ; **menu sur le pseudo** (Réglages utilisateur, Notifications, Déconnexion) ; préférences dans Réglages utilisateur, présentées en **tableau** événements × canaux (comme le tableau des défauts ci-dessous).
 - **Telegram** : deux bots, un **système** (flux admin) et un **user** (événements du compte).
@@ -38,7 +39,7 @@ Défauts (source dans le code : `NotificationCatalog`) :
 |---|---|---|---|---|
 | clé rejetée, plan bloqué / échoué, issue d'ordre inconnue | 🔒 | ✔ | ✔ | ✔ |
 | plan partiel / expiré, lien suspendu, achat bloqué, non tradable, transit, switch de régime | ✔ | ✔ | · | ✔ |
-| données indisponibles, borne d'exposition, ordre limité | ✔ | · | · | ✔ |
+| données indisponibles, borne d'exposition, ordre limité, achat reporté (carry) | ✔ | · | · | ✔ |
 | ordres exécutés | — | — | — | ✔ |
 | récap quotidien | ✔ | ✔ | ✔ | — |
 | admin : alarme système CRIT | 🔒 | ✔ | ✔ | — |

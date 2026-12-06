@@ -8,13 +8,14 @@
 
   async function load() {
     const iso = (o) => new Date(Date.now() + o * 86400000).toISOString().slice(0, 10);
-    const [bindings, live, perf, hold, presets, decisions] = await Promise.all([
+    const [bindings, live, perf, hold, presets, decisions, plan] = await Promise.all([
       TIO.get(BIND),
       TIO.safe(TIO.get('/api/rainbow-live/live-wallet'), []),
       TIO.safe(TIO.get('/api/portfolio/asset-performance'), []),
       TIO.safe(TIO.get('/api/portfolio/holdings'), null),
       TIO.safe(TIO.get('/api/rainbow-live/affectations'), []),
-      TIO.safe(TIO.get('/api/rainbow-live/decisions' + TIO.qs({ from: iso(-30), to: iso(0) })), [])]);
+      TIO.safe(TIO.get('/api/rainbow-live/decisions' + TIO.qs({ from: iso(-30), to: iso(0) })), []),
+      TIO.safe(TIO.getOnce('/api/rainbow-live/execution-plans/latest'), null)]);
     // Affectations proposées par lien (actif x provider), triées côté serveur : correspondance de provider, Système, puis les vôtres
     const pairs = [...new Set(bindings.map((b) => b.assetSymbol + '|' + (b.exchange || '')))];
     const affLists = await Promise.all(pairs.map((k) => { const [a, ex] = k.split('|'); return TIO.safe(TIO.get('/api/rainbow-live/affectations' + TIO.qs({ asset: a, provider: ex || undefined })), []); }));
@@ -25,6 +26,8 @@
     const liveBy = Object.fromEntries(live.map((l) => [l.assetSymbol, l]));
     const perfBy = Object.fromEntries(perf.map((p) => [p.assetSymbol, p]));
     const presetBase = Object.fromEntries(presets.map((p) => [p.id, p.globals && p.globals.baseAmount]));
+    // carry en cours par lien (wallet x actif) : report sortant du dernier plan
+    const carryBy = Object.fromEntries(((plan && plan.assets) || []).filter((a) => Number(a.carryOutUsd) > 0).map((a) => [a.walletId + '|' + a.assetSymbol, Number(a.carryOutUsd)]));
     const lines = Object.fromEntries(((hold && hold.assets) || []).map((l) => [l.assetSymbol, l]));
     const count = {};
     bindings.forEach((b) => { count[b.assetSymbol] = (count[b.assetSymbol] || 0) + 1; });
@@ -37,7 +40,7 @@
       const line = lines[b.assetSymbol];
       const part = line && (line.parts || []).find((x) => x.walletId === b.walletId);
       const pos = part ? { quantity: part.quantity, value: part.value } : (line && !(line.parts || []).length ? { quantity: line.quantity, value: line.value } : null);
-      return { b, live: liveBy[b.assetSymbol] || null, state: TIO.stateText(stateBy[b.id]), perf: perfOf(perfBy[b.assetSymbol], b.walletId), pos, presetBase: presetBase[b.affectationId], affs: affBy[b.assetSymbol + '|' + (b.exchange || '')] || [], shared: count[b.assetSymbol] > 1 };
+      return { b, carry: carryBy[b.walletId + '|' + b.assetSymbol] || 0, live: liveBy[b.assetSymbol] || null, state: TIO.stateText(stateBy[b.id]), perf: perfOf(perfBy[b.assetSymbol], b.walletId), pos, presetBase: presetBase[b.affectationId], affs: affBy[b.assetSymbol + '|' + (b.exchange || '')] || [], shared: count[b.assetSymbol] > 1 };
     });
     // groupes par provider, du plus gros au plus petit
     const groups = new Map();
@@ -113,7 +116,8 @@
     const amount = h('input', { type: 'number', min: '0', step: 'any', value: b.baseAmount ?? '', placeholder: TIO.isNum(item.presetBase) ? String(item.presetBase) : 'preset', inputmode: 'decimal' });
     const saveAmount = h('button', { class: 'btn', type: 'button', onclick: () => {
       const v = amount.value === '' ? null : Number(amount.value);
-      call(() => TIO.api('PUT', BIND + '/' + b.id, v === null ? { resetBaseAmount: true } : { baseAmount: v }), 'Montant de base enregistré');
+      call(() => TIO.api('PUT', BIND + '/' + b.id, v === null ? { resetBaseAmount: true } : { baseAmount: v }),
+        'Montant de base enregistré' + (item.carry > 0 ? ' · carry de ' + F.usd(item.carry) + ' conservé, repris au prochain achat' : ''));
     } }, 'Enregistrer');
     const baseDesc = b.baseAmount == null
       ? 'Par jour avant modulation. Actuellement : ' + (TIO.isNum(item.presetBase) ? F.usd(item.presetBase, 0) : 'valeur du preset') + ' (preset). Vide = preset.'
@@ -131,6 +135,7 @@
       h('div', { class: 'muted small' }, TIO.labels.check[b.tradability] || ''),
       pathPanel(item, call),
       ui.setting('Montant de base', baseDesc, h('div', { class: 'row' }, h('div', { class: 'field', style: { width: '110px' } }, amount), saveAmount)),
+      item.carry > 0 ? ui.note('Carry en cours : ' + F.usd(item.carry) + ' (achat sous le minimum du provider, reporté). Changer le montant de base du lien ne le remet pas à zéro : il s\'ajoute au prochain achat. Seul un changement du montant de base du preset le remet à zéro.') : null,
       affectationSetting(item, call, zone),
       ui.setting('Exécution', EM.describe(EM.modeOf(b)), EM.control(item, refresh)),
     ];
@@ -172,7 +177,7 @@
       h('div', { class: 'asset-strat' }, st
         ? [h('div', { class: 'asset-strat-label' }, h('span', { class: 'jr-dot jr-dot--' + st.tone, 'aria-hidden': 'true' }), st.label), h('div', { class: 'muted small' }, st.detail)]
         : h('span', { class: 'muted small' }, 'Pas d\'état de stratégie')),
-      h('div', { class: 'asset-state' }, feeChip, decisionChip(item.live), exec),
+      h('div', { class: 'asset-state' }, feeChip, item.carry > 0 ? ui.chip('Carry ' + F.usd(item.carry), 'accent') : null, decisionChip(item.live), exec),
       h('div', { class: 'asset-val' }, h('div', { class: 'num' }, pos && TIO.isNum(pos.value) ? F.usd(pos.value, 0) : F.dash),
         h('div', { class: 'num small ' + TIO.sign(p && p.pnlPct) }, pnlText(p))));
     const det = h('details', { class: 'asset-item' }, head, settingsPanel(item, refresh));

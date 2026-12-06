@@ -103,6 +103,8 @@
       h('div', null, h('a', { class: 'btn', href: ficheHref(row) }, 'Voir sur la courbe →')),
       st ? h('div', { class: 'small' }, h('strong', null, st.label), h('div', { class: 'muted' }, st.detail)) : null,
       row.alert ? h('div', { class: 'warn small' }, row.alert.label + (pa && TIO.isNum(num(pa.costPct)) ? ' · coût du chemin ' + F.pct(num(pa.costPct), 2) : '')) : null,
+      pa && ui.carryLabel(pa.carryInUsd, pa.carryOutUsd) ? h('div', { class: 'small' }, h('span', { class: 'carry', 'aria-hidden': 'true' }), ' Carry : ' + ui.carryLabel(pa.carryInUsd, pa.carryOutUsd),
+        h('div', { class: 'muted' }, 'Un achat sous le minimum du provider est reporté et cumulé au jour suivant, jusqu\'à ce que l\'ordre passe.')) : null,
       pa && pa.simulated ? h('div', { class: 'muted small' }, 'Simulation : le plan est chiffré comme un vrai, mais rien n\'est envoyé à l\'exchange.') : null,
       pa && pa.warning ? h('div', { class: 'warn small' }, pa.warning) : null,
       pa && pa.steps && pa.steps.length ? h('div', { class: 'stack' }, h('strong', { class: 'small' }, 'Ordres'), pa.steps.map(stepLine)) : null,
@@ -117,6 +119,7 @@
       : row.action === 'BLOCKED' ? ui.chip('Bloqué', 'warn') : ui.chip('Rien à faire', 'plain');
     const out = row.planAsset && row.planAsset.outcome;
     const sim = row.planAsset && row.planAsset.simulated;
+    const carry = row.planAsset && ui.carryLabel(row.planAsset.carryInUsd, row.planAsset.carryOutUsd);
     const outChip = out === 'DISABLED' ? ui.chip('Désactivé', 'warn') : sim ? ui.chip('Simulation', 'sim') : out === 'OK' ? ui.chip('Prêt', 'ok') : null;
     const info = h('button', { class: 'btn jr-info', type: 'button', 'aria-label': 'Détail ' + row.symbol + (row.exchange ? ' ' + TIO.providerName(row.exchange) : '') }, 'ⓘ');
     info.addEventListener('click', () => TIO.ui.bubble(info, detailNode(row, day), 'Détail ' + row.symbol));
@@ -126,7 +129,7 @@
         h('div', { class: 'jr-asset-txt' },
           h('a', { class: 'jr-link', href: ficheHref(row), title: 'Voir ' + row.symbol + ' sur la courbe' }, h('strong', null, row.symbol)),
           row.exchange ? ui.providerTag(row.exchange) : h('span', { class: 'muted small' }, row.wallet || F.dash))),
-      h('div', { class: 'jr-dec' }, decisionChip, outChip),
+      h('div', { class: 'jr-dec' }, decisionChip, outChip, carry ? ui.chip(carry, 'accent') : null),
       h('div', { class: 'jr-state' }, st ? h('span', { class: 'jr-dot jr-dot--' + st.tone, 'aria-hidden': 'true' }) : null,
         st ? h('div', null, h('strong', null, st.label), h('div', { class: 'muted small' }, st.detail)) : h('span', { class: 'muted' }, F.dash)),
       h('div', { class: 'jr-amt num' }, row.amount !== null ? F.usd(row.amount) : h('span', { class: 'muted' }, F.dash)),
