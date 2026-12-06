@@ -10,6 +10,7 @@ empreinte: faed275474
 > Décisions de Clem (tranchées). Ne pas re-questionner sans demande explicite. Reste à faire : [`known-gaps/notifications.md`](../known-gaps/notifications.md).
 
 - Deux flux séparés : **user** (événements métier du user) et **admin** (alarmes Docteur). Un admin reçoit les deux : il est aussi un user, notifié de **ses propres** actifs (flux user), jamais de ceux des autres.
+- **Condition résolue** (alarme résolue, condition user disparue, escalade) : la notification On App passe **lue** et reste consultable (inactive), jamais supprimée. Récap quotidien exclu.
 - Trois canaux : **On App**, **Mail**, **Telegram**.
 - Notifs admin = alarmes SYSTEM ; STRATEGY consultatif ([`docteur-admin-ux.md`](docteur-admin-ux.md)), **sauf « actif à valider »** (nouvelle proposition d'actif), notifié aux admins.
 - **Seuil de persistance** (lot D) : une alarme STRATEGY sur lien actif reste INFO **3 jours** (configurable) avant WARN ; elle s'applique au lien suspendu **et** au plan en défaut (fonds, plafond : série de jours consécutifs d'un même user). La notification user d'une paire retirée / provider déconnecté ([`actifs-dynamiques.md`](actifs-dynamiques.md)) se déclenche au passage WARN.

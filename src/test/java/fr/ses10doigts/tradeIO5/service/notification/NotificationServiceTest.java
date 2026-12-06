@@ -94,6 +94,8 @@ class NotificationServiceTest {
         NotificationPageDto afterClear = service.list(alice, false, 0, 20);
         assertEquals(1, afterClear.total());
         assertFalse(afterClear.items().getFirst().active());
+        assertNotNull(afterClear.items().getFirst().readAt());
+        assertEquals(0, service.unreadCount(alice).total());
 
         service.syncUserFlow(alice, List.of(user("BUY_BLOCKED:7", NotificationSeverity.WARNING)));
         assertEquals(2, service.list(alice, false, 0, 20).total());

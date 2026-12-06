@@ -24,7 +24,7 @@ Décisions (dont défauts et verrous) : [`../decisions/notifications.md`](../dec
 - API `/api/user/notifications/preferences` (`NotificationMatrixService`) : sections, colonnes (canal configuré ou motif), lignes et cases ; le front n'a aucune liste ni défaut en dur.
 
 ## Notifier à la transition
-`NotificationService.publish` : si aucune notification n'est ouverte (`cleared_at` nul) pour `(destinataire, dedupKey)` → création + remise On App. Tant que la condition dure, rien de plus, **lue ou non**. Gravité en hausse → l'ancienne est clôturée et une nouvelle est créée ; gravité égale ou en baisse → rien. Condition disparue → `cleared_at` posé, la notification reste consultable ; réapparition → nouvelle notification.
+`NotificationService.publish` : si aucune notification n'est ouverte (`cleared_at` nul) pour `(destinataire, dedupKey)` → création + remise On App. Tant que la condition dure, rien de plus, **lue ou non**. Gravité en hausse → l'ancienne est clôturée et une nouvelle est créée ; gravité égale ou en baisse → rien. Condition disparue → `cleared_at` posé **et `read_at` aussi** (badge de la cloche = conditions actives seulement), la notification reste consultable (`active=false`) ; réapparition → nouvelle notification.
 
 ## Deux flux séparés
 Un admin est aussi un user : il reçoit le flux USER pour **ses propres** actifs et, en plus, le flux ADMIN. Un user ne voit jamais le flux d'un autre ; le flux ADMIN n'est créé que pour les admins actifs (`ROLE_ADMIN`, non archivés) et filtré côté serveur à la lecture.

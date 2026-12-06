@@ -70,7 +70,7 @@ public class NotificationService {
             if (event.severity().rank() <= current.getSeverity().rank()) {
                 return false;
             }
-            current.setClearedAt(now);
+            close(current, now);
             notifications.save(current);
         }
         Notification created = notifications.save(Notification.builder().user(recipient).flow(event.flow()).type(event.type())
@@ -113,7 +113,7 @@ public class NotificationService {
             if (NotificationCatalog.of(open.getType(), open.getSeverity()).oneShot() && !outdated(open, keys, now)) {
                 continue;
             }
-            open.setClearedAt(now);
+            close(open, now);
             notifications.save(open);
             log.info("Notification {} clôturée pour {} (condition disparue) {}", open.getType(), user.getUsername(), open.getDedupKey());
         }
@@ -124,6 +124,14 @@ public class NotificationService {
         String target = open.getDedupKey().substring(0, open.getDedupKey().lastIndexOf(':') + 1);
         return open.getCreatedAt().isBefore(now.minus(Duration.ofDays(NotificationDefaults.ONE_SHOT_TTL_DAYS)))
                 || keys.stream().anyMatch(k -> k.startsWith(target));
+    }
+
+    /** Clôt une notification : condition disparue => aussi marquée lue (le badge de la cloche ne compte plus que les conditions actives). */
+    private static void close(Notification n, Instant now) {
+        n.setClearedAt(now);
+        if (n.getReadAt() == null) {
+            n.setReadAt(now);
+        }
     }
 
     private Set<PreferenceChannel> wanted(User user, NotificationEvent event) {
@@ -143,7 +151,7 @@ public class NotificationService {
     public void clearForAdmins(String dedupKey) {
         Instant now = clock.now();
         for (Notification open : notifications.findByFlowAndDedupKeyAndClearedAtIsNull(NotificationFlow.ADMIN, dedupKey)) {
-            open.setClearedAt(now);
+            close(open, now);
             notifications.save(open);
         }
     }
