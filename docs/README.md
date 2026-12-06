@@ -1,8 +1,8 @@
 ---
 statut: index
 sujet: Table de routage de la documentation
-modifié_le: 2026-12-05
-empreinte: ab34eca765
+modifié_le: 2026-12-06
+empreinte: 7f19ed1474
 ---
 # TradeIO-5 — Documentation
 
@@ -33,7 +33,7 @@ Table de routage : ne lire que la ligne utile. Hiérarchie de confiance : `decis
 | [`decisions/docteur-admin-ux.md`](decisions/docteur-admin-ux.md) | Docteur, page admin d'exécution, kill switch |
 | [`decisions/espace-expert.md`](decisions/espace-expert.md) | presets système/expert, options au switch Bull / Bear |
 | [`decisions/flyway-defauts-presets.md`](decisions/flyway-defauts-presets.md) | Flyway, défauts, sauvegarde DB |
-| [`decisions/providers.md`](decisions/providers.md) | providers, Revolut X, monétisation |
+| [`decisions/providers.md`](decisions/providers.md) | providers, Revolut X, monétisation, protocole d'ajout d'un provider |
 | [`decisions/actifs-dynamiques.md`](decisions/actifs-dynamiques.md) | liste d'actifs non figée : source providers, éligibilité, simulation seule avant validation, liste noire, lots |
 | [`decisions/recette.md`](decisions/recette.md) | recette avant prod, go prod, données nettoyées |
 | [`decisions/notifications.md`](decisions/notifications.md) | notifications user / admin, canaux On App / Mail / Telegram, emplacement GUI, lots |
