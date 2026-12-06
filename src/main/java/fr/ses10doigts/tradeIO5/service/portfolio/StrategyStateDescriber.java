@@ -51,7 +51,7 @@ public final class StrategyStateDescriber {
                                           int cooldown, boolean locked) {
         return new StrategyStateDto(kind, s.getClose(), ref, trigger, s.getBoundDown2(), cooldown > 0 ? cooldown : null,
                 armedDays, locked, s.getZone(), s.getActiveSet(), s.getTrendRegime(),
-                s.getAthDistance(), s.getBuyFactor(), s.getSellFactor());
+                s.getAthDistance(), s.getBuyFactor(), s.getSellFactor(), s.getBuyKind(), s.getMultZone(), s.getSellKind());
     }
 
     private static Double below(Double ref, Double pct) {

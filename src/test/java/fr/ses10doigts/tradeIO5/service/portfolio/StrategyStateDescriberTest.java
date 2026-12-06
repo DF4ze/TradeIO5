@@ -85,4 +85,16 @@ class StrategyStateDescriberTest {
         assertFalse(idle.buyLocked());
         assertEquals(3, idle.zone());
     }
+
+    @Test
+    @DisplayName("nature du signal (achat déclenché ×3, multiplicateur de zone, vente) recopiée du signal figé ; nulle avant le suivi")
+    void signalNature() {
+        StrategyStateDto st = StrategyStateDescriber.describe(signal().buyKind("TRIGGERED").multZone(3.0).sellKind("NONE").build(), null, config());
+        assertEquals("TRIGGERED", st.buyKind());
+        assertEquals(3.0, st.multZone());
+        assertEquals("NONE", st.sellKind());
+        StrategyStateDto old = StrategyStateDescriber.describe(signal().build(), null, config());
+        assertNull(old.buyKind());
+        assertNull(old.multZone());
+    }
 }

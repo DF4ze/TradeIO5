@@ -47,6 +47,10 @@ Flyway est **actif** (local, recette, VPS prod depuis le 2026-11-11 ; prod à la
 
 `V27__wallet_virtuel_plus_haut.sql` : ajoute `wallet_peak` à `rainbow_live_engine_state` (défaut 0). Idempotente. Détail : [`../architecture/08e-rainbow-switch.md`](../architecture/08e-rainbow-switch.md).
 
+`V28__notification_carry.sql` : ajoute la valeur `CARRY` à l'enum natif `notification.type`. Idempotente. Détail : [`../architecture/16-notifications.md`](../architecture/16-notifications.md).
+
+`V29__signal_nature_achat_vente.sql` : ajoute à `rainbow_live_run` les colonnes nullables `signal_buy_kind`, `signal_mult_zone`, `signal_sell_kind`, `signal_sell_fraction` (nature du signal du jour : achat déclenché ×3, multiplicateur de zone, vente). Idempotente. Détail : [`../architecture/08a-rainbow-entites.md`](../architecture/08a-rainbow-entites.md).
+
 ## Restes legacy
 
 `V5__nettoyage_legacy.sql` (appliquée en prod le 2026-11-23) a supprimé les restes du modèle d'avant les Affectations (colonnes `preset_id` et leurs FK / uniques, tables `rainbow_live_preset`, `rainbow_live_trend_config`, `rainbow_asset_strategy`, `rainbow_live_user_settings`, colonne `rainbow_live_preset_event.strategy_revision`), idempotente. Restent à nettoyer : [`../known-gaps/nettoyages.md`](../known-gaps/nettoyages.md).

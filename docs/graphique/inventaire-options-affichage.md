@@ -226,7 +226,7 @@ Pastille de statut unique (OK / ATTENTION / BLOQUÉ / INCONNU, pointillé si don
 
 ### Décisions de cadrage (Lot 0)
 
-- **Widgets V1** : Patrimoine, Exposition, Décisions du jour, Puissance, Biais, Prix moyen vs cours, Reporté (carry), Cash et autonomie, Prochaine passe, Zone libre. Les autres widgets du catalogue ne sont pas construits (V2).
+- **Widgets V1** : Patrimoine, Exposition, Décisions du jour, Journal de décisions (calendrier 30 j), Puissance, Biais, Prix moyen vs cours, Reporté (carry), Cash et autonomie, Prochaine passe, Zone libre. Les autres widgets du catalogue ne sont pas construits (V2).
 - Modes Simple / Avancé : répartition du §5.
 - Historisation : les instantanés démarrent au premier jour de passe après déploiement, sans reconstruction rétroactive ; avant, l'affichage est « — ».
 - Répartition affichée = répartition **réelle** (aucune dépendance à l'étude de répartition cible).

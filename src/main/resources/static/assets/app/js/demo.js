@@ -71,7 +71,7 @@
   function demoState(a, d, action) {
     const close = a.price || 100, k = (d + a.id) % 5;
     const base = { close, down2: close * 0.8, zone: 3, activeSet: null, trendRegime: null, buyLocked: false, cooldownDays: null, armedDays: null, referencePrice: null, triggerPrice: null };
-    if (action === 'BUY') return Object.assign(base, { kind: 'WATCHING' });
+    if (action === 'BUY') return Object.assign(base, { kind: 'WATCHING', buyKind: (d + a.id) % 6 === 0 ? 'TRIGGERED' : 'ZONE', multZone: (d + a.id) % 6 === 0 ? 3 : 1 });
     if (k === 0) return Object.assign(base, { kind: 'BUY_TRAILING', referencePrice: close * 0.97, triggerPrice: close * 0.97 * 1.05, armedDays: 2 });
     if (k === 1) return Object.assign(base, { kind: 'LOCKED_UNTIL_DOWN2', buyLocked: true });
     if (k === 2) return Object.assign(base, { kind: 'COOLDOWN', cooldownDays: 3, buyLocked: true });
@@ -83,7 +83,7 @@
     for (const [symbol, a] of Object.entries(ASSETS)) {
       for (let d = 0; d < 30; d++) {
         const k = (d * 7 + a.id * 3) % 10;
-        const action = d === 0 ? a.action : k < 4 ? 'BUY' : k < 5 && symbol === 'PAXG' ? 'BLOCKED' : 'NONE';
+        const action = d === 0 ? a.action : k < 4 ? 'BUY' : k < 5 && symbol === 'PAXG' ? 'BLOCKED' : symbol === 'ETH' && d % 9 === 4 ? 'SELL' : 'NONE';
         const mod = modulationJournal(a, d);
         const buy = action === 'BUY';
         out.push({ bindingId: a.id, assetSymbol: symbol, walletId: a.wallet, day: iso(-d), status: 'OK', action,
@@ -102,9 +102,11 @@
         const k = (d * 7 + a.id * 3) % 10;
         const buy = (d === 0 ? a.action === 'BUY' : k < 4);
         const carry = symbol === 'ETH' && d % 5 === 2;
-        return { assetSymbol: symbol, action: buy ? 'BUY' : 'NONE', outcome: buy ? 'OK' : 'NO_ACTION', blockReason: null, costPct: buy ? 0.18 : null, feeTestLevel: buy ? 'GREEN' : null, warning: null,
+        const sell = symbol === 'ETH' && d % 9 === 4 && !buy;
+        const below = symbol === 'ETH' && d % 5 === 1 && !sell;   // achat sous le minimum de l'exchange : reporté au jour suivant
+        return { assetSymbol: symbol, action: sell ? 'SELL' : buy || below ? 'BUY' : 'NONE', outcome: below ? 'BLOCKED' : buy || sell ? 'OK' : 'NO_ACTION', blockReason: below ? 'BELOW_MIN' : null, costPct: buy ? 0.18 : null, feeTestLevel: buy ? 'GREEN' : null, warning: null,
           walletId: a.wallet, carryInUsd: carry ? 4.2 : 0, carryOutUsd: symbol === 'ETH' && d % 5 === 1 ? 4.2 : 0, simulated: symbol === 'PAXG',
-          steps: buy ? [{ rank: 1, instId: symbol + '-USDC', side: 'BUY', ordType: 'market', sz: null, px: null, quoteAmount: a.base, clOrdId: 'demo' + d + symbol, feePct: 0.08, spreadPct: 0.02, slippagePct: 0.03,
+          steps: buy && !below ? [{ rank: 1, instId: symbol + '-USDC', side: 'BUY', ordType: 'market', sz: null, px: null, quoteAmount: a.base, clOrdId: 'demo' + d + symbol, feePct: 0.08, spreadPct: 0.02, slippagePct: 0.03,
             estimation: null, status: executed ? 'FILLED' : 'PLANNED', filledSz: executed ? r2(a.base / a.price * 1e6) / 1e6 : null, avgFillPx: executed ? a.price : null, feeAmount: executed ? 0.02 : null, feeCurrency: 'USDC',
             receivedAmount: null, receivedCurrency: symbol, realSlippagePct: executed ? 0.04 : null, lastError: null }] : [] };
       });

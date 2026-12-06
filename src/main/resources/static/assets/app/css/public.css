@@ -30,15 +30,6 @@ body.pub { display: flex; flex-direction: column; min-height: 100vh; }
 .pub-slider .fill { clip-path: inset(0 calc(100% - var(--p)) 0 0); }
 .pub-slider .mark { position: absolute; top: 3px; width: 2px; height: 18px; background: var(--muted); opacity: .6; }
 .pub-slider b { position: absolute; top: 2px; left: var(--p); width: 20px; height: 20px; margin-left: -10px; border-radius: 50%; background: #f4f5fb; box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 35%, transparent), 0 2px 6px rgba(0,0,0,.35); }
-.pub-cal { display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; }
-.pub-cal i, .pub-leg i { display: block; aspect-ratio: 1; border-radius: 6px; background: var(--line); }
-.pub-cal .buy, .pub-leg .k-buy { background: var(--s3); }
-.pub-cal .boost, .pub-leg .k-boost { background: var(--s5); }
-.pub-cal .sell, .pub-leg .k-sell { background: var(--s0); }
-.pub-cal .carry, .pub-leg .k-carry { background: repeating-linear-gradient(135deg, var(--s1) 0 2px, transparent 2px 6px); border: 1px solid var(--s1); }
-.pub-leg { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; }
-.pub-leg li { display: inline-flex; align-items: center; gap: 6px; }
-.pub-leg i { width: 12px; aspect-ratio: auto; height: 12px; border-radius: 4px; }
 .pub-cta { align-items: flex-start; gap: 16px; padding: 28px var(--pad); }
 .pub-cta h2 { font-size: 24px; }
 .pub-foot { max-width: 1120px; width: 100%; margin: 0 auto; padding: 20px 16px 28px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }

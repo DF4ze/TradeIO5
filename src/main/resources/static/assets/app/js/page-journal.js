@@ -9,56 +9,11 @@
     ['LOCKED_UNTIL_DOWN2', 'Attente sous Down2'], ['BUY_TRAILING', "Trailing-stop d'achat"], ['WATCHING', 'En surveillance']];
   const WAITING = new Set(['MOON_ACTIVE', 'SELL_TRAILING', 'COOLDOWN', 'LOCKED_UNTIL_DOWN2', 'BUY_TRAILING']);
 
-  const isoDay = (offset) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
-  const num = (v) => (v === null || v === undefined || v === '' ? null : Number(v));
+  const { isoDay, num, buildDays } = TIO.journalCore;
   const plural = (n, one, many) => n + ' ' + (n > 1 ? many : one);
 
   const stateText = TIO.stateText;
 
-  // ---------- fusion décisions + plans + liens : jour -> lignes ----------
-  function buildDays(plans, decisions, bindings) {
-    const byWallet = new Map(), byId = new Map();
-    bindings.forEach((b) => { byId.set(b.id, b); byWallet.set(b.assetSymbol + '|' + b.walletId, b); });
-    const days = new Map();
-    const dayOf = (d) => { if (!days.has(d)) days.set(d, { day: d, plan: null, rows: new Map() }); return days.get(d); };
-    const rowOf = (day, symbol, walletId) => {
-      const key = symbol + '|' + walletId;
-      if (!day.rows.has(key)) {
-        const b = byWallet.get(key);
-        day.rows.set(key, { symbol, walletId, exchange: b ? b.exchange : null, wallet: b ? b.walletName : null, decision: null, planAsset: null, plan: null });
-      }
-      return day.rows.get(key);
-    };
-    decisions.forEach((d) => {
-      const day = dayOf(d.day), row = rowOf(day, d.assetSymbol, d.walletId);
-      row.decision = d;
-      const b = byId.get(d.bindingId);
-      if (b) { row.exchange = b.exchange; row.wallet = b.walletName; }
-    });
-    plans.forEach((p) => {
-      const day = dayOf(p.day);
-      if (!day.plan) {
-        day.plan = p;
-        (p.assets || []).forEach((a) => { const r = rowOf(day, a.assetSymbol, a.walletId); r.planAsset = a; r.plan = p; });
-      }
-    });
-    return [...days.values()].sort((a, b) => (a.day < b.day ? 1 : -1)).map((d) => {
-      d.rows = [...d.rows.values()].sort((a, b) => (a.symbol === b.symbol ? String(a.exchange).localeCompare(String(b.exchange)) : a.symbol.localeCompare(b.symbol)));
-      d.rows.forEach(enrich);
-      return d;
-    });
-  }
-  function enrich(r) {
-    const pa = r.planAsset, d = r.decision;
-    r.action = (pa && pa.action) || (d && d.action) || 'NONE';
-    r.state = d ? d.strategyState : null;
-    const fee = pa && pa.feeTestLevel;
-    const reason = (pa && pa.blockReason && pa.blockReason !== 'NONE') ? pa.blockReason : (d && d.blockReason && d.blockReason !== 'NONE') ? d.blockReason : null;
-    r.alert = fee === 'RED' ? { kind: 'down', label: TIO.labels.fee.RED } : fee === 'WARNING' ? { kind: 'warn', label: TIO.labels.fee.WARNING }
-      : reason ? { kind: 'down', label: TIO.blockLabel(reason) } : pa && pa.warning ? { kind: 'warn', label: 'Avertissement' } : null;
-    const step = pa && (pa.steps || [])[0];
-    r.amount = d && num(d.amountUsdc) > 0 ? num(d.amountUsdc) : step && num(step.quoteAmount) > 0 ? num(step.quoteAmount) : null;
-  }
   function summary(day) {
     const rows = day.rows, count = (f) => rows.filter(f).length;
     const buys = count((r) => r.action === 'BUY'), sells = count((r) => r.action === 'SELL'), blocked = count((r) => r.action === 'BLOCKED');
@@ -145,7 +100,7 @@
       p && p.expiresAt ? h('div', { class: 'muted small' }, (p.status === 'EXPIRED' ? 'Expiré ' : 'Expire ') + F.dateTime(p.expiresAt)) : null,
       p && p.blockReason ? h('div', { class: 'warn small' }, TIO.blockLabel(p.blockReason)) : null,
       rows.length ? h('div', { class: 'jr-rows' }, rows.map((r) => rowNode(r, day))) : h('div', { class: 'muted small' }, 'Aucune ligne ne correspond aux filtres.'));
-    const d = h('details', { class: 'fold jr-day card', open: open ? true : null }, head, body);
+    const d = h('details', { class: 'fold jr-day card', id: 'jour-' + day.day, open: open ? true : null }, head, body);
     d.addEventListener('toggle', () => onToggle(day.day, d.open));
     return d;
   }
@@ -153,6 +108,13 @@
   TIO.start(function (root) {
     const f = { days: '30', asset: '', provider: '', state: '', alertsOnly: false, hideIdle: false };
     const opened = new Map();
+    const asked = new URLSearchParams(g.location.search).get('day');   // lien depuis le widget de l'Accueil
+    const wanted = asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) ? asked : null;
+    if (wanted) {
+      opened.set(wanted, true);
+      const age = Math.ceil((Date.now() - new Date(wanted + 'T00:00:00Z').getTime()) / 86400000);
+      f.days = age > 30 ? '90' : '30';
+    }
     let model = [];
     const list = h('div', { class: 'stack' });
     const selects = h('div', { class: 'jr-selects' });
@@ -171,7 +133,7 @@
       const keep = (r) => (!f.asset || r.symbol === f.asset) && (!f.provider || r.exchange === f.provider) && (!f.state || (r.state && r.state.kind === f.state))
         && (!f.alertsOnly || r.alert) && (!f.hideIdle || r.action !== 'NONE' || r.alert);
       const shown = model.map((d, i) => ({ d, i, rows: d.rows.filter(keep) })).filter((x) => none || x.rows.length);
-      TIO.mount(list, shown.length ? shown.map((x) => dayNode(x.d, x.rows, opened.has(x.d.day) ? opened.get(x.d.day) : x.i === 0, (k, v) => opened.set(k, v)))
+      TIO.mount(list, shown.length ? shown.map((x) => dayNode(x.d, x.rows, opened.has(x.d.day) ? opened.get(x.d.day) : !wanted && x.i === 0, (k, v) => opened.set(k, v)))
         : ui.empty('Aucune ligne', 'Rien ne correspond à ces filtres sur la période.'));
     }
     const box = h('div');
@@ -183,7 +145,7 @@
         paintSelects(bindings);
         return model;
       });
-    }, () => { paint(); return list; });
+    }, () => { paint(); setTimeout(() => { const el = wanted && document.getElementById('jour-' + wanted); if (el) el.scrollIntoView({ block: 'start' }); }, 0); return list; });
     const toggle = (label, key) => {
       const b = h('button', { class: 'pchip', type: 'button', 'aria-pressed': String(f[key]) }, label);
       b.addEventListener('click', () => { f[key] = !f[key]; b.setAttribute('aria-pressed', String(f[key])); paint(); });

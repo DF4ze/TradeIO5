@@ -315,6 +315,23 @@ table.mx .mx-event .note { display: block; font-weight: 400; }
 .pipe .st.ok { border-left-color: var(--up); } .pipe .st.warn { border-left-color: var(--warn); } .pipe .st.down { border-left-color: var(--down); }
 .pipe .st .t { font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
 .pipe .st .d { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+/* Calendrier de décisions (widget Journal de l'Accueil et maquette de la landing) : un jour par case, 10 colonnes.
+   Sens jamais porté par la couleur seule : reporté hachuré, bloqué avec ✕, aria-label sur chaque case, légende en texte. */
+.cal { display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; }
+.cal i, .cal .cell, .cal-leg i { display: block; aspect-ratio: 1; border-radius: 6px; background: var(--line); }
+.cal .cell { border: 0; padding: 0; margin: 0; cursor: pointer; font: inherit; font-size: 11px; font-weight: 800; line-height: 1; color: #0f1119; display: grid; place-items: center; }
+.cal .cell:hover, .cal .cell:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.cal .cell[aria-current="date"] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--muted); }
+.cal .buy, .cal-leg .k-buy { background: var(--s3); }
+.cal .boost, .cal-leg .k-boost { background: var(--s5); }
+.cal .sell, .cal-leg .k-sell { background: var(--s0); }
+.cal .blocked, .cal-leg .k-blocked { background: var(--warn); }
+.cal .carry, .cal-leg .k-carry { background: repeating-linear-gradient(135deg, var(--s1) 0 2px, transparent 2px 6px); border: 1px solid var(--s1); }
+.cal .empty, .cal-leg .k-empty { background: transparent; border: 1px dashed var(--line); }
+.cal .split { background: linear-gradient(135deg, var(--a) 50%, var(--b) 50%); }
+.cal-leg { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.cal-leg li { display: inline-flex; align-items: center; gap: 6px; }
+.cal-leg i { width: 12px; aspect-ratio: auto; height: 12px; border-radius: 4px; }
 .carry { background: repeating-linear-gradient(135deg, var(--s1) 0 2px, transparent 2px 6px); border: 1px solid var(--s1); border-radius: 6px; display: inline-block; width: 14px; height: 14px; vertical-align: middle; }
 /* Onboarding : choix de l'actif (logo) et des routes d'achat */
 .asset-pick { display: flex; flex-wrap: wrap; gap: 10px; }

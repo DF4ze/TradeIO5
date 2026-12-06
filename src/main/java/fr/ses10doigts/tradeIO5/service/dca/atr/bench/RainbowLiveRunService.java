@@ -103,6 +103,10 @@ public class RainbowLiveRunService {
         to.setActionAmountUsdc(from.getActionAmountUsdc());
         to.setActionQuantity(from.getActionQuantity());
         to.setActionPrice(from.getActionPrice());
+        to.setBuyKind(from.getBuyKind());
+        to.setMultZone(from.getMultZone());
+        to.setSellKind(from.getSellKind());
+        to.setSellFraction(from.getSellFraction());
     }
 
     private static RainbowAtrConfig copyOf(RainbowAtrConfig config) {

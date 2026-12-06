@@ -16,9 +16,12 @@ package fr.ses10doigts.tradeIO5.model.dto.portfolio;
  * @param zone           zone Rainbow du jour (0 = EXTREME_BAS ... 5 = EXTREME_HAUT)
  * @param athDistance    distance du cours à l'ATH (0..1, 0,3 = 30 % sous l'ATH) ; sert à la modulation ATH
  * @param buyFactor      facteur ATH appliqué à l'achat (1 = neutre) ; {@code sellFactor} : idem à la vente
+ * @param buyKind        nature de l'achat du signal du jour : {@code NONE}, {@code ZONE} ou {@code TRIGGERED} (achat déclenché ×3) ; nul avant la mise en place du suivi
+ * @param multZone       multiplicateur de zone de l'achat (×3 déclenché, ×2, ×1, ×0,5) ; {@code sellKind} : {@code NONE}, {@code SELL} ou {@code MOON_STOP}
  */
 public record StrategyStateDto(String kind, Double close, Double referencePrice, Double triggerPrice, Double down2,
                                Integer cooldownDays, Integer armedDays, boolean buyLocked, Integer zone,
                                String activeSet, String trendRegime,
-                               Double athDistance, Double buyFactor, Double sellFactor) {
+                               Double athDistance, Double buyFactor, Double sellFactor,
+                               String buyKind, Double multZone, String sellKind) {
 }

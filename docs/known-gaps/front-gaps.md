@@ -20,8 +20,10 @@ Vérifié le : 2026-11-08.
 | Sujet | Détail |
 |---|---|
 | **Gestion des utilisateurs (admin)** | invitation automatique (envoi de la clé par l'ami) à la place du collage manuel ; rôle « lecture seule » |
-| **Widget « Journal de décisions » (calendrier)** | présenté sur la landing (`.pub-cal`, données fictives), absent de `/app` : un jour par case (achat, renforcé, vente, sans action, reporté) |
-| **Tutoriels de création de clé API** | un par exchange (OKX, Kraken) : permissions à cocher, retraits désactivés, restriction d'IP (adresse du serveur) |
+| **Guide de première visite** | un nouvel utilisateur arrive sur une page d'accueil vide. Fenêtre guide par-dessus l'app : providers (ajout) puis actifs, etc. |
+| **Pages d'aide** | une ou plusieurs pages pour comprendre le fonctionnement de l'application à la demande |
+| **Accueil personnalisable** | ajouter / supprimer / déplacer les widgets ; formats compact / moyen / exhaustif d'un même widget |
+| **Tutoriels de création de clé API** | un par exchange (OKX, Kraken) : permissions à cocher (Kraken : y compris « Query ledger entries »), retraits désactivés, restriction d'IP (adresse du serveur) ; à relier au guide de première visite |
 | Réglages utilisateur : canal d'alerte | in-app aujourd'hui ; e-mail / Telegram à ajouter : [`notifications.md`](notifications.md) |
 | Réglages utilisateur : digest | résumé périodique (quotidien/hebdo) |
 | Réglages utilisateur : sécurité | 2FA, sessions actives |

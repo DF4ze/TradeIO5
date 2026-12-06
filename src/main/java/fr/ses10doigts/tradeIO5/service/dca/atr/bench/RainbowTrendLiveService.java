@@ -249,7 +249,8 @@ public class RainbowTrendLiveService {
         if (b != null) {
             out.sma(b.sma()).atr(b.atr()).boundDown2(b.down2()).boundDown1(b.down1())
                     .boundUp1(b.up1()).boundUp2(b.up2()).boundUp3(b.up3()).zone(b.zone())
-                    .athDistance(s.athDistance()).buyFactor(s.buyAthFactor()).sellFactor(s.sellAthFactor());
+                    .athDistance(s.athDistance()).buyFactor(s.buyAthFactor()).sellFactor(s.sellAthFactor())
+                    .buyKind(s.buyKind().name()).multZone(s.multZone()).sellKind(s.sellKind().name()).sellFraction(s.sellFraction());
         }
         return out.build();
     }

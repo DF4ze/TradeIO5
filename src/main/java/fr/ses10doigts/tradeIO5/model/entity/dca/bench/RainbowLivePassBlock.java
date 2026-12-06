@@ -40,6 +40,14 @@ public class RainbowLivePassBlock {
     private Double athDistance;
     private Double buyFactor;
     private Double sellFactor;
+    /** Nature de l'achat du signal (NONE, ZONE, TRIGGERED = achat déclenché ×3) : {@code RainbowSignal.BuyKind#name()}. */
+    private String buyKind;
+    /** Multiplicateur de zone de l'achat (×3 déclenché, ×2, ×1, ×0,5), avant facteur ATH. */
+    private Double multZone;
+    /** Nature de la vente du signal (NONE, SELL, MOON_STOP) : {@code RainbowSignal.SellKind#name()}. */
+    private String sellKind;
+    /** Fraction de la position vendue par le signal (déjà × facteur ATH, plafonnée). */
+    private Double sellFraction;
     private Boolean moonMode;
     private Boolean buyArmed;
     private Boolean sellArmed;

@@ -1,5 +1,5 @@
 /* Accueil : sélecteur de portefeuille (un ou tous), patrimoine + courbe reconstruite, détail par actif, exposition (donut actifs / stables),
-   transactions par exchange, décisions du jour groupées par actif, cash et autonomie, prix moyen vs cours (Simple) ;
+   transactions par exchange, décisions du jour groupées par actif, journal de décisions (calendrier 30 jours), cash et autonomie, prix moyen vs cours (Simple) ;
    zone libre, puissance, biais, reporté (Avancé). */
 (function (g) {
   'use strict';
@@ -302,6 +302,74 @@
       }));
     }, { span: false });
   }
+  // ---------- Journal de décisions (calendrier : un jour par case) ----------
+  const JOURNAL_DAYS = 30;
+  const SPLIT_COLOR = { buy: 'var(--s3)', boost: 'var(--s5)', sell: 'var(--s0)' };   // mêmes jetons que les cases pleines (.cal .buy / .boost / .sell)
+  const CAT_CHIP = { sell: 'down', blocked: 'warn', boost: 'accent', buy: 'ok', carry: 'accent', none: 'plain' };
+  const CAT_GLYPH = { blocked: '✕' };   // le sens n'est pas porté par la couleur seule
+  const journalHref = (day) => TIO.href('/app/journal?day=' + encodeURIComponent(day));
+  const lineHref = (row) => TIO.href('/app/assets/' + encodeURIComponent(row.symbol) + (row.walletId ? '?wallet=' + encodeURIComponent(row.walletId) : ''));
+
+  /** « Achat BTC, ETH ; Vente PAXG » : texte lu par les lecteurs d'écran (et titre de la case) ; sans action = pas de liste. */
+  function journalText(cell) {
+    const LABEL = TIO.journalCore.LABEL;
+    const parts = TIO.journalCore.CATEGORIES.map((c) => c.key).filter((k) => k !== 'none')
+      .map((k) => [k, cell.rows.filter((r) => r.cat === k).map((r) => r.symbol)]).filter((x) => x[1].length)
+      .map((x) => LABEL[x[0]] + ' ' + [...new Set(x[1])].join(', '));
+    return F.dayLong(cell.day) + ' : ' + (parts.length ? parts.join(' ; ') : cell.label);
+  }
+  /** Détail d'un jour : une ligne par lien (actif, exchange, catégorie, montant, raison, carry, simulation) + lien vers le Journal du jour. */
+  function journalDetail(cell) {
+    const rows = cell.rows.map((r) => {
+      const pa = r.planAsset, carry = pa && ui.carryLabel(pa.carryInUsd, pa.carryOutUsd);
+      return h('div', { class: 'stack' },
+        h('div', { class: 'row' }, ui.coin(r.symbol), h('a', { href: lineHref(r) }, h('strong', null, r.symbol)), r.exchange ? ui.providerTag(r.exchange) : null,
+          ui.chip(TIO.journalCore.LABEL[r.cat], CAT_CHIP[r.cat]), h('span', { class: 'grow' }),
+          r.amount !== null ? h('span', { class: 'num' }, F.usd(r.amount)) : null),
+        r.reason ? h('div', { class: 'warn small' }, TIO.blockLabel(r.reason)) : null,
+        carry ? h('div', { class: 'small' }, h('span', { class: 'carry', 'aria-hidden': 'true' }), ' Carry : ' + carry) : null,
+        r.note ? h('div', { class: 'muted small' }, r.note) : null);
+    });
+    return h('div', { class: 'stack' }, h('strong', null, F.dayLong(cell.day) + ' · ' + cell.label),
+      rows.length ? rows : h('div', { class: 'muted small' }, 'Aucune décision enregistrée ce jour-là.'),
+      h('div', null, h('a', { class: 'btn', href: journalHref(cell.day) }, 'Voir ce jour dans le Journal →')));
+  }
+  function journalCell(cell, today) {
+    const text = journalText(cell);
+    if (cell.cats[0] === 'empty') return h('i', { class: 'empty', role: 'img', 'aria-label': text, title: text });
+    const split = cell.cats.length === 2;
+    const attrs = { class: 'cell ' + (split ? 'split' : cell.cats[0]), type: 'button', 'aria-label': text, title: text };
+    if (split) attrs.style = { '--a': SPLIT_COLOR[cell.cats[0]], '--b': SPLIT_COLOR[cell.cats[1]] };
+    if (cell.day === today) attrs['aria-current'] = 'date';
+    const b = h('button', attrs, split ? null : CAT_GLYPH[cell.cats[0]] || null);
+    b.addEventListener('click', () => ui.bubble(b, journalDetail(cell), F.day(cell.day)));
+    return b;
+  }
+  /** Formats du widget : un seul pour l'instant (calendrier). Le rendu ne lit que les jours déjà classés, un autre format s'ajoute ici sans toucher au chargement. */
+  const JOURNAL_FORMATS = {
+    calendar: (cells) => {
+      const today = TIO.journalCore.isoDay(0);
+      return [h('div', { class: 'cal' }, cells.map((c) => journalCell(c, today))),
+        h('ul', { class: 'cal-leg note' }, [['k-buy', 'Achat'], ['k-boost', 'Renforcé'], ['k-sell', 'Vente'], ['k-carry', 'Reporté'], ['k-blocked', 'Bloqué'], ['', 'Sans action'], ['k-empty', 'Pas de décision']]
+          .map((x) => h('li', null, h('i', { class: x[0] || null, 'aria-hidden': 'true' }), x[1]))),
+        ui.note('Un jour regroupe tous les liens. Case coupée en deux : un achat (ou renforcé) et une vente le même jour. Renforcé : achat déclenché ×3.')];
+    },
+  };
+  const journalView = (cells, format) => (JOURNAL_FORMATS[format] || JOURNAL_FORMATS.calendar)(cells);
+
+  function journalCard() {
+    const card = ui.widget('Journal de décisions', () => {
+      const range = { from: TIO.journalCore.isoDay(-(JOURNAL_DAYS - 1)), to: TIO.journalCore.isoDay(0) };
+      return Promise.all([TIO.get('/api/rainbow-live/execution-plans' + TIO.qs(range)), TIO.get('/api/rainbow-live/decisions' + TIO.qs(Object.assign({ walletId: sel.wallet }, range))),
+        TIO.safe(TIO.get('/api/rainbow-live/bindings'), [])]).then(([plans, decisions, bindings]) => TIO.journalCore.buildDays(plans, decisions, bindings));
+    }, (model) => {
+      const cells = TIO.journalCore.window(model, JOURNAL_DAYS, (r) => sel.wallet === null || Number(r.walletId) === sel.wallet);
+      if (!cells.some((c) => c.rows.length)) return ui.empty('Aucune décision', 'Le calendrier se remplit à chaque passe quotidienne.');
+      return journalView(cells, 'calendar');
+    });
+    onSelect(card);
+    return card;
+  }
   // Cash (stablecoins) réparti par wallet : somme des parts stables de /holdings ; sous 0,1 % du cash, la part n'est pas affichée.
   function cashByWallet(hold) {
     const m = new Map();
@@ -396,7 +464,7 @@
   TIO.start(function (root) {
     const user = document.body.dataset.user || '';
     const adv = TIO.modeAtLeast('advanced');
-    const cards = [patrimoineCard(), profitsCard(), holdingsCard(), donutCard(), priceCard(), transactionsCard(), decisionsCard(), cashCard()];
+    const cards = [patrimoineCard(), profitsCard(), holdingsCard(), donutCard(), priceCard(), transactionsCard(), decisionsCard(), journalCard(), cashCard()];
     if (adv) cards.push(freeZoneCard(), powerCard(), biasCard(), carryCard());
     cards.push(feesCard());   // tout en bas de la page
     TIO.mount(root, ui.pageHeader('Bonjour' + (user ? ', ' + user : '')), ui.demoBanner(), ui.alerts(), selector(), h('div', { class: 'grid grid--3' }, cards),
