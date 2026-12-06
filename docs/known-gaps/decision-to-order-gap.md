@@ -1,8 +1,8 @@
 ---
 statut: gap
 vérifié_le: 2026-12-02
-modifié_le: 2026-12-02
-empreinte: 909ad07318
+modifié_le: 2026-12-06
+empreinte: 5095493d8d
 ---
 # Le trou décision → ordre réel
 
@@ -44,3 +44,10 @@ TradeIO5 calcule des signaux et produit des `Decision`/`ActionStep` en base. Les
 7. Réactivation du scheduler de génération de décision — explicitement postposée, à reprendre une fois 2-5 solides.
 
 **Ce plan date du 2026-08-10/2026-08-14 — à reconfirmer avec Clem avant de le présenter comme la feuille de route actuelle si une session ultérieure a fait évoluer ces priorités.**
+
+## TODO — kill switch armé par défaut, levé le temps des passes planifiées
+
+Idée de Clem (2026-12-06), à implémenter plus tard. Aujourd'hui le kill switch reste levé en pratique. Cible : **engagé en permanence**, sauf pendant les passes planifiées (achats / ventes, réconciliations).
+- Avant la passe du soir (`ExecutionPlanJob` / `ExecutionJob`) : levée automatique ; fin de passe (exécution et réconciliation terminées) : rengagement automatique, y compris en cas d'erreur (`finally`).
+- Hors fenêtre : toute action non planifiée (testeur d'ordre, exécution manuelle) reste bloquée tant que l'admin ne lève pas le kill switch ; le rengagement auto du testeur (`AUTO_REENGAGE`) existe déjà.
+- Points à trancher : fenêtre exacte (une ou plusieurs passes), ordre de la réconciliation au démarrage (`ExecutionStartupReconciler`), alarme Docteur si le kill switch reste levé hors passe. Voir [`architecture/14-execution-reelle.md`](../architecture/14-execution-reelle.md).
