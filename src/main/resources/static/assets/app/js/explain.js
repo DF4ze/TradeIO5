@@ -50,6 +50,17 @@
     if (!m) return ui.empty('Pas de détail pour ce jour', 'Le détail du calcul est conservé à partir de la première passe.');
     const final = TIO.isNum(m.finalAmountUsd) ? m.finalAmountUsd : m.modulatedBuyUsd;
     if (m.switch) return [h('p', null, switchTitle(m) + ' : ' + switchText(m) + '. Ni puissance ni biais ne s\'appliquent.')];
+    const ret = m.return;
+    if (ret && ret.applied) {
+      const sell = ret.direction === 'SELL';
+      return [h('p', null, 'Retour dans la bande : ' + (sell ? 'vente' : 'achat') + ' de ' + F.usd(ret.appliedUsd) + ' pour ramener l\'exposition dans la bande. Ni puissance ni biais ne s\'appliquent.'),
+        ret.signalOpposite ? h('p', { class: 'muted' }, 'Le signal du jour allait dans l\'autre sens : le retour est prioritaire.') : null,
+        TIO.modeAtLeast('advanced') ? h('div', { class: 'stack' },
+          calc('Écart à la borne', F.usd(ret.gapUsd), 'montant à vendre / acheter pour atteindre la borne'),
+          calc('Marge', F.usd(ret.marginUsd), 'plancher de l\'ordre du jour'),
+          calc('Ordre du wallet', F.usd(ret.walletOrderUsd), ret.capped ? 'limité par le plafond de retour du jour (' + F.usd(ret.dayCapUsd, 0) + ')' : 'moitié de l\'écart, au moins la marge'),
+          calc('Part de ce lien', F.usd(ret.linkOrderUsd), 'prorata de la valeur tradable des liens du wallet · plafond par ordre ' + F.usd(ret.orderCapUsd, 0))) : null];
+    }
     const out = [];
     const st = d.strategyState, trend = st && TIO.trendLabel(st.trendRegime);
     const athPct = st && TIO.isNum(st.athDistance) ? st.athDistance * 100 : null;

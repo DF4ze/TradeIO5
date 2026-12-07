@@ -2,7 +2,7 @@
 statut: courant
 vérifié_le: 2026-11-11
 modifié_le: 2026-12-06
-empreinte: 96e344a008
+empreinte: 9ae53d8929
 ---
 # Flyway et défauts d'initialisation
 
@@ -48,6 +48,10 @@ Flyway est **actif** (local, recette, VPS prod depuis le 2026-11-11 ; prod à la
 `V27__wallet_virtuel_plus_haut.sql` : ajoute `wallet_peak` à `rainbow_live_engine_state` (défaut 0). Idempotente. Détail : [`../architecture/08e-rainbow-switch.md`](../architecture/08e-rainbow-switch.md).
 
 `V28__notification_carry.sql` : ajoute la valeur `CARRY` à l'enum natif `notification.type`. Idempotente. Détail : [`../architecture/16-notifications.md`](../architecture/16-notifications.md).
+
+`V30__retour_dans_la_bande.sql` : tables `return_request` et `return_request_day`, `execution_control` (`return_enabled` défaut 0, plafonds de retour nuls), `rainbow_live_order_plan_asset.origin`. Idempotente. Détail : [`../architecture/08d-rainbow-modulation.md`](../architecture/08d-rainbow-modulation.md#retour-dans-la-bande-lot-1-moteur-éteint-par-défaut).
+
+`V31__notification_retour_bande.sql` : ajoute `RETURN_DONE`, `RETURN_CANCELLED`, `RETURN_SIGNAL_OPPOSITE` à l'enum natif `notification.type`. Idempotente. Détail : [`../architecture/16-notifications.md`](../architecture/16-notifications.md).
 
 `V29__signal_nature_achat_vente.sql` : ajoute à `rainbow_live_run` les colonnes nullables `signal_buy_kind`, `signal_mult_zone`, `signal_sell_kind`, `signal_sell_fraction` (nature du signal du jour : achat déclenché ×3, multiplicateur de zone, vente). Idempotente. Détail : [`../architecture/08a-rainbow-entites.md`](../architecture/08a-rainbow-entites.md).
 

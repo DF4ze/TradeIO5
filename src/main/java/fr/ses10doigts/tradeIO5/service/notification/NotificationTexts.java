@@ -28,6 +28,9 @@ public final class NotificationTexts {
             case BAND_LIMIT -> "borne d'exposition atteinte";
             case ORDER_CLAMPED -> "ordre limité au plafond";
             case CARRY -> "achat reporté (carry)";
+            case RETURN_DONE -> "retour dans la bande terminé";
+            case RETURN_CANCELLED -> "retour dans la bande annulé";
+            case RETURN_SIGNAL_OPPOSITE -> "retour prioritaire sur le signal";
             case TRANSIT_STOCK -> "stock en transit";
             case LINK_SUSPENDED -> "lien suspendu";
             case DAILY_RECAP -> "récap quotidien";

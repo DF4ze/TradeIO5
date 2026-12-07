@@ -19,6 +19,8 @@ public final class NotificationDefaults {
     public static final String RECAP_CRON = "${" + RECAP_CRON_PROPERTY + ":" + RECAP_CRON_DEFAULT + "}";
     /** Fenêtre d'observation de la borne d'exposition atteinte (jours). */
     public static final int BAND_LIMIT_WINDOW_DAYS = 7;
+    /** Un retour dans la bande terminé ou annulé automatiquement reste notifié (condition ouverte) pendant ce nombre de jours. */
+    public static final int RETURN_END_WINDOW_DAYS = 2;
     /** Durée au bout de laquelle un événement ponctuel (switch de régime) est clos (jours). */
     public static final int ONE_SHOT_TTL_DAYS = 7;
     /** Taille de page maximale de la liste. */

@@ -14,6 +14,11 @@ import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationFlow;
 import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationSeverity;
 import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationType;
 import fr.ses10doigts.tradeIO5.repository.dca.bench.RainbowLiveBindingRepository;
+import fr.ses10doigts.tradeIO5.repository.dca.bench.ReturnRequestRepository;
+import fr.ses10doigts.tradeIO5.model.entity.dca.bench.ReturnRequest;
+import fr.ses10doigts.tradeIO5.model.entity.dca.bench.ReturnStatus;
+import fr.ses10doigts.tradeIO5.service.dca.atr.bench.ReturnRequestService;
+import fr.ses10doigts.tradeIO5.service.dca.atr.bench.SizingCore;
 import fr.ses10doigts.tradeIO5.repository.dca.bench.RainbowLiveBindingRunRepository;
 import fr.ses10doigts.tradeIO5.repository.dca.bench.RainbowLiveRunRepository;
 import fr.ses10doigts.tradeIO5.security.model.User;
@@ -47,6 +52,7 @@ public class UserEventDetector {
     private final RainbowLiveBindingRunRepository bindingRuns;
     private final RainbowLiveRunRepository runs;
     private final DomainClock clock;
+    private final ReturnRequestRepository returnRequests;
 
     @Transactional(readOnly = true)
     public List<NotificationEvent> events(User user) {
@@ -59,6 +65,8 @@ public class UserEventDetector {
         latest.ifPresent(plan -> out.addAll(carries(plan)));
         out.addAll(bandLimits(user, active, today));
         out.addAll(regimeSwitches(active, today));
+        out.addAll(returnEnds(user));
+        out.addAll(returnSignalOpposite(user, active, today));
         return out;
     }
 
@@ -109,6 +117,42 @@ public class UserEventDetector {
             String asset = wanted.get(e.getKey()).getAssetSymbol();
             return event(NotificationType.BAND_LIMIT, e.getKey().toString(), "Borne d'exposition atteinte sur " + asset + " : ordre ramené à zéro", asset);
         }).toList();
+    }
+
+    /**
+     * Retour dans la bande terminé (exposition revenue dans la bande) ou annulé automatiquement (bande modifiée), sur la fenêtre
+     * {@link NotificationDefaults#RETURN_END_WINDOW_DAYS}. Une annulation voulue par l'utilisateur ne notifie pas. Clé par demande.
+     */
+    List<NotificationEvent> returnEnds(User user) {
+        List<NotificationEvent> out = new ArrayList<>();
+        for (ReturnRequest r : returnRequests.findByUserIdAndEndedAtAfter(user.getId(),
+                clock.now().minus(java.time.Duration.ofDays(NotificationDefaults.RETURN_END_WINDOW_DAYS)))) {
+            if (r.getStatus() == ReturnStatus.DONE) {
+                out.add(event(NotificationType.RETURN_DONE, r.getId().toString(), "Retour dans la bande terminé : l'exposition est dans la bande", null));
+            } else if (r.getStatus() == ReturnStatus.CANCELLED && !ReturnRequestService.END_CANCELLED.equals(r.getEndReason())) {
+                out.add(event(NotificationType.RETURN_CANCELLED, r.getId().toString(), "Retour dans la bande annulé : la bande a changé", null));
+            }
+        }
+        return out;
+    }
+
+    /** Signal opposé : le dernier jour d'un lien porte un retour appliqué alors que le signal voulait l'inverse. Clé par lien et jour. */
+    List<NotificationEvent> returnSignalOpposite(User user, List<RainbowLiveBinding> active, LocalDate today) {
+        Map<Long, RainbowLiveBinding> wanted = new LinkedHashMap<>();
+        active.forEach(b -> wanted.put(b.getId(), b));
+        List<NotificationEvent> out = new ArrayList<>();
+        for (RainbowLiveBindingRun run : bindingRuns.findByBindingUserAndDayBetweenOrderByDayDesc(user, today.minusDays(1), today)) {
+            if (!wanted.containsKey(run.getBinding().getId()) || run.getLive() == null) {
+                continue;
+            }
+            String journal = run.getLive().getModulation();
+            if (SizingCore.returnAppliedIn(journal) && journal.contains("\"signalOpposite\":true")) {
+                String asset = wanted.get(run.getBinding().getId()).getAssetSymbol();
+                out.add(event(NotificationType.RETURN_SIGNAL_OPPOSITE, run.getBinding().getId() + ":" + run.getDay(),
+                        "Retour dans la bande prioritaire sur " + asset + " : le signal du jour allait à l'inverse", asset));
+            }
+        }
+        return out;
     }
 
     private List<NotificationEvent> regimeSwitches(List<RainbowLiveBinding> active, LocalDate today) {

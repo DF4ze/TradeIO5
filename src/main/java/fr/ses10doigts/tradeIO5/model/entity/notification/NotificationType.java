@@ -9,6 +9,8 @@ public enum NotificationType {
     REGIME_SWITCH, BAND_LIMIT, ORDER_CLAMPED,
     /** Achat reporté (carry) sous le minimum du provider ; condition qui dure jusqu'à l'achat ({@code UserEventDetector}). */
     CARRY,
+    /** Retour dans la bande terminé (exposition revenue dans la bande) ; annulé automatiquement (bande modifiée) ; signal du jour opposé à un retour appliqué. */
+    RETURN_DONE, RETURN_CANCELLED, RETURN_SIGNAL_OPPOSITE,
     /** Récap quotidien des événements du jour (flux USER, INFO) ; ni alerte ni type coupable : voir {@code DailyRecapService}. */
     DAILY_RECAP,
     /** Alarme SYSTEM du Docteur (WARN / CRIT), flux ADMIN. */

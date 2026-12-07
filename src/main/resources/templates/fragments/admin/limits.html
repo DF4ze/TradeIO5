@@ -13,4 +13,25 @@
 			<span class="small text-muted" id="adm-lim-meta"></span>
 		</div>
 	</form>
+	<hr>
+	<h5>Retour dans la bande</h5>
+	<div class="alert alert-warning small" role="note">
+		<strong>Interrupteur coupé par défaut.</strong> Coupé, ou sans demande active d'un utilisateur, tout est identique à avant. Allumé, une demande de retour (Réglages stratégiques) émet des ordres de vente ou d'achat hors signal, bornés par les plafonds dédiés ci-dessous (indépendants des plafonds DCA). Effet immédiat, relu à chaque passe ; le kill switch reste l'arrêt d'urgence.
+	</div>
+	<form id="adm-ret-form" class="row g-3" novalidate>
+		<div class="col-12 form-check ms-2">
+			<input type="checkbox" class="form-check-input" id="adm-ret-enabled">
+			<label class="form-check-label" for="adm-ret-enabled">Retour dans la bande activé</label>
+		</div>
+		<div class="col-12 col-lg-6">
+			<label class="form-label" for="adm-ret-order">Plafond de retour par ordre (USD)</label>
+			<input type="number" class="form-control" id="adm-ret-order" step="1" min="1" required>
+		</div>
+		<div class="col-12 col-lg-6">
+			<label class="form-label" for="adm-ret-day">Plafond de retour par jour et par utilisateur (USD)</label>
+			<input type="number" class="form-control" id="adm-ret-day" step="1" min="1" required>
+			<div class="form-text">Doit rester ≥ plafond par ordre. Départ = plafonds absolus ci-dessus.</div>
+		</div>
+		<div class="col-12"><button type="submit" class="btn btn-primary" id="adm-ret-save">Enregistrer le retour</button></div>
+	</form>
 </div>

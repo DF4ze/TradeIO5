@@ -25,7 +25,7 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Demandes de retour dans la bande (création / annulation / lecture, aucun contrôleur : l'API est le lot 2) et calcul live du jour
+ * Demandes de retour dans la bande (création / annulation / lecture, API : UserReturnRequestController) et calcul live du jour
  * d'une demande {@code ACTIVE} avec le même {@link ReturnCore} que le rejeu. Rejeu du même jour, {@code recomputeDay} et reset du
  * plan ne déplacent JAMAIS l'état : le journal par jour est inséré une seule fois par (demande, jour), et le statut ne change
  * pas un jour déjà journalisé. Une demande n'est jamais supprimée.
@@ -35,9 +35,9 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class ReturnRequestService {
 
-    static final String END_IN_BAND = "IN_BAND";
-    static final String END_BAND_CHANGED = "BAND_CHANGED";
-    static final String END_CANCELLED = "CANCELLED_BY_USER";
+    public static final String END_IN_BAND = "IN_BAND";
+    public static final String END_BAND_CHANGED = "BAND_CHANGED";
+    public static final String END_CANCELLED = "CANCELLED_BY_USER";
     private static final double EPSILON = 1e-9;
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
@@ -83,6 +83,11 @@ public class ReturnRequestService {
             end(request, ReturnStatus.CANCELLED, END_CANCELLED);
         }
         return request;
+    }
+
+    @Transactional(readOnly = true)
+    public ReturnRequest byId(Long requestId) {
+        return requests.findById(requestId).orElseThrow(() -> new IllegalArgumentException("Demande inconnue"));
     }
 
     @Transactional(readOnly = true)

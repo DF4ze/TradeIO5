@@ -85,7 +85,17 @@
     byId('adm-lim-meta').textContent = dto.updatedBy ? 'Dernière modification : ' + core.fmtDate(dto.updatedAt) + ' par ' + dto.updatedBy : '';
   }
 
-  async function load() { render(await api('GET', '/api/admin/limits')); }
+  /* Retour dans la bande : interrupteur + plafonds dédiés (GET/PUT /api/admin/return-limits). */
+  function renderReturn(r) {
+    byId('adm-ret-enabled').checked = !!r.enabled;
+    byId('adm-ret-order').value = r.maxOrderUsd;
+    byId('adm-ret-day').value = r.maxDayUsd;
+  }
+
+  async function load() {
+    render(await api('GET', '/api/admin/limits'));
+    renderReturn(await api('GET', '/api/admin/return-limits'));
+  }
 
   function body(useDefaults) {
     const out = {};
@@ -99,6 +109,12 @@
   });
   byId('adm-lim-defaults').addEventListener('click', (e) => {
     run(e.currentTarget, async () => render(await api('PUT', '/api/admin/limits', body(true))));
+  });
+
+  byId('adm-ret-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    run(byId('adm-ret-save'), async () => renderReturn(await api('PUT', '/api/admin/return-limits', {
+      enabled: byId('adm-ret-enabled').checked, maxOrderUsd: Number(byId('adm-ret-order').value), maxDayUsd: Number(byId('adm-ret-day').value) })));
   });
 
   core.register('limits', { load: () => run(null, load), show: () => run(null, load) });

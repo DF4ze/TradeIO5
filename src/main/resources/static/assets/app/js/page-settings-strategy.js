@@ -1,5 +1,5 @@
 /* Réglages stratégiques : profil de départ (Prudent, Équilibré, Dynamique, Full, Custom), modulation (bande, puissance, biais, marge)
- * et son historique, plafonds de dépense, puis par actif et exchange : mode d'exécution, part vendable, achat minimum. */
+ * et son historique, retour dans la bande (aperçu, lancement, annulation), plafonds de dépense, puis par actif et exchange : mode d'exécution, part vendable, achat minimum. */
 (function (g) {
   'use strict';
   const TIO = g.TIO, h = TIO.h, ui = TIO.ui, F = TIO.fmt, EM = TIO.execMode;
@@ -81,6 +81,78 @@
     return card;
   }
 
+  const RET = '/api/user/return-requests';
+  const RET_STATUS = { ACTIVE: ['En cours', 'accent'], DONE: ['Terminé', 'ok'], CANCELLED: ['Annulé', 'warn'] };
+  const RET_END = { IN_BAND: 'exposition revenue dans la bande', BAND_CHANGED: 'bande modifiée', CANCELLED_BY_USER: 'annulé par vous' };
+
+  /** Résumé chiffré d'un aperçu : écart, premier ordre, plafonds, durée estimée (cours constant). */
+  function previewSummary(p) {
+    const sell = p.direction === 'SELL';
+    return h('div', { class: 'stack' },
+      h('div', { class: 'note' }, (sell ? 'Vente' : 'Achat') + ' pour ramener l\'exposition (' + F.pct(p.exposurePct, 1) + ') dans la bande ' + F.pct(p.bandMin, 0) + ' – ' + F.pct(p.bandMax, 0) + '.'),
+      h('div', { class: 'row row--between' }, h('span', { class: 'muted' }, 'Écart à la borne'), h('span', { class: 'num' }, F.usd(p.gapUsd))),
+      h('div', { class: 'row row--between' }, h('span', { class: 'muted' }, 'Premier ordre (tous liens)'), h('span', { class: 'num' }, F.usd(p.firstDayUsd))),
+      h('div', { class: 'row row--between' }, h('span', { class: 'muted' }, 'Plafonds de retour'), h('span', { class: 'num' }, F.usd(p.orderCapUsd, 0) + ' / ordre · ' + F.usd(p.dayCapUsd, 0) + ' / jour')),
+      TIO.isNum(p.estimatedDays) ? h('div', { class: 'row row--between' }, h('span', { class: 'muted' }, 'Étalement estimé'), h('span', { class: 'num' }, '≈ ' + F.usd(p.estimatedTotalUsd, 0) + ' sur ' + p.estimatedDays + (p.estimatedDays > 1 ? ' jours' : ' jour'))) : null,
+      (p.legs || []).map((l) => h('div', { class: 'row row--between small' }, h('span', { class: 'muted' }, l.asset + ' : prix limite'), h('span', { class: 'num' }, F.price(l.limitPrice)))),
+      (p.warnings || []).map((w) => h('div', { class: 'banner banner--warn', role: 'status' }, w)));
+  }
+
+  /** Une demande (en cours ou passée) : statut, bande, montants par jour ; annulation si en cours. */
+  function requestView(r, reload) {
+    const [label, kind] = RET_STATUS[r.status] || [r.status, ''];
+    const days = (r.days || []).slice(-5).reverse();
+    return h('div', { class: 'stack' },
+      h('div', { class: 'row' }, ui.chip(label, kind), h('strong', null, (r.direction === 'SELL' ? 'Vente' : 'Achat') + ' · ' + (r.mode === 'LIMIT_PRICE' ? 'prix limite' + (TIO.isNum(r.limitPct) ? ' (' + F.pct(r.limitPct, 0) + ')' : '') : 'immédiat')),
+        h('span', { class: 'muted small' }, 'bande ' + F.pct(r.bandMin, 0) + ' – ' + F.pct(r.bandMax, 0) + ' · depuis le ' + F.day(r.startDay)),
+        r.endReason ? h('span', { class: 'muted small' }, '(' + (RET_END[r.endReason] || r.endReason) + ')') : null),
+      days.length ? h('div', { class: 'list' }, days.map((d) => h('div', { class: 'item small' }, h('span', { class: 'num', style: { width: '120px' } }, F.day(d.day)), h('div', { class: 'grow' }, 'Ordre du jour : ' + F.usd(d.amountUsd))))) : null,
+      r.status === 'ACTIVE' ? h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onclick: async () => {
+        try { await TIO.api('DELETE', RET + '/' + r.id); TIO.toast('Retour annulé'); reload(); } catch (e) { fail(e); }
+      } }, 'Annuler le retour')) : null,
+      r.status === 'ACTIVE' ? h('div', { class: 'note' }, 'Le détail du calcul de chaque ordre est dans « Pourquoi ce montant ? » du Journal. Annulation automatique quand l\'exposition est dans la bande ou si vous changez la bande.') : null);
+  }
+
+  /** Nouvelle demande : mode, aperçu (aucune écriture), confirmation. */
+  function newRequest(walletId, reload) {
+    const st = { mode: 'IMMEDIATE' };
+    const pct = h('input', { type: 'number', min: '0', max: '99', step: 'any', value: '10', inputmode: 'decimal' });
+    const out = h('div', { class: 'stack' }), limitBox = h('div'), actions = h('div', { class: 'row' });
+    const body = () => ({ walletId, mode: st.mode, limitPct: st.mode === 'LIMIT_PRICE' ? Number(pct.value) : null });
+    const paintMode = () => TIO.mount(limitBox, st.mode === 'LIMIT_PRICE' ? ui.field('Mouvement limite du cours (%)', pct, 'Le retour se fait au fil du mouvement du cours, jusqu\'à ce prix limite.') : null);
+    const seg = ui.segmented([{ value: 'IMMEDIATE', label: 'Immédiat' }, { value: 'LIMIT_PRICE', label: 'Prix limite' }], st.mode, (v) => { st.mode = v; paintMode(); TIO.mount(out, null); TIO.mount(actions, previewBtn); }, 'Mode du retour');
+    const previewBtn = h('button', { class: 'btn', type: 'button', onclick: async () => {
+      try {
+        const p = await TIO.post(RET + '/preview', body());
+        TIO.mount(out, previewSummary(p));
+        TIO.mount(actions, [h('button', { class: 'btn btn--primary', type: 'button', onclick: async () => {
+          try { await TIO.post(RET, body()); TIO.toast('Retour dans la bande lancé'); reload(); } catch (e) { fail(e); }
+        } }, 'Confirmer le retour'), previewBtn]);
+      } catch (e) { TIO.mount(out, h('div', { class: 'banner banner--warn', role: 'status' }, e.message)); TIO.mount(actions, previewBtn); }
+    } }, 'Aperçu');
+    paintMode(); TIO.mount(actions, previewBtn);
+    return h('div', { class: 'stack' }, h('div', { class: 'note' }, 'Hors bande, ramène l\'exposition dans la bande par des ordres étalés, sans attendre un signal. Les plafonds de retour s\'appliquent.'), seg, limitBox, out, actions);
+  }
+
+  /** Retour dans la bande : un bloc par wallet à liens réels ; masqué tant que l'interrupteur admin est coupé (sans demande en cours). */
+  function returnCard() {
+    const card = ui.widget('Retour dans la bande', async () => {
+      const bindings = await TIO.safe(TIO.get(BIND), []);
+      const wallets = new Map();
+      bindings.filter((b) => b.executionMode === 'ACTIVE').forEach((b) => { if (!wallets.has(b.walletId)) wallets.set(b.walletId, b.walletName || ('Wallet ' + b.walletId)); });
+      const states = await Promise.all([...wallets.keys()].map((id) => TIO.safe(TIO.get(RET + TIO.qs({ walletId: id })), null)));
+      return [...wallets.entries()].map(([id, name], i) => ({ id, name, state: states[i] })).filter((w) => w.state && (w.state.enabled || w.state.active || (w.state.history || []).length));
+    }, (items) => {
+      card.hidden = !items.length; // rien à montrer (retour coupé, aucune demande) : le bloc n'apparaît pas
+      if (!items.length) return null;
+      return items.map((w) => h('section', { class: 'stack', 'aria-label': w.name },
+        items.length > 1 ? h('strong', null, w.name) : null,
+        w.state.active ? requestView(w.state.active, () => card.reload()) : w.state.enabled ? newRequest(w.id, () => card.reload()) : h('div', { class: 'note' }, 'Le retour dans la bande n\'est pas activé.'),
+        (w.state.history || []).filter((r) => r.status !== 'ACTIVE').slice(0, 3).map((r) => requestView(r, () => card.reload()))));
+    }, { span: true });
+    return card;
+  }
+
   const changeParts = (b, a) => {
     const parts = [];
     if (b.exposureMin !== a.exposureMin || b.exposureMax !== a.exposureMax) parts.push('Bande ' + F.pct(b.exposureMin, 0) + ' – ' + F.pct(b.exposureMax, 0) + ' → ' + F.pct(a.exposureMin, 0) + ' – ' + F.pct(a.exposureMax, 0));
@@ -153,7 +225,7 @@
       const profile = profileCard(state);
       const mod = advanced ? modulationCard(state) : null;
       const hist = advanced ? historyCard(state) : null;
-      return [profile, mod, assetsWidget(), advanced ? capsCard(state) : null, hist];
+      return [profile, mod, returnCard(), assetsWidget(), advanced ? capsCard(state) : null, hist];
     });
     build();
     TIO.mount(root, ui.pageHeader('Réglages stratégiques', 'Comment TradeIO achète et vend pour vous.'), ui.demoBanner(), ui.settingsTabs('strategy'), holder);

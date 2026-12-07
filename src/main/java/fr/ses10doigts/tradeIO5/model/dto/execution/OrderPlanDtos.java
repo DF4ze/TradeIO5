@@ -30,7 +30,16 @@ public final class OrderPlanDtos {
 
     public record AssetDto(String assetSymbol, RainbowLiveAction action, AssetPlanOutcome outcome, PlanBlockReason blockReason,
                            BigDecimal costPct, FeeTestLevel feeTestLevel, String warning, List<StepDto> steps,
-                           Long walletId, BigDecimal carryInUsd, BigDecimal carryOutUsd, boolean simulated) {
+                           Long walletId, BigDecimal carryInUsd, BigDecimal carryOutUsd, boolean simulated,
+                           fr.ses10doigts.tradeIO5.model.entity.execution.PlanOrigin origin) {
+
+        /** Origine absente (ordre de DCA ordinaire). */
+        public AssetDto(String assetSymbol, RainbowLiveAction action, AssetPlanOutcome outcome, PlanBlockReason blockReason,
+                        BigDecimal costPct, FeeTestLevel feeTestLevel, String warning, List<StepDto> steps,
+                        Long walletId, BigDecimal carryInUsd, BigDecimal carryOutUsd, boolean simulated) {
+            this(assetSymbol, action, outcome, blockReason, costPct, feeTestLevel, warning, steps, walletId, carryInUsd, carryOutUsd,
+                    simulated, null);
+        }
     }
 
     public record StepDto(int rank, String instId, StepSide side, String ordType, BigDecimal sz, BigDecimal px,
