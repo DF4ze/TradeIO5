@@ -137,11 +137,12 @@ public final class FullSimulationDtos {
 
     public record FullLinkMetaDto(Long bindingId, String asset, String affectationName, String requestedSource, String usedSource,
                                   String providerSymbol, boolean substituted, int priority, double bagPercent, Double baseAmount,
-                                  LocalDate firstCandle, LocalDate lastCandle, int candles, FullLinkParamsDto params) {
+                                  LocalDate firstCandle, LocalDate lastCandle, int candles, FullLinkParamsDto params,
+                                  LocalDate foreignUntil) {
     }
 
     public record FullMetaDto(Long walletId, LocalDate from, LocalDate to, double cash0, boolean withCosts, ModulationDto modulation,
-                              List<FullLinkMetaDto> links, List<String> warnings, String policy, String athCap) {
+                              List<FullLinkMetaDto> links, List<String> warnings, String policy, String athCap, LocalDate foreignUntil) {
     }
 
     /**

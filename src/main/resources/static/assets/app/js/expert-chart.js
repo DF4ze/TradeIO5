@@ -65,6 +65,31 @@
     }
   }
 
+  /** Voile gris sur les jours calculés avec des bougies d'un autre provider (jusqu'au jour {@code until} inclus) : on ne conclut pas dessus. */
+  class ForeignPrimitive {
+    constructor(chart, days, until, color) {
+      this.chart = chart; this.days = days; this.until = until; this.color = color;
+      const self = this;
+      this.view = { zOrder: () => 'top', renderer: () => ({ draw: (target) => self.draw(target) }) };
+    }
+    attached() {}
+    detached() {}
+    updateAllViews() {}
+    paneViews() { return [this.view]; }
+    draw(target) {
+      let last = -1;
+      for (let i = 0; i < this.days.length && this.days[i] <= this.until; i++) last = i;
+      if (last < 0) return;
+      const x1 = this.chart.timeScale().timeToCoordinate(this.days[last]);
+      if (x1 === null) return;
+      target.useMediaCoordinateSpace(({ context: ctx, mediaSize }) => {
+        const half = this.days.length > 1 ? Math.abs(this.chart.timeScale().timeToCoordinate(this.days[Math.min(1, this.days.length - 1)]) - this.chart.timeScale().timeToCoordinate(this.days[0])) / 2 : 2;
+        ctx.fillStyle = this.color;
+        ctx.fillRect(0, 0, Math.min(mediaSize.width, x1 + (last === this.days.length - 1 ? 4 : half)), mediaSize.height);
+      });
+    }
+  }
+
   /** Droites OLS de la bougie survolée, dessinées sur le canvas (aucun setData : pas de réentrance ni d'effet sur l'échelle de prix). */
   class OlsPrimitive {
     constructor(chart, series, getState) {
@@ -266,6 +291,7 @@
     let epiList = [], epiAsset = null, epiHl = null, hoverCb = null, clickCb = null, rangeCb = null;
     const epiSegs = new Map();
 
+    let foreignPrims = [];
     let data = null, shade = null, panelShades = [], byDay = {}, olsIdx = null, olsState = null;
     const olsPrim = new OlsPrimitive(price.chart, S.candle, () => (data && data.cols.tSma && state.ols ? olsState : null));
     S.candle.attachPrimitive(olsPrim);
@@ -654,6 +680,19 @@
     buildToolbar();
     return {
       setWallet,
+      /** Grise les jours calculés sur des données d'un autre provider : {@code assetUntil} (cours, bag, PnL, exposition), {@code walletUntil} (wallet, drawdown) ; jour 'YYYY-MM-DD' ou nul. */
+      setForeign(assetUntil, walletUntil) {
+        foreignPrims.forEach((x) => x.series.detachPrimitive(x.prim)); foreignPrims = [];
+        if (!data) return;
+        const col = rgba(C.muted, 0.38);
+        [[S.candle, price, assetUntil], [bag.series.pos, bag, assetUntil], [pnl.series.total, pnl, assetUntil], [expo.series.total, expo, assetUntil],
+          [wal.series.strategy, wal, walletUntil], [ddp.series.base, ddp, walletUntil]].forEach(([sr, pn, until]) => {
+          if (!until) return;
+          const prim = new ForeignPrimitive(pn.chart, data.d, String(until).slice(0, 10), col);
+          sr.attachPrimitive(prim);
+          foreignPrims.push({ series: sr, prim });
+        });
+      },
       /** Épisodes du rejeu (liste d'EpisodeDto) pour l'actif {@code asset} ; aucune requête, aucun calcul. */
       setEpisodes(list, asset) { epiList = list || []; epiAsset = asset || null; epiHl = null; hideTip(); apply(); drawEpisodes(); },
       /** Surligne un épisode sans redessiner (la vignette reste ouverte). */
@@ -676,6 +715,7 @@
         tools.measure = null; tools.zone = null;
         if (shade) { S.candle.detachPrimitive(shade); shade = null; }
         panelShades.forEach((x) => x.series.detachPrimitive(x.prim)); panelShades = [];
+        foreignPrims.forEach((x) => x.series.detachPrimitive(x.prim)); foreignPrims = [];
         if (!data) { all.forEach((p) => { p.box.hidden = true; }); TIO.mount(detail); TIO.mount(legend); return; }
         price.box.hidden = false;
         const c = data.cols;

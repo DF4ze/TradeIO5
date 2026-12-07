@@ -114,6 +114,10 @@ class MarketDatasetEngineDailyTest {
         assertEquals(MarketDataSource.KRAKEN, result.source());
         assertFalse(result.substituted());
         assertEquals(List.of("PAXGUSDT", "PAXGUSD"), result.dataset().getMarketDatas().stream().map(MarketData::getPair).toList());
+        // zone Binance = jours antérieurs à la première bougie du provider : à griser côté simulateur
+        MarketData firstOwn = result.dataset().getMarketDatas().get(2 - 1);
+        assertEquals(firstOwn.getTimestamp(), result.completedBefore());
+        assertEquals(firstOwn.getTimestamp().atOffset(java.time.ZoneOffset.UTC).toLocalDate().minusDays(1), result.foreignUntil());
     }
 
     @Test
@@ -127,6 +131,7 @@ class MarketDatasetEngineDailyTest {
         DailyDataset result = engine.getDailyDatasetForAsset("PAXG", LOOKBACK, END, MarketDataSource.KRAKEN);
 
         assertEquals(1, result.dataset().getMarketDatas().size());
+        assertTrue(result.completedBefore() == null && result.foreignUntil() == null);
     }
 
     @Test

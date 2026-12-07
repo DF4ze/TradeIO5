@@ -408,7 +408,7 @@
           lastKey = req.key; hasResult = true; staleChip.hidden = true; btn.textContent = 'Simuler'; syncMirrors();
           TIO.mount(results, X.resultsWindow(res, cfg.type === 'TREND'));
           const c = ensureChart();
-          if (c) c.update(res.chart);
+          if (c) { c.update(res.chart); c.setForeign(res.meta.foreignUntil, null); }
           if (cfg.onDone) cfg.onDone(res);
         },
         onError: (e) => {

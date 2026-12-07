@@ -26,6 +26,11 @@ public record SimulationInput(SimulationType type, String assetSymbol, List<Mark
                               LocalDate from, LocalDate to) {
 
     /** Provenance des bougies : provider demandé, réellement utilisé, et substitution éventuelle (fallback). */
-    public record Provenance(String requestedProvider, MarketDataSource used, String providerSymbol, boolean substituted) {
+    public record Provenance(String requestedProvider, MarketDataSource used, String providerSymbol, boolean substituted,
+                             LocalDate foreignUntil) {
+
+        public Provenance(String requestedProvider, MarketDataSource used, String providerSymbol, boolean substituted) {
+            this(requestedProvider, used, providerSymbol, substituted, null);
+        }
     }
 }

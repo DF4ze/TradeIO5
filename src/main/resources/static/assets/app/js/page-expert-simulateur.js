@@ -133,6 +133,8 @@
       assetSel.value = sym;
       rb.update(a.chart);
       rb.setWallet(st.res);
+      const lk = (st.res.meta.links || []).find((x) => x.asset === sym);
+      rb.setForeign(lk && lk.foreignUntil, st.res.meta.foreignUntil);
       rb.setEpisodes((st.report || st.res.episodes).episodes, sym);
     }
     // ------------------------------------------------------------ paramétrage rejoué (détail)

@@ -76,7 +76,7 @@ public final class ExpertSimulationDtos {
 
     public record MetaDto(String type, String assetSymbol, String requestedProvider, String usedProvider, String providerSymbol,
                           boolean substituted, Instant firstCandle, Instant lastCandle, int candles, LocalDate from, LocalDate to,
-                          String trendLabel, String rainbowLabel, List<String> warnings) {
+                          String trendLabel, String rainbowLabel, List<String> warnings, LocalDate foreignUntil) {
     }
 
     public record PhaseDto(String regime, LocalDate start, LocalDate end, int bars) {

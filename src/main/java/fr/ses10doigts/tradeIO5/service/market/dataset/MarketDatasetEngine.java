@@ -220,14 +220,15 @@ public class MarketDatasetEngine {
                 continue;
             }
             try {
-                MarketDataset dataset = fetchDaily(symbol, candidate, client, lookBack, endTime);
+                Fetched fetched = fetchDaily(symbol, candidate, client, lookBack, endTime);
+                MarketDataset dataset = fetched.dataset();
                 boolean substituted = preferred != null && candidate.getSource() != preferred;
                 if (substituted) {
                     log.warn("⚠️⚠️⚠️ SUBSTITUTION DE SOURCE {} : candles D1 demandées sur {} mais servies par {} ({}). "
                                     + "Le signal n'est PAS calculé sur l'exchange d'exécution.",
                             symbol, preferred, candidate.getSource(), candidate.getProviderSymbol());
                 }
-                return new DailyDataset(dataset, candidate.getSource(), candidate.getProviderSymbol(), substituted);
+                return new DailyDataset(dataset, candidate.getSource(), candidate.getProviderSymbol(), substituted, fetched.completedBefore());
             } catch (SymbolNotFoundException | ProviderUnavailableException e) {
                 log.warn("D1 {} : provider {} ({}) indisponible : {}", symbol, candidate.getSource(),
                         candidate.getProviderSymbol(), e.getMessage());
@@ -250,7 +251,8 @@ public class MarketDatasetEngine {
         }
         AssetProvider direct = AssetProvider.builder().source(source).providerSymbol(providerSymbol).enabled(true).build();
         try {
-            return new DailyDataset(fetchDaily(symbol, direct, client, lookBack, endTime), source, providerSymbol, false);
+            Fetched fetched = fetchDaily(symbol, direct, client, lookBack, endTime);
+            return new DailyDataset(fetched.dataset(), source, providerSymbol, false, fetched.completedBefore());
         } catch (SymbolNotFoundException | ProviderUnavailableException e) {
             throw new NoProviderAvailableException(symbol, e);
         }
@@ -286,7 +288,14 @@ public class MarketDatasetEngine {
         return created;
     }
 
-    private MarketDataset fetchDaily(String symbol, AssetProvider candidate, MarketDataApiClient client, int lookBack, Instant endTime) {
+    /** Série D1 lue et, si l'historique a été complété chez Binance, première bougie du provider (les jours antérieurs sont Binance). */
+    private record Fetched(MarketDataset dataset, Instant completedBefore) {
+    }
+
+    private record Completed(List<MarketData> candles, Instant completedBefore) {
+    }
+
+    private Fetched fetchDaily(String symbol, AssetProvider candidate, MarketDataApiClient client, int lookBack, Instant endTime) {
         Instant lastDay = endTime.truncatedTo(ChronoUnit.DAYS);
         Instant since = TimeFrame.D1.removeTo(lastDay, lookBack - 1L);
         List<MarketData> own = client.getCandles(candidate.getProviderSymbol(), TimeFrame.D1, since, endTime, lookBack);
@@ -294,10 +303,11 @@ public class MarketDatasetEngine {
             throw new ProviderUnavailableException(candidate.getSource(), candidate.getProviderSymbol(),
                     "aucune bougie D1 reçue", null);
         }
-        List<MarketData> candles = completeWithBinance(symbol, candidate.getSource(), own, lookBack, lastDay);
+        Completed completed = completeWithBinance(symbol, candidate.getSource(), own, lookBack, lastDay);
+        List<MarketData> candles = completed.candles();
         MarketDatasetRequest request = new MarketDatasetRequest(candidate.getProviderSymbol(), TimeFrame.D1, lookBack,
                 endTime, candidate.getSource(), client);
-        return MarketDataset.builder()
+        return new Fetched(MarketDataset.builder()
                 .pair(candidate.getProviderSymbol())
                 .timeFrame(TimeFrame.D1)
                 .marketDatas(candles)
@@ -305,7 +315,7 @@ public class MarketDatasetEngine {
                 .request(request)
                 .lastUpdate(endTime)
                 .isComplete(candles.size() >= lookBack)
-                .build();
+                .build(), completed.completedBefore());
     }
 
     /**
@@ -315,42 +325,43 @@ public class MarketDatasetEngine {
      * recalage de prix au raccord. Ligne Binance désactivée pour l'actif, paire absente ou Binance en échec : série du
      * provider seule.
      */
-    private List<MarketData> completeWithBinance(String symbol, MarketDataSource source, List<MarketData> own, int lookBack,
-                                                 Instant lastDay) {
+    private Completed completeWithBinance(String symbol, MarketDataSource source, List<MarketData> own, int lookBack,
+                                          Instant lastDay) {
         MarketDataApiClient binance = webClientsBySource.get(MarketDataSource.BINANCE);
+        Completed unchanged = new Completed(own, null);
         if (source == MarketDataSource.BINANCE || binance == null) {
-            return own;
+            return unchanged;
         }
         Instant from = TimeFrame.D1.removeTo(lastDay, Math.min(lookBack, MarketDataProviderLimits.D1_SIGNAL_WINDOW_CANDLES) - 1L);
         Instant first = own.getFirst().getTimestamp();
         int missing = (int) ChronoUnit.DAYS.between(from, first);
         if (missing <= 0) {
-            return own;
+            return unchanged;
         }
         AssetProvider row = assetProviderRepository.findByAsset_SymbolOrderByPriorityAsc(symbol).stream()
                 .filter(p -> p.getSource() == MarketDataSource.BINANCE).findFirst().orElse(null);
         if (row != null && !row.isEnabled()) { // kill switch manuel respecté
-            return own;
+            return unchanged;
         }
         String pair = row != null ? row.getProviderSymbol() : pairOf(symbol, MarketDataSource.BINANCE);
         if (pair == null) {
-            return own;
+            return unchanged;
         }
         try {
             List<MarketData> fetched = binance.getCandles(pair, TimeFrame.D1, from, first.minusMillis(1), missing);
             List<MarketData> older = fetched == null ? List.of() : fetched.stream()
                     .filter(c -> !c.getTimestamp().isBefore(from) && c.getTimestamp().isBefore(first)).toList();
             if (older.isEmpty()) {
-                return own;
+                return unchanged;
             }
             log.warn("⚠️⚠️⚠️ HISTORIQUE COMPLÉTÉ {} : {} n'a que {} bougie(s) D1, {} antérieure(s) prise(s) sur BINANCE ({}).",
                     symbol, source, own.size(), older.size(), pair);
             List<MarketData> merged = new ArrayList<>(older);
             merged.addAll(own);
-            return merged;
+            return new Completed(merged, first);
         } catch (MarketDataProviderException e) {
             log.warn("D1 {} : complément Binance ({}) impossible : {}", symbol, pair, e.getMessage());
-            return own;
+            return unchanged;
         }
     }
 

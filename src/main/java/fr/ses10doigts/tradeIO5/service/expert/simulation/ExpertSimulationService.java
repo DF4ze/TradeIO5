@@ -193,6 +193,10 @@ public class ExpertSimulationService {
                 warnings.add("Provider " + preferred + " indisponible pour " + record.assetSymbol + " : données servies par "
                         + daily.source() + " (fallback).");
             }
+            if (!daily.substituted() && daily.foreignUntil() != null) {
+                warnings.add("Historique de " + record.assetSymbol + " complété chez Binance jusqu'au " + daily.foreignUntil()
+                        + " (zone grisée) : ne pas conclure sur cette période.");
+            }
             if (assets.isForeignSource(record.assetSymbol, daily.source())) {
                 warnings.add("Bougies " + daily.source() + " (" + daily.providerSymbol() + ") : provider qui ne porte pas "
                         + record.assetSymbol + " chez vous. Les bougies peuvent différer d'un provider à l'autre.");
@@ -203,7 +207,7 @@ public class ExpertSimulationService {
             EligibilityDto used = new EligibilityDto(resolved.requiredPoints(), List.of(new ProviderEligibilityDto(
                     daily.source().name(), candles.size(), depthOf(daily.source()), true, true)));
             var outcome = SimulationEngine.run(input, new SimulationInput.Provenance(preferred == null ? null : preferred.name(),
-                    daily.source(), daily.providerSymbol(), daily.substituted()), used, warnings);
+                    daily.source(), daily.providerSymbol(), daily.substituted(), daily.foreignUntil()), used, warnings);
             if (!record.cancelled()) {
                 record.done(outcome, clock.now());
             }

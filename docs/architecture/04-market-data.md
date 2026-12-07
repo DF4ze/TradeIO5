@@ -24,7 +24,7 @@ Vérifié le : 2026-11-10 (client `RevolutXMarketDataApiClient` ; 2026-10-27 : b
 
 ## Chemin D1 natif (Rainbow) : `getDailyDatasetForAsset`
 
-Le Rainbow live n'utilise plus le Bucket H1 : `MarketDatasetEngine#getDailyDatasetForAsset(symbole, lookBack, endTime, MarketDataSource preferred)` demande des bougies **D1 natives** au client caché de l'exchange (cache DB `CandleRepository`, un appel réseau par jour et par exchange) et renvoie un `DailyDataset(dataset, source, providerSymbol, substituted)`.
+Le Rainbow live n'utilise plus le Bucket H1 : `MarketDatasetEngine#getDailyDatasetForAsset(symbole, lookBack, endTime, MarketDataSource preferred)` demande des bougies **D1 natives** au client caché de l'exchange (cache DB `CandleRepository`, un appel réseau par jour et par exchange) et renvoie un `DailyDataset(dataset, source, providerSymbol, substituted, completedBefore)` ; `completedBefore` = 1re bougie du provider quand la tête a été complétée chez Binance, `foreignUntil()` = dernier jour dont les bougies ne viennent pas du provider demandé (toute la série si `substituted`).
 
 - **Clients** : D1 natif ajouté à Binance (`1d`), Kraken (`interval=1440`), OKX (`1Dutc`, aligné 00:00 UTC ; `1D` OKX est en UTC+8) et Revolut X (`interval=1440`). Le Bucket reste H1 uniquement.
 - **Fenêtre** : `lookBack` bougies D1 (720 pour le Rainbow = limite native Kraken). Si un actif exige un jour plus d'historique que ce qu'un exchange sert, il faudra agir (fenêtre, historique profond, historique profond : voir `known-gaps/rainbow-dca-chantiers-ouverts.md`).

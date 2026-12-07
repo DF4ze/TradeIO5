@@ -442,7 +442,8 @@ public class FullSimulationService {
         EpisodeDtos.EpisodeReportDto episodes = FullReplayService.report(stored, first, last);
         FullMetaDto meta = new FullMetaDto(plan.walletId(), first, last, cash0, withCosts, new ModulationDto(plan.settings().exposureMin(),
                 plan.settings().exposureMax(), plan.settings().power(), plan.settings().bias(), plan.settings().regulationMarginPct()),
-                metas, warnings, policy == null ? null : policy.label(), plan.athCap() == null ? null : plan.athCap().label());
+                metas, warnings, policy == null ? null : policy.label(), plan.athCap() == null ? null : plan.athCap().label(),
+                metas.stream().map(FullLinkMetaDto::foreignUntil).filter(java.util.Objects::nonNull).max(LocalDate::compareTo).orElse(null));
         FullSeriesDto series = series(result, links);
         DrawdownDto drawdown = drawdown(series, userModulation.profileOf(user), modulationControl.current());
         List<ResultLineDto> lines = lines(result, cash0, withCosts);
@@ -488,9 +489,13 @@ public class FullSimulationService {
             if (hooks.cancelled().getAsBoolean()) {
                 return null;
             }
-            if (daily.substituted()) {
-                throw new ExpertApiException(ExpertApiException.Code.SIMULATION_DATA_SUBSTITUTED, "Source " + pl.source() + " indisponible pour "
-                        + pl.asset() + " (servie par " + daily.source() + ") : pas de fallback silencieux, simulation non calculée");
+            LocalDate foreignUntil = daily.foreignUntil();
+            if (daily.substituted()) { // calcul autorisé, signalé : tout ce lien est calculé sur des bougies d'un autre provider
+                warnings.add(pl.asset() + " : source " + pl.source() + " indisponible, bougies servies par " + daily.source()
+                        + " (substitution) : tout ce lien est calculé sur des données d'un autre provider (zone grisée), ne pas conclure dessus.");
+            } else if (foreignUntil != null && !foreignUntil.isBefore(plan.from())) {
+                warnings.add(pl.asset() + " : historique complété chez Binance jusqu'au " + foreignUntil
+                        + " (zone grisée) : ne pas conclure sur cette période.");
             }
             List<MarketData> candles = closedCandles(daily);
             if (candles.size() < pl.requiredPoints()) {
@@ -522,10 +527,10 @@ public class FullSimulationService {
                         + "l'automate To the moon ne portent que sur cette profondeur.");
             }
             metas.add(new FullLinkMetaDto(b.getId(), pl.asset(), aff.displayName(), pl.source() == null ? null : pl.source().name(),
-                    daily.source().name(), daily.providerSymbol(), false, b.getPriority(), bag, baseAmount,
+                    daily.source().name(), daily.providerSymbol(), daily.substituted(), b.getPriority(), bag, baseAmount,
                     ReplayDays.dayOf(ds.time(startIdx)), ReplayDays.dayOf(ds.time(endIdx)), candles.size(),
                     new FullLinkParamsDto(cfg.trend(), cfg.range(), windowMonths, java.util.Arrays.stream(cfg.sets())
-                            .map(ps -> new SetDto(ps.name(), ps.tuning(), ps.globals())).toList())));
+                            .map(ps -> new SetDto(ps.name(), ps.tuning(), ps.globals())).toList()), foreignUntil));
         }
         // capital de départ : celui demandé, sinon la valeur du wallet réel
         double cash0;

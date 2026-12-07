@@ -136,7 +136,7 @@ public final class SimulationEngine {
         MetaDto meta = new MetaDto(in.type().name(), in.assetSymbol(), provenance.requestedProvider(),
                 provenance.used() == null ? null : provenance.used().name(), provenance.providerSymbol(), provenance.substituted(),
                 Instant.ofEpochMilli(ds.time(0)), Instant.ofEpochMilli(ds.time(n - 1)), n, effectiveFrom,
-                effectiveTo, in.trendLabel(), rainbowLabel, List.copyOf(allWarnings));
+                effectiveTo, in.trendLabel(), rainbowLabel, List.copyOf(allWarnings), provenance.foreignUntil());
         return new SimulationResultDto(meta, eligibility, phases, switches, metrics, chart, lines);
     }
 
