@@ -83,12 +83,23 @@
         h('a', { class: 'jr-coin', href: ficheHref(row), tabindex: '-1', 'aria-hidden': 'true' }, ui.coin(row.symbol)),
         h('div', { class: 'jr-asset-txt' },
           h('a', { class: 'jr-link', href: ficheHref(row), title: 'Voir ' + row.symbol + ' sur la courbe' }, h('strong', null, row.symbol)),
-          row.exchange ? ui.providerTag(row.exchange) : h('span', { class: 'muted small' }, row.wallet || F.dash))),
+          row.exchange ? null : h('span', { class: 'muted small' }, row.wallet || F.dash))),
       h('div', { class: 'jr-dec' }, decisionChip, outChip, carry ? ui.chip(carry, 'accent') : null),
       h('div', { class: 'jr-state' }, st ? h('span', { class: 'jr-dot jr-dot--' + st.tone, 'aria-hidden': 'true' }) : null,
         st ? h('div', null, h('strong', null, st.label), h('div', { class: 'muted small' }, st.detail)) : h('span', { class: 'muted' }, F.dash)),
       h('div', { class: 'jr-amt num' }, row.amount !== null ? F.usd(row.amount) : h('span', { class: 'muted' }, F.dash)),
       h('div', { class: 'jr-alert' }, row.alert ? ui.chip(row.alert.label, row.alert.kind) : null, info));
+  }
+  /** Lignes regroupées par provider, avec l'en-tête « xgrp » des Réglages (Actifs et exchanges). */
+  const isOff = (r) => !!(r.planAsset && (r.planAsset.simulated || r.planAsset.outcome === 'DISABLED'));
+  function providerGroups(rows, day) {
+    const groups = new Map();
+    rows.forEach((r) => { const k = r.exchange || ''; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); });
+    const name = (k) => (k ? TIO.providerName(k) : 'Autre');
+    return [...groups.entries()].sort((a, b) => (!a[0] ? 1 : !b[0] ? -1 : name(a[0]).localeCompare(name(b[0])))).map(([k, list]) =>
+      h('section', { class: 'xgrp', 'aria-label': name(k) },
+        h('div', { class: 'xgrp-head' }, h('span', null, name(k)), h('span', { class: 'muted small' }, plural(list.length, 'actif', 'actifs'))),
+        h('div', { class: 'jr-rows jr-rows--grp' }, list.map((r) => rowNode(r, day)))));
   }
   function dayNode(day, rows, open, onToggle) {
     const p = day.plan;
@@ -99,14 +110,14 @@
     const body = h('div', { class: 'fold-body jr-body' },
       p && p.expiresAt ? h('div', { class: 'muted small' }, (p.status === 'EXPIRED' ? 'Expiré ' : 'Expire ') + F.dateTime(p.expiresAt)) : null,
       p && p.blockReason ? h('div', { class: 'warn small' }, TIO.blockLabel(p.blockReason)) : null,
-      rows.length ? h('div', { class: 'jr-rows' }, rows.map((r) => rowNode(r, day))) : h('div', { class: 'muted small' }, 'Aucune ligne ne correspond aux filtres.'));
+      rows.length ? providerGroups(rows, day) : h('div', { class: 'muted small' }, 'Aucune ligne ne correspond aux filtres.'));
     const d = h('details', { class: 'fold jr-day card', id: 'jour-' + day.day, open: open ? true : null }, head, body);
     d.addEventListener('toggle', () => onToggle(day.day, d.open));
     return d;
   }
 
   TIO.start(function (root) {
-    const f = { days: '30', asset: '', provider: '', state: '', alertsOnly: false, hideIdle: false };
+    const f = { days: '30', asset: '', provider: '', state: '', alertsOnly: false, hideIdle: false, hideOff: false };
     const opened = new Map();
     const asked = new URLSearchParams(g.location.search).get('day');   // lien depuis le widget de l'Accueil
     const wanted = asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) ? asked : null;
@@ -129,9 +140,9 @@
       select('État', [['', 'Tous']].concat(STATE_KINDS), 'state'));
     function paint() {
       TIO.ui.closeBubble();
-      const none = !f.asset && !f.provider && !f.state && !f.alertsOnly && !f.hideIdle;
+      const none = !f.asset && !f.provider && !f.state && !f.alertsOnly && !f.hideIdle && !f.hideOff;
       const keep = (r) => (!f.asset || r.symbol === f.asset) && (!f.provider || r.exchange === f.provider) && (!f.state || (r.state && r.state.kind === f.state))
-        && (!f.alertsOnly || r.alert) && (!f.hideIdle || r.action !== 'NONE' || r.alert);
+        && (!f.alertsOnly || r.alert) && (!f.hideIdle || r.action !== 'NONE' || r.alert) && (!f.hideOff || !isOff(r));
       const shown = model.map((d, i) => ({ d, i, rows: d.rows.filter(keep) })).filter((x) => none || x.rows.length);
       TIO.mount(list, shown.length ? shown.map((x) => dayNode(x.d, x.rows, opened.has(x.d.day) ? opened.get(x.d.day) : !wanted && x.i === 0, (k, v) => opened.set(k, v)))
         : ui.empty('Aucune ligne', 'Rien ne correspond à ces filtres sur la période.'));
@@ -152,7 +163,7 @@
       return b;
     };
     const filters = h('div', { class: 'card stack' }, h('div', { class: 'row row--between' },
-      h('div', { class: 'chips' }, toggle('Alertes seulement', 'alertsOnly'), toggle('Masquer « Rien à faire »', 'hideIdle')),
+      h('div', { class: 'chips' }, toggle('Alertes seulement', 'alertsOnly'), toggle('Masquer « Rien à faire »', 'hideIdle'), toggle('Masquer simulation / désactivés', 'hideOff')),
       ui.periods(PERIODS, f.days, (v) => { f.days = v; load(); })), selects);
     load();
     TIO.mount(root, ui.pageHeader('Journal'), ui.demoBanner(), ui.alerts(), filters, box);

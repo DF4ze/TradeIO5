@@ -498,6 +498,7 @@ details.fold > .fold-body { padding: 0 0 6px 48px; }
 .jr-sum { display: flex; flex-wrap: wrap; gap: 6px; }
 .jr-body { padding: 0 18px 14px; display: flex; flex-direction: column; gap: 8px; }
 .jr-rows { display: flex; flex-direction: column; }
+.jr-rows--grp { padding: 0 16px; }
 .jr-row { display: grid; grid-template-columns: 150px 170px minmax(0, 1fr) 90px auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
 .jr-row:first-child { border-top: 0; }
 .jr-asset, .jr-dec, .jr-alert { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
