@@ -3,8 +3,8 @@ statut: decision
 sujet: modulation-exposition-puissance
 cree_le: 2026-11-10
 origine: memoire-claude-migree
-modifié_le: 2026-12-06
-empreinte: 5171cf758d
+modifié_le: 2026-12-07
+empreinte: d44ee1c74b
 ---
 # modulation-exposition-puissance
 
@@ -12,7 +12,7 @@ empreinte: 5171cf758d
 
 - Bande d'exposition min/max ; marge m = 25 % de la largeur de bande.
 - Puissance 0.25–2 ; biais β ±0.5 ; G=2 (réglable admin).
-- Retour dans la bande (2026-11-14, remplace « aucun ordre REBALANCE » ; mécanisme C codé en lot 1, moteur éteint par défaut : [`08d`](../architecture/08d-rainbow-modulation.md#retour-dans-la-bande-lot-1-moteur-éteint-par-défaut) ; API et écran : lot 2 codé, éteint par défaut ; cf. [étude](../etudes/etude-protocole-calibrage-couches.md) §5) : hors bande, deux mécanismes cumulés, à la vente comme à l'achat (sens inverse).
+- Retour dans la bande (2026-11-14, remplace « aucun ordre REBALANCE » ; mécanisme C codé en lot 1, moteur éteint par défaut : [`08d`](../architecture/08f-rainbow-retour-bande.md) ; API et écran : lot 2 codé, éteint par défaut ; cf. [étude](../etudes/etude-protocole-calibrage-couches.md) §5) : hors bande, deux mécanismes cumulés, à la vente comme à l'achat (sens inverse).
   - **A** bornes du Rainbow décalées selon le dépassement (le Rainbow déclenche plus tôt de lui-même).
   - **C** retour demandé par l'utilisateur au changement de bande, deux modes : **immédiat**, ou **prix limite X** (« à ce prix, je dois être revenu dans l'exposition demandée » : paliers à mesure que le prix va vers X ; s'il s'arrête avant, le reste du bag / du cash est gardé).
   - Pas d'échéance en jours : contraire au principe (on garde tant que la perte maximale acceptée n'est pas atteinte).

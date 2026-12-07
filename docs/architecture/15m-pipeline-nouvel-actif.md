@@ -2,8 +2,8 @@
 statut: courant
 sujet: Pipeline d'accueil d'un nouvel actif (D1b) — proposition automatique (preset BTC + taux par profil), historique provider / Binance bench, drapeaux, persistance, alerte Docteur, validation admin
 vérifié_le: 2026-11-24
-modifié_le: 2026-11-24
-empreinte: 2776a28ff1
+modifié_le: 2026-12-07
+empreinte: 7a65b3e478
 ---
 # Pipeline nouvel actif (D1b) — proposition, alerte, validation admin
 
@@ -37,7 +37,7 @@ Table `new_asset_proposal` (`V7__new_asset_proposal.sql`, idempotente) : statut 
 - **Valider** (transaction unique) : écrit la **ligne de taux dédiée** de l'actif (`asset_base_rate`, `V8__asset_base_rate.sql`, entité `AssetBaseRate` : 4 taux, proposition source, validateur, date). Résolution et validation (`AssetBaseRateService`, source unique des taux, aussi éditable dans l'onglet admin « Taux de base ») : ligne de l'actif d'abord, sinon (BTC / ETH) table de calage, sinon repli BTC « non calibré ». Taux contrôlés par `Rates.validate()` (≥ 0, bornes absolues, croissants Prudent → Full) ; proposition sans taux (drapeaux `HISTORIQUE_INSUFFISANT`, `CALAGE_COUT_ELEVE`, `CALAGE_INTERROMPU`) ⇒ validation refusée (400), seul Refuser reste possible. **Preset** : l'actif ayant déjà un preset ou une Affectation dédié (tous utilisateurs) ⇒ `DEDIE_CONSERVE`, rien touché (cas PAXG réglé à la main) ; sinon `APPLIQUE_BTC` : les presets de base BTC (Trend, Rainbow Bull, Rainbow Bear) sont copiés en presets SYSTEM de l'actif (`ExpertBasePresetService.copyBasePresetsFromBtc`). Aucune Affectation n'est créée ici (l'Affectation Système est créée au lien, `AssetAffectationService.forAsset`).
 - **Refuser** : rien n'est écrit, le lien reste sur le repli BTC « non calibré ».
 - **Une décision, une fois** : proposition déjà `VALIDE` / `REFUSE` ⇒ 400.
-- **Droits et journal** : `/api/admin/new-asset-proposals` réservé ROLE_ADMIN ([`../api/rest-rainbow-live.md`](../api/rest-rainbow-live.md)). Chaque décision écrit `AdminAction.MODULATION`, cible `new-asset-proposal:<id>`, payload `{action, asset, rates, presetPlan, presetsCreated, flags, historySource, candleChecksum}` (refus de validation : `REFUSED`) ; auteur et horodatage portés par la ligne de journal, `decided_by` / `decided_at` par la proposition.
+- **Droits et journal** : `/api/admin/new-asset-proposals` réservé ROLE_ADMIN ([`../api/rest-rainbow-modulation.md`](../api/rest-rainbow-modulation.md)). Chaque décision écrit `AdminAction.MODULATION`, cible `new-asset-proposal:<id>`, payload `{action, asset, rates, presetPlan, presetsCreated, flags, historySource, candleChecksum}` (refus de validation : `REFUSED`) ; auteur et horodatage portés par la ligne de journal, `decided_by` / `decided_at` par la proposition.
 - Le drapeau `tradeio.new-asset-proposal.enabled` commande le calcul (automatique et recalcul) ; à `false`, l'écran et l'API lisent les propositions existantes et « Recalculer » répond 409 avec un message clair.
 
 ## Recalcul admin (« Recalculer »)

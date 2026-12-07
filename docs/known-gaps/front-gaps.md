@@ -1,8 +1,8 @@
 ---
 statut: gap
 vérifié_le: 2026-11-08
-modifié_le: 2026-12-04
-empreinte: 6b5a9c93b9
+modifié_le: 2026-12-06
+empreinte: 50502e2ed0
 ---
 # Front — écarts restants
 

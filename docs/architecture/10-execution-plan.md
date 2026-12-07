@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-10-12
-modifié_le: 2026-12-06
-empreinte: 88a7119898
+modifié_le: 2026-12-07
+empreinte: 31a1b5e533
 ---
 # Plan d'ordres dry-run (lot B, étape b)
 
@@ -58,7 +58,7 @@ Pas de persistance, pas d'écriture, aucune dépendance à un port d'ordre ; lec
 
 ## Origine `RETURN` (retour dans la bande)
 
-`AssetInput.origin` (`PlanOrigin`, nul pour le DCA) vaut `RETURN` quand le journal du bloc live porte un retour appliqué (`SizingCore.returnAppliedIn`, [`08d`](08d-rainbow-modulation.md#retour-dans-la-bande-lot-1-moteur-éteint-par-défaut)) ; copié sur la ligne d'actif (`rainbow_live_order_plan_asset.origin`). Il n'entre dans `inputsHash` **que s'il est non nul** (hash inchangé sinon). Un ordre de retour ignore le carry entrant (la mise n'est pas grossie), ne reporte rien s'il est sous le minimum (reste `BELOW_MIN`, sans carry) et laisse le carry stocké du DCA inchangé : le reliquat est repris par le recalcul du lendemain.
+`AssetInput.origin` (`PlanOrigin`, nul pour le DCA) vaut `RETURN` quand le journal du bloc live porte un retour appliqué (`SizingCore.returnAppliedIn`, [`08d`](08f-rainbow-retour-bande.md)) ; copié sur la ligne d'actif (`rainbow_live_order_plan_asset.origin`). Il n'entre dans `inputsHash` **que s'il est non nul** (hash inchangé sinon). Un ordre de retour ignore le carry entrant (la mise n'est pas grossie), ne reporte rien s'il est sous le minimum (reste `BELOW_MIN`, sans carry) et laisse le carry stocké du DCA inchangé : le reliquat est repris par le recalcul du lendemain.
 
 ## Entités (`model/entity/execution`)
 

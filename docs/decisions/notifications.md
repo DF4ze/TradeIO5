@@ -2,8 +2,8 @@
 statut: decision
 sujet: notifications
 cree_le: 2026-12-02
-modifié_le: 2026-12-04
-empreinte: faed275474
+modifié_le: 2026-12-06
+empreinte: 97d85b5c06
 ---
 # notifications
 

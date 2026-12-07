@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-12-02
-modifié_le: 2026-12-02
-empreinte: 164406729a
+modifié_le: 2026-12-07
+empreinte: eca3acb4f9
 ---
 # Vue d'ensemble
 
@@ -10,7 +10,7 @@ Vérifié le : 2026-12-02 (pom.xml, controllers, security, service/tree/**, serv
 
 ## Ce qu'est TradeIO5
 
-Une application Spring Boot 3.3.4 / Java 21 (`fr.ses10doigts.tradeIO5`, groupId `fr.ses10doigts`, version `5.1.1`) qui :
+Une application Spring Boot 3.5.16 / Java 21 (`fr.ses10doigts.tradeIO5`, groupId `fr.ses10doigts`, version `5.1.1`) qui :
 
 - Récupère des données de marché (candles crypto multi-exchange) et des données macro/média externes.
 - Les transforme via un pipeline de calcul en signaux pondérés (`Indicator → Strategy → Opinion → Scenario → Decision`), multi-utilisateur.
@@ -55,7 +55,7 @@ L'app gère plusieurs utilisateurs (`User` + `Role` Spring Security classique) a
 
 ## Stack technique (pom.xml, vérifié)
 
-- Spring Boot 3.3.4, Java 21, Spring AI 1.0.9 (bornes : la branche 1.1.x exigerait Spring Boot 3.5+).
+- Spring Boot 3.5.16, Java 21, Spring AI 1.0.9.
 - Persistance : Spring Data JPA + MySQL (`mysql-connector-j` runtime) ; H2 en test.
 - Sécurité : Spring Security + JWT (`io.jsonwebtoken:jjwt:0.9.1`) + filtre clé API custom.
 - Web : Thymeleaf (UI serveur) + `spring-boot-starter-web` + `webflux` (clients HTTP réactifs vers les providers externes) + MCP server HTTP/SSE (`spring-ai-starter-mcp-server-webmvc`).

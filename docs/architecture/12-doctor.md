@@ -1,7 +1,7 @@
 ---
 statut: courant
-modifié_le: 2026-12-04
-empreinte: a4715fdb30
+modifié_le: 2026-12-07
+empreinte: 2e160b1cff
 ---
 # Docteur — diagnostic et alarmes (Admin)
 
@@ -30,9 +30,9 @@ Un contrôle est une sonde pure qui renvoie un `CheckResult` (sujet, statut OK/U
 | `PLAN_STRATEGY` | STRATEGY. Mêmes plans : `PARTIAL`, `EXPIRED`, ordre limité au plafond (`*_CLAMPED`), `FAILED` dont le motif est de nature STRATEGY. **INFO** si tout ce qui n'a pas été exécuté (ou l'actif plafonné) est en simulation (`RainbowLiveOrderPlanAsset.simulated`), WARN sinon, ce WARN restant INFO jusqu'au seuil de persistance (série de jours consécutifs en défaut du même user, § Alarmes) |
 | `TRANSIT_STOCK` | Stocks de transit non résolus depuis > 12 h |
 | `KEY_REJECTED` | Clés à paire générée (Revolut X) refusées par l'exchange : sonde réelle de chaque credential active (`ProviderKeyPairSupport.verify`) au plus toutes les 60 min (`KEY_PROBE_INTERVAL_MINUTES`) ; refus (401/403) ⇒ CRIT, exchange injoignable ⇒ verdict précédent conservé ; credential désactivée ou supprimée ⇒ alarme résolue ; résultat rattaché au propriétaire de la clé : un CRIT notifie aussi ce user ([`16-notifications.md`](16-notifications.md)) |
-| `MAIL_SMTP` | SYSTEM, famille INFRA, impact INFO. Relais SMTP configuré : connexion + authentification (`JavaMailSenderImpl.testConnection`, verdict mis en cache 10 min) ; identifiants refusés (mot de passe d'application révoqué ou erroné) ⇒ CRIT ; relais injoignable ⇒ inconnu (coupure réseau = `INTERNET_ACCESS`). Aucun relais configuré ⇒ aucun résultat. Détail : [`16-notifications.md`](16-notifications.md) |
+| `MAIL_SMTP` | SYSTEM, famille INFRA, impact INFO. Relais SMTP configuré : connexion + authentification (`JavaMailSenderImpl.testConnection`, verdict mis en cache 10 min) ; identifiants refusés (mot de passe d'application révoqué ou erroné) ⇒ CRIT ; relais injoignable ⇒ inconnu (coupure réseau = `INTERNET_ACCESS`). Aucun relais configuré ⇒ aucun résultat. Détail : [`16a-notifications-canaux-externes.md`](16a-notifications-canaux-externes.md) |
 | `MAIL_REDIRECT` | SYSTEM, famille INFRA, impact INFO. Relais et `tradeio.mail.redirect-to` configurés : redirection active ⇒ WARN (plus personne ne reçoit ses e-mails), décochée ⇒ OK. Sinon aucun résultat |
-| `TELEGRAM_BOT` | SYSTEM, famille INFRA, impact INFO. Pour chaque bot Telegram configuré (system, user) : long polling arrêté (`TelegramBotStatus.isPollingDown`) ⇒ CRIT ; token rejeté (`getMe` 401) ⇒ CRIT ; Telegram injoignable ⇒ inconnu (coupure réseau = `INTERNET_ACCESS`). Aucun bot configuré ⇒ aucun résultat. Détail : [`16-notifications.md`](16-notifications.md) |
+| `TELEGRAM_BOT` | SYSTEM, famille INFRA, impact INFO. Pour chaque bot Telegram configuré (system, user) : long polling arrêté (`TelegramBotStatus.isPollingDown`) ⇒ CRIT ; token rejeté (`getMe` 401) ⇒ CRIT ; Telegram injoignable ⇒ inconnu (coupure réseau = `INTERNET_ACCESS`). Aucun bot configuré ⇒ aucun résultat. Détail : [`16a-notifications-canaux-externes.md`](16a-notifications-canaux-externes.md) |
 | `LINK_SUSPENDED` | STRATEGY, famille DATA, impact EXÉCUTION : une alarme par lien suspendu, **WARN (après le seuil de persistance, INFO avant) si le lien est actif, INFO s'il est en simulation ou désactivé** (`LinkStateService` : actif en liste noire, provider déconnecté ou clé supprimée, route d'achat retirée du catalogue). Sujet `lien#<id> <ACTIF> (user <id>)` : pas de doublon, acquittable, clôturée à la passe où la cause disparaît. Catalogue en base, aucun réseau. Alarme rattachée au user (`owner_user_id`) : le passage WARN notifie le user ([`16-notifications.md`](16-notifications.md)) |
 | `DATABASE` | Requête de test, lenteur > 1 s |
 | `DISK` | Espace libre < 15 % (WARN) / < 5 % (CRIT) |

@@ -6,7 +6,7 @@ Application Spring Boot (Java 21) de **DCA intelligent crypto** multi-utilisateu
 
 ## Stack
 
-Spring Boot 3.3.4, Java 21, Spring Data JPA + MySQL/MariaDB (Flyway), Thymeleaf, Spring Security (JWT + clé API), Spring AI (serveur MCP), client OpenAI-compatible pour les advisors LLM. Détail : [`docs/architecture/01-overview.md`](docs/architecture/01-overview.md).
+Spring Boot 3.5.16, Java 21, Spring Data JPA + MySQL/MariaDB (Flyway), Thymeleaf, Spring Security (JWT + clé API), Spring AI (serveur MCP), client OpenAI-compatible pour les advisors LLM. Détail : [`docs/architecture/01-overview.md`](docs/architecture/01-overview.md).
 
 ## Démarrer
 

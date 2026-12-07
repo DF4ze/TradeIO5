@@ -1,8 +1,8 @@
 ---
 statut: index
 sujet: Table de routage de la documentation
-modifié_le: 2026-12-06
-empreinte: 7f19ed1474
+modifié_le: 2026-12-07
+empreinte: d76c5d0af5
 ---
 # TradeIO-5 — Documentation
 
@@ -52,6 +52,7 @@ Table de routage : ne lire que la ligne utile. Hiérarchie de confiance : `decis
 | [`architecture/08b-rainbow-bindings-expert.md`](architecture/08b-rainbow-bindings-expert.md) | liens (bindings), disponibilité, presets Expert |
 | [`architecture/08c-rainbow-chemin-achat-wallet.md`](architecture/08c-rainbow-chemin-achat-wallet.md) | dimensionnement réel, Fee Test, PathFinder, groupes d'actifs |
 | [`architecture/08d-rainbow-modulation.md`](architecture/08d-rainbow-modulation.md) | modulation : paramètres admin/user |
+| [`architecture/08f-rainbow-retour-bande.md`](architecture/08f-rainbow-retour-bande.md) | retour dans la bande : moteur, entités, API, écran |
 | [`architecture/08e-rainbow-switch.md`](architecture/08e-rainbow-switch.md) | options de switch Bull / Bear : vente totale, délai sans achat, rachat du cash |
 | [`architecture/09-trend.md`](architecture/09-trend.md) | Trend unifié |
 | [`architecture/10-execution-plan.md`](architecture/10-execution-plan.md) | plan d'ordres dry-run |
@@ -62,6 +63,7 @@ Table de routage : ne lire que la ligne utile. Hiérarchie de confiance : `decis
 | [`architecture/11a-front-pages.md`](architecture/11a-front-pages.md) | front `/app` : routes et contenu de chaque page |
 | [`architecture/12-doctor.md`](architecture/12-doctor.md) | Docteur / alarmes |
 | [`architecture/16-notifications.md`](architecture/16-notifications.md) | notifications : modèle, transition, flux user / admin, On App, cloche |
+| [`architecture/16a-notifications-canaux-externes.md`](architecture/16a-notifications-canaux-externes.md) | notifications : canaux Telegram et Mail |
 | [`architecture/13-espace-expert.md`](architecture/13-espace-expert.md) | Espace Expert |
 | [`architecture/13b-simulateur-complet.md`](architecture/13b-simulateur-complet.md) | espace Expert : simulateur complet (rejeu multi-liens), outil `rainbow-replay` |
 | [`architecture/13a-rejeu-politique-ath-couts.md`](architecture/13a-rejeu-politique-ath-couts.md) | rejeu : politique de modulation dans le temps, plafond ATH, coûts, épisodes |
@@ -83,7 +85,8 @@ Table de routage : ne lire que la ligne utile. Hiérarchie de confiance : `decis
 | Doc | Lire si… |
 |---|---|
 | [`api/rest-endpoints.md`](api/rest-endpoints.md) | web, auth, décision, ETF, veille média (admin) |
-| [`api/rest-rainbow-live.md`](api/rest-rainbow-live.md) | endpoints Rainbow live (liens, wallet, décisions, modulation, run) |
+| [`api/rest-rainbow-live.md`](api/rest-rainbow-live.md) | endpoints Rainbow live (liens, wallet, décisions, run) |
+| [`api/rest-rainbow-modulation.md`](api/rest-rainbow-modulation.md) | endpoints limites, modulation, taux de base, actifs admin, optimiseur, retour dans la bande |
 | [`api/rest-execution-plans.md`](api/rest-execution-plans.md) | endpoints plans d'ordres / état d'exécution |
 | [`api/rest-expert-portfolio.md`](api/rest-expert-portfolio.md) | endpoints Espace Expert, patrimoine, préférences |
 | [`api/mcp-tools.md`](api/mcp-tools.md) | tools MCP |
@@ -102,6 +105,7 @@ Table de routage : ne lire que la ligne utile. Hiérarchie de confiance : `decis
 | Doc | Lire si… |
 |---|---|
 | [`graphique/inventaire-options-affichage.md`](graphique/inventaire-options-affichage.md) | maquettes/GUI : actions et infos affichées (à tenir à jour) |
+| [`graphique/inventaire-ecrans-cibles.md`](graphique/inventaire-ecrans-cibles.md) | maquettes/GUI : écrans cibles et backs à implémenter |
 | [`graphique/charte-graphique.md`](graphique/charte-graphique.md) | tokens, typo, composants |
 | [`graphique/remarques-gui.md`](graphique/remarques-gui.md) | besoins d'interface collectés |
 | [`securite/remarques-audit.md`](securite/remarques-audit.md) | phase d'audit |

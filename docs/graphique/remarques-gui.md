@@ -1,7 +1,7 @@
 ---
 statut: courant
-modifié_le: 2026-10-20
-empreinte: 17bde433f6
+modifié_le: 2026-12-06
+empreinte: 5673cbdf21
 ---
 # Graphique (GUI) — idées et besoins à traiter
 

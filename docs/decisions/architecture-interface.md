@@ -3,8 +3,8 @@ statut: decision
 sujet: architecture-interface
 cree_le: 2026-11-10
 origine: memoire-claude-migree
-modifié_le: 2026-11-10
-empreinte: a811627565
+modifié_le: 2026-12-06
+empreinte: 18bede3636
 ---
 # architecture-interface
 

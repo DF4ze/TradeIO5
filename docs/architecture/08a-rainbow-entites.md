@@ -2,7 +2,7 @@
 statut: courant
 vérifié_le: 2026-11-07
 modifié_le: 2026-12-06
-empreinte: 9b4bc2dae1
+empreinte: af22700f6b
 ---
 # Rainbow live — Entités (schéma)
 

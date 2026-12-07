@@ -1,8 +1,8 @@
 ---
 statut: index
 sujet: Index des études actives
-modifié_le: 2026-12-04
-empreinte: 0d80430d00
+modifié_le: 2026-12-06
+empreinte: 913123cc7a
 ---
 # Études (journal de conception daté)
 
@@ -26,6 +26,7 @@ empreinte: 0d80430d00
 | [`etude-passerelle-actif-non-stable.md`](etude-passerelle-actif-non-stable.md) | Étude — Passerelle par actif non stable (PAXG sur Kraken), USDT exclu |  |
 | [`etude-optimisation-mode-autonome.md`](etude-optimisation-mode-autonome.md) | Étude — Optimiser TradeIO vers un mode Full Autonome (définition du bon paramétrage, rejeu intégral, méthode, agencement des briques) |  |
 | [`etude-protocole-calibrage-couches.md`](etude-protocole-calibrage-couches.md) | Étude — Protocole de calibrage Rainbow, attribution des pertes, couches de pilotage, gestion du risque |  |
+| [`etude-retour-dans-la-bande.md`](etude-retour-dans-la-bande.md) | Étude — Retour dans la bande d'exposition (mécanismes A et C, plan par lots) |  |
 | [`etude-diagnostic-switchs.md`](etude-diagnostic-switchs.md) | Résultats E0 : diagnostic des switchs Bull → Bear (verdict `PISTE_FERMÉE`, tableaux dans `etude-diagnostic-switchs-tableaux.md`) |  |
 | [`etude-coupure-switch.md`](etude-coupure-switch.md) | Résultats E1 : coupure du bag au switch contre preset pur à plafond de drawdown égal (BTC, ETH, PAXG ; avec et sans ré-entrée ; `COUPURE_UTILE` fragile sur BTC et ETH, PAXG non conclu) |  |
 | [`etude-coupure-robustesse.md`](etude-coupure-robustesse.md) | Résultats E2 : robustesse de la coupure (taille de ré-entrée, bande de bruit, portefeuille BTC + ETH ; `COUPURE_NON_ROBUSTE`, cause cycle dominant ; tableaux dans `etude-coupure-robustesse-tableaux.md`) |  |

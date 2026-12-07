@@ -1,0 +1,26 @@
+---
+statut: courant
+sujet: Retour dans la bande : moteur, entités, API, écran, notifications
+vérifié_le: 2026-11-07
+modifié_le: 2026-12-07
+empreinte: aee44f3fb8
+---
+# Rainbow live — Retour dans la bande
+
+Suite de [`08d-rainbow-modulation.md`](08d-rainbow-modulation.md) (modulation : bande, puissance, biais).
+
+## Retour dans la bande (lot 1, moteur éteint par défaut)
+
+Décisions : [`../decisions/modulation-exposition-puissance.md`](../decisions/modulation-exposition-puissance.md) (non recopiées). Ordre de retour calculé à 23:55 dans le bloc live du lien, puis traité par le plan et l'exécution comme une vente / un achat ordinaire avec ses plafonds ([`10`](10-execution-plan.md), [`14`](14-execution-reelle.md)).
+
+- **Interrupteur** `ExecutionControl.returnEnabled` (défaut `false`) + plafonds absolus dédiés `returnMaxOrderUsd` / `returnMaxDayUsd` (défaut = plafonds absolus courants 30 / 100, complétés par `ExecutionControlInitializer`) ; `ExecutionControlService.ReturnLimits` / `updateReturnLimits`, journalisé par `AdminLimitsService#updateReturn` (`AdminAction.LIMITS`, cible `execution-return-limits`). Coupé ou sans demande `ACTIVE` ⇒ passe, journal, hash du plan et montants **identiques** à avant.
+- **Cœur pur partagé** `ReturnCore` (`service/dca/atr/bench`, sans I/O) : écart à la borne (vente `P − max·V`, achat `min·V − P`), marge USD = `marge % × (max − min)/100 × V`, ordre du jour = `min(plafond restant du jour, écart, max(écart/2, marge USD))` (constantes dans `ModulationDefaults`), mode prix limite (avancement `f` par actif, cliquet `fMax`, cible interpolée), répartition `prorate` **au prorata de la valeur tradable des liens** du wallet (ordre de service), arbitrage `resolve` avec le signal Rainbow. Mode prix limite : X = mouvement en % appliqué à chaque actif (`X_i = P0_i·(1 ∓ %/100)`), jambes figées au premier jour calculé ; l'ordre est aussi plafonné par l'écart réel à la borne (jamais de dépassement de bande).
+- **Entités** (`V30__retour_dans_la_bande.sql`) : `return_request` (user, wallet, sens, mode, bande demandée, `limit_pct`, jour de départ, jambes JSON, statut `ACTIVE|DONE|CANCELLED`, fin ; jamais supprimée, une seule `ACTIVE` par (user, wallet)) et `return_request_day` (unique (demande, `run_day`) : cliquet `fMax` JSON + montant). **Idempotence** : une ligne de jour n'est insérée qu'une fois, un jour déjà journalisé ne change ni cliquet ni statut (rejeu du même jour, `recomputeDay`, reset du plan).
+- **Service** `ReturnRequestService` (créer / annuler / lire, calcul du jour `planDay`) ; `ReturnLiveService` (bean facultatif de la passe : interrupteur, plafonds, plafond de jour restant partagé entre les wallets de l'utilisateur). Bande modifiée depuis la demande ⇒ `CANCELLED` ; exposition dans la bande ⇒ `DONE`.
+- **Intégration** : `RainbowLiveExecutionService#runLinks` calcule l'ordre du wallet à la première lecture exploitable puis le répartit entre ses liens ; `SizingCore.decide(..., ReturnCore.LinkOrder)` : ordre de switch prioritaire (retour ignoré) ; retour de sens opposé au signal ⇒ le retour l'emporte ; même sens ⇒ le plus grand des deux, sans cumul ; un achat Rainbow hors bande reste plafonné par la bande. Journal `modulation.return` (demande, mode, écart, marge, plafonds, avancement, `applied`, `signalOpposite`, montant). Rejeu du même jour : action d'origine conservée.
+- **Simulateur** : `MultiLinkReplayEngine.ReturnReplay` (même `ReturnCore`), champ `full.returnRequest` de la simulation Expert ([`13b`](13b-simulateur-complet.md)). Sans demande : résultats identiques.
+- Tests : `ReturnCoreTest`, `SizingCoreReturnTest`, `MultiLinkReplayEngineReturnTest`, `ReturnRequestServiceTest`, `RainbowLiveReturnTest`.
+- **API utilisateur** `/api/user/return-requests` (`UserReturnRequestController`, [`../api/rest-rainbow-modulation.md`](../api/rest-rainbow-modulation.md)) : aperçu, création, annulation, lecture. `ReturnPreviewService` : lecture base seule du dernier instantané du wallet (valeurs et cours du dernier 23:55) ; sens déduit de la position par rapport à la bande (au-dessus du max ⇒ vente, sous le min ⇒ achat) ; calcul `ReturnCore`, à cours constant ; étalement estimé en mode immédiat (nul en prix limite, avertissement « dépend du cours »). Refus 409 (`ReturnRefusedException`, `code` stable) : `RETURN_DISABLED`, `KILL_SWITCH`, `NO_REAL_LINK` (aucun lien `ACTIVE` confirmé sur le wallet : simulation exclue), `ALREADY_ACTIVE`, `NO_SNAPSHOT`, `IN_BAND`. La création refait les mêmes contrôles.
+- **API admin** `/api/admin/return-limits` (`AdminReturnLimitsController` ⇒ `AdminLimitsService#updateReturn`) et bloc « Retour dans la bande » de l'onglet Plafonds de l'admin.
+- **Écran** : bloc « Retour dans la bande » des Réglages stratégiques (`page-settings-strategy.js`), un par wallet à lien réel ; masqué tant que l'interrupteur est coupé et sans demande. Mode immédiat / prix limite, aperçu, confirmation, état (derniers ordres), annulation. « Pourquoi ce montant ? » (`explain.js`) lit le bloc `return` du journal.
+- **Notifications** ([`16`](16-notifications.md)) : `RETURN_DONE`, `RETURN_CANCELLED` (hors annulation voulue), `RETURN_SIGNAL_OPPOSITE` ; le plafond de retour réutilise `ORDER_CLAMPED`. `PlanOrigin` exposé dans `OrderPlanDtos.AssetDto#origin`.

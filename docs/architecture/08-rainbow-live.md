@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-11-07
-modifié_le: 2026-12-05
-empreinte: be0fd67005
+modifié_le: 2026-12-07
+empreinte: c1bbe022c0
 ---
 # Rainbow DCA ATR live — Affectations, signal quotidien, liens (bindings), API REST
 
@@ -71,7 +71,7 @@ Validation des réglages Trend : `RainbowLiveTrendConfigs#validate` (fenêtres �
 
 **Resynchronisation de l'état moteur** (`RainbowLiveExecutionService#resync` → `RainbowTrendLiveService#resync`) : ramène l'état des Affectations actives (ou d'une seule) à la veille (dernière bougie clôturée, série bornée à la veille) par `RainbowAtrReplay.runFull`, sans run ni ordre ; toute la chaîne d'états de l'Affectation est d'abord supprimée (la passe rejoue la veille à partir de l'état d'avant : il doit être sain ou absent, auquel cas la passe ré-amorce) ; sans `force`, un état déjà à jour (même config effective, dernier `state_day` ≥ veille) n'est pas recalculé. Réponse `ResyncSummary(toDay, resynced, upToDate, skipped, errors)` ; série indisponible (bougie de la veille absente) ⇒ « sautée », rattrapée par la détection de trou de la passe suivante. Déclencheurs : (1) **au démarrage** (`service/scheduler/RainbowLiveResyncRunner`, `ApplicationReadyEvent`, propriété `tradeio.rainbow-live.resync-on-startup=true`, absente en test ; une erreur n'empêche jamais le démarrage) ; (2) **admin** `POST /api/admin/rainbow-live/resync[?affectationId=]` (forcée, tracée au journal admin avec le nom de l'admin) ; (3) automatiquement par la détection de trou de chaque passe (ci-dessus). Traçabilité : toujours `AdminAction.RUN` (pas de valeur d'enum dédiée : la colonne MySQL est un `enum` non migré par `ddl-auto`).
 
-**Instantané de patrimoine** (`PortfolioSnapshotService`, `portfolio_snapshot` + `portfolio_snapshot_asset`) : en fin de passe, une ligne **immuable** par (user, wallet, jour UTC) : statut de la lecture, stable (`cashUsd`), valeur des actifs, patrimoine, exposition %, bande d'exposition de l'utilisateur en vigueur (`exposureMin/Max`), base de prix `D1_OPEN_2355` (clôture de la bougie D1 encore ouverte, la même que le signal) ; une ligne d'actif (quantité, prix, valeur) par actif détenu ou lié. Réutilise la **lecture de la passe** (aucun appel exchange en plus) : pas de lecture ⇒ pas d'instantané. Lecture non `OK` ⇒ statut conservé, valeurs nulles (jamais 0) ; prix manquant pour un actif détenu ⇒ totaux et exposition nuls. Idempotent (unicité user/wallet/jour : un rejeu ne réécrit rien), pas de rattrapage ni de reconstruction rétroactive ; le provider se déduit de `wallet.exchange`. Lecture : `PortfolioSnapshotRepository` (aucun endpoint encore, cf. [`../graphique/inventaire-options-affichage.md`](../graphique/inventaire-options-affichage.md) §6).
+**Instantané de patrimoine** (`PortfolioSnapshotService`, `portfolio_snapshot` + `portfolio_snapshot_asset`) : en fin de passe, une ligne **immuable** par (user, wallet, jour UTC) : statut de la lecture, stable (`cashUsd`), valeur des actifs, patrimoine, exposition %, bande d'exposition de l'utilisateur en vigueur (`exposureMin/Max`), base de prix `D1_OPEN_2355` (clôture de la bougie D1 encore ouverte, la même que le signal) ; une ligne d'actif (quantité, prix, valeur) par actif détenu ou lié. Réutilise la **lecture de la passe** (aucun appel exchange en plus) : pas de lecture ⇒ pas d'instantané. Lecture non `OK` ⇒ statut conservé, valeurs nulles (jamais 0) ; prix manquant pour un actif détenu ⇒ totaux et exposition nuls. Idempotent (unicité user/wallet/jour : un rejeu ne réécrit rien), pas de rattrapage ni de reconstruction rétroactive ; le provider se déduit de `wallet.exchange`. Lecture : `PortfolioSnapshotRepository` (aucun endpoint encore, cf. [`../graphique/inventaire-ecrans-cibles.md`](../graphique/inventaire-ecrans-cibles.md) §6).
 
 ## API REST utilisateur (`RainbowLiveController`, `/api/rainbow-live`)
 
