@@ -41,7 +41,7 @@ Types : `TREND` (Trend seul), `RAINBOW` (un preset Rainbow sur le seul régime U
 
 ### Résultat (`SimulationResultDto`)
 
-`meta` (type, actif, providers demandé / utilisé / symbole, `substituted`, plage, libellés, `warnings`), `eligibility` (points requis, par provider : disponibles, profondeur, éligible, chargeable), `phases`, `switches`, `trendMetrics`, `lines` (14 lignes : paramétrage, plage, investi, vendu, restant, gain total, gains réalisés, PnL % réel / potentiel / DCA fixe, modulation ATH, To the moon, bag protégé, réserve moon) et `chart` (`ChartDto`).
+`meta` (type, actif, providers demandé / utilisé / symbole, `substituted`, `foreignUntil` (dernier jour calculé sur des bougies d'un autre provider, grisé à l'écran ; nul si tout est d'origine), plage, libellés, `warnings`), `eligibility` (points requis, par provider : disponibles, profondeur, éligible, chargeable), `phases`, `switches`, `trendMetrics`, `lines` (14 lignes : paramétrage, plage, investi, vendu, restant, gain total, gains réalisés, PnL % réel / potentiel / DCA fixe, modulation ATH, To the moon, bag protégé, réserve moon) et `chart` (`ChartDto`).
 
 **Courbe DCA fixe du PnL** : investit `base` à chaque barre active ; le front la met à budget égal (gain × capital Rainbow / total investi du DCA fixe, colonne `fixedInvested`), donc comparable au Rainbow en $ et en % du capital.
 
