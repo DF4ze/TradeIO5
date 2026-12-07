@@ -119,4 +119,18 @@ class SizingCoreReturnTest {
         assertEquals(200.0, d.amountUsdc(), DELTA);
         assertFalse(d.journal().containsKey(SizingCore.RETURN_KEY));
     }
+
+    @Test
+    @DisplayName("returnAppliedIn (cause RETURN du parity) : vrai seulement si le journal sérialisé porte un retour appliqué")
+    void returnAppliedInDetectsJournal() throws Exception {
+        com.fasterxml.jackson.databind.ObjectMapper m = new com.fasterxml.jackson.databind.ObjectMapper();
+        SizingCore.Decision sell = SizingCore.decide("BTC", LiveDemand.fixed(0, 0, 100, 10), 2, new CashLedger(0), modulation(200, 1000),
+                order(ReturnDirection.SELL, 80));
+        assertTrue(SizingCore.returnAppliedIn(m.writeValueAsString(sell.journal())));
+        SizingCore.Decision none = SizingCore.decide("BTC", LiveDemand.fixed(0, 0, 100, 10), 2, new CashLedger(0), modulation(200, 1000),
+                order(ReturnDirection.SELL, 0));
+        assertFalse(SizingCore.returnAppliedIn(m.writeValueAsString(none.journal())));
+        assertFalse(SizingCore.returnAppliedIn(null));
+        assertFalse(SizingCore.returnAppliedIn("{\"exposureStatus\":\"OK\"}"));
+    }
 }
