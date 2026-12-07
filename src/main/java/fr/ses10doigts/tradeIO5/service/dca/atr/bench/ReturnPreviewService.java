@@ -31,7 +31,7 @@ import java.util.Map;
  * Aperçu (dry-run) et création d'une demande de retour dans la bande pour l'utilisateur connecté. Lecture base seule : dernier
  * instantané du wallet (valeurs et cours du dernier 23:55) ; le calcul est celui de {@link ReturnCore} (même rythme que la passe
  * live), à cours constant. Le sens est déduit de la position par rapport à la bande (au-dessus du max ⇒ vente, sous le min ⇒ achat).
- * Refus (409, {@link ReturnRefusedException}) : retour coupé, kill switch levé requis, aucun lien réel (actif et confirmé) sur le
+ * Refus (409, {@link ReturnRefusedException}) : retour coupé, kill switch actif (création seulement : l'aperçu passe avec un avertissement), aucun lien réel (actif et confirmé) sur le
  * wallet, instantané absent ou inexploitable, bande déjà respectée, demande déjà active.
  */
 @Service
@@ -63,13 +63,13 @@ public class ReturnPreviewService {
 
     @Transactional(readOnly = true)
     public Preview preview(User user, Long walletId, ReturnMode mode, Double limitPct) {
-        return build(user, walletId, mode, limitPct).preview();
+        return build(user, walletId, mode, limitPct, false).preview();
     }
 
     /** Crée la demande (mêmes contrôles que l'aperçu) ; la bande et le sens sont ceux de l'aperçu. */
     @Transactional
     public ReturnRequest create(User user, Long walletId, ReturnMode mode, Double limitPct) {
-        Built built = build(user, walletId, mode, limitPct);
+        Built built = build(user, walletId, mode, limitPct, true);
         Preview p = built.preview();
         return requests.create(user.getId(), walletId, p.direction(), mode, limitPct, p.bandMin(), p.bandMax(),
                 fr.ses10doigts.tradeIO5.service.dca.atr.bench.RainbowLiveExecutionService.dayFor(clock.now()));
@@ -78,7 +78,7 @@ public class ReturnPreviewService {
     private record Built(Preview preview) {
     }
 
-    private Built build(User user, Long walletId, ReturnMode mode, Double limitPct) {
+    private Built build(User user, Long walletId, ReturnMode mode, Double limitPct, boolean forCreate) {
         if (mode == null) {
             throw new IllegalArgumentException("Mode de retour manquant");
         }
@@ -86,7 +86,8 @@ public class ReturnPreviewService {
         if (!limits.enabled()) {
             throw new ReturnRefusedException("RETURN_DISABLED", "Le retour dans la bande n'est pas activé");
         }
-        if (executionControl.current().isKillSwitch()) {
+        boolean killSwitch = executionControl.current().isKillSwitch();
+        if (killSwitch && forCreate) {
             throw new ReturnRefusedException("KILL_SWITCH", "Kill switch actif : aucune demande de retour possible");
         }
         List<RainbowLiveBinding> walletLinks = bindings.findByUserOrderByPriorityAscAssetSymbolAsc(user).stream()
@@ -130,6 +131,9 @@ public class ReturnPreviewService {
             }
         }
         List<String> warnings = new ArrayList<>();
+        if (killSwitch) {
+            warnings.add("Kill switch actif : l'aperçu est possible, mais la demande ne pourra être lancée qu'une fois levé");
+        }
         List<ReturnCore.Leg> legs = List.of();
         ReturnCore.Request core;
         if (mode == ReturnMode.LIMIT_PRICE) {

@@ -119,13 +119,15 @@ class ReturnPreviewServiceTest {
     }
 
     @Test
-    @DisplayName("Refus : retour coupé, kill switch, lien en simulation, bande respectée, déjà actif, instantané absent")
+    @DisplayName("Refus : retour coupé, kill switch (création seulement), lien en simulation, bande respectée, déjà actif, instantané absent")
     void refusals() {
         exec.setReturnEnabled(false);
         assertEquals("RETURN_DISABLED", refused(ReturnMode.IMMEDIATE).code());
         exec.setReturnEnabled(true);
         exec.setKillSwitch(true);
-        assertEquals("KILL_SWITCH", refused(ReturnMode.IMMEDIATE).code());
+        assertTrue(service.preview(user, WALLET, ReturnMode.IMMEDIATE, null).warnings().stream().anyMatch(w -> w.contains("Kill switch")));
+        assertEquals("KILL_SWITCH", assertThrows(ReturnRefusedException.class,
+                () -> service.create(user, WALLET, ReturnMode.IMMEDIATE, null)).code());
         exec.setKillSwitch(false);
         when(bindings.findByUserOrderByPriorityAscAssetSymbolAsc(any())).thenReturn(List.of(link(false)));
         assertEquals("NO_REAL_LINK", refused(ReturnMode.IMMEDIATE).code());
