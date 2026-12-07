@@ -59,7 +59,7 @@ class MarketDatasetEngineSpringTest {
         Instant instant = ldt.atZone(TimeFrame.DEFAULT_ZONE).toInstant();
 
         MarketDatasetRequest mdrSlow = new MarketDatasetRequest(
-                "slowTF", TimeFrame.W1, nbUnit, Instant.now(), MarketDataSource.MEMORY, TrendType.UPTREND);
+                "slowTF", TimeFrame.W1, nbUnit, instant, MarketDataSource.MEMORY, TrendType.UPTREND);
         MarketDataset slowDataset = marketDatasetEngine.getDataset(mdrSlow);
 
 
