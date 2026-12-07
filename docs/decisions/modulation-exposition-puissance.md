@@ -4,7 +4,7 @@ sujet: modulation-exposition-puissance
 cree_le: 2026-11-10
 origine: memoire-claude-migree
 modifié_le: 2026-12-07
-empreinte: d44ee1c74b
+empreinte: 286c17ef55
 ---
 # modulation-exposition-puissance
 
@@ -25,6 +25,7 @@ empreinte: d44ee1c74b
     - **Notifications** : alerte explicite quand le signal voulait l'inverse (« une vente aura lieu à la place d'un achat, élargissez la bande pour garder l'achat »), retour terminé / annulé.
     - **Répartition** entre liens d'un même wallet : au prorata de la valeur tradable. **Cible** du retour = la borne elle-même (le mécanisme des bornes prend ensuite le relais).
     - **Rythme du retour** (C immédiat et A) : vente (ou achat) du jour = `min(plafond de retour du jour, écart à la borne, max(écart / 2, marge en USD))`, écart recalculé chaque jour sur l'exposition réelle. Mode prix limite X : cible par le prix (interpolation vers X), mêmes plafond du jour et plancher.
+    - **Petits montants** (2026-12-07) : pas de retour pour un montant trop petit (abandon, jamais de carry côté vente). Seuil de valeur **global admin** (onglet Plafonds, en USD) sur la **valeur tradable du lien** : un lien sous le seuil est **exclu du prorata** ; si aucun lien n'est éligible, la demande est annulée avec notification et motif.
     - **Livraison** : moteur éteint par défaut (interrupteur admin `returnEnabled`) ; le simulateur reproduit le retour avant l'allumage en prod (lots 1 et 2 : back, API, écran des Réglages stratégiques, notifications).
 - Modulateur loggé en JSON.
 - baseAmount côté user.

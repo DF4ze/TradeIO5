@@ -124,14 +124,16 @@ public final class MultiLinkReplayEngine {
      * Demande de retour dans la bande (simulation) : à partir de {@code startDay}, ramener l'exposition dans {@code [bandMin, bandMax]}
      * (en %) en {@code direction} ; {@code limitPct} = prix limite X en % de mouvement par actif (vente : −, achat : +), 0 = régulation
      * immédiate (le mode {@code IMMEDIATE} ignore {@code limitPct}). Plafonds de retour dédiés : {@code dayCapUsd} par jour (wallet),
-     * {@code orderCapUsd} par ordre de lien. Annulée si la bande de l'utilisateur change, terminée quand l'exposition est dans la bande.
+     * {@code orderCapUsd} par ordre de lien. Petits montants : un lien de valeur tradable sous {@code minLinkValueUsd} est exclu du prorata
+     * ({@link ReturnCore#split}, comme le live) ; aucun lien éligible ⇒ annulée. Annulée aussi si la bande de l'utilisateur change,
+     * terminée quand l'exposition est dans la bande.
      */
     public record ReturnReplay(ReturnDirection direction, ReturnMode mode, LocalDate startDay, double limitPct, double bandMin,
-                               double bandMax, double dayCapUsd, double orderCapUsd) {
+                               double bandMax, double dayCapUsd, double orderCapUsd, double minLinkValueUsd) {
 
         public ReturnReplay {
             if (direction == null || mode == null || startDay == null || limitPct < 0 || bandMin < 0 || bandMax < bandMin
-                    || bandMax > ModulationDefaults.EXPOSURE_CEILING_PCT || dayCapUsd < 0 || orderCapUsd < 0) {
+                    || bandMax > ModulationDefaults.EXPOSURE_CEILING_PCT || dayCapUsd < 0 || orderCapUsd < 0 || minLinkValueUsd < 0) {
                 throw new IllegalArgumentException("demande de retour invalide");
             }
         }
@@ -375,11 +377,11 @@ public final class MultiLinkReplayEngine {
                         returnRequest = returnRequestOf(returnReplay, links, prepared, qty, positions, closes, cash);
                         returnBand = new double[]{userSettings.exposureMin(), userSettings.exposureMax()};
                     }
-                    returnOrders = returnOrdersOf(returnReplay, returnRequest, returnFMax, start, links, prepared, qty, closes,
+                    ReturnOutcome outcome = returnOrdersOf(returnReplay, returnRequest, returnFMax, start, links, prepared, qty, closes,
                             LiveModulation.marginPct(userSettings, in.limits()));
-                    if (returnOrders == null) {
-                        returnStatus = ReturnStatus.DONE;
-                        returnOrders = Map.of();
+                    returnOrders = outcome.orders();
+                    if (outcome.status() != ReturnStatus.ACTIVE) {
+                        returnStatus = outcome.status();
                     }
                 }
             }
@@ -589,11 +591,15 @@ public final class MultiLinkReplayEngine {
                 ReturnCore.limitLegs(replay.direction(), bandPct, replay.limitPct(), holdings, cash, other));
     }
 
+    /** Résultat du jour : {@code DONE} (exposition revenue dans la bande), {@code CANCELLED} (aucun lien éligible) ou {@code ACTIVE}. */
+    private record ReturnOutcome(ReturnStatus status, Map<Long, ReturnCore.LinkOrder> orders) {
+    }
+
     /**
-     * Ordres de retour du jour par lien (au prorata de la valeur tradable, plafond d'ordre appliqué) ; {@code null} ⇒ exposition revenue
-     * dans la bande (demande terminée). Le cliquet {@code fMax} est mis à jour en place.
+     * Ordres de retour du jour par lien (prorata des liens éligibles via {@link ReturnCore#split}, plafond d'ordre appliqué). Le
+     * cliquet {@code fMax} est mis à jour en place.
      */
-    private static Map<Long, ReturnCore.LinkOrder> returnOrdersOf(ReturnReplay replay, ReturnCore.Request request,
+    private static ReturnOutcome returnOrdersOf(ReturnReplay replay, ReturnCore.Request request,
                                                                   Map<String, Double> fMax, ExposureLedger start, List<Link> links,
                                                                   Map<Long, LinkSignalReplay.Prepared> prepared,
                                                                   Map<String, Double> qty, Map<String, Double> closes,
@@ -614,7 +620,12 @@ public final class MultiLinkReplayEngine {
                 marginPct, replay.dayCapUsd());
         fMax.putAll(day.fMax());
         if (day.status() == ReturnStatus.DONE) {
-            return null;
+            return new ReturnOutcome(ReturnStatus.DONE, Map.of());
+        }
+        ReturnCore.Split<Long> split = ReturnCore.split(day.orderUsd(), weights, request.direction() == ReturnDirection.SELL,
+                replay.minLinkValueUsd(), replay.orderCapUsd());
+        if (split.noEligible()) {
+            return new ReturnOutcome(ReturnStatus.CANCELLED, Map.of());
         }
         Map<String, Object> info = new LinkedHashMap<>();
         info.put("mode", request.mode().name());
@@ -626,10 +637,13 @@ public final class MultiLinkReplayEngine {
         info.put("capped", day.capped());
         info.put("progress", day.progress());
         info.put("fMax", day.fMax());
+        if (!split.excluded().isEmpty()) {
+            info.put("minLinkValueUsd", replay.minLinkValueUsd());
+            info.put("excludedLinks", split.excluded());
+        }
         Map<Long, ReturnCore.LinkOrder> orders = new HashMap<>();
-        ReturnCore.prorate(day.orderUsd(), weights, request.direction() == ReturnDirection.SELL).forEach((id, share) ->
-                orders.put(id, new ReturnCore.LinkOrder(request.direction(), Math.min(share, replay.orderCapUsd()), info)));
-        return orders;
+        split.shares().forEach((id, usd) -> orders.put(id, new ReturnCore.LinkOrder(request.direction(), usd, info)));
+        return new ReturnOutcome(ReturnStatus.ACTIVE, orders);
     }
 
     /**

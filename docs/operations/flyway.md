@@ -2,7 +2,7 @@
 statut: courant
 vérifié_le: 2026-11-11
 modifié_le: 2026-12-07
-empreinte: b292739c76
+empreinte: 835c5b790c
 ---
 # Flyway et défauts d'initialisation
 
@@ -50,6 +50,8 @@ Flyway est **actif** (local, recette, VPS prod depuis le 2026-11-11 ; prod à la
 `V28__notification_carry.sql` : ajoute la valeur `CARRY` à l'enum natif `notification.type`. Idempotente. Détail : [`../architecture/16-notifications.md`](../architecture/16-notifications.md).
 
 `V30__retour_dans_la_bande.sql` : tables `return_request` et `return_request_day`, `execution_control` (`return_enabled` défaut 0, plafonds de retour nuls), `rainbow_live_order_plan_asset.origin`. Idempotente. Détail : [`../architecture/08d-rainbow-modulation.md`](../architecture/08f-rainbow-retour-bande.md).
+
+`V32__retour_seuil_petits_montants.sql` : colonne nullable `execution_control.return_min_link_value_usd` (seuil des petits montants du retour, complété par `ExecutionControlInitializer`). Idempotente. Détail : [`../architecture/08f-rainbow-retour-bande.md`](../architecture/08f-rainbow-retour-bande.md).
 
 `V31__notification_retour_bande.sql` : ajoute `RETURN_DONE`, `RETURN_CANCELLED`, `RETURN_SIGNAL_OPPOSITE` à l'enum natif `notification.type`. Idempotente. Détail : [`../architecture/16-notifications.md`](../architecture/16-notifications.md).
 

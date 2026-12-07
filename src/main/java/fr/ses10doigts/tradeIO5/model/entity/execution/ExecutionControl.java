@@ -66,6 +66,10 @@ public class ExecutionControl {
     @Column(precision = 19, scale = 4)
     private BigDecimal returnMaxDayUsd;
 
+    /** Petits montants du retour : valeur tradable minimale d'un lien (USD) pour être éligible ; nul => défaut applicatif, 0 => aucun filtre. */
+    @Column(precision = 19, scale = 4)
+    private BigDecimal returnMinLinkValueUsd;
+
     /** Fee Test : seuil d'avertissement (% de coût total). */
     @Column(precision = 10, scale = 4)
     private BigDecimal feeWarnPct;

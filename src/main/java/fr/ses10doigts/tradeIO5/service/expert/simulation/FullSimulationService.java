@@ -375,10 +375,15 @@ public class FullSimulationService {
         if (!(Double.isFinite(orderCap) && orderCap >= 0)) {
             errors.put("returnRequest.orderCapUsd", "doit être >= 0");
         }
+        double minLinkValue = spec.minLinkValueUsd() != null ? spec.minLinkValueUsd() : ModulationDefaults.RETURN_MIN_LINK_VALUE_USD.doubleValue();
+        if (!(Double.isFinite(minLinkValue) && minLinkValue >= 0)) {
+            errors.put("returnRequest.minLinkValueUsd", "doit être >= 0 (0 = aucun filtre)");
+        }
         if (direction == null || mode == null || errors.keySet().stream().anyMatch(k -> k.startsWith("returnRequest"))) {
             return null;
         }
-        return new MultiLinkReplayEngine.ReturnReplay(direction, mode, startDay, limitPct, bandMin, bandMax, dayCap, orderCap);
+        return new MultiLinkReplayEngine.ReturnReplay(direction, mode, startDay, limitPct, bandMin, bandMax, dayCap, orderCap,
+                minLinkValue);
     }
 
     private static <E extends Enum<E>> E enumOf(Class<E> type, String value, String field, Map<String, String> errors) {

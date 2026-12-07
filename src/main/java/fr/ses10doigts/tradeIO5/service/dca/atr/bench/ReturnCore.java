@@ -217,6 +217,26 @@ public final class ReturnCore {
     }
 
     /**
+     * Répartition d'un ordre de wallet sur les SEULS liens éligibles (point unique live / rejeu / aperçu) : un lien dont la valeur
+     * tradable est sous {@code minLinkValueUsd} est exclu du prorata ({@code excluded} : lien → valeur tradable) ; chaque part est
+     * plafonnée à {@code orderCapUsd}. Seuil ≤ 0 ou tous les liens éligibles ⇒ résultat identique à {@link #prorate} seul.
+     * {@code noEligible} : des liens existent mais aucun n'est éligible (la demande est alors annulée, aucun ordre).
+     */
+    public record Split<K>(Map<K, Double> shares, Map<K, Double> excluded, boolean noEligible) {
+    }
+
+    public static <K> Split<K> split(double totalUsd, Map<K, Double> weights, boolean capToWeight, double minLinkValueUsd,
+                                     double orderCapUsd) {
+        Map<K, Double> eligible = new LinkedHashMap<>();
+        Map<K, Double> excluded = new LinkedHashMap<>();
+        weights.forEach((link, weight) -> (minLinkValueUsd > 0.0 && weight < minLinkValueUsd ? excluded : eligible).put(link, weight));
+        boolean noEligible = !weights.isEmpty() && eligible.isEmpty();
+        Map<K, Double> shares = new LinkedHashMap<>();
+        prorate(totalUsd, eligible, capToWeight).forEach((link, share) -> shares.put(link, Math.min(share, orderCapUsd)));
+        return new Split<>(shares, excluded, noEligible);
+    }
+
+    /**
      * Arbitrage avec le signal Rainbow du jour (lien, en USD) : sens opposé ⇒ le retour l'emporte et {@code signalOpposite} est vrai
      * (donnée du journal) ; même sens ⇒ le plus grand des deux, sans cumul ; pas de signal ⇒ le retour. Retour nul ⇒ le signal.
      *

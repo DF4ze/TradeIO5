@@ -58,6 +58,7 @@ public class AdminLimitsService {
         view.put("returnEnabled", l.enabled());
         view.put("returnMaxOrderUsd", l.maxOrderUsd().doubleValue());
         view.put("returnMaxDayUsd", l.maxDayUsd().doubleValue());
+        view.put("returnMinLinkValueUsd", l.minLinkValueUsd().doubleValue());
         return view;
     }
 

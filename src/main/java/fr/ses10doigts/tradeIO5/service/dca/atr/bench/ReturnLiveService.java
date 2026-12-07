@@ -30,7 +30,8 @@ public class ReturnLiveService {
             return null;
         }
         Map<Long, ReturnRequest> active = requests.activeByWallet(userId);
-        return active.isEmpty() ? null : new Pass(userId, active, limits.maxOrderUsd().doubleValue(), limits.maxDayUsd().doubleValue());
+        return active.isEmpty() ? null : new Pass(userId, active, limits.maxOrderUsd().doubleValue(), limits.maxDayUsd().doubleValue(),
+                limits.minLinkValueUsd().doubleValue());
     }
 
     /** État d'un utilisateur pour la passe : plafond de jour restant (partagé entre ses wallets) et ordres par wallet (calculés une fois). */
@@ -38,14 +39,16 @@ public class ReturnLiveService {
         private final Long userId;
         private final Map<Long, ReturnRequest> active;
         private final double orderCapUsd;
+        private final double minLinkValueUsd;
         private double dayLeftUsd;
         private final Map<Long, ReturnRequestService.DayPlan> plans = new HashMap<>();
         private final Map<Long, Boolean> planned = new HashMap<>();
 
-        private Pass(Long userId, Map<Long, ReturnRequest> active, double orderCapUsd, double dayCapUsd) {
+        private Pass(Long userId, Map<Long, ReturnRequest> active, double orderCapUsd, double dayCapUsd, double minLinkValueUsd) {
             this.userId = userId;
             this.active = active;
             this.orderCapUsd = orderCapUsd;
+            this.minLinkValueUsd = minLinkValueUsd;
             this.dayLeftUsd = dayCapUsd;
         }
 
@@ -62,7 +65,7 @@ public class ReturnLiveService {
             }
             if (planned.putIfAbsent(walletId, Boolean.TRUE) == null) {
                 ReturnRequestService.DayPlan plan = requests.planDay(userId, walletId, day, bandMin, bandMax, reading, closes,
-                        walletLinks, marginPct, dayLeftUsd, orderCapUsd);
+                        walletLinks, marginPct, dayLeftUsd, orderCapUsd, minLinkValueUsd);
                 if (plan != null) {
                     plans.put(walletId, plan);
                     dayLeftUsd = Math.max(0.0, dayLeftUsd - plan.totalUsd());

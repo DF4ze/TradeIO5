@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -70,7 +71,7 @@ class ReturnPreviewServiceTest {
 
     private RainbowLiveBinding link(boolean real) {
         RainbowLiveBinding b = RainbowLiveBinding.builder().user(user).assetSymbol("BTC").wallet(Wallet.builder().id(WALLET).build())
-                .executionEnabled(real).simulation(!real).build();
+                .executionEnabled(real).simulation(!real).bagPercent(100.0).build();
         if (real) {
             b.setFirstLiveApprovedAt(Instant.EPOCH);
             b.setFirstLiveConfirmedAt(Instant.EPOCH);
@@ -147,5 +148,38 @@ class ReturnPreviewServiceTest {
         service.create(user, WALLET, ReturnMode.IMMEDIATE, null);
         verify(requests).create(1L, WALLET, ReturnDirection.SELL, ReturnMode.IMMEDIATE, null, 0.0, 30.0,
                 java.time.LocalDate.parse("2026-12-07"));
+    }
+
+    @Test
+    @DisplayName("Petits montants : liens exclus et seuil listés ; aucun lien éligible ⇒ message explicite et création refusée")
+    void smallLinks() {
+        RainbowLiveBinding big = link(true);
+        big.setId(1L);
+        big.setBagPercent(90.0);
+        RainbowLiveBinding small = link(true);
+        small.setId(2L);
+        small.setAssetSymbol("ETH");
+        small.setBagPercent(10.0);
+        when(bindings.findByUserOrderByPriorityAscAssetSymbolAsc(any())).thenReturn(List.of(big, small));
+        snapshot(600, 400); // BTC tradable 540 USD ; ETH : aucune position => 0 USD
+        var p = service.preview(user, WALLET, ReturnMode.IMMEDIATE, null);
+        assertEquals(25.0, p.minLinkValueUsd(), 0.0);
+        assertEquals(List.of("ETH"), p.excludedLinks().stream().map(ReturnPreviewService.ExcludedLink::asset).toList());
+        assertFalse(p.noEligibleLink());
+        assertEquals(60.0, p.firstDayUsd(), 1e-6); // 2 liens réels : plafond du jour = 2 × 30
+
+        exec.setReturnMinLinkValueUsd(BigDecimal.valueOf(1000)); // plus aucun lien éligible
+        var none = service.preview(user, WALLET, ReturnMode.IMMEDIATE, null);
+        assertTrue(none.noEligibleLink());
+        assertEquals(0.0, none.firstDayUsd(), 0.0);
+        assertEquals(2, none.excludedLinks().size());
+        assertTrue(none.warnings().stream().anyMatch(w -> w.contains("Aucun lien éligible")));
+        assertEquals("NO_ELIGIBLE_LINK", assertThrows(ReturnRefusedException.class,
+                () -> service.create(user, WALLET, ReturnMode.IMMEDIATE, null)).code());
+
+        exec.setReturnMinLinkValueUsd(BigDecimal.ZERO); // seuil 0 : aucun filtre
+        var off = service.preview(user, WALLET, ReturnMode.IMMEDIATE, null);
+        assertTrue(off.excludedLinks().isEmpty());
+        assertFalse(off.noEligibleLink());
     }
 }

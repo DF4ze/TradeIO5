@@ -3,7 +3,7 @@ statut: courant
 sujet: Endpoints REST : limites, modulation, taux de base, actifs admin, optimiseur, retour dans la bande
 vérifié_le: 2026-11-07
 modifié_le: 2026-12-07
-empreinte: 268136ed77
+empreinte: 50f53b1d16
 ---
 # Endpoints REST — Modulation, limites, taux de base, nouveaux actifs, retour dans la bande
 
@@ -17,7 +17,7 @@ Les réglages module les quantités des achats/ventes du Rainbow (cf. [`../archi
 |---|---|---|---|
 | GET | `/api/admin/limits` | ADMIN | `{parameters{maxOrderMultiplier, maxDayMultiplier, absoluteMaxOrderUsd, absoluteMaxDayUsd, feeWarnPct, feeRedPct : {value, defaultValue, max}}, updatedAt, updatedBy}` |
 | PUT | `/api/admin/limits` | ADMIN | Corps = jeu complet des 6 valeurs ⇒ même forme que le GET ; valeur absente, ≤ 0 ou au-delà du maximum, jour < ordre, avertissement > bloquant ⇒ 400 `{error}` ; journal `LIMITS` |
-| GET / PUT | `/api/admin/return-limits` | ADMIN | `{enabled, maxOrderUsd, maxDayUsd}` : interrupteur du retour dans la bande (défaut coupé) et plafonds dédiés par ordre / par jour ; PUT validé (jour ≥ ordre, 400 sinon), journal `LIMITS` cible `execution-return-limits` |
+| GET / PUT | `/api/admin/return-limits` | ADMIN | `{enabled, maxOrderUsd, maxDayUsd, minLinkValueUsd}` : interrupteur du retour dans la bande (défaut coupé), plafonds dédiés par ordre / par jour et seuil des petits montants (valeur tradable minimale d'un lien, USD, ≥ 0, 0 = aucun filtre ; champ absent au PUT ⇒ inchangé) ; PUT validé (jour ≥ ordre, 400 sinon), journal `LIMITS` cible `execution-return-limits` |
 | GET | `/api/admin/rainbow-modulation` | ADMIN | `{parameters{<nom>{value, defaultValue, min, max}}, updatedAt, updatedBy}` (12 paramètres dont les 4 plafonds de drawdown `drawdownCap{Prudent,Balanced,Dynamic,Full}Pct`, bornes absolues incluses) |
 | PUT | `/api/admin/rainbow-modulation` | ADMIN | Corps = jeu complet `{regulationMarginPct, sellBoostMax, biasMax, powerMin, powerMax, minBandWidthPts, modulationProductMax, autonomyDays, drawdownCapPrudentPct, drawdownCapBalancedPct, drawdownCapDynamicPct, drawdownCapFullPct}` (plafonds en % négatifs, ordre Prudent ≤ Équilibré ≤ Dynamique ≤ Full en amplitude) ⇒ même forme que le GET ; hors bornes ou `powerMin ≤ 1 ≤ powerMax` violé ⇒ 400 `{error}` ; journal `MODULATION` |
 | GET | `/api/admin/base-rates` | ADMIN | `{rateMin, rateMax, marginK{value, defaultValue, min, max}, assets[{asset, prudent, balanced, dynamic, full, calibre, dedicated, fallbackAsset}]}` : taux par jour / cash alloué au lien (le front affiche $ pour 1 000 $ = taux × 1 000) ; `calibre` faux = repli BTC « non calibré » (`fallbackAsset` = `BTC`) ; `dedicated` = ligne propre en base |
@@ -39,7 +39,7 @@ Les réglages module les quantités des achats/ventes du Rainbow (cf. [`../archi
 | DELETE | `/api/admin/optimizer/runs/{id}` | ADMIN | Annule le run ; même forme que le GET |
 | GET | `/api/user/modulation-settings` | authentifié | `{settings{exposureMin, exposureMax, power, bias, regulationMarginPct} (stockés ou neutres 0/100/1/0 ; `regulationMarginPct` nul = défaut admin), limits{drawdownCapsPct{PRUDENT, BALANCED, DYNAMIC, FULL}, minBandWidthPts, powerMin, powerMax, biasMax, marginDefaultPct (défaut admin), marginMinPct, marginMaxPct (5–50)}}` |
 | PUT | `/api/user/modulation-settings` | authentifié | Corps `{exposureMin, exposureMax, power, bias, regulationMarginPct?}` (les quatre premiers obligatoires ; la marge de régulation, en % de la largeur de bande dans [5, 50], est facultative : absente = inchangée) ⇒ même forme que le GET ; validation contre les limites admin courantes, 400 `{error}` sinon ; `riskCursor` inchangé. Pris en compte à la passe suivante (valeurs clampées aux bornes admin à ce moment-là) |
-| POST | `/api/user/return-requests/preview` | authentifié | Corps `{walletId, mode IMMEDIATE\|LIMIT_PRICE, limitPct?}` ⇒ aperçu sans écriture `{direction, bande, exposurePct, gapUsd, marginUsd, firstDayUsd, dayCapUsd, orderCapUsd, capped, estimatedDays (nul en prix limite), estimatedTotalUsd, legs[], warnings[]}` ; 409 `{code, error}` : `RETURN_DISABLED`, `KILL_SWITCH` (création seulement : l'aperçu passe avec un avertissement), `NO_REAL_LINK`, `ALREADY_ACTIVE`, `NO_SNAPSHOT`, `IN_BAND` ; 400 si requête invalide |
+| POST | `/api/user/return-requests/preview` | authentifié | Corps `{walletId, mode IMMEDIATE\|LIMIT_PRICE, limitPct?}` ⇒ aperçu sans écriture `{direction, bande, exposurePct, gapUsd, marginUsd, firstDayUsd, dayCapUsd, orderCapUsd, capped, estimatedDays (nul en prix limite), estimatedTotalUsd, legs[], warnings[], minLinkValueUsd, excludedLinks[{asset, valueUsd}], noEligibleLink}` ; 409 `{code, error}` : `RETURN_DISABLED`, `KILL_SWITCH` (création seulement : l'aperçu passe avec un avertissement), `NO_REAL_LINK`, `ALREADY_ACTIVE`, `NO_SNAPSHOT`, `IN_BAND`, `NO_ELIGIBLE_LINK` (création seulement) ; 400 si requête invalide |
 | POST | `/api/user/return-requests` | authentifié | Même corps, mêmes refus ; crée la demande `ACTIVE` (201) avec la bande et le sens de l'aperçu |
 | DELETE | `/api/user/return-requests/{id}` | authentifié | Annule une demande `ACTIVE` du user (400 sinon) |
 | GET | `/api/user/return-requests?walletId=` | authentifié | `{enabled, active, history[]}` : demandes (plus récente d'abord) avec leurs jours `{day, amountUsd, fmaxJson}` |

@@ -52,13 +52,18 @@ public class ReturnPreviewService {
     public record LegView(String asset, double price, double quantity, double limitPrice, double goalQty) {
     }
 
+    /** Lien exclu du retour (petits montants) : actif et valeur tradable (USD). */
+    public record ExcludedLink(String asset, double valueUsd) {
+    }
+
     /**
      * Aperçu. {@code estimatedDays} nul en mode prix limite (dépend du cours futur) ou au-delà de {@link #MAX_ESTIMATED_DAYS}.
      * {@code firstDayUsd} : ordre du wallet du premier jour (cours constant), déjà plafonné.
      */
     public record Preview(Long walletId, ReturnDirection direction, ReturnMode mode, Double limitPct, double bandMin, double bandMax,
                           double exposurePct, double gapUsd, double marginUsd, double firstDayUsd, double dayCapUsd, double orderCapUsd,
-                          boolean capped, Integer estimatedDays, double estimatedTotalUsd, List<LegView> legs, List<String> warnings) {
+                          boolean capped, Integer estimatedDays, double estimatedTotalUsd, List<LegView> legs, List<String> warnings,
+                          double minLinkValueUsd, List<ExcludedLink> excludedLinks, boolean noEligibleLink) {
     }
 
     @Transactional(readOnly = true)
@@ -71,11 +76,19 @@ public class ReturnPreviewService {
     public ReturnRequest create(User user, Long walletId, ReturnMode mode, Double limitPct) {
         Built built = build(user, walletId, mode, limitPct, true);
         Preview p = built.preview();
+        if (p.noEligibleLink()) {
+            throw new ReturnRefusedException("NO_ELIGIBLE_LINK", noEligibleMessage(p.minLinkValueUsd()));
+        }
         return requests.create(user.getId(), walletId, p.direction(), mode, limitPct, p.bandMin(), p.bandMax(),
                 fr.ses10doigts.tradeIO5.service.dca.atr.bench.RainbowLiveExecutionService.dayFor(clock.now()));
     }
 
     private record Built(Preview preview) {
+    }
+
+    private static String noEligibleMessage(double minLinkValueUsd) {
+        return "Aucun lien éligible : la valeur tradable de chaque lien est sous le seuil des petits montants (" + minLinkValueUsd
+                + " USD), le retour n'aboutirait pas (ordres sous le minimum du provider)";
     }
 
     private Built build(User user, Long walletId, ReturnMode mode, Double limitPct, boolean forCreate) {
@@ -178,9 +191,29 @@ public class ReturnPreviewService {
         if (first.capped()) {
             warnings.add("Premier ordre limité par le plafond de retour");
         }
+        double minLink = limits.minLinkValueUsd().doubleValue();
+        Map<Long, Double> weights = new LinkedHashMap<>();
+        for (RainbowLiveBinding link : walletLinks) {
+            ReturnCore.Quote quote = quotes.get(link.getAssetSymbol());
+            weights.put(link.getId(), quote == null ? 0.0 : quote.heldQty() * link.getBagPercent() / ModulationDefaults.PERCENT * quote.price());
+        }
+        ReturnCore.Split<Long> split = ReturnCore.split(first.orderUsd(), weights, direction == ReturnDirection.SELL, minLink, orderCap);
+        List<ExcludedLink> excluded = walletLinks.stream().filter(l -> split.excluded().containsKey(l.getId()))
+                .map(l -> new ExcludedLink(l.getAssetSymbol(), split.excluded().get(l.getId()))).toList();
+        double firstDayUsd = first.orderUsd();
+        if (split.noEligible()) {
+            warnings.add(noEligibleMessage(minLink));
+            firstDayUsd = 0.0;
+            days = null;
+            estimatedTotal = 0.0;
+        } else if (!excluded.isEmpty()) {
+            warnings.add("Liens exclus du retour (valeur tradable sous " + minLink + " USD) : " + excluded.size()
+                    + " ; l'ordre est réparti sur les autres liens");
+        }
         List<LegView> legViews = legs.stream().map(l -> new LegView(l.asset(), l.startPrice(), l.startQty(), l.limitPrice(), l.goalQty())).toList();
         return new Built(new Preview(walletId, direction, mode, mode == ReturnMode.LIMIT_PRICE ? limitPct : null, band.exposureMin(),
                 band.exposureMax(), total > 0 ? assets / total * ModulationDefaults.PERCENT : 0.0, first.gapUsd(), first.marginUsd(),
-                first.orderUsd(), dayCap, orderCap, first.capped(), days, estimatedTotal, legViews, warnings));
+                firstDayUsd, dayCap, orderCap, first.capped(), days, estimatedTotal, legViews, warnings, minLink, excluded,
+                split.noEligible()));
     }
 }

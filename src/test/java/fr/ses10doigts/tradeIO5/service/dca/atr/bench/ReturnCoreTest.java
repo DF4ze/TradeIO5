@@ -279,4 +279,24 @@ class ReturnCoreTest {
         assertEquals(RainbowLiveAction.BUY, noReturn.action());
         assertEquals(40.0, noReturn.amountUsd(), DELTA);
     }
+
+    @Test
+    @DisplayName("Petits montants : lien sous le seuil exclu du prorata, parts plafonnées, aucun éligible signalé, seuil 0 = prorate seul")
+    void splitSmallAmounts() {
+        Map<String, Double> weights = new LinkedHashMap<>();
+        weights.put("a", 60.0);
+        weights.put("b", 10.0);
+        weights.put("c", 40.0);
+        ReturnCore.Split<String> split = ReturnCore.split(20.0, weights, true, 25.0, 30.0);
+        assertEquals(List.of("a", "c"), new ArrayList<>(split.shares().keySet()));
+        assertEquals(12.0, split.shares().get("a"), 1e-9);
+        assertEquals(8.0, split.shares().get("c"), 1e-9);
+        assertEquals(Map.of("b", 10.0), split.excluded());
+        assertFalse(split.noEligible());
+        assertEquals(10.0, ReturnCore.split(20.0, weights, true, 25.0, 10.0).shares().get("a"), 1e-9); // plafond d'ordre
+        assertTrue(ReturnCore.split(20.0, Map.of("a", 5.0), true, 25.0, 30.0).noEligible());
+        assertEquals(ReturnCore.prorate(20.0, weights, true), ReturnCore.split(20.0, weights, true, 0.0, 1e9).shares());
+        assertEquals(ReturnCore.prorate(20.0, weights, true), ReturnCore.split(20.0, weights, true, 10.0, 1e9).shares()); // tous ≥ seuil
+        assertFalse(ReturnCore.split(20.0, Map.<String, Double>of(), true, 25.0, 30.0).noEligible());
+    }
 }

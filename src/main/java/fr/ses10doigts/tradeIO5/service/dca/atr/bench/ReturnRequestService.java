@@ -38,6 +38,8 @@ public class ReturnRequestService {
     public static final String END_IN_BAND = "IN_BAND";
     public static final String END_BAND_CHANGED = "BAND_CHANGED";
     public static final String END_CANCELLED = "CANCELLED_BY_USER";
+    /** Petits montants : aucun lien du wallet n'atteint le seuil de valeur tradable, la demande est annulée. */
+    public static final String END_NO_ELIGIBLE_LINK = "NO_ELIGIBLE_LINK";
     private static final double EPSILON = 1e-9;
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
@@ -122,10 +124,13 @@ public class ReturnRequestService {
      * @param dayCapUsd     plafond de retour restant du jour pour l'utilisateur (USD)
      * @param orderCapUsd   plafond absolu d'un ordre de retour (USD)
      * @param marginPct     marge de régulation de l'utilisateur (% de la largeur de bande)
+     * @param minLinkValueUsd seuil des petits montants : un lien de valeur tradable plus faible est exclu du prorata ; aucun lien
+     *                        éligible ⇒ demande annulée ({@link #END_NO_ELIGIBLE_LINK}), aucun ordre
      */
     @Transactional
     public DayPlan planDay(Long userId, Long walletId, LocalDate day, double userBandMin, double userBandMax, PortfolioReading reading,
-                           Map<String, Double> closes, Map<Long, LinkRef> links, double marginPct, double dayCapUsd, double orderCapUsd) {
+                           Map<String, Double> closes, Map<Long, LinkRef> links, double marginPct, double dayCapUsd, double orderCapUsd,
+                           double minLinkValueUsd) {
         ReturnRequest request = requests.findFirstByUserIdAndWalletIdAndStatus(userId, walletId, ReturnStatus.ACTIVE).orElse(null);
         if (request == null || day.isBefore(request.getStartDay()) || links.isEmpty()) {
             return null;
@@ -159,6 +164,14 @@ public class ReturnRequestService {
             }
             return null;
         }
+        ReturnCore.Split<Long> split = ReturnCore.split(result.orderUsd(), weights, request.getDirection() == ReturnDirection.SELL,
+                minLinkValueUsd, orderCapUsd);
+        if (split.noEligible()) {
+            if (!replay) {
+                end(request, ReturnStatus.CANCELLED, END_NO_ELIGIBLE_LINK);
+            }
+            return null;
+        }
         Map<String, Object> info = new LinkedHashMap<>();
         info.put("requestId", request.getId());
         info.put("mode", request.getMode().name());
@@ -170,10 +183,13 @@ public class ReturnRequestService {
         info.put("capped", result.capped());
         info.put("progress", result.progress());
         info.put("fMax", result.fMax());
+        if (!split.excluded().isEmpty()) { // clés ajoutées seulement si un lien est exclu : sinon journal identique à avant
+            info.put("minLinkValueUsd", minLinkValueUsd);
+            info.put("excludedLinks", split.excluded());
+        }
         Map<Long, ReturnCore.LinkOrder> orders = new LinkedHashMap<>();
         double[] total = {0.0};
-        ReturnCore.prorate(result.orderUsd(), weights, request.getDirection() == ReturnDirection.SELL).forEach((id, share) -> {
-            double usd = Math.min(share, orderCapUsd);
+        split.shares().forEach((id, usd) -> {
             total[0] += usd;
             orders.put(id, new ReturnCore.LinkOrder(request.getDirection(), usd, info));
         });

@@ -65,7 +65,26 @@ class MultiLinkReplayEngineReturnTest {
     }
 
     private MultiLinkReplayEngine.ReturnReplay replay(ReturnMode mode, LocalDate startDay, double limitPct, double dayCap, double orderCap) {
-        return new MultiLinkReplayEngine.ReturnReplay(ReturnDirection.SELL, mode, startDay, limitPct, 0, 30, dayCap, orderCap);
+        return replay(mode, startDay, limitPct, dayCap, orderCap, 0.0);
+    }
+
+    private MultiLinkReplayEngine.ReturnReplay replay(ReturnMode mode, LocalDate startDay, double limitPct, double dayCap, double orderCap,
+                                                      double minLinkValue) {
+        return new MultiLinkReplayEngine.ReturnReplay(ReturnDirection.SELL, mode, startDay, limitPct, 0, 30, dayCap, orderCap, minLinkValue);
+    }
+
+    /** Deux liens sur BTC (90 % / 10 % de la position de 130 USD : 117 et 13 USD tradables). */
+    private MultiLinkReplayEngine.Result runTwoLinks(MultiLinkReplayEngine.ReturnReplay replay) {
+        MultiLinkReplayEngine.Link first = link(qtyWorth(130));
+        LinkSignalReplay.Config cfg = first.signal();
+        MultiLinkReplayEngine.Link big = new MultiLinkReplayEngine.Link(new LiveSlot(1L, 1L, "BTC", 1L, 1, 90.0, null), cfg, first.qty0());
+        MultiLinkReplayEngine.Link small = new MultiLinkReplayEngine.Link(new LiveSlot(2L, 1L, "BTC", 1L, 2, 10.0, null), cfg, first.qty0());
+        return MultiLinkReplayEngine.run(new MultiLinkReplayEngine.Input(List.of(big, small), 100.0, BAND_30, LIMITS, Map.of(),
+                Map.of(), Map.of(), Map.of(), null, null, null, null, replay));
+    }
+
+    private static boolean appliedFor(MultiLinkReplayEngine.Result r, long bindingId) {
+        return r.linkDays().stream().anyMatch(d -> d.bindingId() == bindingId && applied(d));
     }
 
     private static boolean applied(MultiLinkReplayEngine.LinkDay d) {
@@ -148,5 +167,32 @@ class MultiLinkReplayEngineReturnTest {
         MultiLinkReplayEngine.Result changed = run(replay(ReturnMode.IMMEDIATE, START, 0, 100, 30), byDay);
         assertTrue(changed.linkDays().stream().filter(d -> d.day().isBefore(changeDay)).anyMatch(MultiLinkReplayEngineReturnTest::applied));
         assertTrue(changed.linkDays().stream().filter(d -> !d.day().isBefore(changeDay)).noneMatch(MultiLinkReplayEngineReturnTest::applied));
+    }
+
+    @Test
+    @DisplayName("Petits montants : le lien sous le seuil est exclu du prorata de retour (même split que le live)")
+    void smallLinkExcluded() {
+        MultiLinkReplayEngine.Result all = runTwoLinks(replay(ReturnMode.IMMEDIATE, START, 0, 100, 30, 0.0));
+        assertTrue(appliedFor(all, 1L));
+        assertTrue(appliedFor(all, 2L), "sans seuil, le petit lien reçoit sa part");
+        MultiLinkReplayEngine.Result filtered = runTwoLinks(replay(ReturnMode.IMMEDIATE, START, 0, 100, 30, 25.0));
+        assertTrue(appliedFor(filtered, 1L));
+        assertFalse(appliedFor(filtered, 2L), "13 USD tradables < 25 : exclu");
+    }
+
+    @Test
+    @DisplayName("Non-régression : tous liens au-dessus du seuil ⇒ résultats et journaux identiques au seuil nul")
+    void thresholdBelowAllLinksIsIdentical() {
+        assertSameDecisions(run(replay(ReturnMode.IMMEDIATE, START, 0, 100, 30, 0.0), Map.of()),
+                run(replay(ReturnMode.IMMEDIATE, START, 0, 100, 30, 10.0), Map.of()));
+    }
+
+    @Test
+    @DisplayName("Aucun lien éligible : demande annulée, résultats identiques à l'absence de demande")
+    void noEligibleLinkCancels() {
+        MultiLinkReplayEngine.Result none = run(null, Map.of());
+        MultiLinkReplayEngine.Result cancelled = run(replay(ReturnMode.IMMEDIATE, START, 0, 100, 30, 500.0), Map.of());
+        assertSameDecisions(none, cancelled);
+        assertTrue(cancelled.linkDays().stream().noneMatch(MultiLinkReplayEngineReturnTest::applied));
     }
 }

@@ -83,7 +83,7 @@
 
   const RET = '/api/user/return-requests';
   const RET_STATUS = { ACTIVE: ['En cours', 'accent'], DONE: ['Terminé', 'ok'], CANCELLED: ['Annulé', 'warn'] };
-  const RET_END = { IN_BAND: 'exposition revenue dans la bande', BAND_CHANGED: 'bande modifiée', CANCELLED_BY_USER: 'annulé par vous' };
+  const RET_END = { IN_BAND: 'exposition revenue dans la bande', BAND_CHANGED: 'bande modifiée', CANCELLED_BY_USER: 'annulé par vous', NO_ELIGIBLE_LINK: 'aucun lien au-dessus du seuil des petits montants' };
 
   /** Résumé chiffré d'un aperçu : écart, premier ordre, plafonds, durée estimée (cours constant). */
   function previewSummary(p) {
@@ -93,6 +93,8 @@
       h('div', { class: 'row row--between' }, h('span', { class: 'muted' }, 'Écart à la borne'), h('span', { class: 'num' }, F.usd(p.gapUsd))),
       h('div', { class: 'row row--between' }, h('span', { class: 'muted' }, 'Premier ordre (tous liens)'), h('span', { class: 'num' }, F.usd(p.firstDayUsd))),
       h('div', { class: 'row row--between' }, h('span', { class: 'muted' }, 'Plafonds de retour'), h('span', { class: 'num' }, F.usd(p.orderCapUsd, 0) + ' / ordre · ' + F.usd(p.dayCapUsd, 0) + ' / jour')),
+      p.noEligibleLink ? h('div', { class: 'banner banner--warn', role: 'status' }, 'Aucun lien éligible : tous sont sous le seuil des petits montants (' + F.usd(p.minLinkValueUsd, 0) + '). Le retour ne peut pas être lancé.') : null,
+      (p.excludedLinks || []).length ? h('div', { class: 'note' }, 'Seuil des petits montants : ' + F.usd(p.minLinkValueUsd, 0) + ' de valeur tradable par lien. Exclus du retour : ' + p.excludedLinks.map((l) => l.asset + ' (' + F.usd(l.valueUsd, 2) + ')').join(', ') + '.') : null,
       TIO.isNum(p.estimatedDays) ? h('div', { class: 'row row--between' }, h('span', { class: 'muted' }, 'Étalement estimé'), h('span', { class: 'num' }, '≈ ' + F.usd(p.estimatedTotalUsd, 0) + ' sur ' + p.estimatedDays + (p.estimatedDays > 1 ? ' jours' : ' jour'))) : null,
       (p.legs || []).map((l) => h('div', { class: 'row row--between small' }, h('span', { class: 'muted' }, l.asset + ' : prix limite'), h('span', { class: 'num' }, F.price(l.limitPrice)))),
       (p.warnings || []).map((w) => h('div', { class: 'banner banner--warn', role: 'status' }, w)));
@@ -125,7 +127,7 @@
       try {
         const p = await TIO.post(RET + '/preview', body());
         TIO.mount(out, previewSummary(p));
-        TIO.mount(actions, [h('button', { class: 'btn btn--primary', type: 'button', onclick: async () => {
+        TIO.mount(actions, [p.noEligibleLink ? null : h('button', { class: 'btn btn--primary', type: 'button', onclick: async () => {
           try { await TIO.post(RET, body()); TIO.toast('Retour dans la bande lancé'); reload(); } catch (e) { fail(e); }
         } }, 'Confirmer le retour'), previewBtn]);
       } catch (e) { TIO.mount(out, h('div', { class: 'banner banner--warn', role: 'status' }, e.message)); TIO.mount(actions, previewBtn); }

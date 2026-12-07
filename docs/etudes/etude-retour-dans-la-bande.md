@@ -1,8 +1,8 @@
 ---
 statut: journal
 sujet: Retour dans la bande d'exposition (mécanismes A et C) : état des lieux, conception, plan par lots
-modifié_le: 2026-12-06
-empreinte: 2c65f4501e
+modifié_le: 2026-12-07
+empreinte: dae7b0da91
 ---
 # Étude — Retour dans la bande d'exposition
 
@@ -66,5 +66,14 @@ Trois lots de code, tous livrés **éteints** (interrupteur admin), plus un allu
 
 Documentation d'architecture mise à jour dans chaque lot, décision liée sans recopie. Prompt du lot suivant rédigé après vérification de la dérive du lot précédent.
 
-## 4. Points ouverts avant le prompt de L1
-Aucun : répartition, cible et rythme sont tranchés (décision liée).
+## 4. Lot 3 : petits montants + mécanisme A
+Constat (prod 2026-12-07) : le wallet 5 (One Trading, 19 $, 60,6 % pour une bande 0–30 %) donnerait des ventes d'environ 2,9 $ puis moins, vraisemblablement sous le minimum du provider : `BELOW_MIN` chaque soir sans carry, retour jamais abouti. Décision prise (seuil admin global sur la valeur tradable du lien, exclusion du prorata, annulation si aucun lien éligible) : voir la [décision](../decisions/modulation-exposition-puissance.md). Le lot 3 porte ce seuil et le mécanisme A.
+
+## Annexe — Procédure du premier retour réel (à dérouler avec Claude)
+Prérequis : interrupteur de retour allumé (onglet Plafonds), plafonds de retour réglés, kill switch levé en temps normal (les crons 23:55 / 23:58 / 23:59 UTC s'enchaînent sans pause).
+1. Dans la journée : lire l'exposition du wallet, créer la demande dans Réglages stratégiques avec l'aperçu sous les yeux (écart, premier ordre, plafonds, étalement) ; vérifier le minimum du provider (écart ou ordre sous le minimum ⇒ `BELOW_MIN`, pas de retour).
+2. Avant 23:55 UTC : engager le kill switch.
+3. Après 23:58 UTC : contrôler dans la console admin que le plan porte l'origine `RETURN`, le sens, le montant, la route et le niveau Fee Test ; contrôler le bloc `return` du journal (« Pourquoi ce montant ? »).
+4. Si conforme : lever le kill switch puis « Exécuter » (il se réengage seul en sortie). Sinon : réinitialiser le plan ou annuler la demande.
+5. Lendemain : relever l'exposition après ordre, l'état de la demande (`ACTIVE` / `DONE`), la notification reçue, les fills.
+Repli : agir à la main sur l'exchange.

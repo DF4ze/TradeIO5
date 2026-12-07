@@ -54,7 +54,18 @@ class ReturnRequestServiceTest {
     }
 
     private ReturnRequestService.DayPlan plan(LocalDate day, double bandMin, double bandMax, PortfolioReading reading, double dayCap) {
-        return service.planDay(USER, WALLET, day, bandMin, bandMax, reading, CLOSES, LINKS, 10.0, dayCap, 30.0);
+        return service.planDay(USER, WALLET, day, bandMin, bandMax, reading, CLOSES, LINKS, 10.0, dayCap, 30.0, 0.0);
+    }
+
+    private static final Map<Long, ReturnRequestService.LinkRef> TWO_LINKS = new java.util.LinkedHashMap<>();
+
+    static {
+        TWO_LINKS.put(11L, new ReturnRequestService.LinkRef("BTC", 90.0)); // 117 USD tradable
+        TWO_LINKS.put(12L, new ReturnRequestService.LinkRef("BTC", 10.0)); // 13 USD tradable
+    }
+
+    private ReturnRequestService.DayPlan planTwo(LocalDate day, double minLinkValue) {
+        return service.planDay(USER, WALLET, day, 0, 30, reading(100, 1.3), CLOSES, TWO_LINKS, 10.0, 100, 30.0, minLinkValue);
     }
 
     @Test
@@ -116,10 +127,63 @@ class ReturnRequestServiceTest {
         assertNotNull(service.historyOf(USER, WALLET).getFirst().getLegsJson());
         String legs = service.historyOf(USER, WALLET).getFirst().getLegsJson();
         // le prix baisse de 10 % : avancement 0,5 → cliquet fMax = 0,5 mémorisé
-        service.planDay(USER, WALLET, D1.plusDays(1), 0, 30, reading(100, 1.3), Map.of("BTC", 90.0), LINKS, 10.0, 100, 30);
+        service.planDay(USER, WALLET, D1.plusDays(1), 0, 30, reading(100, 1.3), Map.of("BTC", 90.0), LINKS, 10.0, 100, 30, 0.0);
         assertEquals(legs, service.historyOf(USER, WALLET).getFirst().getLegsJson());
         assertEquals(2, service.daysOf(request.getId()).size());
         assertTrue(service.daysOf(request.getId()).get(1).getFmaxJson().contains("0.5"));
         assertFalse(service.daysOf(request.getId()).get(0).getFmaxJson().contains("0.5"));
+    }
+
+    @Test
+    @DisplayName("Petits montants : lien sous le seuil exclu, prorata sur les éligibles (même split que le rejeu), journal des exclus")
+    void smallLinkExcluded() {
+        service.create(USER, WALLET, ReturnDirection.SELL, ReturnMode.IMMEDIATE, null, 0, 30, D1);
+        ReturnRequestService.DayPlan plan = planTwo(D1, 25.0);
+        assertEquals(java.util.Set.of(11L), plan.orders().keySet());
+        ReturnCore.LinkOrder order = plan.orders().get(11L);
+        double walletOrder = ((Number) order.info().get("walletOrderUsd")).doubleValue();
+        ReturnCore.Split<Long> expected = ReturnCore.split(walletOrder, Map.of(11L, 117.0, 12L, 13.0), true, 25.0, 30.0);
+        assertEquals(expected.shares().get(11L), order.usd(), 1e-9);
+        assertEquals(25.0, ((Number) order.info().get("minLinkValueUsd")).doubleValue(), 0.0);
+        Map<?, ?> excluded = (Map<?, ?>) order.info().get("excludedLinks");
+        assertEquals(java.util.Set.of(12L), excluded.keySet());
+        assertEquals(13.0, ((Number) excluded.get(12L)).doubleValue(), 1e-9);
+        assertEquals(order.usd(), plan.totalUsd(), 1e-9);
+    }
+
+    @Test
+    @DisplayName("Non-régression : seuil nul ou tous liens au-dessus du seuil ⇒ ordres et journal identiques (aucune clé de seuil)")
+    void thresholdBelowAllLinksIsIdentical() {
+        service.create(USER, WALLET, ReturnDirection.SELL, ReturnMode.IMMEDIATE, null, 0, 30, D1);
+        ReturnRequestService.DayPlan off = planTwo(D1, 0.0);
+        ReturnRequestService.DayPlan below = planTwo(D1, 10.0);
+        assertEquals(java.util.Set.of(11L, 12L), off.orders().keySet());
+        assertEquals(off.totalUsd(), below.totalUsd(), 0.0);
+        off.orders().forEach((id, o) -> {
+            assertEquals(o.usd(), below.orders().get(id).usd(), 0.0);
+            assertEquals(o.info(), below.orders().get(id).info());
+            assertFalse(o.info().containsKey("excludedLinks"));
+            assertFalse(o.info().containsKey("minLinkValueUsd"));
+        });
+    }
+
+    @Test
+    @DisplayName("Aucun lien éligible : demande CANCELLED (NO_ELIGIBLE_LINK), aucun ordre, aucun jour journalisé")
+    void noEligibleLinkCancels() {
+        ReturnRequest request = service.create(USER, WALLET, ReturnDirection.SELL, ReturnMode.IMMEDIATE, null, 0, 30, D1);
+        assertNull(planTwo(D1, 200.0));
+        assertEquals(ReturnStatus.CANCELLED, request.getStatus());
+        assertEquals(ReturnRequestService.END_NO_ELIGIBLE_LINK, request.getEndReason());
+        assertEquals(0, days.count());
+        assertTrue(service.active(USER, WALLET).isEmpty());
+    }
+
+    @Test
+    @DisplayName("Jour déjà journalisé (rejeu) : le seuil n'annule pas la demande")
+    void replayedDayIsNotCancelled() {
+        service.create(USER, WALLET, ReturnDirection.SELL, ReturnMode.IMMEDIATE, null, 0, 30, D1);
+        planTwo(D1, 0.0);
+        assertNull(planTwo(D1, 200.0));
+        assertEquals(ReturnStatus.ACTIVE, service.active(USER, WALLET).orElseThrow().getStatus());
     }
 }

@@ -4,6 +4,7 @@ import fr.ses10doigts.tradeIO5.configuration.initializer.ExecutionControlInitial
 import fr.ses10doigts.tradeIO5.model.entity.execution.ExecutionControl;
 import fr.ses10doigts.tradeIO5.repository.execution.ExecutionControlRepository;
 import fr.ses10doigts.tradeIO5.service.market.DomainClock;
+import fr.ses10doigts.tradeIO5.service.modulation.ModulationDefaults;
 import fr.ses10doigts.tradeIO5.service.market.instrument.ExecutionDefaults;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -96,10 +97,15 @@ public class ExecutionControlService {
     }
 
     /** Interrupteur et plafonds absolus dédiés au retour dans la bande (ordre / jour par utilisateur, USD). */
-    public record ReturnLimits(boolean enabled, BigDecimal maxOrderUsd, BigDecimal maxDayUsd) {
+    public record ReturnLimits(boolean enabled, BigDecimal maxOrderUsd, BigDecimal maxDayUsd, BigDecimal minLinkValueUsd) {
         public static ReturnLimits of(ExecutionControl c) {
-            return new ReturnLimits(c.isReturnEnabled(), returnMaxOrderUsd(c), returnMaxDayUsd(c));
+            return new ReturnLimits(c.isReturnEnabled(), returnMaxOrderUsd(c), returnMaxDayUsd(c), returnMinLinkValueUsd(c));
         }
+    }
+
+    /** Seuil des petits montants du retour (valeur tradable minimale d'un lien, USD) : valeur admin, sinon défaut applicatif. */
+    public static BigDecimal returnMinLinkValueUsd(ExecutionControl c) {
+        return c.getReturnMinLinkValueUsd() != null ? c.getReturnMinLinkValueUsd() : ModulationDefaults.RETURN_MIN_LINK_VALUE_USD;
     }
 
     /** Plafond d'un ordre de retour : valeur dédiée, sinon plafond absolu ordinaire. */
@@ -123,9 +129,15 @@ public class ExecutionControlService {
         if (limits.maxDayUsd().compareTo(limits.maxOrderUsd()) < 0) {
             throw new IllegalArgumentException("Le plafond de retour par jour doit être ≥ au plafond de retour par ordre");
         }
+        if (limits.minLinkValueUsd() != null && (limits.minLinkValueUsd().signum() < 0 || limits.minLinkValueUsd().compareTo(MAX_ABSOLUTE_USD) > 0)) {
+            throw new IllegalArgumentException("Seuil des petits montants : valeur ≥ 0 et ≤ " + MAX_ABSOLUTE_USD.toPlainString() + " requise (0 = aucun filtre)");
+        }
         ExecutionControl control = repository.findById(ExecutionControl.SINGLETON_ID)
                 .orElseGet(() -> ExecutionControl.initial(clock.now()));
         control.setReturnEnabled(limits.enabled());
+        if (limits.minLinkValueUsd() != null) { // champ absent (ancien client) : seuil inchangé
+            control.setReturnMinLinkValueUsd(limits.minLinkValueUsd());
+        }
         control.setReturnMaxOrderUsd(limits.maxOrderUsd());
         control.setReturnMaxDayUsd(limits.maxDayUsd());
         control.setUpdatedAt(clock.now());

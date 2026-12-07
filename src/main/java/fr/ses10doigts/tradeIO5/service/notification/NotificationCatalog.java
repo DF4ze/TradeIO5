@@ -35,7 +35,7 @@ public enum NotificationCatalog {
     REGIME_SWITCH(NotificationFlow.USER, Theme.STRATEGY, Level.IMPORTANT, "Changement de régime Bull / Bear", "La stratégie change de jeu de réglages."),
     CARRY(NotificationFlow.USER, Theme.STRATEGY, Level.INFO, "Achat reporté (carry)", "Un achat sous le minimum du provider est reporté au jour suivant."),
     RETURN_DONE(NotificationFlow.USER, Theme.STRATEGY, Level.INFO, "Retour dans la bande terminé", "L'exposition est revenue dans votre bande."),
-    RETURN_CANCELLED(NotificationFlow.USER, Theme.STRATEGY, Level.IMPORTANT, "Retour dans la bande annulé", "Votre bande a changé : le retour en cours est annulé."),
+    RETURN_CANCELLED(NotificationFlow.USER, Theme.STRATEGY, Level.IMPORTANT, "Retour dans la bande annulé", "Le retour en cours est annulé (bande modifiée, ou aucun lien au-dessus du seuil des petits montants)."),
     RETURN_SIGNAL_OPPOSITE(NotificationFlow.USER, Theme.STRATEGY, Level.INFO, "Retour prioritaire sur le signal", "Le signal du jour allait à l'inverse du retour en cours."),
     /** Source à venir : déclaré, jamais émis ni affiché. */
     MACRO_EVENT(NotificationFlow.USER, Theme.STRATEGY, Level.IMPORTANT, "Évènement macro", "Calendrier macro et fenêtres de risque."),

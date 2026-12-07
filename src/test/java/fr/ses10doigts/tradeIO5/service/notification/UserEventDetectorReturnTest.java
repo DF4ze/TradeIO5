@@ -9,6 +9,7 @@ import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationType;
 import fr.ses10doigts.tradeIO5.repository.dca.bench.RainbowLiveBindingRunRepository;
 import fr.ses10doigts.tradeIO5.repository.dca.bench.ReturnRequestRepository;
 import fr.ses10doigts.tradeIO5.security.model.User;
+import fr.ses10doigts.tradeIO5.service.dca.atr.bench.ReturnRequestService;
 import fr.ses10doigts.tradeIO5.service.market.DomainClock;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -47,6 +48,20 @@ class UserEventDetectorReturnTest {
         List<NotificationEvent> events = detector.returnEnds(user);
         assertEquals(List.of(NotificationType.RETURN_DONE, NotificationType.RETURN_CANCELLED), events.stream().map(NotificationEvent::type).toList());
         assertEquals("1", events.getFirst().dedupKey().substring(events.getFirst().dedupKey().length() - 1));
+        assertTrue(events.get(1).message().contains("la bande a changé"));
+    }
+
+    @Test
+    @DisplayName("Annulation faute de lien éligible : notification avec le motif (seuil des petits montants)")
+    void noEligibleLinkCancelNotifiesWithReason() {
+        when(clock.now()).thenReturn(NOW);
+        when(returnRequests.findByUserIdAndEndedAtAfter(any(), any())).thenReturn(List.of(
+                ended(4, ReturnStatus.CANCELLED, ReturnRequestService.END_NO_ELIGIBLE_LINK)));
+        List<NotificationEvent> events = detector.returnEnds(user);
+        assertEquals(1, events.size());
+        assertEquals(NotificationType.RETURN_CANCELLED, events.getFirst().type());
+        assertTrue(events.getFirst().message().contains("aucun lien éligible"));
+        assertTrue(events.getFirst().message().contains("seuil des petits montants"));
     }
 
     @Test

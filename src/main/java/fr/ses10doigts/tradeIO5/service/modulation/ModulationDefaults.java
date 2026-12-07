@@ -122,6 +122,12 @@ public final class ModulationDefaults {
     public static final double RETURN_GAP_FRACTION = 0.5d;
     public static final double RETURN_FULL_PROGRESS = 1d;
 
+    /**
+     * Petits montants du retour : valeur tradable minimale d'un lien (USD) pour entrer dans le prorata de retour ; défaut du seuil
+     * global admin (0 = aucun filtre). Décision : {@code docs/decisions/modulation-exposition-puissance.md}.
+     */
+    public static final BigDecimal RETURN_MIN_LINK_VALUE_USD = new BigDecimal("25");
+
     /** Bornes de l'exposition (en % de la valeur du portefeuille). */
     public static final double EXPOSURE_FLOOR_PCT = 0d;
     public static final double EXPOSURE_CEILING_PCT = 100d;

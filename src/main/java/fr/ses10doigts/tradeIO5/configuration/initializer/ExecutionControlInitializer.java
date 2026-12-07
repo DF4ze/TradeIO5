@@ -3,6 +3,7 @@ package fr.ses10doigts.tradeIO5.configuration.initializer;
 import fr.ses10doigts.tradeIO5.model.entity.execution.ExecutionControl;
 import fr.ses10doigts.tradeIO5.repository.execution.ExecutionControlRepository;
 import fr.ses10doigts.tradeIO5.service.market.DomainClock;
+import fr.ses10doigts.tradeIO5.service.modulation.ModulationDefaults;
 import fr.ses10doigts.tradeIO5.service.market.instrument.ExecutionDefaults;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -57,6 +58,10 @@ public class ExecutionControlInitializer implements CommandLineRunner {
         }
         if (row.getReturnMaxDayUsd() == null) {
             row.setReturnMaxDayUsd(row.getAbsoluteMaxDayUsd());
+            changed = true;
+        }
+        if (row.getReturnMinLinkValueUsd() == null) {
+            row.setReturnMinLinkValueUsd(ModulationDefaults.RETURN_MIN_LINK_VALUE_USD);
             changed = true;
         }
         if (row.getFeeWarnPct() == null || row.getFeeRedPct() == null) {

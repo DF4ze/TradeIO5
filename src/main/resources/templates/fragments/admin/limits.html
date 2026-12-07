@@ -32,6 +32,11 @@
 			<input type="number" class="form-control" id="adm-ret-day" step="1" min="1" required>
 			<div class="form-text">Doit rester ≥ plafond par ordre. Départ = plafonds absolus ci-dessus.</div>
 		</div>
+		<div class="col-12 col-lg-6">
+			<label class="form-label" for="adm-ret-min">Seuil des petits montants (USD, valeur tradable d'un lien)</label>
+			<input type="number" class="form-control" id="adm-ret-min" step="1" min="0" required>
+			<div class="form-text">Un lien sous ce seuil est exclu du retour (ordres sous le minimum du provider) ; si aucun lien n'est éligible, la demande est annulée avec notification. 0 = aucun filtre.</div>
+		</div>
 		<div class="col-12"><button type="submit" class="btn btn-primary" id="adm-ret-save">Enregistrer le retour</button></div>
 	</form>
 </div>

@@ -121,7 +121,8 @@ public class UserEventDetector {
 
     /**
      * Retour dans la bande terminé (exposition revenue dans la bande) ou annulé automatiquement (bande modifiée), sur la fenêtre
-     * {@link NotificationDefaults#RETURN_END_WINDOW_DAYS}. Une annulation voulue par l'utilisateur ne notifie pas. Clé par demande.
+     * {@link NotificationDefaults#RETURN_END_WINDOW_DAYS}. Une annulation voulue par l'utilisateur ne notifie pas ; le motif d'une
+     * annulation automatique est dans le texte. Clé par demande.
      */
     List<NotificationEvent> returnEnds(User user) {
         List<NotificationEvent> out = new ArrayList<>();
@@ -130,7 +131,8 @@ public class UserEventDetector {
             if (r.getStatus() == ReturnStatus.DONE) {
                 out.add(event(NotificationType.RETURN_DONE, r.getId().toString(), "Retour dans la bande terminé : l'exposition est dans la bande", null));
             } else if (r.getStatus() == ReturnStatus.CANCELLED && !ReturnRequestService.END_CANCELLED.equals(r.getEndReason())) {
-                out.add(event(NotificationType.RETURN_CANCELLED, r.getId().toString(), "Retour dans la bande annulé : la bande a changé", null));
+                out.add(event(NotificationType.RETURN_CANCELLED, r.getId().toString(), ReturnRequestService.END_NO_ELIGIBLE_LINK.equals(r.getEndReason()) ? NotificationDefaults.RETURN_CANCELLED_NO_ELIGIBLE_LINK
+                        : NotificationDefaults.RETURN_CANCELLED_BAND_CHANGED, null));
             }
         }
         return out;

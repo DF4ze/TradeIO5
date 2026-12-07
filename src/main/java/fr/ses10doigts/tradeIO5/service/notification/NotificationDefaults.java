@@ -21,6 +21,9 @@ public final class NotificationDefaults {
     public static final int BAND_LIMIT_WINDOW_DAYS = 7;
     /** Un retour dans la bande terminé ou annulé automatiquement reste notifié (condition ouverte) pendant ce nombre de jours. */
     public static final int RETURN_END_WINDOW_DAYS = 2;
+    /** Messages de RETURN_CANCELLED selon le motif de fin ({@code ReturnRequest#endReason}) ; défaut : bande modifiée. */
+    public static final String RETURN_CANCELLED_BAND_CHANGED = "Retour dans la bande annulé : la bande a changé";
+    public static final String RETURN_CANCELLED_NO_ELIGIBLE_LINK = "Retour dans la bande annulé : aucun lien éligible (valeur tradable sous le seuil des petits montants), aucun ordre ne peut être passé";
     /** Durée au bout de laquelle un événement ponctuel (switch de régime) est clos (jours). */
     public static final int ONE_SHOT_TTL_DAYS = 7;
     /** Taille de page maximale de la liste. */

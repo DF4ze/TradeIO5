@@ -90,6 +90,7 @@
     byId('adm-ret-enabled').checked = !!r.enabled;
     byId('adm-ret-order').value = r.maxOrderUsd;
     byId('adm-ret-day').value = r.maxDayUsd;
+    byId('adm-ret-min').value = r.minLinkValueUsd;
   }
 
   async function load() {
@@ -114,7 +115,8 @@
   byId('adm-ret-form').addEventListener('submit', (e) => {
     e.preventDefault();
     run(byId('adm-ret-save'), async () => renderReturn(await api('PUT', '/api/admin/return-limits', {
-      enabled: byId('adm-ret-enabled').checked, maxOrderUsd: Number(byId('adm-ret-order').value), maxDayUsd: Number(byId('adm-ret-day').value) })));
+      enabled: byId('adm-ret-enabled').checked, maxOrderUsd: Number(byId('adm-ret-order').value), maxDayUsd: Number(byId('adm-ret-day').value),
+      minLinkValueUsd: Number(byId('adm-ret-min').value) })));
   });
 
   core.register('limits', { load: () => run(null, load), show: () => run(null, load) });

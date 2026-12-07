@@ -59,10 +59,11 @@ public final class FullSimulationDtos {
      * ({@code SELL} | {@code BUY}), {@code mode} ({@code IMMEDIATE} | {@code LIMIT_PRICE}), {@code startDay} (défaut : début de plage),
      * {@code limitPct} = prix limite X en % de mouvement par actif (mode {@code LIMIT_PRICE}, ≥ 0 ; 0 = régulation immédiate),
      * {@code bandMin}/{@code bandMax} (défaut : bande de la simulation), plafonds dédiés {@code dayCapUsd} / {@code orderCapUsd}
-     * (défaut : plafonds absolus actuels de l'exécution).
+     * (défaut : plafonds absolus actuels de l'exécution), {@code minLinkValueUsd} = seuil des petits montants (défaut : celui de
+     * l'admin par défaut, {@code ModulationDefaults.RETURN_MIN_LINK_VALUE_USD} ; 0 = aucun filtre).
      */
     public record ReturnSpec(String direction, String mode, LocalDate startDay, Double limitPct, Double bandMin, Double bandMax,
-                             Double dayCapUsd, Double orderCapUsd) {
+                             Double dayCapUsd, Double orderCapUsd, Double minLinkValueUsd) {
     }
 
     /**
