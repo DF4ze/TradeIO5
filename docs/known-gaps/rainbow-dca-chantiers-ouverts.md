@@ -1,8 +1,8 @@
 ---
 statut: gap
 vérifié_le: 2026-10-11
-modifié_le: 2026-12-06
-empreinte: 450a64548a
+modifié_le: 2026-12-07
+empreinte: 2d29fd3c10
 ---
 # Rainbow DCA ATR — chantiers ouverts
 
@@ -137,3 +137,7 @@ Question : vaut-il mieux enchaîner les étapes (la fin de l'une déclenche la s
 Risque à étudier : si une étape devient plus longue (plus d'actifs, de liens, de providers, candles lentes ; la passe prend déjà ~8 s pour 3 presets), l'étape suivante peut démarrer alors que la précédente n'est pas finie et lire des runs incomplets. Les plans d'ordres expirent 5 min après leur création (`plan-ttl=PT5M`) : un enchaînement par cron doit donc rester dans cette fenêtre, ce que le chaînage garantirait mieux.
 
 À couvrir par l'étude : orchestrateur unique ou événements, comportement en cas d'échec d'une étape (arrêt de la chaîne ou poursuite), reprise, idempotence, observabilité, lien avec le kill switch et le `DecisionOrchestrator` (cron 06:00).
+
+## 12. Bascule automatique fiat → USDC (idée)
+
+Idée de Clem (2026-12-07) : convertir automatiquement le fiat arrivé sur l'exchange en USDC pour engager les virements automatiques dans le moteur. Faisabilité, conception et points à trancher : [`etude-bascule-fiat-usdc`](../etudes/etude-bascule-fiat-usdc.md).

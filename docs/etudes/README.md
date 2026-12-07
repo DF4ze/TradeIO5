@@ -1,8 +1,8 @@
 ---
 statut: index
 sujet: Index des études actives
-modifié_le: 2026-12-06
-empreinte: 913123cc7a
+modifié_le: 2026-12-07
+empreinte: bf24f2c99a
 ---
 # Études (journal de conception daté)
 
@@ -11,6 +11,7 @@ empreinte: 913123cc7a
 | Étude | Sujet | Dernière modif |
 |---|---|---|
 | [`etude-architecture-interface.md`](etude-architecture-interface.md) | Étude — Architecture de l'interface |  |
+| [`etude-bascule-fiat-usdc.md`](etude-bascule-fiat-usdc.md) | Étude — Bascule automatique fiat → USDC (faisabilité) |  |
 | [`etude-bench-auto-trend-mix-nouvel-actif.md`](etude-bench-auto-trend-mix-nouvel-actif.md) | Étude — Bench automatique du Trend Mix sur un nouvel actif |  |
 | [`etude-chemin-achat-execution.md`](etude-chemin-achat-execution.md) | Étude — chemin d'achat via API (passerelle USDT), plan d'ordres, Fee Test, exécution réelle |  |
 | [`etude-console-admin-multi-users.md`](etude-console-admin-multi-users.md) | Étude — Console admin multi-utilisateurs (filtres + actions groupées) |  |
