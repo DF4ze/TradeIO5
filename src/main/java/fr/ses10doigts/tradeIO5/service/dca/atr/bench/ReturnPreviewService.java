@@ -102,9 +102,14 @@ public class ReturnPreviewService {
         }
         PortfolioSnapshot snapshot = snapshots.latestByUser(user.getId()).stream()
                 .filter(s -> s.getWallet() != null && walletId.equals(s.getWallet().getId())).findFirst().orElse(null);
-        if (snapshot == null || snapshot.getStatus() != PortfolioStatus.OK || snapshot.getTotalValue() == null
-                || snapshot.getAssetsValue() == null || !(snapshot.getTotalValue() > 0.0)) {
-            throw new ReturnRefusedException("NO_SNAPSHOT", "Exposition du wallet inconnue (aucun instantané exploitable)");
+        if (snapshot == null) {
+            throw new ReturnRefusedException("NO_SNAPSHOT", "Exposition du wallet inconnue : aucun instantané pour ce wallet "
+                    + "(le premier est écrit par la passe quotidienne de 23:55 UTC)");
+        }
+        if (snapshot.getStatus() != PortfolioStatus.OK || snapshot.getTotalValue() == null || snapshot.getAssetsValue() == null
+                || !(snapshot.getTotalValue() > 0.0)) {
+            throw new ReturnRefusedException("NO_SNAPSHOT", "Exposition du wallet inconnue : le dernier instantané (" + snapshot.getDay()
+                    + ") est inexploitable (lecture des soldes ou prix manquant)");
         }
         ModulationSettings band = settings.effectiveSettings(user);
         double assets = snapshot.getAssetsValue();
