@@ -244,7 +244,6 @@
         'ENTER (tirets) : le score doit franchir ce seuil pour passer en UP (vert) ou DOWN (rouge). EXIT (pointillés) : tant que le score ne repasse pas ce seuil, on reste dans la tendance ; en dessous, retour en RANGE (gris).',
         'Deux seuils volontairement différents (hystérésis) : entrée exigeante, sortie tolérante, donc peu d’allers-retours quand le score oscille. Ensuite, le régime brut subit la confirmation (jours consécutifs) puis se combine à la SMA.',
       ]);
-      inf.querySelector('.info-pop').style.cssText = 'left:auto;right:0';
       ttl.classList.add('xc-title--row');
       TIO.mount(ttl, [txt, inf]);
     })();
