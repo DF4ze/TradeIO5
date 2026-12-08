@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-11-07
-modifié_le: 2026-12-07
-empreinte: 1a5457227c
+modifié_le: 2026-12-08
+empreinte: 48cd09a5f2
 ---
 # Endpoints REST — Espace Expert, patrimoine, préférences
 

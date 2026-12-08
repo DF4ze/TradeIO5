@@ -4,7 +4,7 @@ sujet: modulation-exposition-puissance
 cree_le: 2026-11-10
 origine: memoire-claude-migree
 modifié_le: 2026-12-08
-empreinte: 286c17ef55
+empreinte: f96f1480cb
 ---
 # modulation-exposition-puissance
 

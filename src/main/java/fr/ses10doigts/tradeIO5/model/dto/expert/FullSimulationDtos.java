@@ -19,8 +19,18 @@ public final class FullSimulationDtos {
     private FullSimulationDtos() {
     }
 
-    /** Surcharge d'un lien (tous champs facultatifs) : {@code enabled=false} l'écarte ; montant de base et bag remplacent ceux du lien. */
-    public record LinkOverride(Long bindingId, Boolean enabled, Double baseAmount, Double bagPercent) {
+    /**
+     * Surcharge d'un lien (tous champs facultatifs) : {@code enabled=false} l'écarte ; montant de base et bag remplacent ceux du lien ;
+     * {@code trendPresetId} / {@code rainbowUpId} / {@code rainbowDownId} remplacent, pour cette simulation seulement, le preset
+     * correspondant de l'Affectation du lien (preset de l'actif, visible de l'utilisateur ; nul = celui de l'Affectation).
+     */
+    public record LinkOverride(Long bindingId, Boolean enabled, Double baseAmount, Double bagPercent, Long trendPresetId,
+                               Long rainbowUpId, Long rainbowDownId) {
+
+        /** Sans surcharge de jeu de réglages. */
+        public LinkOverride(Long bindingId, Boolean enabled, Double baseAmount, Double bagPercent) {
+            this(bindingId, enabled, baseAmount, bagPercent, null, null, null);
+        }
     }
 
     /**
@@ -111,7 +121,8 @@ public final class FullSimulationDtos {
     }
 
     public record LinkDefaultDto(Long bindingId, String asset, String affectationName, String source, int priority, double bagPercent,
-                                 Double baseAmount, boolean usable, String unusableReason) {
+                                 Double baseAmount, boolean usable, String unusableReason, Long trendPresetId, Long rainbowUpId,
+                                 Long rainbowDownId) {
     }
 
     public record ModulationDto(double exposureMin, double exposureMax, double power, double bias, Double regulationMarginPct) {

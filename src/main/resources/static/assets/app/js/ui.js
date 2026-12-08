@@ -389,21 +389,18 @@
   /** Enregistre les préférences (le PUT remplace le bloc complet : on renvoie les valeurs courantes + le changement). Thème : sombre seul. */
   ui.savePrefs = (prefs, patch) => TIO.put('/api/user/preferences',
     Object.assign({ displayMode: prefs.displayMode, maxOrderUsd: prefs.caps.maxOrderUsd, maxDayUsd: prefs.caps.maxDayUsd }, patch));
-  /** Pastille « i » à droite d'un titre : infobulle au survol (ou au focus/tap) ; `.set(lignes, alerte)` remplit le contenu. */
+  /** Infobulle d'un titre : plus de pastille, le contenu s'affiche au survol du conteneur (le titre) ; `.set(lignes)` met à jour le texte. */
   ui.info = () => {
-    const pop = h('span', { class: 'info-pop', role: 'tooltip' });
-    const el = h('span', { class: 'info', tabindex: '0', 'aria-label': 'Détails' }, 'i', pop);
-    el.set = (lines, warn) => {
-      TIO.clear(pop);
-      lines.filter(Boolean).forEach((l) => pop.appendChild(h('span', { style: { display: 'block' } }, l)));
-      el.classList.toggle('info--warn', !!warn);
+    const el = h('span', { class: 'info-anchor', hidden: true });
+    const apply = (n) => {
+      const p = el.parentElement;
+      if (p) { p.setAttribute('data-tip', el._txt || ''); p.classList.add('has-tip'); } else if (n < 30) requestAnimationFrame(() => apply(n + 1));
     };
+    el.set = (lines) => { el._txt = lines.filter(Boolean).map((l) => (typeof l === 'string' ? l : l.textContent || '')).join('\n\n'); apply(0); };
     return el;
   };
-  /** Pastille « i » à infobulle texte (système [data-tip], positionné au-dessus, jamais rogné) ; le clic ne focalise pas le champ du label parent. */
-  ui.tipIcon = (txt) => h('span', { class: 'info', tabindex: '0', role: 'img', 'aria-label': txt, title: txt, onclick: (e) => e.preventDefault() }, 'i');
-  /** Libellé suivi d'une pastille d'aide. */
-  ui.labelTip = (text, tip) => h('span', { class: 'xlab' }, text, ui.tipIcon(tip));
+  /** Libellé dont l'infobulle s'affiche au survol (ou au focus) du texte, sans pastille. */
+  ui.labelTip = (text, tip) => h('span', { class: 'xlab', 'data-tip': tip, tabindex: '0' }, text);
   /** Montant signé coloré (vert/rouge) avec flèche ; « — » sans valeur. */
   ui.profit = (n, digits) => h('span', { class: 'num ' + TIO.sign(n) }, TIO.isNum(n) ? (n > 0 ? '▲ ' : n < 0 ? '▽ ' : '') + TIO.fmt.signedUsd(n, digits == null ? 0 : digits) : TIO.fmt.dash);
   const num = (v) => (v === null || v === undefined || v === '' ? null : Number(v));

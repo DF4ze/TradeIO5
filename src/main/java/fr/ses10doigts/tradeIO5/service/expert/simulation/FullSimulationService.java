@@ -55,6 +55,13 @@ import fr.ses10doigts.tradeIO5.service.dca.atr.bench.RainbowLiveTrendConfigs;
 import fr.ses10doigts.tradeIO5.service.expert.ExpertApiException;
 import fr.ses10doigts.tradeIO5.service.expert.ExpertContext;
 import fr.ses10doigts.tradeIO5.service.expert.ExpertValidationException;
+import fr.ses10doigts.tradeIO5.service.expert.RainbowPresetService;
+import fr.ses10doigts.tradeIO5.service.expert.TrendPresetService;
+import fr.ses10doigts.tradeIO5.model.entity.dca.bench.ExpertPreset;
+import fr.ses10doigts.tradeIO5.model.entity.dca.bench.RainbowPreset;
+import fr.ses10doigts.tradeIO5.model.entity.dca.bench.TrendPreset;
+import fr.ses10doigts.tradeIO5.repository.dca.bench.RainbowPresetRepository;
+import fr.ses10doigts.tradeIO5.repository.dca.bench.TrendPresetRepository;
 import fr.ses10doigts.tradeIO5.service.expert.simulation.policy.ModulationPolicies;
 import fr.ses10doigts.tradeIO5.service.expert.simulation.policy.ModulationPolicy;
 import fr.ses10doigts.tradeIO5.service.market.DomainClock;
@@ -110,10 +117,20 @@ public class FullSimulationService {
     private final EpisodeResultStore episodeStore;
     private final SimulationEligibility eligibility;
     private final UserModulationService userModulation;
+    private final TrendPresetService trendPresets;
+    private final RainbowPresetService rainbowPresets;
+    private final TrendPresetRepository trendRepository;
+    private final RainbowPresetRepository rainbowRepository;
 
     /** Lien retenu par la validation synchrone ; {@code baseAmount} / {@code bagPercent} nuls = ceux du lien. */
     public record PlannedLink(Long bindingId, String asset, MarketDataSource source, int requiredPoints, Double baseAmount,
-                              Double bagPercent) {
+                              Double bagPercent, Long trendPresetId, Long rainbowUpId, Long rainbowDownId) {
+
+        /** Sans surcharge de jeu de réglages : Affectation du lien. */
+        public PlannedLink(Long bindingId, String asset, MarketDataSource source, int requiredPoints, Double baseAmount,
+                           Double bagPercent) {
+            this(bindingId, asset, source, requiredPoints, baseAmount, bagPercent, null, null, null);
+        }
     }
 
     /** Demande validée : tout est résolu sauf les données (bougies, wallet réel, coûts). */
@@ -181,9 +198,13 @@ public class FullSimulationService {
         Wallet wallet = inWallet.getFirst().getWallet();
         List<LinkDefaultDto> links = inWallet.stream().map(b -> {
             String reason = unusableReason(b);
+            AssetAffectation a = b.getAffectation();
             MarketDataSource source = LiveCandleSource.of(b.getWallet());
             return new LinkDefaultDto(b.getId(), b.getAssetSymbol(), b.getAffectation() == null ? null : b.getAffectation().displayName(),
-                    source == null ? null : source.name(), b.getPriority(), b.getBagPercent(), b.getBaseAmount(), reason == null, reason);
+                    source == null ? null : source.name(), b.getPriority(), b.getBagPercent(), b.getBaseAmount(), reason == null, reason,
+                    a == null || a.getTrendPreset() == null ? null : a.getTrendPreset().getId(),
+                    a == null || a.getRainbowUp() == null ? null : a.getRainbowUp().getId(),
+                    a == null || a.getRainbowDown() == null ? null : a.getRainbowDown().getId());
         }).toList();
         return new FullDefaultsDto(chosen, wallet.getName(), exchangeOf(wallet), wallets, walletValue(inWallet), links, modulation,
                 limitsDto, to.minusMonths(ExpertSimulationSettings.DEFAULT_RANGE_MONTHS), to, true);
@@ -316,7 +337,8 @@ public class FullSimulationService {
             if (ov != null && Boolean.FALSE.equals(ov.enabled())) {
                 continue;
             }
-            String reason = unusableReason(b);
+            AssetAffectation eff = effectiveAffectation(ctx, b, ov, errors);
+            String reason = unusableReason(eff);
             if (reason != null) {
                 if (ov != null) {
                     errors.put("links[" + b.getId() + "]", b.getAssetSymbol() + " : " + reason);
@@ -324,12 +346,13 @@ public class FullSimulationService {
                 continue;
             }
             MarketDataSource source = LiveCandleSource.of(b.getWallet());
-            int required = requiredPoints(b.getAffectation()) + Math.max(0, days);
+            int required = requiredPoints(eff) + Math.max(0, days);
             if (!errors.containsKey("from") && eligibility.unreachable(b.getAssetSymbol(), source, required)) {
                 throw insufficient(required, 0, source == null ? null : source.name());
             }
             planned.add(new PlannedLink(b.getId(), b.getAssetSymbol(), source, required, ov == null ? null : ov.baseAmount(),
-                    ov == null ? null : ov.bagPercent()));
+                    ov == null ? null : ov.bagPercent(), ov == null ? null : ov.trendPresetId(), ov == null ? null : ov.rainbowUpId(),
+                    ov == null ? null : ov.rainbowDownId()));
         }
         if (planned.isEmpty() && errors.isEmpty()) {
             errors.put("links", "aucun lien actif sélectionné (affectation complète requise)");
@@ -482,7 +505,8 @@ public class FullSimulationService {
         double refAmount = 0.0;
         for (PlannedLink pl : plan.links()) {
             RainbowLiveBinding b = byId.get(pl.bindingId());
-            if (b == null || unusableReason(b) != null) {
+            AssetAffectation aff = b == null ? null : effectiveAffectation(b, pl);
+            if (b == null || unusableReason(aff) != null) {
                 throw new ExpertValidationException("links[" + pl.bindingId() + "]", "lien retiré ou devenu inexploitable depuis la demande");
             }
             DailyDataset daily = loader.load(pl.asset(), pl.source());
@@ -507,7 +531,6 @@ public class FullSimulationService {
             if (startIdx >= ds.size() || endIdx < startIdx) {
                 throw new ExpertValidationException("from", "aucune bougie " + pl.asset() + " dans la plage demandée");
             }
-            AssetAffectation aff = b.getAffectation();
             RainbowLiveTrendConfigs.Resolved cfg = configResolver.trendConfig(aff);
             int windowMonths = configResolver.analysisWindowMonths(aff);
             double bag = pl.bagPercent() != null ? pl.bagPercent() : b.getBagPercent();
@@ -757,11 +780,62 @@ public class FullSimulationService {
 
     /** Cause pour laquelle un lien ne peut pas être rejoué ; {@code null} = exploitable (Trend + Rainbow UP + DOWN requis). */
     private static String unusableReason(RainbowLiveBinding b) {
-        AssetAffectation a = b.getAffectation();
+        return unusableReason(b.getAffectation());
+    }
+
+    private static String unusableReason(AssetAffectation a) {
         if (a == null || a.getTrendPreset() == null || a.getRainbowUp() == null || a.getRainbowDown() == null) {
             return "affectation absente ou incomplète (Trend + Rainbow UP + Rainbow DOWN requis)";
         }
         return null;
+    }
+
+    /**
+     * Affectation réellement rejouée (validation synchrone) : celle du lien, ou une copie non persistée dont les presets surchargés
+     * remplacent ceux du lien. Chaque preset doit appartenir à l'actif du lien et être visible de l'utilisateur.
+     */
+    private AssetAffectation effectiveAffectation(ExpertContext ctx, RainbowLiveBinding b, LinkOverride ov, Map<String, String> errors) {
+        if (ov == null || (ov.trendPresetId() == null && ov.rainbowUpId() == null && ov.rainbowDownId() == null)) {
+            return b.getAffectation();
+        }
+        String k = "links[" + b.getId() + "].";
+        TrendPreset t = ov.trendPresetId() == null ? null : trendPresets.get(ctx, ov.trendPresetId());
+        RainbowPreset up = ov.rainbowUpId() == null ? null : rainbowPresets.get(ctx, ov.rainbowUpId());
+        RainbowPreset down = ov.rainbowDownId() == null ? null : rainbowPresets.get(ctx, ov.rainbowDownId());
+        checkAsset(errors, k + "trendPresetId", t, b);
+        checkAsset(errors, k + "rainbowUpId", up, b);
+        checkAsset(errors, k + "rainbowDownId", down, b);
+        return customAffectation(b, t, up, down);
+    }
+
+    /** Même copie, au lancement (transaction du chargement) : presets relus par id, déjà validés par {@link #resolve}. */
+    private AssetAffectation effectiveAffectation(RainbowLiveBinding b, PlannedLink pl) {
+        if (pl.trendPresetId() == null && pl.rainbowUpId() == null && pl.rainbowDownId() == null) {
+            return b.getAffectation();
+        }
+        return customAffectation(b,
+                pl.trendPresetId() == null ? null : trendRepository.findById(pl.trendPresetId()).orElse(null),
+                pl.rainbowUpId() == null ? null : rainbowRepository.findById(pl.rainbowUpId()).orElse(null),
+                pl.rainbowDownId() == null ? null : rainbowRepository.findById(pl.rainbowDownId()).orElse(null));
+    }
+
+    private static void checkAsset(Map<String, String> errors, String field, ExpertPreset p, RainbowLiveBinding b) {
+        if (p != null && !b.getAssetSymbol().equals(p.getAssetSymbol())) {
+            errors.put(field, "preset d'un autre actif (" + p.getAssetSymbol() + " ≠ " + b.getAssetSymbol() + ")");
+        }
+    }
+
+    private static AssetAffectation customAffectation(RainbowLiveBinding b, TrendPreset t, RainbowPreset up, RainbowPreset down) {
+        AssetAffectation base = b.getAffectation();
+        TrendPreset trend = t != null ? t : base == null ? null : base.getTrendPreset();
+        RainbowPreset u = up != null ? up : base == null ? null : base.getRainbowUp();
+        RainbowPreset d = down != null ? down : base == null ? null : base.getRainbowDown();
+        String name = "Sur mesure : " + (trend == null ? "?" : trend.getName()) + " · "
+                + (u == null ? "?" : u.getName()) + (u != null && d != null && u.getId().equals(d.getId()) ? "" : " / " + (d == null ? "?" : d.getName()));
+        Instant now = Instant.now();
+        return AssetAffectation.builder().id(base == null ? null : base.getId()).user(base == null ? null : base.getUser())
+                .assetSymbol(b.getAssetSymbol()).name(name).system(false).trendPreset(trend).rainbowUp(u).rainbowDown(d)
+                .createdAt(now).updatedAt(now).build();
     }
 
     /** Historique D1 nécessaire à une Affectation : max des warm-ups Trend / Rainbow UP / Rainbow DOWN / fenêtre d'analyse. */

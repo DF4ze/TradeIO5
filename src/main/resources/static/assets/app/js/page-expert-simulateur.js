@@ -8,7 +8,7 @@
 
   TIO.start(function (root) {
     if (TIO.demo) { TIO.mount(root, ui.pageHeader('Espace Expert'), ui.empty('Pas de démo', "L'Espace Expert n'a pas de mode démo.")); return; }
-    const st = { def: null, walletId: null, cash: '', min: '', max: '', power: '', bias: '', margin: '', costs: true, links: {}, range: { mode: '24m', from: null, to: null }, res: null, lastKey: null, job: null, rangeSeq: 0, rangeTimer: null, rangeBusy: false, rangePending: null };
+    const st = { def: null, walletId: null, cash: '', min: '', max: '', power: '', bias: '', margin: '', costs: true, presets: {}, links: {}, range: { mode: '24m', from: null, to: null }, res: null, lastKey: null, job: null, rangeSeq: 0, rangeTimer: null, rangeBusy: false, rangePending: null };
     const formBox = h('div', { class: 'stack' }), statusBox = h('div', { class: 'stack' }), resBox = h('div', { class: 'stack' }), rangeBox = h('div');
     const tableBox = h('div', { class: 'stack' });
     const assetBar = h('div', { class: 'row' }), rbBox = h('div', { class: 'xchart' }), paramBox = h('div', { class: 'stack' });
@@ -18,11 +18,14 @@
     let rb = null;
 
     const num = (v) => (v === '' || v === null || v === undefined || isNaN(Number(v)) ? null : Number(v));
+    /** Id de preset surchargé : seulement s'il diffère du preset de l'Affectation du lien (sinon null = inchangé). */
+    const pid = (l, k) => (l[k] && l[k] !== l['def' + k] ? Number(l[k]) : null);
     function body() {
       const rp = X.rangeParams(st.range);
       const full = { walletId: st.walletId, from: rp.from, to: rp.to, cash0: num(st.cash), exposureMin: num(st.min), exposureMax: num(st.max), power: num(st.power),
         bias: num(st.bias), regulationMarginPct: num(st.margin), withCosts: st.costs,
-        links: Object.keys(st.links).map((id) => ({ bindingId: Number(id), enabled: st.links[id].enabled, baseAmount: num(st.links[id].baseAmount), bagPercent: num(st.links[id].bagPercent) })) };
+        links: Object.keys(st.links).map((id) => ({ bindingId: Number(id), enabled: st.links[id].enabled, baseAmount: num(st.links[id].baseAmount), bagPercent: num(st.links[id].bagPercent),
+          trendPresetId: pid(st.links[id], 'trend'), rainbowUpId: pid(st.links[id], 'up'), rainbowDownId: pid(st.links[id], 'down') })) };
       return { type: 'FULL', full };
     }
     const key = () => JSON.stringify(body());
@@ -45,6 +48,14 @@
       const real = d.wallet ? F.usd(d.wallet.total, 0) : null;
       const costs = h('input', { type: 'checkbox', checked: st.costs });
       costs.addEventListener('change', () => { st.costs = costs.checked; touch(); });
+      const psel = (l, kind, key, label) => {
+        const s = st.links[l.bindingId], list = st.presets[kind + ':' + l.asset] || [];
+        const i = h('select', { 'aria-label': label + ' ' + l.asset, disabled: !l.usable }, s[key] === '' ? h('option', { value: '' }, '—') : null,
+          list.map((p) => h('option', { value: String(p.id) }, p.name)));
+        i.value = s[key];
+        i.addEventListener('change', () => { s[key] = i.value; touch(); });
+        return i;
+      };
       const links = d.links.map((l) => {
         const s = st.links[l.bindingId];
         const on = h('input', { type: 'checkbox', checked: s.enabled, disabled: !l.usable });
@@ -54,19 +65,25 @@
         const bag = h('input', { type: 'number', step: 'any', value: s.bagPercent, placeholder: 'bag %', 'aria-label': 'Bag % ' + l.asset });
         bag.addEventListener('input', () => { s.bagPercent = bag.value; touch(); });
         return h('tr', null, h('td', null, on), h('td', null, l.asset, h('div', { class: 'small muted' }, (l.affectationName || '—') + ' · ' + (l.source || '—'))),
-          h('td', { class: 'num' }, l.priority), h('td', null, base), h('td', null, bag),
+          h('td', { class: 'num' }, l.priority), h('td', null, psel(l, 'trend', 'trend', 'Trend')), h('td', null, psel(l, 'rainbow', 'up', 'Rainbow UP')), h('td', null, psel(l, 'rainbow', 'down', 'Rainbow DOWN')), h('td', null, base), h('td', null, bag),
           h('td', { class: 'small muted' }, l.usable ? '' : (l.unusableReason || 'inutilisable')));
       });
       TIO.mount(formBox,
-        h('div', { class: 'xgrid' },
+        h('fieldset', { class: 'xgroup' }, h('legend', null, 'Wallet & capital'), h('div', { class: 'xgrid' },
           ui.field(ui.labelTip('Wallet', 'Wallet réel simulé. Sa valeur actuelle sert de capital de départ par défaut ; les liens listés plus bas en dépendent.'), wsel, d.wallet ? 'Valeur réelle : ' + real + (d.wallet.asOf ? ' (au ' + F.dayLong(d.wallet.asOf) + ')' : '') : 'Valeur réelle inconnue'),
           field('Capital de départ (USDC)', 'cash', d.wallet ? String(Math.round(d.wallet.total * 100) / 100) : '', 'Vide = valeur du wallet réel. Départ 100 % USDC, position initiale nulle.', 'Valeur de départ du wallet simulé, en USDC. Vide = valeur du wallet réel. La simulation démarre 100 % en USDC, sans position.'),
+        )),
+        h('fieldset', { class: 'xgroup' }, h('legend', null, 'Période & coûts'), rangeBox,
+        h('label', { class: 'row' }, costs, ui.labelTip('Avec frais', "Estimation des frais et des minimums d'ordre du provider. Indicatif, non garanti."), h('span', { class: 'small muted' }, '(estimation : frais/minimums du provider, non garantis)')),
+        ),
+        h('fieldset', { class: 'xgroup' }, h('legend', null, 'Bande & modulation'), h('div', { class: 'xgrid' },
           field('Exposition min (%)', 'min', String(m.exposureMin), 'Bande du wallet', "Plancher de la bande : part minimale d'actifs (hors USDC) dans le wallet. Près de cette borne, les achats sont amplifiés et les ventes freinées ; jamais de vente sous le plancher."), field('Exposition max (%)', 'max', String(m.exposureMax), null, "Plafond de la bande : part maximale d'actifs dans le wallet. Près de cette borne, les achats sont freinés et les ventes amplifiées ; jamais d'achat au-dessus du plafond."),
           field('Puissance', 'power', String(m.power), lim ? 'Entre ' + lim.powerMin + ' et ' + lim.powerMax : null, 'Multiplicateur global des quantités demandées par le Rainbow (1 = neutre). Au-dessus de 1 : achats et ventes amplifiés ; en dessous : réduits. Borné par les limites admin.'),
           field('Biais', 'bias', String(m.bias), lim ? '± ' + lim.biasMax : null, "Penche vers l'achat (+) ou la vente (−) : achats × (1 + biais), ventes × (1 − biais). 0 = neutre. Borné par les limites admin."),
-          field('Marge de régulation (%)', 'margin', m.regulationMarginPct === null || m.regulationMarginPct === undefined ? String(lim ? lim.regulationMarginPct : '') : String(m.regulationMarginPct), null, "Zone de transition à l'intérieur de chaque borne, en % de la largeur de la bande. La modulation y monte progressivement ; hors zone, quantités du signal inchangées. Vide = défaut admin.")),
-        h('label', { class: 'row' }, costs, ui.labelTip('Avec frais', "Estimation des frais et des minimums d'ordre du provider. Indicatif, non garanti."), h('span', { class: 'small muted' }, '(estimation : frais/minimums du provider, non garantis)')),
-        h('div', { class: 'scroll-x' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, [['Actif'], ['Lien', 'Affectation jouée par le lien et source des bougies.'], ['Prio', "Priorité du lien : les liens du wallet sont servis par priorité croissante (1 d'abord) et se partagent le cash et l'exposition."], ['Montant de base', "Montant d'achat de référence du lien, en USDC. Vide = montant du preset Rainbow. Met les achats à l'échelle ; les ventes n'en dépendent pas."], ['Bag %', 'Part de la position réelle que TradeIO peut gérer (0–100 %). Les ventes sont plafonnées à cette part.'], ['']].map((t) => h('th', null, t[1] ? ui.labelTip(t[0], t[1]) : t[0])))), h('tbody', null, links))));
+          field('Marge de régulation (%)', 'margin', m.regulationMarginPct === null || m.regulationMarginPct === undefined ? String(lim ? lim.regulationMarginPct : '') : String(m.regulationMarginPct), null, "Zone de transition à l'intérieur de chaque borne, en % de la largeur de la bande. La modulation y monte progressivement ; hors zone, quantités du signal inchangées. Vide = défaut admin."),
+        )),
+        h('fieldset', { class: 'xgroup' }, h('legend', null, 'Liens & jeu de réglages'),
+        h('div', { class: 'scroll-x' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, [['Actif'], ['Lien', 'Affectation jouée par le lien et source des bougies.'], ['Prio', "Priorité du lien : les liens du wallet sont servis par priorité croissante (1 d'abord) et se partagent le cash et l'exposition."], ['Trend', "Preset Trend joué par ce lien dans la simulation (définit le régime UP/DOWN). Par défaut : celui de l'Affectation du lien."], ['Rainbow UP', "Jeu Rainbow joué en régime UP (haussier). Par défaut : celui de l'Affectation du lien."], ['Rainbow DOWN', "Jeu Rainbow joué en régime DOWN (baissier). Par défaut : celui de l'Affectation du lien."], ['Montant de base', "Montant d'achat de référence du lien, en USDC. Vide = montant du preset Rainbow. Met les achats à l'échelle ; les ventes n'en dépendent pas."], ['Bag %', 'Part de la position réelle que TradeIO peut gérer (0–100 %). Les ventes sont plafonnées à cette part.'], ['']].map((t) => h('th', null, t[1] ? ui.labelTip(t[0], t[1]) : t[0])))), h('tbody', null, links)))));
       btn.disabled = !anyLink() || !!st.job;
     }
 
@@ -258,10 +275,16 @@
         const d = await X.req('GET', API + '/simulations/full/defaults' + (st.walletId ? '?walletId=' + st.walletId : ''));
         st.def = d; st.walletId = d.walletId; st.withCosts = d.withCosts;
         const mem = X.memory.get('FULL', st.walletId, '');
-        st.links = {};
+        st.links = {}; st.presets = {};
+        const assets = [...new Set(d.links.map((l) => l.asset))];
+        await Promise.all(assets.flatMap((a) => ['trend', 'rainbow'].map((k) => X.presets(k, a).then((r) => { st.presets[k + ':' + a] = r || []; }).catch(() => { st.presets[k + ':' + a] = []; }))));
+        const has = (k, a, v) => (st.presets[k + ':' + a] || []).some((p) => String(p.id) === String(v));
         d.links.forEach((l) => {
           const old = mem && mem.links && mem.links[l.bindingId];
-          st.links[l.bindingId] = { enabled: old ? old.enabled && l.usable : l.usable, baseAmount: old ? old.baseAmount : '', bagPercent: old ? old.bagPercent : '' };
+          const dt = l.trendPresetId == null ? '' : String(l.trendPresetId), du = l.rainbowUpId == null ? '' : String(l.rainbowUpId), dd = l.rainbowDownId == null ? '' : String(l.rainbowDownId);
+          st.links[l.bindingId] = { enabled: old ? old.enabled && l.usable : l.usable, baseAmount: old ? old.baseAmount : '', bagPercent: old ? old.bagPercent : '',
+            deftrend: dt, defup: du, defdown: dd,
+            trend: old && has('trend', l.asset, old.trend) ? old.trend : dt, up: old && has('rainbow', l.asset, old.up) ? old.up : du, down: old && has('rainbow', l.asset, old.down) ? old.down : dd };
         });
         if (mem) { st.range = mem.range || st.range; ['cash', 'min', 'max', 'power', 'bias', 'margin'].forEach((k) => { st[k] = mem[k] || ''; }); st.costs = mem.costs !== false; btn.textContent = 'Relancer'; }
         else { st.costs = d.withCosts; btn.textContent = 'Simuler'; }
@@ -272,7 +295,7 @@
 
     root.classList.add('tio-main--wide');
     TIO.mount(root, ui.pageHeader('Espace Expert', 'Simulateur'), X.mobileNotice(), X.tabs('simulateur'),
-      h('div', { class: 'grid' }, ui.card('Paramètres', formBox, rangeBox, ui.cardOpts({ span: true })),
+      h('div', { class: 'grid' }, ui.card('Paramètres', formBox, ui.cardOpts({ span: true })),
         ui.card('Simulation', h('div', { class: 'row' }, btn, cancel, stale), statusBox, resBox, assetBar, rbBox, ui.cardOpts({ span: true })),
         h('details', { class: 'card card--span xsim__details', open: true }, h('summary', { class: 'small' }, 'Paramétrage rejoué (détail)'), paramBox),
         h('details', { class: 'card card--span xsim__details' }, h('summary', { class: 'small' }, 'Épisodes · agrégat · répartition du gain'), tableBox)));

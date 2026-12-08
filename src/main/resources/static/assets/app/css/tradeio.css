@@ -149,15 +149,6 @@ button, input, select { font: inherit; color: inherit; }
 .card-title::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex: none; }
 .card-title .push { margin-left: auto; }
 .tx-fee { font-size: 11px; color: var(--muted); opacity: .85; }
-.info { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; flex: none; border-radius: 50%;
-  border: 1px solid var(--muted); color: var(--muted); font-size: 11px; font-weight: 700; font-style: italic; line-height: 1; cursor: help; outline: none; }
-.info:hover, .info:focus { color: var(--text); border-color: var(--text); }
-.info--warn { border-color: var(--warn, #e0a030); color: var(--warn, #e0a030); }
-.info-pop { display: none; position: absolute; top: calc(100% + 8px); left: 0; z-index: 40; width: min(340px, 80vw); padding: 10px 12px; border-radius: 10px;
-  border: 1px solid var(--line); background: var(--bg); color: var(--text); font-size: 12px; font-weight: 400; font-style: normal; line-height: 1.4;
-  text-align: left; box-shadow: 0 8px 24px rgba(0, 0, 0, .3); }
-.info-pop > * + * { margin-top: 6px; }
-.info:hover .info-pop, .info:focus .info-pop { display: block; }
 .card a.card-link { text-decoration: none; color: inherit; }
 .stat { background: var(--bg); border-radius: 18px; padding: 10px 14px; min-width: 0; }
 .stat .k { font-size: 11px; color: var(--muted); font-weight: 600; }
@@ -243,8 +234,10 @@ button, input, select { font: inherit; color: inherit; }
 }
 
 .tip { transition: none; }
-.tip--fixed { position: fixed; transform: none; z-index: 60; white-space: normal; max-width: min(320px, 90vw); }
-.xlab { display: inline-flex; align-items: center; gap: 6px; }
+.tip--fixed { position: fixed; transform: none; z-index: 60; white-space: pre-line; max-width: min(320px, 90vw); }
+.xlab { display: inline-flex; align-items: center; gap: 6px; cursor: help; text-decoration: underline dotted var(--muted); text-underline-offset: 3px; }
+.has-tip { cursor: help; }
+.info-anchor { display: none; }
 .tip--pop { z-index: 50; pointer-events: auto; transform: none; white-space: normal; padding: 12px 34px 12px 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, .3); max-height: 70vh; overflow: auto; }
 .tip--sheet { position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: auto; border-radius: 12px 12px 0 0; padding: 18px 16px 28px 16px; max-height: 80vh; }
 .tip-close { position: absolute; top: 2px; right: 2px; width: 32px; height: 32px; border: 0; background: transparent; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; }

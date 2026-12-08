@@ -2,7 +2,7 @@
 statut: journal
 sujet: Retour dans la bande d'exposition (mécanismes A et C) : état des lieux, conception, plan par lots
 modifié_le: 2026-12-08
-empreinte: dae7b0da91
+empreinte: a0249a7a26
 ---
 # Étude — Retour dans la bande d'exposition
 
