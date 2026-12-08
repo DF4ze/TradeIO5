@@ -117,7 +117,7 @@
   }
 
 
-  /** Outils de lecture sur le graphique de prix : mesure (Shift+clic) et totaux achats / ventes d'une zone (Ctrl+glisser). Dessin canvas pur. */
+  /** Outils de lecture sur le graphique de prix : mesure (Shift+clic, avec totaux achats / ventes de la période) et totaux achats / ventes d'une zone (Ctrl+clic ×2). Dessin canvas pur. */
   class MeasurePrimitive {
     constructor(chart, series, getState) {
       this.chart = chart; this.series = series; this.getState = getState; this.requestUpdate = null;
@@ -216,7 +216,7 @@
       });
       const box = h('section', { class: 'xc-panel', 'aria-label': title }, h('div', { class: 'xc-title small muted' }, title), body, grip);
       panelsBox.appendChild(box);
-      if (name === 'price') box.insertBefore(h('div', { class: 'small muted xc-hint' }, 'Shift+clic = mesurer (2 clics) · Ctrl+glisser = totaux achats / ventes de la zone · clic ou Échap = effacer'), grip);
+      if (name === 'price') box.insertBefore(h('div', { class: 'small muted xc-hint' }, 'Shift+clic = mesurer (2 clics) · Ctrl+clic (début) puis Ctrl+clic (fin) = totaux achats / ventes de la zone · clic ou Échap = effacer'), grip);
       const chart = LW.createChart(body, baseOptions());
       panels[name] = { name, box, body, chart, series: {} };
       return panels[name];
@@ -295,7 +295,7 @@
     const olsPrim = new OlsPrimitive(price.chart, S.candle, () => (data && data.cols.tSma && state.ols ? olsState : null));
     S.candle.attachPrimitive(olsPrim);
 
-    // ---- outils de lecture : Shift+clic = mesure (clic de départ, puis clic de fin) ; Ctrl+glisser = totaux achats / ventes de la zone ; clic simple ou Échap = effacer
+    // ---- outils de lecture : Shift+clic = mesure (clic de départ, puis clic de fin) ; Ctrl+clic (début) puis Ctrl+clic (fin) = totaux achats / ventes de la zone ; clic simple ou Échap = effacer
     const tools = { measure: null, zone: null };
     const toolPrim = new MeasurePrimitive(price.chart, S.candle, () => (data ? { measure: tools.measure, zone: tools.zone, days: data.d,
       colors: { up: { fill: rgba(C.up, 0.14), line: C.up }, down: { fill: rgba(C.down, 0.14), line: C.down }, zone: rgba(C.accent, 0.12), zoneLine: C.accent } } : null));
@@ -315,19 +315,22 @@
       const pa = a.i <= b.i ? a.p : b.p, pb = a.i <= b.i ? b.p : a.p;
       const days = Math.round((Date.parse(data.d[i1]) - Date.parse(data.d[i0])) / 86400000);
       const pct = pa ? (pb - pa) / pa * 100 : 0;
-      return { i0, i1, p0: pa, p1: pb, lines: [signed(pct, 2) + ' %  (' + signed(pb - pa, 0) + ')', (i1 - i0) + ' barres · ' + days + ' j', fx(pa, 0) + ' -> ' + fx(pb, 0)] };
+      return { i0, i1, p0: pa, p1: pb, lines: [signed(pct, 2) + ' %  (' + signed(pb - pa, 0) + ')', (i1 - i0) + ' barres · ' + days + ' j', fx(pa, 0) + ' -> ' + fx(pb, 0)].concat(tradeLines(i0, i1)) };
+    }
+    /** Lignes achats / ventes cumulés sur les barres i0..i1 (vide si la série n'a pas d'ordres). */
+    function tradeLines(i0, i1) {
+      const c = data.cols;
+      if (!c.buyAmt) return [];
+      const sumOf = (k, f) => { let t = 0, n = 0; for (let i = i0; i <= i1; i++) if (f(i)) { t += c[k][i] || 0; n++; } return [t, n]; };
+      const [ba, bn] = sumOf('buyAmt', (i) => c.buyKind[i] > 0), [bq] = sumOf('buyQty', (i) => c.buyKind[i] > 0);
+      const [sp, sn] = sumOf('sellProc', (i) => c.sellKind[i] > 0), [sq] = sumOf('sellQty', (i) => c.sellKind[i] > 0);
+      return ['Achats : ' + bn + ' · ' + fx(ba, 0) + ' $ · ' + fx(bq, 6) + ' qté', 'Prix moyen d\'achat : ' + (bq ? fx(ba / bq, 2) + ' $' : '—'), 'Ventes : ' + sn + ' · ' + fx(sp, 0) + ' $ · ' + fx(sq, 6) + ' qté', 'Prix moyen de vente : ' + (sq ? fx(sp / sq, 2) + ' $' : '—'), 'Net investi : ' + signed(ba - sp, 0) + ' $'];
     }
     function zoneOf(a, b) {
-      const i0 = Math.min(a, b), i1 = Math.max(a, b), c = data.cols, sumOf = (k, f) => { let t = 0, n = 0; for (let i = i0; i <= i1; i++) if (f(i)) { t += c[k][i] || 0; n++; } return [t, n]; };
+      const i0 = Math.min(a, b), i1 = Math.max(a, b), c = data.cols;
       const days = Math.round((Date.parse(data.d[i1]) - Date.parse(data.d[i0])) / 86400000);
       const pct = c.c[i0] ? (c.c[i1] - c.c[i0]) / c.c[i0] * 100 : 0;
-      const lines = [F.dayLong(data.d[i0]) + ' -> ' + F.dayLong(data.d[i1]), (i1 - i0 + 1) + ' barres · ' + days + ' j · prix ' + signed(pct, 2) + ' %'];
-      if (c.buyAmt) {
-        const [ba, bn] = sumOf('buyAmt', (i) => c.buyKind[i] > 0), [bq] = sumOf('buyQty', (i) => c.buyKind[i] > 0);
-        const [sp, sn] = sumOf('sellProc', (i) => c.sellKind[i] > 0), [sq] = sumOf('sellQty', (i) => c.sellKind[i] > 0);
-        lines.push('Achats : ' + bn + ' · ' + fx(ba, 0) + ' $ · ' + fx(bq, 6) + ' qté', 'Ventes : ' + sn + ' · ' + fx(sp, 0) + ' $ · ' + fx(sq, 6) + ' qté', 'Net investi : ' + signed(ba - sp, 0) + ' $');
-      }
-      return { i0, i1, lines };
+      return { i0, i1, lines: [F.dayLong(data.d[i0]) + ' -> ' + F.dayLong(data.d[i1]), (i1 - i0 + 1) + ' barres · ' + days + ' j · prix ' + signed(pct, 2) + ' %'].concat(tradeLines(i0, i1)) };
     }
     price.body.addEventListener('mousedown', (e) => {
       if (e.button !== 0 || !data) return;
@@ -337,10 +340,9 @@
       if (!a) return;
       e.preventDefault(); e.stopPropagation();
       if (ctrl) {
-        tools.measure = null; tools.zone = zoneOf(a.i, a.i); repaintTools();
-        const move = (ev) => { const b = paneXY(ev); if (b) { tools.zone = zoneOf(a.i, b.i); repaintTools(); } };
-        const up = () => { g.removeEventListener('mousemove', move); g.removeEventListener('mouseup', up); };
-        g.addEventListener('mousemove', move); g.addEventListener('mouseup', up);
+        tools.measure = null;
+        if (tools.zone && tools.zone.live) { tools.zone = Object.assign(zoneOf(tools.zone.a, a.i), { live: false }); repaintTools(); return; }
+        tools.zone = Object.assign(zoneOf(a.i, a.i), { live: true, a: a.i }); repaintTools();
         return;
       }
       tools.zone = null;
@@ -348,6 +350,7 @@
       tools.measure = Object.assign(measureOf(a, a), { live: true, a }); repaintTools();
     }, true);
     price.body.addEventListener('mousemove', (e) => {
+      if (tools.zone && tools.zone.live) { const z = paneXY(e); if (z) { tools.zone = Object.assign(zoneOf(tools.zone.a, z.i), { live: true, a: tools.zone.a }); repaintTools(); } return; }
       if (!tools.measure || !tools.measure.live) return;
       const b = paneXY(e);
       if (b) { tools.measure = Object.assign(measureOf(tools.measure.a, b), { live: true, a: tools.measure.a }); repaintTools(); }
