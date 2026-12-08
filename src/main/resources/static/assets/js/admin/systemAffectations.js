@@ -34,8 +34,8 @@
   function card(a) {
     const name = el('input', { type: 'text', class: 'form-control form-control-sm', maxlength: '64', required: true, value: a.name, 'aria-label': 'Nom' });
     const trend = select(a.trendPresets, a.trend, 'Trend');
-    const up = select(a.rainbowPresets, a.rainbowUp, 'Rainbow Up (Bull)');
-    const down = select(a.rainbowPresets, a.rainbowDown, 'Rainbow Down (Bear)');
+    const up = select(a.rainbowPresets.filter((p) => !p.regime || p.regime === 'UP'), a.rainbowUp, 'Rainbow Up (Bull)');
+    const down = select(a.rainbowPresets.filter((p) => !p.regime || p.regime === 'DOWN'), a.rainbowDown, 'Rainbow Down (Bear)');
     const save = el('button', { type: 'submit', class: 'btn btn-primary btn-sm', text: 'Enregistrer' });
     const complete = a.trend && a.rainbowUp && a.rainbowDown;
     const badge = a.defined ? el('span', { class: 'badge text-bg-success ms-2', text: 'Définie' })

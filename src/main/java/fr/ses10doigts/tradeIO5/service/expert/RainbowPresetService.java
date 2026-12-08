@@ -8,6 +8,7 @@ import fr.ses10doigts.tradeIO5.model.entity.dca.bench.AssetAffectation;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.BasePresetRole;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.PresetOrigin;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.RainbowAtrConfig;
+import fr.ses10doigts.tradeIO5.model.entity.dca.bench.PresetRegime;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.RainbowPreset;
 import fr.ses10doigts.tradeIO5.repository.dca.bench.RainbowPresetRepository;
 import fr.ses10doigts.tradeIO5.security.model.User;
@@ -53,6 +54,7 @@ public class RainbowPresetService extends AbstractExpertPresetService<RainbowPre
                 p -> {
                     p.setAnalysisWindowMonths(request.analysisWindowMonths());
                     p.setConfig(RainbowAtrConfig.of(request.tuning(), request.globals()));
+                    applyRegime(p, request.regime());
                 }));
     }
 
@@ -63,7 +65,16 @@ public class RainbowPresetService extends AbstractExpertPresetService<RainbowPre
                 p -> {
                     p.setAnalysisWindowMonths(request.analysisWindowMonths());
                     p.setConfig(RainbowAtrConfig.of(request.tuning(), request.globals()));
+                    applyRegime(p, request.regime());
                 }));
+    }
+
+    /** Tag UP / DOWN de la requête (nul = inchangé) ; refus (400) si invalide. */
+    private static void applyRegime(RainbowPreset p, String regime) {
+        PresetRegime parsed = PresetRegime.parse(regime);
+        if (parsed != null) {
+            p.setRegime(parsed);
+        }
     }
 
     private RainbowPresetDto dto(ExpertContext ctx, RainbowPreset p) {
@@ -104,7 +115,7 @@ public class RainbowPresetService extends AbstractExpertPresetService<RainbowPre
     @Override
     protected RainbowPreset copyOf(RainbowPreset source, String asset, String name, PresetOrigin origin, User owner, String provider, Instant now) {
         return RainbowPreset.builder().assetSymbol(asset).referenceProvider(provider).name(name).origin(origin)
-                .owner(owner).revision(1).analysisWindowMonths(source.getAnalysisWindowMonths())
+                .owner(owner).regime(source.getRegime()).revision(1).analysisWindowMonths(source.getAnalysisWindowMonths())
                 .config(RainbowAtrConfig.of(source.getConfig().toTuning(), source.getConfig().toGlobals())).createdAt(now).updatedAt(now).build();
     }
 

@@ -2,6 +2,7 @@ package fr.ses10doigts.tradeIO5.service.dca.atr.bench;
 
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.BasePresetRole;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.PresetOrigin;
+import fr.ses10doigts.tradeIO5.model.entity.dca.bench.PresetRegime;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.RainbowAtrConfig;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.RainbowPreset;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.TrendPreset;
@@ -68,7 +69,7 @@ public class ExpertBasePresetService {
             RainbowPreset src = rainbowRepository.findByAssetSymbolAndBaseRole("BTC", role).orElse(null);
             if (src != null && rainbowRepository.findByAssetSymbolAndBaseRole(asset, role).isEmpty()) {
                 rainbowRepository.save(RainbowPreset.builder().assetSymbol(asset).name(src.getName()).origin(PresetOrigin.SYSTEM).baseRole(role)
-                        .revision(1).analysisWindowMonths(src.getAnalysisWindowMonths())
+                        .regime(PresetRegime.ofBase(role)).revision(1).analysisWindowMonths(src.getAnalysisWindowMonths())
                         .config(RainbowAtrConfig.of(src.getConfig().toTuning(), src.getConfig().toGlobals())).createdAt(now).updatedAt(now).build());
                 created++;
             }
@@ -106,6 +107,7 @@ public class ExpertBasePresetService {
                 .name(set.name())
                 .origin(PresetOrigin.SYSTEM)
                 .baseRole(role)
+                .regime(PresetRegime.ofBase(role))
                 .revision(1)
                 .analysisWindowMonths(RainbowLiveDefaultPresets.DEFAULT_ANALYSIS_WINDOW_MONTHS)
                 .config(RainbowAtrConfig.of(set.tuning(), set.globals()))

@@ -16,14 +16,14 @@
   const RAINBOW_CFG = {
     kind: 'rainbow', tab: 'rainbow', simType: 'RAINBOW', title: 'Rainbow',
     groups: X.RAINBOW_GROUPS.map((grp, i) => [grp[0], grp[1], { fold: 'rainbow.' + i, tone: 'mix' }]),
-    toValues: (d) => ({ name: d.header.name, referenceProvider: d.header.referenceProvider || null, analysisWindowMonths: d.analysisWindowMonths, tuning: d.tuning, globals: d.globals }),
-    toBody: (v, rev) => ({ name: v.name, referenceProvider: v.referenceProvider || null, analysisWindowMonths: v.analysisWindowMonths, tuning: v.tuning, globals: v.globals, revision: rev }),
+    toValues: (d) => ({ name: d.header.name, referenceProvider: d.header.referenceProvider || null, regime: d.header.regime || null, analysisWindowMonths: d.analysisWindowMonths, tuning: d.tuning, globals: d.globals }),
+    toBody: (v, rev) => ({ name: v.name, referenceProvider: v.referenceProvider || null, regime: v.regime || null, analysisWindowMonths: v.analysisWindowMonths, tuning: v.tuning, globals: v.globals, revision: rev }),
     draftOf: (v) => ({ analysisWindowMonths: v.analysisWindowMonths, tuning: v.tuning, globals: v.globals }),
     refKey: 'rainbow', signal: true,
   };
   X.presetConfigs = { trend: TREND_CFG, rainbow: RAINBOW_CFG };
 
-  const settingsOf = (v) => { const c = JSON.parse(JSON.stringify(v)); delete c.name; delete c.referenceProvider; return JSON.stringify(c); };
+  const settingsOf = (v) => { const c = JSON.parse(JSON.stringify(v)); delete c.name; delete c.referenceProvider; delete c.regime; return JSON.stringify(c); };
 
   /** opts.regime ('UP' | 'DOWN') : instance figée sur un régime (liste filtrée, signal fixe) ; opts.embedded : retourne l'élément au lieu de monter la page. */
   X.presetScreen = function (cfg, root, opts) {
@@ -66,6 +66,7 @@
     // régime d'un preset : rôle de base (système) ou installation dans l'Affectation ; sinon nom « … Bull / Bear » ; sans indice : visible partout
     function regimesOf(p) {
       const set = new Set();
+      if (p.regime) { set.add(p.regime); return set; }
       if (p.baseRole === 'RAINBOW_BULL') set.add('UP'); else if (p.baseRole === 'RAINBOW_BEAR') set.add('DOWN');
       (p.usedBy || []).forEach((u) => { if (u.role === 'RAINBOW_UP') set.add('UP'); else if (u.role === 'RAINBOW_DOWN') set.add('DOWN'); });
       if (!set.size) { if (/\bbull\b/i.test(p.name)) set.add('UP'); else if (/\bbear\b/i.test(p.name)) set.add('DOWN'); }
@@ -88,7 +89,7 @@
       st.header = d.header;
       st.baseline = cfg.toValues(d);
       const a = assetInfo();
-      st.form = X.form(groups, st.baseline, { providers: ((a && a.providers) || []).map((p) => p.provider), simulationProviders: (a && a.simulationProviders) || [], onChange: refresh });
+      st.form = X.form(groups, st.baseline, { providers: ((a && a.providers) || []).map((p) => p.provider), simulationProviders: (a && a.simulationProviders) || [], showRegime: cfg.kind === 'rainbow', onChange: refresh });
       st.form.setReadOnly(!st.header.editable);
       try { g.localStorage.setItem('tio.expert.preset.' + cfg.kind + '.' + st.asset + rgSuffix, String(id)); } catch (e) { /* ignoré */ }
       const mem = X.memory.get(cfg.simType, st.asset, id);
@@ -155,6 +156,7 @@
     function discard() { st.form.set(st.baseline); st.form.setErrors({}); st.form.setReadOnly(!st.header.editable); refresh(); }
     async function save() {
       const vals = st.form.get(), hd = st.header;
+      if (cfg.kind === 'rainbow' && !vals.regime) { st.form.setErrors({ regime: 'Choisis le régime (UP ou DOWN) auquel ce preset est rattaché.' }); return; }
       const settingsChanged = settingsOf(vals) !== settingsOf(st.baseline);
       const lines = [];
       if (settingsChanged && hd.origin === 'SYSTEM') {

@@ -228,6 +228,8 @@ class RainbowLiveBenchPersistenceTest {
                 base.getTrendPreset().getId(), eth.getId(), base.getRainbowDown().getId()), "preset d'un autre actif");
 
         RainbowPreset bear = base.getRainbowDown();
+        bear.setRegime(null); // sans tag : accepté sur UP comme sur DOWN
+        rainbowRepository.saveAndFlush(bear);
         AssetAffectation switched = affectationService.update(alice, base.getId(), null, base.getTrendPreset().getId(), bear.getId(), bear.getId());
         em.flush();
         assertEquals(base.getId(), switched.getId());

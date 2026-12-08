@@ -9,6 +9,7 @@ import fr.ses10doigts.tradeIO5.model.entity.admin.AdminActionOutcome;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.AssetAffectation;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.ExpertPreset;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.PresetOrigin;
+import fr.ses10doigts.tradeIO5.model.entity.dca.bench.RainbowPreset;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.RainbowLivePresetEventType;
 import fr.ses10doigts.tradeIO5.repository.dca.bench.ExpertPresetRepository;
 import fr.ses10doigts.tradeIO5.security.model.User;
@@ -276,6 +277,6 @@ public abstract class AbstractExpertPresetService<P extends ExpertPreset> {
         return new PresetHeaderDto(p.getId(), p.getAssetSymbol(), p.getName(), p.getOrigin().name(), ctx.isOwner(p.getOwner()),
                 p.getBaseRole() == null ? null : p.getBaseRole().name(), p.getReferenceProvider(), p.getRevision(),
                 system ? ctx.admin() : ctx.isOwner(p.getOwner()), !system && ctx.isOwner(p.getOwner()), usedBy,
-                p.getCreatedAt(), p.getUpdatedAt());
+                p.getCreatedAt(), p.getUpdatedAt(), p instanceof RainbowPreset r && r.getRegime() != null ? r.getRegime().name() : null);
     }
 }

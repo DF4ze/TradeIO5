@@ -49,7 +49,9 @@
       const costs = h('input', { type: 'checkbox', checked: st.costs });
       costs.addEventListener('change', () => { st.costs = costs.checked; touch(); });
       const psel = (l, kind, key, label) => {
-        const s = st.links[l.bindingId], list = st.presets[kind + ':' + l.asset] || [];
+        const s = st.links[l.bindingId], slot = key === 'up' ? 'UP' : key === 'down' ? 'DOWN' : null;
+        // Rainbow : seuls les presets taggés du régime (ou non taggés) ; le preset courant reste toujours listé
+        const list = (st.presets[kind + ':' + l.asset] || []).filter((p) => !slot || !p.regime || p.regime === slot || String(p.id) === s[key]);
         const i = h('select', { 'aria-label': label + ' ' + l.asset, disabled: !l.usable }, s[key] === '' ? h('option', { value: '' }, '—') : null,
           list.map((p) => h('option', { value: String(p.id) }, p.name)));
         i.value = s[key];

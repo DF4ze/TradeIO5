@@ -34,9 +34,11 @@ public class AdminSystemAffectationController {
     private final SystemAffectationService service;
     private final IAuthenticationFacade authenticationFacade;
 
-    public record PresetDto(Long id, String name, String baseRole) {
+    /** {@code regime} : tag UP / DOWN d'un preset Rainbow (nul pour un Trend ou un preset non tagué). */
+    public record PresetDto(Long id, String name, String baseRole, String regime) {
         static PresetDto of(ExpertPreset p) {
-            return p == null ? null : new PresetDto(p.getId(), p.getName(), p.getBaseRole() == null ? null : p.getBaseRole().name());
+            return p == null ? null : new PresetDto(p.getId(), p.getName(), p.getBaseRole() == null ? null : p.getBaseRole().name(),
+                    p instanceof fr.ses10doigts.tradeIO5.model.entity.dca.bench.RainbowPreset r && r.getRegime() != null ? r.getRegime().name() : null);
         }
     }
 

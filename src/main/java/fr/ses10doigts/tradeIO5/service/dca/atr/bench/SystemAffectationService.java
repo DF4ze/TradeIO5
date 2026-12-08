@@ -6,6 +6,7 @@ import fr.ses10doigts.tradeIO5.model.entity.dca.bench.AssetAffectation;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.BasePresetRole;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.PresetOrigin;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.RainbowLivePresetEventType;
+import fr.ses10doigts.tradeIO5.model.entity.dca.bench.PresetRegime;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.RainbowPreset;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.SystemAffectation;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.TrendPreset;
@@ -125,6 +126,8 @@ public class SystemAffectationService {
         requireSystem(asset, trend.getAssetSymbol(), trend.getOrigin(), "Trend " + trend.getName());
         requireSystem(asset, up.getAssetSymbol(), up.getOrigin(), "Rainbow " + up.getName());
         requireSystem(asset, down.getAssetSymbol(), down.getOrigin(), "Rainbow " + down.getName());
+        PresetRegime.requireSlot(up, PresetRegime.UP, "Rainbow UP");
+        PresetRegime.requireSlot(down, PresetRegime.DOWN, "Rainbow DOWN");
         if (affectations.existsByAssetSymbolAndSystemFalseAndNameIgnoreCase(asset, clean)) {
             throw new AffectationRuleException(AffectationRuleException.Reason.NAME_TAKEN,
                     "Le nom « " + clean + " » est déjà porté par une Affectation utilisateur sur " + asset);

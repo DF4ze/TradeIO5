@@ -12,6 +12,9 @@
     const selBox = h('div', { class: 'xgrid' }), affBox = h('div', { class: 'stack' }), rangeBox = h('div');
     const sameSel = () => !!st.saved && st.sel.trend === (st.saved.trend ? st.saved.trend.id : null) && st.sel.up === (st.saved.rainbowUp ? st.saved.rainbowUp.id : null) && st.sel.down === (st.saved.rainbowDown ? st.saved.rainbowDown.id : null);
     const isSystem = () => !!(st.saved && st.saved.system);
+    // l'admin est reconnu aux presets système qu'il peut éditer ; il modifie les presets de l'Affectation Système (jamais son nom), côté serveur : /api/admin/system-affectations
+    const isAdmin = () => st.trends.concat(st.rainbows).some((p) => p.origin === 'SYSTEM' && p.editable);
+    const sysAdmin = () => isSystem() && isAdmin();
     const same = () => st.saved && st.name === (st.saved.name || '') && st.sel.trend === (st.saved.trend ? st.saved.trend.id : null) && st.sel.up === (st.saved.rainbowUp ? st.saved.rainbowUp.id : null) && st.sel.down === (st.saved.rainbowDown ? st.saved.rainbowDown.id : null);
     const isDirty = () => !!st.saved && !same();
     X.guard.dirty = isDirty;
@@ -56,12 +59,15 @@
       TIO.mount(selBox, X.selectField('Actif', X.assetOptions(st.assets), st.asset, switchAsset),
         X.selectField('Provider', X.providerOptions(assetInfo()), st.provider, (v) => { st.provider = v; X.setParam('provider', v); sim.touch(); }, 'Source des bougies de la simulation', (v) => X.foreignWarning(assetInfo(), v)));
     }
-    function presetField(label, list, key) {
+    /** Rainbow : seuls les presets du bon régime (UP / DOWN, ou non tagués) ; Affectation Système : presets système seulement. */
+    const eligible = (list, key) => list.filter((p) => (key === 'trend' || !p.regime || p.regime === (key === 'up' ? 'UP' : 'DOWN')) && (!sysAdmin() || p.origin === 'SYSTEM'));
+    function presetField(label, all, key) {
+      const list = eligible(all, key);
       const mk = (ps) => ps.map((p) => h('option', { value: String(p.id) }, p.name));
       const sys = list.filter((p) => p.origin === 'SYSTEM'), mine = list.filter((p) => p.origin !== 'SYSTEM');
       const sel = h('select', null, h('option', { value: '' }, '— à choisir —'), sys.length ? h('optgroup', { label: 'Système' }, mk(sys)) : null, mine.length ? h('optgroup', { label: 'Mes presets' }, mk(mine)) : null);
       sel.value = st.sel[key] ? String(st.sel[key]) : '';
-      sel.disabled = isSystem();
+      sel.disabled = isSystem() && !sysAdmin();
       sel.addEventListener('change', () => { st.sel[key] = sel.value ? Number(sel.value) : null; refresh(); });
       return ui.field(label, sel);
     }
@@ -84,12 +90,13 @@
         h('div', { class: 'xgrid' }, presetField('Trend', st.trends, 'trend'), presetField('Rainbow UP (Bull)', st.rainbows, 'up'), presetField('Rainbow DOWN (Bear)', st.rainbows, 'down')),
         complete() ? null : h('div', { class: 'banner banner--warn' }, 'Affectation incomplète : choisis un preset Trend, un Rainbow UP et un Rainbow DOWN (le même preset peut occuper UP et DOWN).'),
         gaps.length ? h('div', { class: 'banner' }, h('div', null, 'Écart de provider (information) :'), h('ul', null, gaps)) : null,
-        isSystem() ? h('div', { class: 'banner' }, 'Affectation Système : commune à tous, lecture seule ici (nom compris). ',
+        sysAdmin() ? h('div', { class: 'banner banner--warn' }, 'Affectation Système (commune à tous) : tu peux changer ses presets (presets système uniquement) ; son nom reste fixe. Un changement réinitialise le moteur de chaque utilisateur concerné.') : null,
+        isSystem() && !sysAdmin() ? h('div', { class: 'banner' }, 'Affectation Système : commune à tous, lecture seule ici (nom compris). ',
           document.querySelector('a[href="/admin"]')
             ? h('span', null, 'La modifier se fait dans la zone Admin : ', h('a', { href: '/admin#systemAffectations' }, 'Administration → Affectations'), '. Pour une Affectation à toi, crée-en une nouvelle.')
             : 'Seul l’administrateur peut la modifier ; crée la tienne pour la personnaliser.') : null,
         h('div', { class: 'row' },
-          isSystem() ? null : (saveBtn = h('button', { type: 'button', class: 'btn btn--primary', disabled: !complete() || !st.name.trim() || same(), onclick: assign }, isNew ? 'Créer' : 'Enregistrer')),
+          isSystem() && !sysAdmin() ? null : (saveBtn = h('button', { type: 'button', class: 'btn btn--primary', disabled: !complete() || !st.name.trim() || same(), onclick: sysAdmin() ? assignSystem : assign }, isNew ? 'Créer' : 'Enregistrer')),
           !isNew && !isSystem() ? h('button', { type: 'button', class: 'btn btn--danger', onclick: remove }, 'Supprimer') : null,
           isDirty() ? ui.chip('Modifications non enregistrées', 'warn') : null));
     }
@@ -109,6 +116,18 @@
     async function remove() {
       if (!(await X.confirm('Supprimer', ['Supprimer l’Affectation « ' + st.saved.name + ' » ? Impossible si un lien l’a utilisée.'], 'Supprimer', true))) return;
       try { await X.req('DELETE', API + '/affectations/' + st.saved.id); TIO.toast('Affectation supprimée'); st.affId = null; await loadAsset(); } catch (e) { TIO.toast(X.errorText(e), true); }
+    }
+    async function assignSystem() {
+      let impact;
+      try { impact = (await X.req('GET', '/api/admin/system-affectations')).find((e) => e.asset === st.asset); } catch (e) { TIO.toast(X.errorText(e), true); return; }
+      const lines = ['Modifier l’Affectation Système « ' + st.saved.name + ' » (' + st.asset + ') : ' + (impact ? impact.users + ' utilisateur(s), ' + impact.activeLinks + ' lien(s) actif(s) concerné(s)' : 'tous les utilisateurs') + '.'];
+      if (!sameSel()) lines.push({ warn: true, text: 'Le changement de presets réinitialise le moteur de chaque utilisateur concerné (rejeu sur l’historique à la prochaine passe).' });
+      if (!(await X.confirm('Affectation Système', lines, 'Enregistrer'))) return;
+      try {
+        await X.req('PUT', '/api/admin/system-affectations/' + encodeURIComponent(st.asset), { name: st.saved.name, trendPresetId: st.sel.trend, rainbowUpId: st.sel.up, rainbowDownId: st.sel.down });
+        TIO.toast('Affectation Système enregistrée');
+        await loadAsset();
+      } catch (e) { TIO.toast(X.errorText(e), true); }
     }
     async function assign() {
       const lines = [];

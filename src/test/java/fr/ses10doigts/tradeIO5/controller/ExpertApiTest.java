@@ -170,6 +170,14 @@ class ExpertApiTest {
         return json(postJson(url, body).andExpect(status().isCreated())).at("/header/id").asLong();
     }
 
+    /** Preset sans tag (état antérieur au tag) : accepté sur UP comme sur DOWN. */
+    private long untagged(long presetId) {
+        fr.ses10doigts.tradeIO5.model.entity.dca.bench.RainbowPreset p = em.find(fr.ses10doigts.tradeIO5.model.entity.dca.bench.RainbowPreset.class, presetId);
+        p.setRegime(null);
+        em.flush();
+        return presetId;
+    }
+
     private long systemTrendId(String asset) throws Exception {
         for (JsonNode p : getJson("/api/expert/trend-presets?asset=" + asset)) {
             if ("SYSTEM".equals(p.get("origin").asText())) {
@@ -421,7 +429,7 @@ class ExpertApiTest {
     @Test
     @DisplayName("Renommer sans changer les réglages : révision +1 mais ni reset moteur ni événement ; modification sans effet : rien")
     void renameDoesNotReset() throws Exception {
-        long copy = created("/api/expert/rainbow-presets", java.util.Map.of("assetSymbol", "BTC", "name", "Perso"));
+        long copy = untagged(created("/api/expert/rainbow-presets", java.util.Map.of("assetSymbol", "BTC", "name", "Perso")));
         AssetAffectation mine = editable(alice);
         affectationService.update(alice, mine.getId(), null, mine.getTrendPreset().getId(), copy, copy);
         stateRepository.save(RainbowLiveEngineState.of(mine, DAY, RainbowAtrState.initial()));
@@ -530,7 +538,7 @@ class ExpertApiTest {
     @Test
     @DisplayName("Suppression : preset USER installé ⇒ 409 avec les Affectations (actif, rôle) ; libre ⇒ 204 et disparu")
     void deleteRules() throws Exception {
-        long copy = created("/api/expert/rainbow-presets", java.util.Map.of("assetSymbol", "BTC", "name", "D"));
+        long copy = untagged(created("/api/expert/rainbow-presets", java.util.Map.of("assetSymbol", "BTC", "name", "D")));
         AssetAffectation mine = editable(alice);
         long trend = mine.getTrendPreset().getId();
         long up = mine.getRainbowUp().getId();
@@ -554,7 +562,7 @@ class ExpertApiTest {
                 .andExpect(jsonPath("$[0].trend.origin").value("SYSTEM")).andExpect(jsonPath("$[0].providerGaps.length()").value(3))
                 .andExpect(jsonPath("$[0].providerGaps[0].gap").value(false));
         AssetAffectation a = withState(alice);
-        long mineId = created("/api/expert/rainbow-presets", java.util.Map.of("assetSymbol", "BTC", "name", "Pour affecter"));
+        long mineId = untagged(created("/api/expert/rainbow-presets", java.util.Map.of("assetSymbol", "BTC", "name", "Pour affecter")));
         long trend = systemTrendId("BTC");
         long bear = systemRainbowId("BTC", "RAINBOW_BEAR");
 
@@ -566,6 +574,10 @@ class ExpertApiTest {
         java.util.Map<String, Object> create = new java.util.HashMap<>(body);
         create.put("assetSymbol", "BTC");
         create.put("name", "Ma stratégie");
+        java.util.Map<String, Object> wrongSlot = new java.util.HashMap<>(create);
+        wrongSlot.put("name", "Mauvais emplacement");
+        wrongSlot.put("rainbowUpId", bear); // preset taggé DOWN en UP ⇒ refus
+        postJson("/api/expert/affectations", wrongSlot).andExpect(status().isBadRequest());
         JsonNode mine = json(postJson("/api/expert/affectations", create).andExpect(status().isCreated())
                 .andExpect(jsonPath("$.name").value("Ma stratégie")).andExpect(jsonPath("$.system").value(false))
                 .andExpect(jsonPath("$.rainbowUp.id").value(mineId)).andExpect(jsonPath("$.enabled").value(false)));
@@ -576,9 +588,10 @@ class ExpertApiTest {
         AssetAffectation custom = affectationRepository.findById(id).orElseThrow();
         stateRepository.save(RainbowLiveEngineState.of(custom, DAY, RainbowAtrState.initial()));
         em.flush();
-        java.util.Map<String, Object> change = java.util.Map.of("name", "Renommée", "trendPresetId", trend, "rainbowUpId", bear, "rainbowDownId", bear);
+        long bull = systemRainbowId("BTC", "RAINBOW_BULL");
+        java.util.Map<String, Object> change = java.util.Map.of("name", "Renommée", "trendPresetId", trend, "rainbowUpId", bull, "rainbowDownId", mineId);
         putJson("/api/expert/affectations/" + id, change).andExpect(status().isOk()).andExpect(jsonPath("$.name").value("Renommée"))
-                .andExpect(jsonPath("$.rainbowUp.id").value(bear));
+                .andExpect(jsonPath("$.rainbowUp.id").value(bull));
         assertEquals(0, stateRepository.findAll().stream().filter(s -> s.getAffectation().getId().equals(id)).count(), "changement de presets : moteur purgé");
         mvc.perform(get("/api/expert/affectations/" + id)).andExpect(jsonPath("$.rainbowUp.name").exists());
 

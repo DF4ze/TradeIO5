@@ -588,6 +588,7 @@ details.fold > .fold-body { padding: 0 0 6px 48px; }
 .xgrid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); }
 .xgroup { border: 1px solid var(--line); border-radius: 18px; padding: 12px 14px; margin: 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .xgroup > legend { padding: 0 8px; font-size: 12px; font-weight: 800; color: var(--accent-text); }
+.xgroup .tbl select { width: 170px; max-width: 100%; text-overflow: ellipsis; }
 .xgroup--fold > summary { cursor: pointer; font-size: 13px; font-weight: 800; color: var(--text); list-style: none; display: flex; align-items: center; gap: 8px; padding: 2px 0; }
 .xgroup--fold > summary::-webkit-details-marker { display: none; }
 .xgroup--fold > summary::after { content: '▾'; margin-left: auto; color: var(--muted); transition: transform .15s; }

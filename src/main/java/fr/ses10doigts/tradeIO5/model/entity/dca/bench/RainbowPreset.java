@@ -22,8 +22,8 @@ import lombok.Setter;
 import java.time.Instant;
 
 /**
- * Jeu de paramètres Rainbow DCA ATR d'un actif + fenêtre d'analyse. <b>Neutre</b> : aucun type UP / DOWN, c'est
- * {@link AssetAffectation} qui l'installe sur UP ou DOWN (le même preset peut occuper les deux).
+ * Jeu de paramètres Rainbow DCA ATR d'un actif + fenêtre d'analyse, tagué UP ou DOWN ({@link PresetRegime}) : l'{@link AssetAffectation}
+ * ne l'accepte que sur l'emplacement correspondant (un preset sans tag est accepté sur les deux).
  */
 @Entity
 @Table(name = "rainbow_preset",
@@ -65,6 +65,11 @@ public class RainbowPreset implements ExpertPreset {
     @Enumerated(EnumType.STRING)
     @Column(name = "base_role", length = 16)
     private BasePresetRole baseRole;
+
+    /** Régime de Trend auquel le preset est rattaché (UP | DOWN) ; nul = non tagué (antérieur au tag), accepté partout. */
+    @Enumerated(EnumType.STRING)
+    @Column(length = 8)
+    private PresetRegime regime;
 
     private int revision;
 

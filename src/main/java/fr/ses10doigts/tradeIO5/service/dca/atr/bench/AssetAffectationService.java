@@ -4,6 +4,7 @@ import fr.ses10doigts.tradeIO5.model.entity.dca.bench.AssetAffectation;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.BasePresetRole;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.PresetOrigin;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.RainbowLivePresetEventType;
+import fr.ses10doigts.tradeIO5.model.entity.dca.bench.PresetRegime;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.RainbowPreset;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.SystemAffectation;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.TrendPreset;
@@ -272,6 +273,8 @@ public class AssetAffectationService {
         requireUsable(user, assetSymbol, trend.getAssetSymbol(), trend.getOrigin(), trend.getOwner(), "Trend " + trend.getName());
         requireUsable(user, assetSymbol, up.getAssetSymbol(), up.getOrigin(), up.getOwner(), "Rainbow " + up.getName());
         requireUsable(user, assetSymbol, down.getAssetSymbol(), down.getOrigin(), down.getOwner(), "Rainbow " + down.getName());
+        PresetRegime.requireSlot(up, PresetRegime.UP, "Rainbow UP");
+        PresetRegime.requireSlot(down, PresetRegime.DOWN, "Rainbow DOWN");
         return new Presets(trend, up, down);
     }
 

@@ -36,7 +36,7 @@ public final class ExpertDtos {
     /** En-tête commun d'un preset Trend / Rainbow. {@code usedBy} = Affectations de l'utilisateur courant qui l'installent. */
     public record PresetHeaderDto(Long id, String assetSymbol, String name, String origin, boolean mine, String baseRole,
                                   String referenceProvider, int revision, boolean editable, boolean deletable,
-                                  List<UsageDto> usedBy, Instant createdAt, Instant updatedAt) {
+                                  List<UsageDto> usedBy, Instant createdAt, Instant updatedAt, String regime) {
     }
 
     public record TrendPresetDto(PresetHeaderDto header, TrendMixCalculator.Params trend, String rangeMapping) {
@@ -59,8 +59,15 @@ public final class ExpertDtos {
                                      Integer revision) {
     }
 
+    /** {@code regime} : {@code UP} | {@code DOWN} (tag du preset) ; nul = inchangé. */
     public record RainbowPresetRequest(String name, String referenceProvider, Integer analysisWindowMonths, RainbowAtrTuning tuning,
-                                       RainbowAtrGlobals globals, Integer revision) {
+                                       RainbowAtrGlobals globals, Integer revision, String regime) {
+
+        /** Sans changement de tag. */
+        public RainbowPresetRequest(String name, String referenceProvider, Integer analysisWindowMonths, RainbowAtrTuning tuning,
+                                    RainbowAtrGlobals globals, Integer revision) {
+            this(name, referenceProvider, analysisWindowMonths, tuning, globals, revision, null);
+        }
     }
 
     public record PresetRefDto(Long id, String name, String origin, String referenceProvider) {

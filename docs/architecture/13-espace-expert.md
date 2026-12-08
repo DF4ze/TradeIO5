@@ -2,7 +2,7 @@
 statut: courant
 vérifié_le: 2026-11-08
 modifié_le: 2026-12-08
-empreinte: 8ea559b391
+empreinte: d86a9b01eb
 ---
 # Espace Expert — paramétrage Trend / Rainbow par actif
 
@@ -51,7 +51,7 @@ Pour une simulation `TREND`, `cols` contient en plus de `o,h,l,c` (noms distinct
 
 ## Affectation Système globale (admin)
 
-Onglet Admin « Affectations » (`adm-pane-systemAffectations`, `static/assets/js/admin/systemAffectations.js`), `AdminSystemAffectationController` (`/api/admin/system-affectations`, ROLE_ADMIN) : `GET` (un élément par actif ayant des presets de base, une définition ou une instance Système : nom, Trend / Rainbow Up / Rainbow Down, `defined`, nombre d'utilisateurs et de liens actifs touchés, presets SYSTEM candidats), `PUT /{actif}` (nom, `trendPresetId`, `rainbowUpId`, `rainbowDownId`). `SystemAffectationService#update` : presets obligatoirement SYSTEM de l'actif (400 sinon), nom 1..64 non porté par une Affectation utilisateur de l'actif (409 `NAME_TAKEN`) ; écrit `system_affectation` puis **modifie en place** l'instance Système de **chaque** utilisateur (ids, liens et runs conservés). Si le trio d'un utilisateur change : purge de son état moteur + événement `LIVE_SWITCH` ; renommage seul : moteur intact. Tracé au journal admin (`AdminAction.PRESET`, cible `system-affectation:<actif>`, avant / après). Le front demande une confirmation par saisie, avec le nombre d'utilisateurs et de liens actifs concernés. Une Affectation créée depuis l'Espace Expert reste **utilisateur** (jamais partagée) ; l'instance Système reste en lecture seule côté utilisateur. Entité : [`08a-rainbow-entites.md`](08a-rainbow-entites.md).
+Onglet Admin « Affectations » (`adm-pane-systemAffectations`, `static/assets/js/admin/systemAffectations.js`), `AdminSystemAffectationController` (`/api/admin/system-affectations`, ROLE_ADMIN) : `GET` (un élément par actif ayant des presets de base, une définition ou une instance Système : nom, Trend / Rainbow Up / Rainbow Down, `defined`, nombre d'utilisateurs et de liens actifs touchés, presets SYSTEM candidats), `PUT /{actif}` (nom, `trendPresetId`, `rainbowUpId`, `rainbowDownId`) ; l'**admin** peut aussi changer les presets de l'Affectation Système depuis l'onglet Expert « Affectation » (même `PUT`, nom inchangé renvoyé tel quel, confirmation avec utilisateurs / liens touchés ; presets système seulement). `SystemAffectationService#update` : presets obligatoirement SYSTEM de l'actif (400 sinon), nom 1..64 non porté par une Affectation utilisateur de l'actif (409 `NAME_TAKEN`) ; écrit `system_affectation` puis **modifie en place** l'instance Système de **chaque** utilisateur (ids, liens et runs conservés). Si le trio d'un utilisateur change : purge de son état moteur + événement `LIVE_SWITCH` ; renommage seul : moteur intact. Tracé au journal admin (`AdminAction.PRESET`, cible `system-affectation:<actif>`, avant / après). Le front demande une confirmation par saisie, avec le nombre d'utilisateurs et de liens actifs concernés. Une Affectation créée depuis l'Espace Expert reste **utilisateur** (jamais partagée) ; l'instance Système reste en lecture seule côté utilisateur. Entité : [`08a-rainbow-entites.md`](08a-rainbow-entites.md).
 
 ## Simulateur complet et outil de rejeu
 

@@ -240,6 +240,15 @@
       inputs.push({ input: prov, meta: true });
       const provErr = h('div', { class: 'err', role: 'alert' }); errBoxes.set('referenceProvider', provErr);
       head.appendChild(h('div', { class: 'field xfield' }, h('label', null, 'Provider de référence'), prov, h('div', { class: 'hint' }, 'Source des bougies par défaut de ce preset.'), provWarn, provErr));
+      if (o.showRegime) {
+        const rg = h('select', null, values.regime ? null : h('option', { value: '' }, '— à choisir —'), h('option', { value: 'UP' }, 'UP (Bull)'), h('option', { value: 'DOWN' }, 'DOWN (Bear)'));
+        rg.value = values.regime || '';
+        rg.addEventListener('change', () => { values.regime = rg.value || null; notify(); });
+        inputs.push({ input: rg, meta: true });
+        const rgErr = h('div', { class: 'err', role: 'alert' }); errBoxes.set('regime', rgErr);
+        head.appendChild(h('div', { class: 'field xfield' }, h('label', null, ui.labelTip('Régime', 'Trend auquel ce preset est rattaché. Les menus UP / DOWN des Affectations et du simulateur ne proposent que les presets du bon régime.')), rg,
+          h('div', { class: 'hint' }, 'UP = haussier (Bull), DOWN = baissier (Bear).'), rgErr));
+      }
       TIO.mount(body, head, groups.map(group), summary);
       applyReadOnly();
     }

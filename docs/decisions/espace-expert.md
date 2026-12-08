@@ -4,7 +4,7 @@ sujet: espace-expert
 cree_le: 2026-11-10
 origine: memoire-claude-migree
 modifié_le: 2026-12-08
-empreinte: d636f15977
+empreinte: 556ad12894
 ---
 # espace-expert
 
@@ -33,6 +33,8 @@ Cadre, périmètre et sorties : [`../etudes/etude-optimisation-mode-autonome.md`
 ## Affectation Système modifiable par l'admin (2026-12-03)
 - Une seule Affectation Système par actif (ex. « TAO Système »), **commune à tous les utilisateurs** ; l'admin peut changer son **nom**, son **Trend**, son **Rainbow Up** et son **Rainbow Down**, **même si des utilisateurs l'utilisent déjà** (avertissement avec le nombre d'utilisateurs et de liens actifs touchés). Un changement de preset réinitialise le moteur de chacun ; un simple renommage non.
 - Une Affectation créée par ailleurs (Espace Expert) est **utilisateur seulement**.
+- Édition aussi possible dans l'onglet Expert « Affectation » par l'admin (presets seulement, nom figé) (2026-12-08).
+- Tag de régime (2026-12-08) : un preset Rainbow est tagué **UP ou DOWN** à l'enregistrement ; les menus UP / DOWN (Affectation, simulateur, admin) ne proposent que le bon tag, le serveur refuse l'inverse (remplace « preset neutre, le même sur UP et DOWN »).
 - Écran : onglet Admin « Affectations » ; détail : [`../architecture/13-espace-expert.md`](../architecture/13-espace-expert.md).
 
 ## Simulation sur les candles d'un autre provider (2026-11-24)

@@ -58,6 +58,7 @@ import fr.ses10doigts.tradeIO5.service.expert.ExpertValidationException;
 import fr.ses10doigts.tradeIO5.service.expert.RainbowPresetService;
 import fr.ses10doigts.tradeIO5.service.expert.TrendPresetService;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.ExpertPreset;
+import fr.ses10doigts.tradeIO5.model.entity.dca.bench.PresetRegime;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.RainbowPreset;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.TrendPreset;
 import fr.ses10doigts.tradeIO5.repository.dca.bench.RainbowPresetRepository;
@@ -805,6 +806,8 @@ public class FullSimulationService {
         checkAsset(errors, k + "trendPresetId", t, b);
         checkAsset(errors, k + "rainbowUpId", up, b);
         checkAsset(errors, k + "rainbowDownId", down, b);
+        checkRegime(errors, k + "rainbowUpId", up, PresetRegime.UP);
+        checkRegime(errors, k + "rainbowDownId", down, PresetRegime.DOWN);
         return customAffectation(b, t, up, down);
     }
 
@@ -817,6 +820,14 @@ public class FullSimulationService {
                 pl.trendPresetId() == null ? null : trendRepository.findById(pl.trendPresetId()).orElse(null),
                 pl.rainbowUpId() == null ? null : rainbowRepository.findById(pl.rainbowUpId()).orElse(null),
                 pl.rainbowDownId() == null ? null : rainbowRepository.findById(pl.rainbowDownId()).orElse(null));
+    }
+
+    private static void checkRegime(Map<String, String> errors, String field, RainbowPreset p, PresetRegime slot) {
+        try {
+            PresetRegime.requireSlot(p, slot, null);
+        } catch (IllegalArgumentException e) {
+            errors.put(field, e.getMessage());
+        }
     }
 
     private static void checkAsset(Map<String, String> errors, String field, ExpertPreset p, RainbowLiveBinding b) {
