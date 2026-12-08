@@ -315,7 +315,7 @@
       (v) => { range.mode = v; range.from = null; range.to = null; from.value = ''; to.value = ''; onChange(); });
     const custom = () => { range.mode = 'custom'; range.from = from.value || null; range.to = to.value || null; onChange(); };
     from.addEventListener('change', custom); to.addEventListener('change', custom);
-    return h('div', { class: 'row xrange' }, h('span', { class: 'small muted' }, 'Plage'), periods, from, h('span', { class: 'muted' }, '→'), to);
+    return h('div', { class: 'row xrange' }, h('span', { class: 'small muted' }, ui.labelTip('Plage', "Période simulée : 6, 12 ou 24 mois glissants, tout l'historique disponible (Maximum), ou des dates libres.")), periods, from, h('span', { class: 'muted' }, '→'), to);
   };
 
   // ---------------------------------------------------------------- mémoire de la dernière simulation (paramètres seulement)

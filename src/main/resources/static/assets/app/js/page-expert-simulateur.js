@@ -30,10 +30,10 @@
     const anyLink = () => Object.values(st.links).some((l) => l.enabled);
 
     // ------------------------------------------------------------ formulaire
-    function field(label, k, ph, hint, step) {
+    function field(label, k, ph, hint, tip, step) {
       const i = h('input', { type: 'number', step: step || 'any', placeholder: ph, value: st[k], 'aria-label': label });
       i.addEventListener('input', () => { st[k] = i.value; touch(); });
-      return ui.field(label, i, hint);
+      return ui.field(tip ? ui.labelTip(label, tip) : label, i, hint);
     }
     // nom du wallet, suivi de l'exchange seulement s'il apporte une information (« OKX · OKX » → « OKX »)
     const walletLabel = (w) => (w.exchange && String(w.name || '').trim().toLowerCase() !== String(w.exchange).trim().toLowerCase() ? w.name + ' · ' + w.exchange : (w.name || w.exchange || 'Wallet ' + w.walletId));
@@ -59,14 +59,14 @@
       });
       TIO.mount(formBox,
         h('div', { class: 'xgrid' },
-          ui.field('Wallet', wsel, d.wallet ? 'Valeur réelle : ' + real + (d.wallet.asOf ? ' (au ' + F.dayLong(d.wallet.asOf) + ')' : '') : 'Valeur réelle inconnue'),
-          field('Capital de départ (USDC)', 'cash', d.wallet ? String(Math.round(d.wallet.total * 100) / 100) : '', 'Vide = valeur du wallet réel. Départ 100 % USDC, position initiale nulle.'),
-          field('Exposition min (%)', 'min', String(m.exposureMin), 'Bande du wallet'), field('Exposition max (%)', 'max', String(m.exposureMax)),
-          field('Puissance', 'power', String(m.power), lim ? 'Entre ' + lim.powerMin + ' et ' + lim.powerMax : null),
-          field('Biais', 'bias', String(m.bias), lim ? '± ' + lim.biasMax : null),
-          field('Marge de régulation (%)', 'margin', m.regulationMarginPct === null || m.regulationMarginPct === undefined ? String(lim ? lim.regulationMarginPct : '') : String(m.regulationMarginPct))),
-        h('label', { class: 'row' }, costs, h('span', null, 'Avec frais'), h('span', { class: 'small muted' }, '(estimation : frais/minimums du provider, non garantis)')),
-        h('div', { class: 'scroll-x' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['Actif', 'Lien', 'Prio', 'Montant de base', 'Bag %', ''].map((t) => h('th', null, t)))), h('tbody', null, links))));
+          ui.field(ui.labelTip('Wallet', 'Wallet réel simulé. Sa valeur actuelle sert de capital de départ par défaut ; les liens listés plus bas en dépendent.'), wsel, d.wallet ? 'Valeur réelle : ' + real + (d.wallet.asOf ? ' (au ' + F.dayLong(d.wallet.asOf) + ')' : '') : 'Valeur réelle inconnue'),
+          field('Capital de départ (USDC)', 'cash', d.wallet ? String(Math.round(d.wallet.total * 100) / 100) : '', 'Vide = valeur du wallet réel. Départ 100 % USDC, position initiale nulle.', 'Valeur de départ du wallet simulé, en USDC. Vide = valeur du wallet réel. La simulation démarre 100 % en USDC, sans position.'),
+          field('Exposition min (%)', 'min', String(m.exposureMin), 'Bande du wallet', "Plancher de la bande : part minimale d'actifs (hors USDC) dans le wallet. Près de cette borne, les achats sont amplifiés et les ventes freinées ; jamais de vente sous le plancher."), field('Exposition max (%)', 'max', String(m.exposureMax), null, "Plafond de la bande : part maximale d'actifs dans le wallet. Près de cette borne, les achats sont freinés et les ventes amplifiées ; jamais d'achat au-dessus du plafond."),
+          field('Puissance', 'power', String(m.power), lim ? 'Entre ' + lim.powerMin + ' et ' + lim.powerMax : null, 'Multiplicateur global des quantités demandées par le Rainbow (1 = neutre). Au-dessus de 1 : achats et ventes amplifiés ; en dessous : réduits. Borné par les limites admin.'),
+          field('Biais', 'bias', String(m.bias), lim ? '± ' + lim.biasMax : null, "Penche vers l'achat (+) ou la vente (−) : achats × (1 + biais), ventes × (1 − biais). 0 = neutre. Borné par les limites admin."),
+          field('Marge de régulation (%)', 'margin', m.regulationMarginPct === null || m.regulationMarginPct === undefined ? String(lim ? lim.regulationMarginPct : '') : String(m.regulationMarginPct), null, "Zone de transition à l'intérieur de chaque borne, en % de la largeur de la bande. La modulation y monte progressivement ; hors zone, quantités du signal inchangées. Vide = défaut admin.")),
+        h('label', { class: 'row' }, costs, ui.labelTip('Avec frais', "Estimation des frais et des minimums d'ordre du provider. Indicatif, non garanti."), h('span', { class: 'small muted' }, '(estimation : frais/minimums du provider, non garantis)')),
+        h('div', { class: 'scroll-x' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, [['Actif'], ['Lien', 'Affectation jouée par le lien et source des bougies.'], ['Prio', "Priorité du lien : les liens du wallet sont servis par priorité croissante (1 d'abord) et se partagent le cash et l'exposition."], ['Montant de base', "Montant d'achat de référence du lien, en USDC. Vide = montant du preset Rainbow. Met les achats à l'échelle ; les ventes n'en dépendent pas."], ['Bag %', 'Part de la position réelle que TradeIO peut gérer (0–100 %). Les ventes sont plafonnées à cette part.'], ['']].map((t) => h('th', null, t[1] ? ui.labelTip(t[0], t[1]) : t[0])))), h('tbody', null, links))));
       btn.disabled = !anyLink() || !!st.job;
     }
 
@@ -87,13 +87,31 @@
     btn.addEventListener('click', run);
     cancel.addEventListener('click', () => { if (st.job) { st.job.cancel(); st.job = null; } setIdle(); TIO.mount(statusBox, h('div', { class: 'small muted' }, 'Simulation annulée.')); });
 
+    /** Avertissements : fenêtre repliable, croix par ligne + « Tout fermer » ; disparaît à 0 (réapparaît au prochain run). */
+    function warnPanel(list) {
+      if (!list.length) return null;
+      const panel = h('div', { class: 'warnbox', role: 'region', 'aria-label': 'Avertissements' });
+      const body = h('div', { class: 'warnbox__list' });
+      const count = h('span', { class: 'warnbox__count' });
+      const refresh = () => { const n = body.children.length; if (!n) { panel.remove(); return; } count.textContent = n + (n > 1 ? ' avertissements' : ' avertissement'); };
+      list.forEach((w) => {
+        const row = h('div', { class: 'warnbox__item' }, h('span', { class: 'warnbox__txt' }, w),
+          h('button', { type: 'button', class: 'warnbox__x', 'aria-label': 'Fermer cet avertissement', onclick: () => { row.remove(); refresh(); } }, '×'));
+        body.appendChild(row);
+      });
+      panel.append(h('div', { class: 'warnbox__head' }, h('span', { class: 'warnbox__title' }, '⚠ ', count),
+        h('button', { type: 'button', class: 'warnbox__all', onclick: () => panel.remove() }, 'Tout fermer')), body);
+      refresh();
+      return panel;
+    }
+
     function showResult(res) {
       const m = res.meta;
       const ddChip = h('span', { class: 'chip', role: 'status' });
       TIO.mount(resBox,
         h('div', { class: 'small muted' }, F.dayLong(m.from) + ' → ' + F.dayLong(m.to) + ' · capital ' + F.usd(m.cash0, 0) + ' · ' + m.links.map((l) => l.asset + ' (' + l.usedSource + ', ' + l.candles + ' bougies)').join(' · ')),
         res.drawdown ? h('div', { class: 'row' }, ddChip) : null,
-        (m.warnings || []).map((w) => h('div', { class: 'banner banner--warn' }, w)),
+        warnPanel(m.warnings || []),
         h('div', { class: 'scroll-x' }, h('table', { class: 'tbl' }, h('tbody', null, (res.lines || []).map((l) => h('tr', null, h('td', { class: 'muted' }, l.label),
           h('td', { class: 'num' }, l.value === null || l.value === undefined ? (l.text || F.dash) : (l.unit === '$' ? F.usd(l.value, Math.abs(l.value) >= 1000 ? 0 : 2) : l.unit === '%' ? F.pct(l.value, 1) : F.num(l.value, 2)) + (l.text ? ' · ' + l.text : ''))))))));
       showAssets(res);

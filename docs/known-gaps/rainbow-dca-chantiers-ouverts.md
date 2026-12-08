@@ -1,7 +1,7 @@
 ---
 statut: gap
 vérifié_le: 2026-10-11
-modifié_le: 2026-12-07
+modifié_le: 2026-12-08
 empreinte: 2d29fd3c10
 ---
 # Rainbow DCA ATR — chantiers ouverts
@@ -141,3 +141,9 @@ Risque à étudier : si une étape devient plus longue (plus d'actifs, de liens,
 ## 12. Bascule automatique fiat → USDC (idée)
 
 Idée de Clem (2026-12-07) : convertir automatiquement le fiat arrivé sur l'exchange en USDC pour engager les virements automatiques dans le moteur. Faisabilité, conception et points à trancher : [`etude-bascule-fiat-usdc`](../etudes/etude-bascule-fiat-usdc.md).
+
+## 13. Retour dans la bande : bornes Rainbow décalées (idée écartée pour l'instant)
+
+Idée de Clem (2026-12-08), non faite, à ne pas oublier : décaler les bornes de prix du Rainbow selon le dépassement de la bande d'exposition, pour que le Rainbow déclenche plus tôt de lui-même (mécanisme « A » de la [décision](../decisions/modulation-exposition-puissance.md)). Le retour actif (mécanisme C) est codé, éteint par défaut : [`08f`](../architecture/08f-rainbow-retour-bande.md).
+
+À cadrer avant tout code : sens exact (bornes de prix du Rainbow, pas marge d'exposition), effet sur le signal (pine `tools/pine/rainbow_dca_v3_atr_moon.pine`, preset), parité live/rejeu, extinction par défaut. Reprise conseillée après le premier retour réel.

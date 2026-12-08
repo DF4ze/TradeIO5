@@ -1,7 +1,7 @@
 ---
 statut: journal
 sujet: Retour dans la bande d'exposition (mécanismes A et C) : état des lieux, conception, plan par lots
-modifié_le: 2026-12-07
+modifié_le: 2026-12-08
 empreinte: dae7b0da91
 ---
 # Étude — Retour dans la bande d'exposition
@@ -33,8 +33,8 @@ Calcul quotidien à la clôture D1 (cible recalculée sur l'exposition **réelle
 ### 2.3 Cohabitation avec le signal
 Retour prioritaire si sens opposé au signal ; même sens : le plus grand des deux, sans cumul. Un achat Rainbow hors bande reste plafonné par la bande. Quand le signal voulait l'inverse : alerte explicite (voir lot notifications).
 
-### 2.4 Bornes décalées (A) et rythme
-Rythme commun C immédiat / A : formule de la [décision](../decisions/modulation-exposition-puissance.md) (moitié de l'écart, plancher = marge en USD, plafonné par l'écart et le plafond de retour). A : la borne effective du jour se rapproche d'un pas ; il ne joue que s'il y a un signal Rainbow, C force sinon. A change les quantités de **tous** les ordres Rainbow hors bande : livré après C, éteint par défaut.
+### 2.4 Rythme (A écarté pour l'instant)
+Rythme commun C immédiat / A : formule de la [décision](../decisions/modulation-exposition-puissance.md) (moitié de l'écart, plancher = marge en USD, plafonné par l'écart et le plafond de retour). A (bornes Rainbow décalées) est écarté pour l'instant, idée conservée : [chantiers ouverts §13](../known-gaps/rainbow-dca-chantiers-ouverts.md).
 
 ### 2.5 Plafonds et sécurité
 Plafonds **dédiés** (par ordre et par jour, absolus, éditables dans l'onglet « Plafonds ») distincts du DCA ; valeur de départ = plafonds absolus actuels (phase d'essai), relevés ensuite par l'admin. Exigés : mode `LIVE`, kill switch levé, lien `executionEnabled` et confirmé ; liens en simulation exclus du réel. Journal : bloc `return` dans le journal de modulation (demande, avancement, cible, écart, plafond appliqué), affiché par « Pourquoi ce montant ? ». Déclenchement utilisateur : aperçu (quantité, plafonds, étalement estimé « ≈ Y $ sur X jours », avertissement « dépend du cours ») puis confirmation.
@@ -61,13 +61,13 @@ Trois lots de code, tous livrés **éteints** (interrupteur admin), plus un allu
 |---|---|---|
 | **Lot 1 : moteur + simulateur + parité** (back) | 1) `ReturnCore` pur (rythme, cible, cliquet, annulation, prorata) ; 2) simulateur : `MultiLinkReplayEngine` l'appelle, demande de retour en entrée de l'Espace Expert, coûts via `OrderReplay`, cause `RETURN` dans `ParityReport` ; 3) live : V29 `return_request` (V28 = `notification_carry`, déjà dans le repo), interrupteur admin, plafonds dédiés, intégration `SizingCore` / `LiveSizing`, annulation auto, journal `return` ; 4) plan et exécution : origine `RETURN`, plafonds dédiés, reliquat repris par le recalcul | interrupteur éteint ⇒ bloc, hash, montants, parité **identiques à aujourd'hui** (test de non-régression) ; allumé en test : ordre live = ordre du rejeu, parité pinned 0 écart inexpliqué ; tests d'architecture inchangés ; recette sur copie de prod (V29), déploiement éteint sans effet |
 | **Lot 2 : API + écran + notifications** | 1) API : aperçu (dry-run), création, annulation, lecture ; 2) Réglages stratégiques : aperçu, confirmation, état, annulation, « Pourquoi ce montant ? » ; 3) notifications : signal inverse, retour terminé / annulé, ordre limité par le plafond de retour | aperçu = ordres réellement générés sur les mêmes données ; refus kill switch, lien en simulation, bande déjà respectée ; parcours complet sur dev ; déploiement sans recette (aucune modification de DB) |
-| **Lot 3 : mécanisme A** (reportable) | câblage live + rejeu de la borne décalée, éteint par défaut, parité | mêmes critères de non-régression et de parité que le lot 1 |
+| **Lot 3 réduit : petits montants** | seuil admin sur la valeur tradable du lien (§4) | non-régression interrupteur éteint ; livré |
 | **Allumage** (sans code) | interrupteur on sur un lien en simulation, puis réel avec ton go ; relevé de l'exposition avant et après | premier retour réel supervisé ; doc d'architecture mise à jour (08d, 10, 14, 11a, `rest-*`) |
 
 Documentation d'architecture mise à jour dans chaque lot, décision liée sans recopie. Prompt du lot suivant rédigé après vérification de la dérive du lot précédent.
 
-## 4. Lot 3 : petits montants + mécanisme A
-Constat (prod 2026-12-07) : le wallet 5 (One Trading, 19 $, 60,6 % pour une bande 0–30 %) donnerait des ventes d'environ 2,9 $ puis moins, vraisemblablement sous le minimum du provider : `BELOW_MIN` chaque soir sans carry, retour jamais abouti. Décision prise (seuil admin global sur la valeur tradable du lien, exclusion du prorata, annulation si aucun lien éligible) : voir la [décision](../decisions/modulation-exposition-puissance.md). Le lot 3 porte ce seuil et le mécanisme A.
+## 4. Lot 3 : petits montants
+Constat (prod 2026-12-07) : le wallet 5 (One Trading, 19 $, 60,6 % pour une bande 0–30 %) donnerait des ventes d'environ 2,9 $ puis moins, vraisemblablement sous le minimum du provider : `BELOW_MIN` chaque soir sans carry, retour jamais abouti. Décision prise (seuil admin global sur la valeur tradable du lien, exclusion du prorata, annulation si aucun lien éligible) : voir la [décision](../decisions/modulation-exposition-puissance.md). Le lot 3 porte ce seuil ; le mécanisme A n'est pas fait.
 
 ## Annexe — Procédure du premier retour réel (à dérouler avec Claude)
 Prérequis : interrupteur de retour allumé (onglet Plafonds), plafonds de retour réglés, kill switch levé en temps normal (les crons 23:55 / 23:58 / 23:59 UTC s'enchaînent sans pause).

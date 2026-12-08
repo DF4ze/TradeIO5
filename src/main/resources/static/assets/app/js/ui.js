@@ -400,6 +400,10 @@
     };
     return el;
   };
+  /** Pastille « i » à infobulle texte (système [data-tip], positionné au-dessus, jamais rogné) ; le clic ne focalise pas le champ du label parent. */
+  ui.tipIcon = (txt) => h('span', { class: 'info', tabindex: '0', role: 'img', 'aria-label': txt, title: txt, onclick: (e) => e.preventDefault() }, 'i');
+  /** Libellé suivi d'une pastille d'aide. */
+  ui.labelTip = (text, tip) => h('span', { class: 'xlab' }, text, ui.tipIcon(tip));
   /** Montant signé coloré (vert/rouge) avec flèche ; « — » sans valeur. */
   ui.profit = (n, digits) => h('span', { class: 'num ' + TIO.sign(n) }, TIO.isNum(n) ? (n > 0 ? '▲ ' : n < 0 ? '▽ ' : '') + TIO.fmt.signedUsd(n, digits == null ? 0 : digits) : TIO.fmt.dash);
   const num = (v) => (v === null || v === undefined || v === '' ? null : Number(v));
