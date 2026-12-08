@@ -320,8 +320,8 @@ public class MarketDatasetEngine {
 
     /**
      * Historique plus court que la fenêtre chez un provider autre que Binance (actif récemment listé) : les bougies
-     * ANTÉRIEURES à la première du provider sont prises chez Binance, dans la limite de
-     * {@link MarketDataProviderLimits#D1_SIGNAL_WINDOW_CANDLES}. Les bougies du provider ne sont jamais remplacées ; aucun
+     * ANTÉRIEURES à la première du provider sont prises chez Binance, jusqu'à
+     * {@code lookBack} bougies (720 pour le live, jusqu'à {@link MarketDataProviderLimits#MAX_D1_HISTORY_CANDLES} pour le simulateur). Les bougies du provider ne sont jamais remplacées ; aucun
      * recalage de prix au raccord. Ligne Binance désactivée pour l'actif, paire absente ou Binance en échec : série du
      * provider seule.
      */
@@ -332,7 +332,7 @@ public class MarketDatasetEngine {
         if (source == MarketDataSource.BINANCE || binance == null) {
             return unchanged;
         }
-        Instant from = TimeFrame.D1.removeTo(lastDay, Math.min(lookBack, MarketDataProviderLimits.D1_SIGNAL_WINDOW_CANDLES) - 1L);
+        Instant from = TimeFrame.D1.removeTo(lastDay, lookBack - 1L);
         Instant first = own.getFirst().getTimestamp();
         int missing = (int) ChronoUnit.DAYS.between(from, first);
         if (missing <= 0) {
