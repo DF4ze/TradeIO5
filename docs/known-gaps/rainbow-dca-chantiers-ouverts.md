@@ -2,7 +2,7 @@
 statut: gap
 vérifié_le: 2026-10-11
 modifié_le: 2026-12-08
-empreinte: c1d2850e98
+empreinte: 291f701dcd
 ---
 # Rainbow DCA ATR — chantiers ouverts
 
@@ -18,7 +18,7 @@ Vérifié le : 2026-10-11 (code + décisions de Clem). Objectif n°1 du projet :
 | Client d'ordres Kraken | code et tests faits (`KrakenSpotOrderClient`, testeur d'ordre `validate`) ; 1ᵉʳ achat réel PAXG exécuté (route `USDC → BTC → PAXG`, cf. §5c). PAXG reste `NOT_TRADABLE_WITHOUT_FIAT` en direct (aucune paire stable) |
 | Branchement Trend → jeu de paramètres | fait : Trend Mix (`TrendMixCalculator` = méga-pine `rainbow_trend_dca_v1.pine`, vérifié par Clem Java vs pine) choisit Bull/Bear à chaque bougie (`RainbowSetSelector`) ; état de la machine et ATH persistés ; branché au dry-run quotidien (presets `TREND_MIX`, [`08`](../architecture/08-rainbow-live.md)), pas à une exécution réelle |
 | Run Rainbow quotidien 23:55 UTC (signal des presets actifs, page web ; sans simulation de wallet ni performance) | fait, tourne chaque jour sur le VPS — [`08`](../architecture/08-rainbow-live.md) |
-| Candles du signal par lien (D1 natif 720 j, source = exchange du wallet) | fait en code, tests ciblés verts, **pas encore déployé ni exécuté en réel** (colonnes `candle_source*` ajoutées par `ddl-auto=update` au 1ᵉʳ démarrage). Reste : affichage page, ATH Trend Mix sur la source du lien — §8bis, [étude](../etudes/etude-source-candles-provider-du-lien.md) |
+| Candles du signal par lien (D1 natif 720 j, source = exchange du wallet) | fait et en prod (colonnes `live_candle_source` dans `V1__init.sql`, `ONE_TRADING` ajouté par V25) — [`08`](../architecture/08-rainbow-live.md). Reste : affichage page, ATH Trend Mix sur la source du lien — §8bis, [étude](../etudes/etude-source-candles-provider-du-lien.md) |
 | Recréation d'une base (Flyway + initializers) | fait : `V1__init.sql` généré, Flyway actif (baseline V1), défauts créés par les initializers (presets système de base) — [`operations/flyway.md`](../operations/flyway.md). données historiques (`candle`, `etf_flow_snapshot`) sauvegardées chaque semaine et rechargées au démarrage. **Ouvert** : sauvegarde récurrente de la branche décisionnelle (branche en pause) |
 | Bande d'exposition, puissance, biais, onboarding | design validé, non fait — [spec V1 §2, §4–§7](../etudes/spec-rainbow-v1-trend-global-exposition-risque-macro.md) |
 | Risque macro (`riskCursor`) | non fait — spec V1 §3 |

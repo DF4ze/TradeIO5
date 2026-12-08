@@ -1,14 +1,14 @@
 ---
 statut: courant
 vérifié_le: 2026-11-07
-modifié_le: 2026-12-06
-empreinte: 6dad7daee1
+modifié_le: 2026-12-08
+empreinte: 9c21cda37f
 ---
 # Exécution réelle des ordres (back-end, page utilisateur, page Admin)
 
 Vérifié le : 2026-11-07 (`service/execution/{exchange,run,credential}/**`, `service/execution/ExecutionControlService`, `service/connector/apiclient/KrakenSignedRequests`, `model/entity/execution/**`, `controller/ExecutionAdminController`, `service/admin/**`, `templates/fragments/admin/*`, `static/assets/js/admin/*`, `service/scheduler/ExecutionJob`).
 
-**`LIVE` est verrouillé par défaut** (kill switch engagé, `live-unlocked=false`, `executionEnabled=false`). Validé en réel : un achat limit IOC `BTC-USDC` de 0,0001 BTC (≈ 8 USDC) est passé, réconcilié à l'unité avec l'historique OKX (une seule `Transaction`, audit complet, relance idempotente `sent:0`). Le code est aussi testé sur un exchange simulé (`FakeSpotExchange`, `src/test`) et des serveurs HTTP locaux pour les clients OKX et Kraken. Le client Kraken n'a **jamais** passé d'ordre réel (ni `validate` réel) à ce jour. Constats réels : section « Constats exchange ». Plan d'ordres en amont : [`10-execution-plan.md`](10-execution-plan.md).
+**`LIVE` est verrouillé par défaut** (kill switch engagé, `live-unlocked=false`, `executionEnabled=false`). Validé en réel : un achat limit IOC `BTC-USDC` de 0,0001 BTC (≈ 8 USDC) est passé, réconcilié à l'unité avec l'historique OKX (une seule `Transaction`, audit complet, relance idempotente `sent:0`). Le code est aussi testé sur un exchange simulé (`FakeSpotExchange`, `src/test`) et des serveurs HTTP locaux pour les clients OKX et Kraken. Le client Kraken a passé un 1ᵉʳ achat réel PAXG minimal (route `USDC → BTC → PAXG`, depuis la Console). Constats réels : section « Constats exchange ». Plan d'ordres en amont : [`10-execution-plan.md`](10-execution-plan.md).
 
 ## Verrous (tous requis pour qu'un ordre parte)
 

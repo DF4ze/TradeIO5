@@ -1,8 +1,8 @@
 ---
 statut: gap
 vérifié_le: 2026-12-02
-modifié_le: 2026-12-06
-empreinte: 5095493d8d
+modifié_le: 2026-12-08
+empreinte: 61f78aa512
 ---
 # Le trou décision → ordre réel
 
@@ -12,7 +12,7 @@ Vérifié le : 2026-12-02, en croisant le code (`service/tree/decision/**`, `mod
 
 Chaîne cible du DCA Rainbow automatisé et état de chaque brique : [`rainbow-dca-chantiers-ouverts.md`](rainbow-dca-chantiers-ouverts.md).
 
-TradeIO5 calcule des signaux et produit des `Decision`/`ActionStep` en base. Les décisions ne sont pas branchées sur l'exécution. Le chemin d'achat du bench Rainbow (plan d'ordres → exécuteur → port OKX) existe côté back-end mais **reste verrouillé** (`LIVE` non déverrouillé, aucun ordre réel envoyé à ce jour) : [`../architecture/14-execution-reelle.md`](../architecture/14-execution-reelle.md). Le moteur `Decision`/`ActionStep` n'y est pas relié.
+TradeIO5 calcule des signaux et produit des `Decision`/`ActionStep` en base. Les décisions ne sont pas branchées sur l'exécution. Le chemin d'achat du bench Rainbow (plan d'ordres → exécuteur → port OKX) existe côté back-end et **tourne en prod** (`LIVE` verrouillé par défaut dans `application.properties`, déverrouillé en prod ; DCA réel quotidien) : [`../architecture/14-execution-reelle.md`](../architecture/14-execution-reelle.md). Le moteur `Decision`/`ActionStep` n'y est pas relié.
 
 ## Ce qui existe déjà (squelette, pas de bug de conception)
 
@@ -20,7 +20,7 @@ TradeIO5 calcule des signaux et produit des `Decision`/`ActionStep` en base. Les
 - `UserProfile` (DTO : `riskProfile`, `exitingMarket`, `reinforcementActive`, `maxAllocationPerAsset`, `minCashReserve`).
 - `WalletSnapshot` (DTO : `balances`, `openPositions`, `totalValue`, `investedValue`).
 - `OpinionContext` transporte déjà ces deux DTO jusqu'à `AbstractAdvisor`.
-- Lecture **seule** et fiable des soldes réels : entité `Wallet`, interface `ReadOnlyBalanceReader` (`KrakenApiClient`, `BinanceApiClient`, `OkxBalanceReader` ; soldes disponibles, Earn automatique inclus (Kraken `.F`, Binance `LD*`), symboles standard ; toute panne lève `BalanceUnavailableException`, jamais une map vide ; cache 60 s via `BalanceCacheManager`, échecs non mis en cache). `ProviderApiService#getUserBalance`/`getAllBalances` s'appuient sur ces clients (une panne Kraken se propage désormais comme celle de Binance). Un plan d'ordres dry-run est enregistré ([`../architecture/10-execution-plan.md`](../architecture/10-execution-plan.md)) et un exécuteur verrouillé peut l'envoyer ([`../architecture/14-execution-reelle.md`](../architecture/14-execution-reelle.md)). Aucun composant de `service.connector` ne déclare de méthode d'ordre (test `ConnectorNoOrderMethodTest` ; les ordres n'existent que dans `service.execution.exchange`).
+- Lecture **seule** et fiable des soldes réels : entité `Wallet`, interface `ReadOnlyBalanceReader` (`KrakenApiClient`, `BinanceApiClient`, `OkxBalanceReader` ; soldes disponibles, Earn automatique inclus (Kraken `.F`, Binance `LD*`), symboles standard ; toute panne lève `BalanceUnavailableException`, jamais une map vide ; cache 60 s via `BalanceCacheManager`, échecs non mis en cache). `ProviderApiService#getUserBalance`/`getAllBalances` s'appuient sur ces clients (une panne Kraken se propage désormais comme celle de Binance). Un plan d'ordres dry-run est enregistré ([`../architecture/10-execution-plan.md`](../architecture/10-execution-plan.md)) et un exécuteur (`LIVE` en prod) l'envoie ([`../architecture/14-execution-reelle.md`](../architecture/14-execution-reelle.md)). Aucun composant de `service.connector` ne déclare de méthode d'ordre (test `ConnectorNoOrderMethodTest` ; les ordres n'existent que dans `service.execution.exchange`).
 - `Decision`/`ActionStep`/`ActionStepExecutedCause` modélisent un cycle de vie `CREATED → EXECUTED/ABORTED` piloté par événements.
 
 ## Ce qui manque (vérifié, pas supposé)
@@ -39,7 +39,7 @@ TradeIO5 calcule des signaux et produit des `Decision`/`ActionStep` en base. Les
 2. Brancher `WalletSnapshot` sur les vraies données (`ProviderApiService#getUserBalance` déjà existant) — **pas fait**.
 3. Ajouter un profil de risque persistant côté `User` + endpoint — **pas fait** (curseur 0-10 existant à part, cf. ci-dessus).
 4. Écrire la règle de sizing réelle — **pas fait**, formule à spécifier.
-5. Écrire le composant d'exécution réelle d'ordres — **fait pour le Rainbow live** (plans, plafonds, kill switch, réconciliation, audit), validé par un 1ᵉʳ ordre réel minimal, **verrouillé par défaut** et non relié au moteur de décision.
+5. Écrire le composant d'exécution réelle d'ordres — **fait pour le Rainbow live** (plans, plafonds, kill switch, réconciliation, audit), validé par un 1ᵉʳ ordre réel minimal, **verrouillé par défaut (déverrouillé en prod)** et non relié au moteur de décision.
 6. Calendrier macro comme garde-fou avant exécution — partiellement fait différemment : `MacroRiskWindowModulator` module déjà la confidence en amont (2026-08-14), mais ne bloque/ne suspend aucune exécution puisque l'exécution elle-même (point 5) n'existe pas.
 7. Réactivation du scheduler de génération de décision — explicitement postposée, à reprendre une fois 2-5 solides.
 
