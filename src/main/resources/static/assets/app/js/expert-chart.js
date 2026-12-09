@@ -133,14 +133,21 @@
       if (!st || (!st.measure && !st.zone)) return;
       const ts = this.chart.timeScale();
       target.useMediaCoordinateSpace(({ context: ctx, mediaSize }) => {
+        const SEP = '---'; // ligne de séparation fine dans les bulles
         const label = (lines, x, y, color) => {
           ctx.font = '600 11px Manrope, system-ui, sans-serif';
-          const w = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 16, hgt = lines.length * 16 + 10;
+          const hOf = (l) => (l === SEP ? 7 : 16);
+          const w = Math.max(...lines.filter((l) => l !== SEP).map((l) => ctx.measureText(l).width)) + 16, hgt = lines.reduce((t, l) => t + hOf(l), 0) + 10;
           const bx = Math.max(4, Math.min(mediaSize.width - w - 4, x)), by = Math.max(4, Math.min(mediaSize.height - hgt - 4, y));
           ctx.fillStyle = 'rgba(15,18,28,0.92)'; ctx.strokeStyle = color; ctx.lineWidth = 1;
           ctx.beginPath(); ctx.roundRect(bx, by, w, hgt, 6); ctx.fill(); ctx.stroke();
           ctx.fillStyle = '#e8ecf6'; ctx.textBaseline = 'middle';
-          lines.forEach((l, k) => ctx.fillText(l, bx + 8, by + 5 + 8 + k * 16));
+          let cy = by + 5;
+          lines.forEach((l) => {
+            if (l === SEP) { ctx.strokeStyle = 'rgba(232,236,246,0.22)'; ctx.beginPath(); ctx.moveTo(bx + 8, cy + 3.5); ctx.lineTo(bx + w - 8, cy + 3.5); ctx.stroke(); }
+            else ctx.fillText(l, bx + 8, cy + 8);
+            cy += hOf(l);
+          });
         };
         const z = st.zone;
         if (z) {
@@ -324,7 +331,7 @@
       const sumOf = (k, f) => { let t = 0, n = 0; for (let i = i0; i <= i1; i++) if (f(i)) { t += c[k][i] || 0; n++; } return [t, n]; };
       const [ba, bn] = sumOf('buyAmt', (i) => c.buyKind[i] > 0), [bq] = sumOf('buyQty', (i) => c.buyKind[i] > 0);
       const [sp, sn] = sumOf('sellProc', (i) => c.sellKind[i] > 0), [sq] = sumOf('sellQty', (i) => c.sellKind[i] > 0);
-      return ['Achats : ' + bn + ' · ' + fx(ba, 0) + ' $ · ' + fx(bq, 6) + ' qté', 'Prix moyen d\'achat : ' + (bq ? fx(ba / bq, 2) + ' $' : '—'), 'Ventes : ' + sn + ' · ' + fx(sp, 0) + ' $ · ' + fx(sq, 6) + ' qté', 'Prix moyen de vente : ' + (sq ? fx(sp / sq, 2) + ' $' : '—'), 'Net investi : ' + signed(ba - sp, 0) + ' $'];
+      return ['---', 'Achats : ' + bn + ' · ' + fx(ba, 0) + ' $ · ' + fx(bq, 6) + ' qté', 'Prix moyen d\'achat : ' + (bq ? fx(ba / bq, 2) + ' $' : '—'), '---', 'Ventes : ' + sn + ' · ' + fx(sp, 0) + ' $ · ' + fx(sq, 6) + ' qté', 'Prix moyen de vente : ' + (sq ? fx(sp / sq, 2) + ' $' : '—'), '---', 'Net investi : ' + signed(ba - sp, 0) + ' $'];
     }
     function zoneOf(a, b) {
       const i0 = Math.min(a, b), i1 = Math.max(a, b), c = data.cols;
