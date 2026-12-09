@@ -73,9 +73,7 @@ public record NotificationDigest(int total, NotificationSeverity severity, List<
     private static String assets(List<Notification> notifications) {
         Set<String> symbols = new LinkedHashSet<>();
         for (Notification n : notifications) {
-            if (n.getAssetSymbol() != null && !n.getAssetSymbol().isBlank()) {
-                symbols.add(NotificationTexts.safe(n.getAssetSymbol()));
-            }
+            NotificationTexts.subject(n.getAssetSymbol(), n.getProvider()).ifPresent(symbols::add);
         }
         if (symbols.isEmpty()) {
             return "";

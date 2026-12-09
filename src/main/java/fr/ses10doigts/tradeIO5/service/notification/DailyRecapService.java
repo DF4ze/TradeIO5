@@ -1,5 +1,8 @@
 package fr.ses10doigts.tradeIO5.service.notification;
 
+import fr.ses10doigts.tradeIO5.model.entity.currency.Wallet;
+import fr.ses10doigts.tradeIO5.model.entity.execution.PlanStatus;
+import fr.ses10doigts.tradeIO5.model.entity.execution.RainbowLiveOrderPlanAsset;
 import fr.ses10doigts.tradeIO5.model.entity.execution.RainbowLiveOrderStep;
 import fr.ses10doigts.tradeIO5.model.entity.execution.StepSide;
 import fr.ses10doigts.tradeIO5.model.entity.execution.StepStatus;
@@ -10,6 +13,8 @@ import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationType;
 import fr.ses10doigts.tradeIO5.model.entity.notification.PreferenceChannel;
 import fr.ses10doigts.tradeIO5.model.entity.user.UserTradingSettings;
 import fr.ses10doigts.tradeIO5.repository.UserTradingSettingsRepository;
+import fr.ses10doigts.tradeIO5.repository.WalletRepository;
+import fr.ses10doigts.tradeIO5.repository.execution.RainbowLiveOrderPlanAssetRepository;
 import fr.ses10doigts.tradeIO5.repository.execution.RainbowLiveOrderStepRepository;
 import fr.ses10doigts.tradeIO5.repository.notification.NotificationRepository;
 import fr.ses10doigts.tradeIO5.security.model.User;
@@ -28,6 +33,8 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -54,6 +61,8 @@ public class DailyRecapService {
     private final UserTradingSettingsRepository settingsRepository;
     private final NotificationSettingsService settings;
     private final RainbowLiveOrderStepRepository steps;
+    private final RainbowLiveOrderPlanAssetRepository planAssets;
+    private final WalletRepository wallets;
     private final NotificationRepository notifications;
     private final NotificationService notificationService;
     private final NotificationPreferenceService preferences;
@@ -61,13 +70,16 @@ public class DailyRecapService {
     private final TransactionTemplate tx;
 
     public DailyRecapService(UserRepository users, UserTradingSettingsRepository settingsRepository, NotificationSettingsService settings,
-                             RainbowLiveOrderStepRepository steps, NotificationRepository notifications, NotificationService notificationService,
+                             RainbowLiveOrderStepRepository steps, RainbowLiveOrderPlanAssetRepository planAssets, WalletRepository wallets,
+                             NotificationRepository notifications, NotificationService notificationService,
                              NotificationPreferenceService preferences, DomainClock clock, PlatformTransactionManager txManager) {
         this.preferences = preferences;
         this.users = users;
         this.settingsRepository = settingsRepository;
         this.settings = settings;
         this.steps = steps;
+        this.planAssets = planAssets;
+        this.wallets = wallets;
         this.notifications = notifications;
         this.notificationService = notificationService;
         this.clock = clock;
@@ -118,7 +130,9 @@ public class DailyRecapService {
         }
         Map<String, Integer> orders = matrix.get(NotificationCatalog.ORDERS_EXECUTED).contains(PreferenceChannel.RECAP)
                 ? executedOrders(user, from, now) : Map.of();
-        Optional<String> message = message(now.atZone(zone).toLocalDate(), orders, eventTypes(user, from, now, matrix));
+        Map<String, Integer> simulations = matrix.get(NotificationCatalog.ORDERS_EXECUTED).contains(PreferenceChannel.RECAP)
+                ? simulatedLines(user, from, now) : Map.of();
+        Optional<String> message = message(now.atZone(zone).toLocalDate(), orders, simulations, eventTypes(user, from, now, matrix));
         if (message.isEmpty()) {
             return false;
         }
@@ -135,27 +149,28 @@ public class DailyRecapService {
         return reached && !doneToday;
     }
 
-    /** Message du récap : vide s'il n'y a ni ordre exécuté ni événement. Comptes et actifs seulement (aucun montant). */
-    static Optional<String> message(LocalDate day, Map<String, Integer> orders, Map<NotificationType, Integer> events) {
-        if (orders.isEmpty() && events.isEmpty()) {
+    /**
+     * Message du récap : vide s'il n'y a rien à dire. Trois blocs séparés : ordres réels exécutés, simulations (jamais mélangées aux ordres réels),
+     * événements. Comptes, actifs et providers seulement (aucun montant).
+     */
+    static Optional<String> message(LocalDate day, Map<String, Integer> orders, Map<String, Integer> simulations, Map<String, Integer> events) {
+        if (orders.isEmpty() && simulations.isEmpty() && events.isEmpty()) {
             return Optional.empty();
         }
-        StringBuilder text = new StringBuilder("Récap du ").append(day.format(DAY)).append(" : ");
-        if (!orders.isEmpty()) {
-            text.append("ordres exécutés : ");
-            appendCounts(text, orders);
+        List<String> blocks = new java.util.ArrayList<>();
+        addBlock(blocks, "ordres exécutés", orders);
+        addBlock(blocks, "simulations", simulations);
+        addBlock(blocks, "événements", events);
+        String text = "Récap du " + day.format(DAY) + " : " + String.join(" ; ", blocks) + ".";
+        return Optional.of(text.length() <= MESSAGE_MAX ? text : text.substring(0, MESSAGE_MAX - 1) + "…");
+    }
+
+    private static void addBlock(List<String> blocks, String title, Map<String, Integer> counts) {
+        if (!counts.isEmpty()) {
+            StringBuilder b = new StringBuilder(title).append(" : ");
+            appendCounts(b, counts);
+            blocks.add(b.toString());
         }
-        if (!events.isEmpty()) {
-            if (!orders.isEmpty()) {
-                text.append(" ; ");
-            }
-            text.append("événements : ");
-            Map<String, Integer> labelled = new TreeMap<>();
-            events.forEach((type, n) -> labelled.merge(NotificationTexts.label(type), n, Integer::sum));
-            appendCounts(text, labelled);
-        }
-        text.append('.');
-        return Optional.of(text.length() <= MESSAGE_MAX ? text.toString() : text.substring(0, MESSAGE_MAX - 1) + "…");
     }
 
     private static void appendCounts(StringBuilder text, Map<String, Integer> counts) {
@@ -166,27 +181,52 @@ public class DailyRecapService {
         }
     }
 
-    /** Ordres réels exécutés dans la fenêtre, par « actif achat / vente ». */
+    /** Ordres réels exécutés dans la fenêtre, par « actif achat / vente (provider) ». */
     private Map<String, Integer> executedOrders(User user, Instant from, Instant to) {
         Map<String, Integer> out = new TreeMap<>();
+        Map<Long, String> providers = new HashMap<>();
         for (RainbowLiveOrderStep step : steps.findSentBetween(user, from, to, EnumSet.of(StepStatus.FILLED, StepStatus.PARTIAL))) {
-            out.merge(step.getAssetSymbol() + " " + (step.getSide() == StepSide.SELL ? "vente" : "achat"), 1, Integer::sum);
+            out.merge(step.getAssetSymbol() + " " + (step.getSide() == StepSide.SELL ? "vente" : "achat") + providerSuffix(step.getWalletId(), providers),
+                    1, Integer::sum);
         }
         return out;
     }
 
-    /** Notifications du flux user créées dans la fenêtre (récap exclu) et voulues au récap, par type. */
-    private Map<NotificationType, Integer> eventTypes(User user, Instant from, Instant to,
-                                                      Map<NotificationCatalog, Set<PreferenceChannel>> matrix) {
-        Map<NotificationType, Integer> out = new java.util.EnumMap<>(NotificationType.class);
+    /** Lignes d'actifs jouées en simulation dans la fenêtre (plans chiffrés, jamais exécutés), par « actif (provider) ». */
+    private Map<String, Integer> simulatedLines(User user, Instant from, Instant to) {
+        Map<String, Integer> out = new TreeMap<>();
+        Map<Long, String> providers = new HashMap<>();
+        for (RainbowLiveOrderPlanAsset a : planAssets.simulatedBetween(user, PlanStatus.SUPERSEDED, from, to)) {
+            out.merge(a.getAssetSymbol() + providerSuffix(a.getWalletId(), providers), 1, Integer::sum);
+        }
+        return out;
+    }
+
+    /** « (KRAKEN) » du provider du wallet, vide si inconnu. */
+    private String providerSuffix(Long walletId, Map<Long, String> cache) {
+        if (walletId == null) {
+            return "";
+        }
+        return cache.computeIfAbsent(walletId, id -> wallets.findById(id).map(Wallet::getWebProviderCode)
+                .map(code -> " (" + code + ")").orElse(""));
+    }
+
+    /** Notifications du flux user créées dans la fenêtre (récap exclu) et voulues au récap, par « libellé (actifs) ». */
+    private Map<String, Integer> eventTypes(User user, Instant from, Instant to, Map<NotificationCatalog, Set<PreferenceChannel>> matrix) {
+        Map<String, Integer> out = new TreeMap<>();
+        Map<String, Set<String>> assets = new HashMap<>();
         List<Notification> found = notifications.findByUserAndFlowAndTypeNotAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(user, NotificationFlow.USER,
                 NotificationType.DAILY_RECAP, from, to);
         for (Notification n : found) {
             if (matrix.get(NotificationCatalog.of(n.getType(), n.getSeverity())).contains(PreferenceChannel.RECAP)) {
-                out.merge(n.getType(), 1, Integer::sum);
+                String label = NotificationTexts.label(n.getType());
+                out.merge(label, 1, Integer::sum);
+                NotificationTexts.subject(n.getAssetSymbol(), n.getProvider()).ifPresent(x -> assets.computeIfAbsent(label, k -> new LinkedHashSet<>()).add(x));
             }
         }
-        return out;
+        Map<String, Integer> labelled = new TreeMap<>();
+        out.forEach((label, n) -> labelled.put(label + (assets.containsKey(label) ? " (" + String.join(", ", assets.get(label)) + ")" : ""), n));
+        return labelled;
     }
 
     /** Clôt le récap précédent du user : il est remplacé (ou n'a plus lieu d'être), sans être touché par l'alignement du flux user. */

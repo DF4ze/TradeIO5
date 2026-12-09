@@ -31,7 +31,7 @@ class UserEventDetectorReturnTest {
     private final ReturnRequestRepository returnRequests = mock(ReturnRequestRepository.class);
     private final RainbowLiveBindingRunRepository bindingRuns = mock(RainbowLiveBindingRunRepository.class);
     private final DomainClock clock = mock(DomainClock.class);
-    private final UserEventDetector detector = new UserEventDetector(null, null, bindingRuns, null, clock, returnRequests);
+    private final UserEventDetector detector = new UserEventDetector(null, null, bindingRuns, null, clock, returnRequests, null);
     private final User user = User.builder().id(1L).build();
 
     private static ReturnRequest ended(long id, ReturnStatus status, String reason) {

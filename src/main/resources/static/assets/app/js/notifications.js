@@ -92,7 +92,7 @@
       const btn = el('button', { type: 'button', class: 'np-item', 'data-unread': String(unread), 'data-sev': n.severity },
         el('span', { class: 'np-dot', 'aria-hidden': 'true' }),
         el('span', { class: 'np-body' },
-          el('span', { class: 'np-title' }, (LABELS[n.type] || n.type) + (n.assetSymbol ? ' · ' + n.assetSymbol : '')),
+          el('span', { class: 'np-title' }, (LABELS[n.type] || n.type) + (n.assetSymbol ? ' · ' + n.assetSymbol : '') + (n.provider ? ' · ' + n.provider : '')),
           el('span', { class: 'np-msg' }, n.message || ''),
           el('span', { class: 'np-meta' }, n.flow === 'ADMIN' ? el('span', { class: 'np-tag' }, 'Admin') : null, ago(n.createdAt) + (n.active ? '' : ' · terminé'))));
       btn.setAttribute('aria-label', (unread ? 'Non lue. ' : '') + (LABELS[n.type] || n.type) + '. ' + (n.message || ''));

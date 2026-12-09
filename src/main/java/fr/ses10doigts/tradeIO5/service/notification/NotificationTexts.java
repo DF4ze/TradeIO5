@@ -41,7 +41,7 @@ public final class NotificationTexts {
 
     /** Phrase courte de la notification (« achat du jour bloqué (BTC) »). */
     public static String body(Notification n) {
-        String asset = n.getAssetSymbol() == null || n.getAssetSymbol().isBlank() ? "" : " (" + safe(n.getAssetSymbol()) + ")";
+        String asset = subject(n.getAssetSymbol(), n.getProvider()).map(x -> " (" + x + ")").orElse("");
         if (n.getFlow() == NotificationFlow.ADMIN) {
             return switch (n.getType()) {
                 case ASSET_TO_VALIDATE -> "nouvel actif à valider" + asset;
@@ -53,6 +53,14 @@ public final class NotificationTexts {
             return n.getMessage() == null || n.getMessage().isBlank() ? label(n.getType()) : n.getMessage();
         }
         return label(n.getType()) + asset;
+    }
+
+    /** « BTC · KRAKEN », « BTC » ou « KRAKEN » selon ce qui est connu ; vide si rien. */
+    public static java.util.Optional<String> subject(String asset, String provider) {
+        String a = asset == null || asset.isBlank() ? "" : safe(asset);
+        String p = provider == null || provider.isBlank() ? "" : safe(provider);
+        String both = a.isEmpty() ? p : p.isEmpty() ? a : a + " · " + p;
+        return both.isEmpty() ? java.util.Optional.empty() : java.util.Optional.of(both);
     }
 
     /** Chemin de l'app où lire le détail. */

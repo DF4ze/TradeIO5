@@ -4,6 +4,7 @@ import fr.ses10doigts.tradeIO5.model.dto.AlertDto;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.Alarm;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.AlarmState;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.DoctorStatus;
+import fr.ses10doigts.tradeIO5.repository.dca.bench.RainbowLiveBindingRepository;
 import fr.ses10doigts.tradeIO5.repository.doctor.AlarmRepository;
 import fr.ses10doigts.tradeIO5.service.doctor.check.KeyRejectionCheck;
 import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationFlow;
@@ -39,6 +40,7 @@ public class UserNotificationService {
     private final UserRepository users;
     private final AlarmRepository alarms;
     private final UserEventDetector detector;
+    private final RainbowLiveBindingRepository bindings;
 
     /** Contrôle du Docteur dont l'alarme WARN notifie le user concerné ({@code LinkSuspensionCheck}). */
     static final String LINK_CHECK_ID = "LINK_SUSPENDED";
@@ -69,7 +71,7 @@ public class UserNotificationService {
      * clôturée quand l'alarme se résout. Un acquittement admin ne la touche pas ; un lien en simulation ou désactivé (alarme INFO) ne notifie jamais.
      */
     private List<NotificationEvent> linkSuspensions(User user) {
-        return openAlarms(user, LINK_CHECK_ID, DoctorStatus.WARN).map(UserNotificationService::linkEvent).toList();
+        return openAlarms(user, LINK_CHECK_ID, DoctorStatus.WARN).map(UserNotificationService::linkEvent).map(this::withLinkProvider).toList();
     }
 
     /** Clés du user refusées par l'exchange (sonde du Docteur, CRIT). */
@@ -88,6 +90,17 @@ public class UserNotificationService {
         int space = subject.indexOf(' ');
         return new NotificationEvent(NotificationFlow.USER, NotificationType.CREDENTIAL_PROBLEM, NotificationSeverity.ERROR,
                 NotificationType.CREDENTIAL_PROBLEM + ":key:" + (space < 0 ? subject : subject.substring(0, space)), alarm.getMessage(), null);
+    }
+
+    /** Ajoute le provider du lien (wallet du binding) à l'événement d'un lien suspendu ; clé {@code LINK_SUSPENDED:<id du lien>}. */
+    private NotificationEvent withLinkProvider(NotificationEvent e) {
+        String id = e.dedupKey().substring(e.dedupKey().indexOf(':') + 1);
+        if (!id.matches("\\d+")) {
+            return e;
+        }
+        String provider = bindings.findById(Long.parseLong(id)).map(b -> b.getWallet() == null ? null : b.getWallet().getWebProviderCode())
+                .map(Enum::name).orElse(null);
+        return new NotificationEvent(e.flow(), e.type(), e.severity(), e.dedupKey(), e.message(), e.assetSymbol(), provider);
     }
 
     static NotificationEvent linkEvent(Alarm alarm) {
@@ -113,6 +126,6 @@ public class UserNotificationService {
         String target = a.bindingId() != null ? a.bindingId().toString() : a.assetSymbol() != null ? a.assetSymbol()
                 : a.day() == null ? "" : a.day().toString();
         return new NotificationEvent(NotificationFlow.USER, type, NotificationSeverity.valueOf(a.severity()), type + ":" + target,
-                a.message(), a.assetSymbol());
+                a.message(), a.assetSymbol(), a.provider());
     }
 }

@@ -378,7 +378,7 @@
     const box = h('div', { class: 'stack' });
     TIO.safe(TIO.get('/api/user/alerts'), []).then((alerts) => {
       alerts.forEach((a) => box.appendChild(h('div', { class: 'banner banner--' + (a.severity === 'ERROR' ? 'down' : 'warn'), role: 'alert' },
-        h('strong', null, (TIO.labels.alert[a.type] || a.type) + (a.assetSymbol ? ' · ' + a.assetSymbol : '') + ' — '), a.message || '',
+        h('strong', null, (TIO.labels.alert[a.type] || a.type) + (a.assetSymbol ? ' · ' + a.assetSymbol : '') + (a.provider ? ' · ' + a.provider : '') + ' — '), a.message || '',
         a.assetSymbol ? h('span', null, ' ', h('a', { href: TIO.href('/app/assets/' + encodeURIComponent(a.assetSymbol)) }, 'Voir')) : null)));
     });
     return box;

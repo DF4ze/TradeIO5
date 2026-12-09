@@ -74,7 +74,7 @@ public class NotificationService {
             notifications.save(current);
         }
         Notification created = notifications.save(Notification.builder().user(recipient).flow(event.flow()).type(event.type())
-                .severity(event.severity()).dedupKey(event.dedupKey()).message(cut(event.message())).assetSymbol(event.assetSymbol())
+                .severity(event.severity()).dedupKey(event.dedupKey()).message(cut(event.message())).assetSymbol(event.assetSymbol()).provider(event.provider())
                 .createdAt(now).build());
         if (wanted.contains(PreferenceChannel.ON_APP)) {
             deliveries.save(NotificationDelivery.builder().notification(created).channel(DeliveryChannel.ON_APP).status(DeliveryStatus.SENT)
@@ -193,7 +193,7 @@ public class NotificationService {
     }
 
     private static NotificationDto toDto(Notification n) {
-        return new NotificationDto(n.getId(), n.getFlow(), n.getType(), n.getSeverity(), n.getMessage(), n.getAssetSymbol(), n.getCreatedAt(),
+        return new NotificationDto(n.getId(), n.getFlow(), n.getType(), n.getSeverity(), n.getMessage(), n.getAssetSymbol(), n.getProvider(), n.getCreatedAt(),
                 n.getReadAt(), n.getClearedAt() == null);
     }
 

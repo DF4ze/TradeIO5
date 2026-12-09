@@ -69,6 +69,10 @@ public class Notification {
     @Column(length = 16)
     private String assetSymbol;
 
+    /** Provider (exchange) cité par la notification, quand il est connu. */
+    @Column(length = 24)
+    private String provider;
+
     @Column(nullable = false)
     private Instant createdAt;
 

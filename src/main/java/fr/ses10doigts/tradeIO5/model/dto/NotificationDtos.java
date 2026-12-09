@@ -14,7 +14,7 @@ public final class NotificationDtos {
     }
 
     public record NotificationDto(Long id, NotificationFlow flow, NotificationType type, NotificationSeverity severity, String message,
-                                  String assetSymbol, Instant createdAt, Instant readAt, boolean active) {
+                                  String assetSymbol, String provider, Instant createdAt, Instant readAt, boolean active) {
     }
 
     public record NotificationPageDto(List<NotificationDto> items, long total, int page, int size) {

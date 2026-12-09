@@ -128,6 +128,6 @@ public class UserAlertService {
     }
 
     private static AlertDto alert(AlertType type, String severity, LiveAssetDto a, LiveSnapshotDto s, String message) {
-        return new AlertDto(type, severity, a.assetSymbol(), a.bindingId(), message, s == null ? null : s.day());
+        return new AlertDto(type, severity, a.assetSymbol(), a.bindingId(), message, s == null ? null : s.day(), a.exchange());
     }
 }

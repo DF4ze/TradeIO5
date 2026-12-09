@@ -74,6 +74,7 @@ class DailyRecapServiceTest {
         when(notifications.findByUserAndFlowAndClearedAtIsNull(any(), any())).thenReturn(List.of());
         preferenceRows = mock(NotificationPreferenceRepository.class);
         service = new DailyRecapService(mock(UserRepository.class), settingsRepository, new NotificationSettingsService(settingsRepository), steps,
+                mock(fr.ses10doigts.tradeIO5.repository.execution.RainbowLiveOrderPlanAssetRepository.class), mock(fr.ses10doigts.tradeIO5.repository.WalletRepository.class),
                 notifications, notificationService, new NotificationPreferenceService(preferenceRows), new FixedDomainClock(NOW), mock(PlatformTransactionManager.class));
     }
 
@@ -122,10 +123,12 @@ class DailyRecapServiceTest {
     @Test
     @DisplayName("message : comptes et actifs seulement, rien => vide")
     void message() {
-        assertEquals(Optional.empty(), DailyRecapService.message(LocalDate.of(2026, 12, 3), Map.of(), Map.of()));
+        assertEquals(Optional.empty(), DailyRecapService.message(LocalDate.of(2026, 12, 3), Map.of(), Map.of(), Map.of()));
         Map<String, Integer> orders = new TreeMap<>(Map.of("BTC achat", 2, "ETH vente", 1));
-        Optional<String> m = DailyRecapService.message(LocalDate.of(2026, 12, 3), orders, Map.of(NotificationType.PLAN_PROBLEM, 1));
-        assertEquals("Récap du 03/12 : ordres exécutés : BTC achat ×2, ETH vente ×1 ; événements : plan d'ordres bloqué ou en échec ×1.", m.orElseThrow());
+        Optional<String> m = DailyRecapService.message(LocalDate.of(2026, 12, 3), orders, Map.of("SOL (KRAKEN)", 1),
+                Map.of("plan d'ordres bloqué ou en échec (BTC)", 1));
+        assertEquals("Récap du 03/12 : ordres exécutés : BTC achat ×2, ETH vente ×1 ; simulations : SOL (KRAKEN) ×1 ; "
+                + "événements : plan d'ordres bloqué ou en échec (BTC) ×1.", m.orElseThrow());
         assertFalse(m.orElseThrow().matches(".*\\d+[.,]\\d+.*"), "aucun montant décimal");
     }
 

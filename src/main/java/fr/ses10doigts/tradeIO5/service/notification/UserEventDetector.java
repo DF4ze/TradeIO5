@@ -53,6 +53,7 @@ public class UserEventDetector {
     private final RainbowLiveRunRepository runs;
     private final DomainClock clock;
     private final ReturnRequestRepository returnRequests;
+    private final fr.ses10doigts.tradeIO5.repository.WalletRepository wallets;
 
     @Transactional(readOnly = true)
     public List<NotificationEvent> events(User user) {
@@ -62,7 +63,7 @@ public class UserEventDetector {
         List<NotificationEvent> out = new ArrayList<>();
         Optional<PlanDto> latest = planQuery.latest(user);
         latest.flatMap(UserEventDetector::clamped).ifPresent(out::add);
-        latest.ifPresent(plan -> out.addAll(carries(plan)));
+        latest.ifPresent(plan -> out.addAll(carries(plan, this::providerOfWallet)));
         out.addAll(bandLimits(user, active, today));
         out.addAll(regimeSwitches(active, today));
         out.addAll(returnEnds(user));
@@ -84,8 +85,22 @@ public class UserEventDetector {
      * se clôt, dès que le carry retombe à 0 (achat passé). Le montant du message est celui du report à l'ouverture.
      */
     static List<NotificationEvent> carries(PlanDto plan) {
+        return carries(plan, walletId -> null);
+    }
+
+    /** Idem, avec le provider du wallet de chaque ligne. */
+    static List<NotificationEvent> carries(PlanDto plan, java.util.function.Function<Long, String> providerOfWallet) {
         return plan.assets().stream().filter(a -> !a.simulated() && a.carryOutUsd() != null && a.carryOutUsd().signum() > 0)
-                .map(a -> event(NotificationType.CARRY, a.walletId() + ":" + a.assetSymbol(), carryMessage(a), a.assetSymbol())).toList();
+                .map(a -> event(NotificationType.CARRY, a.walletId() + ":" + a.assetSymbol(), carryMessage(a), a.assetSymbol(),
+                        a.walletId() == null ? null : providerOfWallet.apply(a.walletId()))).toList();
+    }
+
+    private String providerOfWallet(Long walletId) {
+        return wallets.findById(walletId).map(w -> w.getWebProviderCode() == null ? null : w.getWebProviderCode().name()).orElse(null);
+    }
+
+    private static String providerOf(RainbowLiveBinding b) {
+        return b.getWallet() == null || b.getWallet().getWebProviderCode() == null ? null : b.getWallet().getWebProviderCode().name();
     }
 
     private static String carryMessage(AssetDto a) {
@@ -114,8 +129,10 @@ public class UserEventDetector {
             }
         }
         return verdict.entrySet().stream().filter(Map.Entry::getValue).map(e -> {
-            String asset = wanted.get(e.getKey()).getAssetSymbol();
-            return event(NotificationType.BAND_LIMIT, e.getKey().toString(), "Borne d'exposition atteinte sur " + asset + " : ordre ramené à zéro", asset);
+            RainbowLiveBinding b = wanted.get(e.getKey());
+            String asset = b.getAssetSymbol();
+            return event(NotificationType.BAND_LIMIT, e.getKey().toString(), "Borne d'exposition atteinte sur " + asset + " : ordre ramené à zéro", asset,
+                    providerOf(b));
         }).toList();
     }
 
@@ -149,9 +166,10 @@ public class UserEventDetector {
             }
             String journal = run.getLive().getModulation();
             if (SizingCore.returnAppliedIn(journal) && journal.contains("\"signalOpposite\":true")) {
-                String asset = wanted.get(run.getBinding().getId()).getAssetSymbol();
+                RainbowLiveBinding b = wanted.get(run.getBinding().getId());
+                String asset = b.getAssetSymbol();
                 out.add(event(NotificationType.RETURN_SIGNAL_OPPOSITE, run.getBinding().getId() + ":" + run.getDay(),
-                        "Retour dans la bande prioritaire sur " + asset + " : le signal du jour allait à l'inverse", asset));
+                        "Retour dans la bande prioritaire sur " + asset + " : le signal du jour allait à l'inverse", asset, providerOf(b)));
             }
         }
         return out;
@@ -185,6 +203,10 @@ public class UserEventDetector {
     }
 
     private static NotificationEvent event(NotificationType type, String target, String message, String asset) {
-        return new NotificationEvent(NotificationFlow.USER, type, NotificationSeverity.INFO, type + ":" + target, message, asset);
+        return event(type, target, message, asset, null);
+    }
+
+    private static NotificationEvent event(NotificationType type, String target, String message, String asset, String provider) {
+        return new NotificationEvent(NotificationFlow.USER, type, NotificationSeverity.INFO, type + ":" + target, message, asset, provider);
     }
 }
