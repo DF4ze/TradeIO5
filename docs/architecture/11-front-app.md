@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-11-07
-modifié_le: 2026-12-07
-empreinte: 79d56b069c
+modifié_le: 2026-12-09
+empreinte: e914180da4
 ---
 # Application utilisateur `/app` (front)
 

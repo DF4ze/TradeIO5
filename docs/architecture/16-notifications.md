@@ -3,7 +3,7 @@ statut: courant
 sujet: Notifications — modèle Event → Notification → Delivery, catalogue et matrice événement × canal par user, notification à la transition, flux user / admin, On App, Telegram, Mail, récap, heures calmes, fuseau, cloche
 vérifié_le: 2026-12-02
 modifié_le: 2026-12-09
-empreinte: 629a540ed1
+empreinte: 1fa7c0ef2f
 ---
 # Notifications
 
