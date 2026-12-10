@@ -17,7 +17,7 @@
       const key = symbol + '|' + walletId;
       if (!day.rows.has(key)) {
         const b = byWallet.get(key);
-        day.rows.set(key, { symbol, walletId, exchange: b ? b.exchange : null, wallet: b ? b.walletName : null, decision: null, planAsset: null, plan: null });
+        day.rows.set(key, { symbol, walletId, exchange: b ? b.exchange : null, wallet: b ? b.walletName : null, mode: b ? b.executionMode : null, decision: null, planAsset: null, plan: null });
       }
       return day.rows.get(key);
     };
@@ -25,7 +25,7 @@
       const day = dayOf(d.day), row = rowOf(day, d.assetSymbol, d.walletId);
       row.decision = d;
       const b = byId.get(d.bindingId);
-      if (b) { row.exchange = b.exchange; row.wallet = b.walletName; }
+      if (b) { row.exchange = b.exchange; row.wallet = b.walletName; row.mode = b.executionMode; }
     });
     plans.forEach((p) => {
       const day = dayOf(p.day);
@@ -113,6 +113,9 @@
     return { cats: [top], label: LABEL[top] };
   }
 
+  /** Ligne d'un actif réellement sous gestion : lien en exécution réelle (ACTIVE) et ligne de plan non simulée. */
+  const isManaged = (r) => r.mode === 'ACTIVE' && !(r.planAsset && r.planAsset.simulated);
+
   /** Fenêtre de n jours finissant aujourd'hui (UTC), du plus ancien au plus récent : [{ day, rows, cats, label }]. */
   function window(model, n, keep) {
     const byDay = new Map(model.map((d) => [d.day, d]));
@@ -125,5 +128,5 @@
     return out;
   }
 
-  TIO.journalCore = { isoDay, num, buildDays, enrich, classify, classifyDay, window, CATEGORIES, LABEL };
+  TIO.journalCore = { isoDay, num, buildDays, enrich, classify, classifyDay, window, isManaged, CATEGORIES, LABEL };
 })(window);

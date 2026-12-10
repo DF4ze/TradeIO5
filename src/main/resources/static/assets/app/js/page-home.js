@@ -318,7 +318,7 @@
       .map((x) => LABEL[x[0]] + ' ' + [...new Set(x[1])].join(', '));
     return F.dayLong(cell.day) + ' : ' + (parts.length ? parts.join(' ; ') : cell.label);
   }
-  /** Détail d'un jour : une ligne par lien (actif, exchange, catégorie, montant, raison, carry, simulation) + lien vers le Journal du jour. */
+  /** Détail d'un jour : une ligne par lien sous gestion réelle (actif, exchange, catégorie, montant, raison, carry) + lien vers le Journal du jour. */
   function journalDetail(cell) {
     const rows = cell.rows.map((r) => {
       const pa = r.planAsset, carry = pa && ui.carryLabel(pa.carryInUsd, pa.carryOutUsd);
@@ -363,7 +363,7 @@
       return Promise.all([TIO.get('/api/rainbow-live/execution-plans' + TIO.qs(range)), TIO.get('/api/rainbow-live/decisions' + TIO.qs(Object.assign({ walletId: sel.wallet }, range))),
         TIO.safe(TIO.get('/api/rainbow-live/bindings'), [])]).then(([plans, decisions, bindings]) => TIO.journalCore.buildDays(plans, decisions, bindings));
     }, (model) => {
-      const cells = TIO.journalCore.window(model, JOURNAL_DAYS, (r) => sel.wallet === null || Number(r.walletId) === sel.wallet);
+      const cells = TIO.journalCore.window(model, JOURNAL_DAYS, (r) => TIO.journalCore.isManaged(r) && (sel.wallet === null || Number(r.walletId) === sel.wallet));
       if (!cells.some((c) => c.rows.length)) return ui.empty('Aucune décision', 'Le calendrier se remplit à chaque passe quotidienne.');
       return journalView(cells, 'calendar');
     });
