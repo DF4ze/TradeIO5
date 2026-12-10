@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-11-07
-modifié_le: 2026-12-07
-empreinte: de9c850041
+modifié_le: 2026-12-10
+empreinte: 156b459ad0
 ---
 # Rainbow live — Dimensionnement réel, chemin d'achat, groupes d'actifs
 
