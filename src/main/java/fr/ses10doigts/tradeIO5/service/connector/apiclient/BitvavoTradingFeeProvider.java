@@ -13,10 +13,13 @@ import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.time.Duration;
+import java.util.regex.Pattern;
 
 /**
- * Frais réels Bitvavo du compte : {@code GET /account/fees} ({@code maker}, {@code taker}, au niveau racine ou sous
- * {@code fees}). Les frais sont par compte (catégorie A par défaut), pas par marché : le même taux est servi pour toute paire.
+ * Frais réels Bitvavo du compte pour un marché : {@code GET /account/fees?market=BASE-QUOTE} ({@code maker}, {@code taker},
+ * au niveau racine ou sous {@code fees}). Le taux dépend de la catégorie du marché (A : crypto/EUR, B : crypto/USDC,
+ * C : paires de stablecoins) et du palier de volume du compte : sans {@code market}, Bitvavo renvoie la catégorie A, fausse
+ * pour les paires USDC. Donc clé de cache par instrument ({@link #accountWide()} = faux).
  * Lus comme des <b>fractions décimales</b> ({@code "0.0025"} = 0,25 %, exemple de la doc, unité non dite explicitement) et
  * convertis en %. Champ absent ou illisible => {@link BalanceUnavailableException}, jamais de frais supposé. Pas de cache ici : {@code TradingFeeService} (24 h).
  */
@@ -25,6 +28,7 @@ import java.time.Duration;
 public class BitvavoTradingFeeProvider implements TradingFeeProvider {
 
     static final String FEES_PATH = "/account/fees";
+    private static final Pattern MARKET = Pattern.compile("[A-Z0-9]+-[A-Z0-9]+");
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
     private static final Duration MIN_INTERVAL = Duration.ofMillis(500);
     private final DomainClock clock;
@@ -44,7 +48,7 @@ public class BitvavoTradingFeeProvider implements TradingFeeProvider {
 
     @Override
     public boolean accountWide() {
-        return true;
+        return false;
     }
 
     @Override
@@ -55,10 +59,19 @@ public class BitvavoTradingFeeProvider implements TradingFeeProvider {
     @Override
     public FeeRate getFeeRate(ApiCredential credential, String instId) {
         BitvavoRequests.requireComplete(credential);
+        String market = market(instId);
         throttle();
-        FeeRate rate = parse(BitvavoRequests.get(credential, FEES_PATH));
-        log.debug("📦 [BITVAVO] frais du compte lus : maker={}% taker={}%", rate.makerPct(), rate.takerPct());
+        FeeRate rate = parse(BitvavoRequests.get(credential, FEES_PATH + "?market=" + market));
+        log.debug("📦 [BITVAVO] frais du compte lus pour {} : maker={}% taker={}%", market, rate.makerPct(), rate.takerPct());
         return rate;
+    }
+
+    private static String market(String instId) {
+        String market = instId == null ? "" : instId.toUpperCase();
+        if (!MARKET.matcher(market).matches()) {
+            throw new BalanceUnavailableException("Bitvavo : marché invalide pour les frais : " + instId);
+        }
+        return market;
     }
 
     private synchronized void throttle() {

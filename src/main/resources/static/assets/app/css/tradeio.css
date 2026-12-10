@@ -521,7 +521,7 @@ details.fold > .fold-body { padding: 0 0 6px 48px; }
   .jr-asset { grid-column: 1; } .jr-alert { grid-column: 2; grid-row: 1; }
   .jr-dec { grid-column: 1; } .jr-amt { grid-column: 2; grid-row: 2; }
   .jr-state { grid-column: 1 / -1; }
-  .jr-body { padding: 0 12px 12px; } .jr-day-head { padding: 12px; }
+  details.fold.jr-day > .jr-body { padding: 0 12px 12px; } .jr-day-head { padding: 12px; }
 }
 
 /* Exchanges (liste + clés) et comparateur de frais de l'ajout d'actif */
@@ -717,7 +717,7 @@ details.fold > .fold-body { padding: 0 0 6px 48px; }
 .np-body { min-width: 0; flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; }
 .np-title { font-size: 13px; font-weight: 700; }
 .np-item[data-unread="false"] .np-title { font-weight: 500; color: var(--muted); }
-.np-msg { font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.np-msg { font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .np-meta { font-size: 11px; color: var(--muted); }
 .np-tag { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 8px; border: 1px solid var(--line); font-size: 10.5px; font-weight: 700; }
 .np-empty { padding: 28px 14px; text-align: center; color: var(--muted); font-size: 13px; }

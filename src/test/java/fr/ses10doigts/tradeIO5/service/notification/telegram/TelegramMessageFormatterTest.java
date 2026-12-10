@@ -53,6 +53,14 @@ class TelegramMessageFormatterTest {
     }
 
     @Test
+    @DisplayName("récap quotidien : sections multi-lignes conservées, lien détaché en pied")
+    void dailyRecap() {
+        String text = TelegramMessageFormatter.text(n(NotificationFlow.USER, NotificationType.DAILY_RECAP, NotificationSeverity.INFO, "R",
+                "Récap du 03/12\n\n✅ Ordres exécutés\n• BTC achat ×2"), "https://t.io");
+        assertEquals("📊 TradeIO — Récap du 03/12\n\n✅ Ordres exécutés\n• BTC achat ×2\n\n👉 https://t.io/app", text);
+    }
+
+    @Test
     @DisplayName("checkId : retire le préfixe ALARM: et le sujet, filtre les caractères")
     void checkId() {
         assertEquals("KEY_REJECTED", NotificationTexts.checkId("ALARM:KEY_REJECTED:x y"));

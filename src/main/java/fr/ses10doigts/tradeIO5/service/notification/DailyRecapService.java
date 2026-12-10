@@ -56,6 +56,8 @@ public class DailyRecapService {
 
     private static final int MESSAGE_MAX = Notification.TEXT_MAX;
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd/MM");
+    /** Début du titre du récap (1re ligne du message). */
+    public static final String TITLE_PREFIX = "Récap du ";
 
     private final UserRepository users;
     private final UserTradingSettingsRepository settingsRepository;
@@ -150,34 +152,25 @@ public class DailyRecapService {
     }
 
     /**
-     * Message du récap : vide s'il n'y a rien à dire. Trois blocs séparés : ordres réels exécutés, simulations (jamais mélangées aux ordres réels),
-     * événements. Comptes, actifs et providers seulement (aucun montant).
+     * Message du récap : vide s'il n'y a rien à dire. Multi-ligne : titre (1re ligne, reprise seule en sujet de mail), puis trois sections séparées
+     * par une ligne vide — ordres réels exécutés, simulations (jamais mélangées aux ordres réels), événements — une puce par entrée. Comptes, actifs
+     * et providers seulement (aucun montant). Rendu tel quel sur Telegram (texte brut), mail et app ({@code white-space: pre-line}).
      */
     static Optional<String> message(LocalDate day, Map<String, Integer> orders, Map<String, Integer> simulations, Map<String, Integer> events) {
         if (orders.isEmpty() && simulations.isEmpty() && events.isEmpty()) {
             return Optional.empty();
         }
-        List<String> blocks = new java.util.ArrayList<>();
-        addBlock(blocks, "ordres exécutés", orders);
-        addBlock(blocks, "simulations", simulations);
-        addBlock(blocks, "événements", events);
-        String text = "Récap du " + day.format(DAY) + " : " + String.join(" ; ", blocks) + ".";
-        return Optional.of(text.length() <= MESSAGE_MAX ? text : text.substring(0, MESSAGE_MAX - 1) + "…");
+        StringBuilder text = new StringBuilder(TITLE_PREFIX).append(day.format(DAY));
+        addSection(text, "✅ Ordres exécutés", orders);
+        addSection(text, "🧪 Simulations", simulations);
+        addSection(text, "🔔 Événements", events);
+        return Optional.of(text.length() <= MESSAGE_MAX ? text.toString() : text.substring(0, MESSAGE_MAX - 1) + "…");
     }
 
-    private static void addBlock(List<String> blocks, String title, Map<String, Integer> counts) {
+    private static void addSection(StringBuilder text, String title, Map<String, Integer> counts) {
         if (!counts.isEmpty()) {
-            StringBuilder b = new StringBuilder(title).append(" : ");
-            appendCounts(b, counts);
-            blocks.add(b.toString());
-        }
-    }
-
-    private static void appendCounts(StringBuilder text, Map<String, Integer> counts) {
-        boolean first = true;
-        for (Map.Entry<String, Integer> e : counts.entrySet()) {
-            text.append(first ? "" : ", ").append(e.getKey()).append(" ×").append(e.getValue());
-            first = false;
+            text.append("\n\n").append(title);
+            counts.forEach((label, n) -> text.append("\n• ").append(label).append(" ×").append(n));
         }
     }
 

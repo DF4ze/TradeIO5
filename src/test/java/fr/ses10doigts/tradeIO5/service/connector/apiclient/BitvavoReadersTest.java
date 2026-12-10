@@ -148,16 +148,19 @@ class BitvavoReadersTest {
     }
 
     @Test
-    @DisplayName("frais : fractions décimales converties en %, racine ou sous fees ; champ absent => erreur")
+    @DisplayName("frais : demandés pour le marché (catégorie), fractions décimales converties en %, racine ou sous fees ; champ absent => erreur")
     void fees() {
         routes.put("/v2/account/fees", "{\"tier\":\"0\",\"volume\":\"0\",\"taker\":\"0.0025\",\"maker\":\"0.0015\"}");
         BitvavoTradingFeeProvider provider = new BitvavoTradingFeeProvider(clock, Duration.ZERO);
-        FeeRate rate = provider.getFeeRate(cred(), "BTC-EUR");
+        assertFalse(provider.accountWide());
+        FeeRate rate = provider.getFeeRate(cred(), "btc-usdc");
+        assertTrue(received.getLast().uri().endsWith("/account/fees?market=BTC-USDC"));
         assertEquals(0, new BigDecimal("0.25").compareTo(rate.takerPct()));
         assertEquals(0, new BigDecimal("0.15").compareTo(rate.makerPct()));
         FeeRate nested = BitvavoTradingFeeProvider.parse(new BitvavoRequests.Reply(200, "{\"fees\":{\"taker\":\"0.002\",\"maker\":\"0.001\"}}"));
         assertEquals(0, new BigDecimal("0.2").compareTo(nested.takerPct()));
         assertThrows(BalanceUnavailableException.class, () -> BitvavoTradingFeeProvider.parse(new BitvavoRequests.Reply(200, "{}")));
+        assertThrows(BalanceUnavailableException.class, () -> provider.getFeeRate(cred(), "BTCUSDC"));
     }
 
     @Test

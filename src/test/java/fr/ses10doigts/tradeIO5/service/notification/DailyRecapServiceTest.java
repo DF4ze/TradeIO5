@@ -127,8 +127,18 @@ class DailyRecapServiceTest {
         Map<String, Integer> orders = new TreeMap<>(Map.of("BTC achat", 2, "ETH vente", 1));
         Optional<String> m = DailyRecapService.message(LocalDate.of(2026, 12, 3), orders, Map.of("SOL (KRAKEN)", 1),
                 Map.of("plan d'ordres bloqué ou en échec (BTC)", 1));
-        assertEquals("Récap du 03/12 : ordres exécutés : BTC achat ×2, ETH vente ×1 ; simulations : SOL (KRAKEN) ×1 ; "
-                + "événements : plan d'ordres bloqué ou en échec (BTC) ×1.", m.orElseThrow());
+        assertEquals("""
+                Récap du 03/12
+
+                ✅ Ordres exécutés
+                • BTC achat ×2
+                • ETH vente ×1
+
+                🧪 Simulations
+                • SOL (KRAKEN) ×1
+
+                🔔 Événements
+                • plan d'ordres bloqué ou en échec (BTC) ×1""", m.orElseThrow());
         assertFalse(m.orElseThrow().matches(".*\\d+[.,]\\d+.*"), "aucun montant décimal");
     }
 

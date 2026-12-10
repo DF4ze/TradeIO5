@@ -80,10 +80,20 @@ class MailMessageBuilderTest {
     }
 
     @Test
+    @DisplayName("récap multi-ligne : titre seul en sujet, sections conservées dans le corps")
+    void recapSubject() {
+        Notification recap = notif(NotificationFlow.USER, NotificationType.DAILY_RECAP, NotificationSeverity.INFO, null);
+        recap.setMessage("Récap du 02/12\n\n✅ Ordres exécutés\n• BTC achat ×1");
+        var c = builder.build(recap, "https://tradeio.example", null);
+        assertEquals("[TradeIO] Récap du 02/12", c.subject());
+        assertTrue(c.text().contains("✅ Ordres exécutés\n• BTC achat ×1"));
+    }
+
+    @Test
     @DisplayName("digest : titre, lignes par type, récap repris, section Administration, liens par type, sans montant")
     void digestMail() {
         Notification recap = notif(NotificationFlow.USER, NotificationType.DAILY_RECAP, NotificationSeverity.INFO, null);
-        recap.setMessage("Récap du 02/12 : ordres exécutés : BTC achat ×1.");
+        recap.setMessage("Récap du 02/12\n\n✅ Ordres exécutés\n• BTC achat ×1");
         var digest = NotificationDigest.of(List.of(
                 notif(NotificationFlow.USER, NotificationType.BUY_BLOCKED, NotificationSeverity.WARNING, "BTC"),
                 notif(NotificationFlow.USER, NotificationType.BUY_BLOCKED, NotificationSeverity.WARNING, "ETH"), recap,

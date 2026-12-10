@@ -41,7 +41,7 @@ public class MailMessageBuilder {
         boolean critical = n.getSeverity() == NotificationSeverity.ERROR;
         String detailUrl = appUrl == null || appUrl.isBlank() ? null : appUrl + NotificationTexts.path(n);
         String settingsUrl = appUrl == null || appUrl.isBlank() ? null : appUrl + "/app/settings/user";
-        String subject = "[TradeIO] " + body;
+        String subject = "[TradeIO] " + body.lines().findFirst().orElse(""); // récap multi-ligne : titre seul en sujet
 
         StringBuilder text = new StringBuilder("TradeIO — ").append(critical ? "critique : " : n.getSeverity() == NotificationSeverity.INFO ? "" : "avertissement : ").append(body).append("\n");
         if (detailUrl != null) {

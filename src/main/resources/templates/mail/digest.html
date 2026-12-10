@@ -10,7 +10,7 @@
       <tr th:each="block : ${blocks}"><td style="padding-top:16px;font-size:15px;">
         <div th:if="${block.admin()}" style="font-weight:bold;">Administration</div>
         <div th:each="line : ${block.lines()}" style="padding-top:4px;" th:text="'• ' + ${line}">• achat du jour bloqué ×2 (BTC, ETH)</div>
-        <div th:each="recap : ${block.recaps()}" style="padding-top:8px;" th:text="${recap}">Récap</div>
+        <div th:each="recap : ${block.recaps()}" style="padding-top:8px;white-space:pre-line;" th:text="${recap}">Récap</div>
         <div th:if="${block.url() != null}" style="padding-top:14px;">
           <a th:href="${block.url()}" style="display:inline-block;background:#1f6feb;color:#ffffff;text-decoration:none;padding:10px 18px;border-radius:6px;font-size:14px;">Voir le détail dans l'application</a>
         </div>

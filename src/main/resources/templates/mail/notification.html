@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="fr">
-<head><meta charset="UTF-8"><title th:text="'[TradeIO] ' + ${body}">TradeIO</title></head>
+<head><meta charset="UTF-8"><title th:text="'[TradeIO] ' + ${body.lines().findFirst().orElse('')}">TradeIO</title></head>
 <body style="margin:0;padding:0;background:#f4f5f7;font-family:Arial,Helvetica,sans-serif;color:#1f2430;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f5f7;padding:24px 0;">
   <tr><td align="center">
@@ -9,7 +9,7 @@
       <tr><td style="padding-top:12px;font-size:18px;font-weight:bold;">
         <span th:text="${critical} ? 'Critique' : 'Avertissement'" th:style="${critical} ? 'color:#c0392b;' : 'color:#d9822b;'">Avertissement</span>
       </td></tr>
-      <tr><td style="padding-top:8px;font-size:16px;" th:text="${body}">achat du jour bloqué (BTC)</td></tr>
+      <tr><td style="padding-top:8px;font-size:16px;white-space:pre-line;" th:text="${body}">achat du jour bloqué (BTC)</td></tr>
       <tr th:if="${detailUrl != null}"><td style="padding-top:20px;">
         <a th:href="${detailUrl}" style="display:inline-block;background:#1f6feb;color:#ffffff;text-decoration:none;padding:10px 18px;border-radius:6px;font-size:14px;">Voir le détail dans l'application</a>
       </td></tr>
