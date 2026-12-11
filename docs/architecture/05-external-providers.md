@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-10-27
-modifié_le: 2026-12-04
-empreinte: fa49d22357
+modifié_le: 2026-12-11
+empreinte: b79742193b
 ---
 # Providers de données externes
 

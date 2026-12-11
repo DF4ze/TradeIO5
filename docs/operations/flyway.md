@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-11-11
-modifié_le: 2026-12-07
-empreinte: 835c5b790c
+modifié_le: 2026-12-11
+empreinte: dadb1e0f4d
 ---
 # Flyway et défauts d'initialisation
 
