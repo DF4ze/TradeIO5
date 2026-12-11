@@ -2,7 +2,7 @@
 statut: courant
 vérifié_le: 2026-11-07
 modifié_le: 2026-12-11
-empreinte: 0c8f8dc7d3
+empreinte: 34884ec9d9
 ---
 # Rainbow live — Modulation (admin + utilisateur)
 

@@ -1,8 +1,8 @@
 ---
 statut: gap
 vérifié_le: 2026-11-08
-modifié_le: 2026-12-06
-empreinte: 50502e2ed0
+modifié_le: 2026-12-11
+empreinte: 7bac941c1a
 ---
 # Front — écarts restants
 
@@ -22,7 +22,7 @@ Vérifié le : 2026-11-08.
 | **Gestion des utilisateurs (admin)** | invitation automatique (envoi de la clé par l'ami) à la place du collage manuel ; rôle « lecture seule » |
 | **Guide de première visite** | un nouvel utilisateur arrive sur une page d'accueil vide. Fenêtre guide par-dessus l'app : providers (ajout) puis actifs, etc. |
 | **Pages d'aide** | une ou plusieurs pages pour comprendre le fonctionnement de l'application à la demande |
-| **Accueil personnalisable** | ajouter / supprimer / déplacer les widgets ; formats compact / moyen / exhaustif d'un même widget |
+| **Accueil personnalisable** | ajouter / supprimer / déplacer les widgets ; formats compact / moyen / exhaustif d'un même widget. Étude : [`etude-accueil-widgets-dynamiques.md`](../etudes/etude-accueil-widgets-dynamiques.md) |
 | **Tutoriels de création de clé API** | un par exchange (OKX, Kraken) : permissions à cocher (Kraken : y compris « Query ledger entries »), retraits désactivés, restriction d'IP (adresse du serveur) ; à relier au guide de première visite |
 | Réglages utilisateur : canal d'alerte | in-app aujourd'hui ; e-mail / Telegram à ajouter : [`notifications.md`](notifications.md) |
 | Réglages utilisateur : digest | résumé périodique (quotidien/hebdo) |

@@ -4,7 +4,7 @@ sujet: architecture-interface
 cree_le: 2026-11-10
 origine: memoire-claude-migree
 modifié_le: 2026-12-11
-empreinte: 9888cf27d8
+empreinte: e77f29119c
 ---
 # architecture-interface
 
@@ -20,3 +20,4 @@ empreinte: 9888cf27d8
 - Premier accès (2026-12-06) : un nouvel utilisateur ne doit pas arriver sur une page d'accueil vide. Guide intégré, fenêtre par-dessus l'app, à la toute 1re visite : amène d'abord aux providers (en ajouter un), puis aux actifs, etc. Ensuite, page(s) d'aide pour comprendre le fonctionnement à la demande. Chaque exchange (OKX, Kraken) a son tutoriel de création de clé API (permissions à cocher, retraits désactivés, restriction d'IP).
 - Charte (2026-12-11) : **barre = limite, rond = position actuelle** (pistes, bandes, curseurs en lecture seule). **Infobulles préférées aux textes permanents** : légendes, explications et notes passent en infobulle (titre du widget ou libellé), le widget ne garde que l'essentiel.
 - Accueil personnalisable (2026-12-06, TODO plus tard) : ajouter, supprimer, déplacer les widgets ; plusieurs formats d'un même widget (compact / moyen / exhaustif).
+- Accueil personnalisable (2026-12-11) : tous les widgets proposés au catalogue, sans filtre par mode d'affichage ; un seul layout pour tous les appareils ; une instance par widget, pas d'écran de réglage : c'est la taille (S / M / L) qui fait varier l'information (ex. Exposition : S = camembert + quelques chiffres, M = + détail des actifs, L = + bandes d'exposition et détail par exchange) ; les choix faits dans un widget (période…) sont persistés avec le layout ; layout stocké en base (pas de cookie : il doit suivre l'utilisateur sur tous ses appareils) ; défaut = template commun par mode d'affichage (Simple / Avancé), le changement de mode n'a plus d'effet une fois le layout personnalisé ; contenu par taille à définir widget par widget sur maquettes (Exposition et Zone libre voisins : fusion possible en XL) ; tuiles S en demi-largeur sur mobile (à valider au rendu) ; le guide de première visite présente « Personnaliser ». Étude : [`../etudes/etude-accueil-widgets-dynamiques.md`](../etudes/etude-accueil-widgets-dynamiques.md).
