@@ -45,13 +45,15 @@
     const info = ui.info();
     // exposition par exchange : la bande est un réglage unique appliqué à chaque wallet séparément
     const loader = async () => {
-      const [m, wallets] = await Promise.all([TIO.get(MOD), TIO.safe(TIO.getOnce('/api/rainbow-live/wallets'), [])]);
+      const [m, wallets, total] = await Promise.all([TIO.get(MOD), TIO.safe(TIO.getOnce('/api/rainbow-live/wallets'), []), TIO.safe(TIO.get('/api/portfolio/holdings'), null)]);
       const hs = await Promise.all(wallets.map((w) => TIO.safe(TIO.get('/api/portfolio/holdings' + TIO.qs({ walletId: w.id })), null)));
-      return [m, wallets.map((w, i) => ({ name: w.name, value: hs[i] ? hs[i].exposurePct : null }))];
+      return [m, wallets.map((w, i) => ({ name: w.name, value: hs[i] ? hs[i].exposurePct : null })), total ? total.exposurePct : null];
     };
-    const card = ui.widget('Modulation', loader, ([m, perWallet]) => {
+    const card = ui.widget('Modulation', loader, ([m, perWallet, totalExp]) => {
       const L = m.limits, S = m.settings;
-      const single = perWallet.length === 1 && TIO.isNum(perWallet[0].value) ? perWallet[0].value : undefined; // un seul exchange : repère sur la bande
+      // un seul exchange : repère plein (exposition régulée) ; plusieurs : rond translucide = total agrégé, indicatif
+      const multi = perWallet.length > 1;
+      const mark = multi ? totalExp : perWallet.length === 1 ? perWallet[0].value : undefined;
       state.drawdownCaps = L.drawdownCapsPct; state.paintProfile();
       const cur = { min: S.exposureMin, max: S.exposureMax, power: S.power, bias: S.bias, margin: TIO.isNum(S.regulationMarginPct) ? S.regulationMarginPct : L.marginDefaultPct };
       const base = Object.assign({}, cur);
@@ -61,8 +63,8 @@
       const bar = h('div'), rows = h('div', { class: 'stack' });
       const paint = () => {
         minOut.textContent = F.pct(cur.min, 0); maxOut.textContent = F.pct(cur.max, 0); marOut.textContent = F.pct(cur.margin, 0); powOut.textContent = F.num(cur.power, 2) + '×'; biasOut.textContent = (cur.bias > 0 ? '+' : '') + F.num(cur.bias, 2);
-        TIO.mount(bar, ui.exposureBand({ min: cur.min, max: cur.max, marginPct: cur.margin, value: single }));
-        TIO.mount(rows, perWallet.length > 1 ? perWallet.map((w) => ui.exposureRow({ name: w.name, min: cur.min, max: cur.max, marginPct: cur.margin, value: w.value })) : null);
+        TIO.mount(bar, ui.exposureBand({ min: cur.min, max: cur.max, marginPct: cur.margin, value: mark, ghost: multi }));
+        TIO.mount(rows, multi ? perWallet.map((w) => ui.exposureRow({ name: w.name, min: cur.min, max: cur.max, marginPct: cur.margin, value: w.value })) : null);
         info.set(ui.exposureBandTip(cur.min, cur.max, cur.margin).concat(['Modifier un de ces réglages bascule le profil sur Custom ; chaque changement enregistré est ajouté à l\'historique.']));
         const touched = Object.keys(base).some((k) => cur[k] !== base[k]);
         if (touched !== !!state.preview) { state.preview = touched; state.paintProfile(); }

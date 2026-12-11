@@ -421,8 +421,9 @@
     const card = ui.widget('Zone libre', () => Promise.all([holdings(), settings(), TIO.safe(TIO.getOnce('/api/rainbow-live/wallets'), [])]), ([hold, m, wallets]) => {
       const min = m.settings.exposureMin, max = m.settings.exposureMax;
       const marginPct = TIO.isNum(m.settings.regulationMarginPct) ? m.settings.regulationMarginPct : m.limits.marginDefaultPct;
-      const band = ui.exposureBand({ min, max, marginPct, value: hold.exposurePct });
-      const st = band.status, all = sel.wallet === null, multi = all && wallets.length > 1;
+      const multi = sel.wallet === null && wallets.length > 1;
+      const band = ui.exposureBand({ min, max, marginPct, value: hold.exposurePct, ghost: multi });
+      const st = band.status;
       info.set(ui.exposureBandTip(min, max, marginPct).concat(multi ? ['Tous les portefeuilles : exposition agrégée, indicative (non régulée). Le détail par exchange montre celle que TradeIO régule.'] : []));
       const chip = st ? ui.chip(multi ? 'Total · ' + st[0] : st[0], st[1]) : null;
       if (chip && !multi) chip.setAttribute('data-tip', st[2] + '.');

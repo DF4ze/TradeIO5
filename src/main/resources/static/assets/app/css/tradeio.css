@@ -456,6 +456,8 @@ details.fold > .fold-body { padding: 0 0 6px 48px; }
 .xb-lbl--l { transform: none; }
 .xb-lbl--r { transform: translateX(-100%); }
 .xb-now { font-weight: 800; font-size: 13px; color: var(--text); bottom: 0; }
+.rslider .rdot--ghost { width: 16px; height: 16px; margin-left: -8px; top: 6px; background: color-mix(in srgb, #f4f5fb 12%, transparent); border: 2px solid color-mix(in srgb, #f4f5fb 55%, transparent); box-shadow: none; }
+.xb-now--ghost { color: var(--muted); font-weight: 700; }
 .xb-edge { font-weight: 700; color: var(--text); }
 /* limites en lecture seule : barres = Min / Max, rond = exposition actuelle */
 .lbar .lb-band { position: absolute; left: 0; right: 0; top: 11px; height: 6px; border-radius: 999px; background: var(--spectrum); clip-path: inset(0 var(--hi) 0 var(--lo)); }

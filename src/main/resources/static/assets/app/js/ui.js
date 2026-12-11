@@ -361,20 +361,21 @@
       'La bande est un réglage unique, appliqué à chaque exchange séparément (cash et positions de l\'exchange). Réglable dans Réglages › Stratégie.'];
   };
   /** Piste de bande (6 px, segments hors bande / marges / zone libre) + repère rond ; partagée par la bande détaillée et les lignes par exchange. */
-  function bandTrack(min, max, marginPct, v) {
+  function bandTrack(min, max, marginPct, v, ghost) {
     const width = max - min, marginPts = TIO.clamp((marginPct || 0) / 100 * width, 0, width / 2);
     const fmin = min + marginPts, fmax = max - marginPts;
     const pos = (x) => TIO.clamp(x, 0, 100) + '%';
     const seg = (cls, from, to) => h('i', { class: 'xb-seg ' + cls, style: { left: pos(from), width: TIO.clamp(to - from, 0, 100) + '%' } });
     const track = h('div', { class: 'rslider', style: { '--halo': 'var(--s3)' } });
     track.appendChild(h('div', { class: 'xb-bar' }, seg('xb-out', 0, min), seg('xb-mlow', min, fmin), seg('xb-free', fmin, fmax), seg('xb-mhigh', fmax, max), seg('xb-out', max, 100)));
-    if (TIO.isNum(v)) track.appendChild(h('i', { class: 'rdot', style: { left: pos(v) } }));
+    if (TIO.isNum(v)) track.appendChild(h('i', { class: 'rdot' + (ghost ? ' rdot--ghost' : ''), style: { left: pos(v) } }));
     return { track, fmin, fmax };
   }
   /**
    * Bande d'exposition : hors bande (hachuré), marges de régulation, zone libre, Min / Max, point = exposition actuelle.
    * Légende et explications : en infobulle (ui.exposureBandTip), pas dans le widget.
-   * o : { min, max, marginPct (% de la largeur de bande), value (exposition actuelle, facultative) }
+   * o : { min, max, marginPct (% de la largeur de bande), value (exposition actuelle, facultative),
+   *       ghost (repère translucide : total agrégé de plusieurs wallets, indicatif et non régulé) }
    */
   ui.exposureBand = function (o) {
     const min = o.min, max = o.max;
@@ -383,10 +384,10 @@
     // un libellé ancré sur sa position, rabattu vers l'intérieur près des bords pour ne pas déborder
     const label = (cls, at, text) => h('span', { class: 'xb-lbl ' + cls + (at < 12 ? ' xb-lbl--l' : at > 88 ? ' xb-lbl--r' : ''), style: { left: pos(at) } }, text);
     const v = TIO.isNum(o.value) ? o.value : null;
-    const { track, fmin, fmax } = bandTrack(min, max, o.marginPct, v);
+    const { track, fmin, fmax } = bandTrack(min, max, o.marginPct, v, o.ghost);
     const root = h('div', { class: 'xband', role: 'img',
       'aria-label': 'Bande d\'exposition de ' + pct(min) + ' à ' + pct(max) + ', zone libre de ' + pct(fmin) + ' à ' + pct(fmax) + (v !== null ? ', exposition actuelle ' + pct(v) : '') });
-    root.appendChild(h('div', { class: 'xb-top' }, v !== null ? label('xb-now', v, pct(v)) : null));
+    root.appendChild(h('div', { class: 'xb-top' }, v !== null ? label('xb-now' + (o.ghost ? ' xb-now--ghost' : ''), v, (o.ghost ? 'Total ' : '') + pct(v)) : null));
     root.appendChild(track);
     root.appendChild(h('div', { class: 'xb-scale' }, label('xb-edge', min, 'Min ' + pct(min)), label('xb-edge', max, 'Max ' + pct(max))));
     root.status = ui.exposureStatus(v, min, max, o.marginPct);
