@@ -117,6 +117,40 @@
   }
 
 
+  /** Losanges d'armement des trailing-stops (comme le pine) : achat au plus bas de la bougie, vente au plus haut. Dessin canvas (setMarkers n'a pas de losange). */
+  class ArmDiamondPrimitive {
+    constructor(chart, series, getState) {
+      this.chart = chart; this.series = series; this.getState = getState; this.requestUpdate = null;
+      const self = this;
+      this.view = { zOrder: () => 'top', renderer: () => ({ draw: (target) => self.draw(target) }) };
+    }
+    attached(param) { this.requestUpdate = param.requestUpdate; }
+    detached() { this.requestUpdate = null; }
+    updateAllViews() {}
+    paneViews() { return [this.view]; }
+    draw(target) {
+      const st = this.getState();
+      if (!st) return;
+      const ts = this.chart.timeScale(), c = st.cols, r = 5;
+      target.useMediaCoordinateSpace(({ context: ctx }) => {
+        ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(15,18,28,0.9)';
+        const diamond = (x, y, color) => {
+          ctx.fillStyle = color; ctx.beginPath();
+          ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.closePath(); ctx.fill(); ctx.stroke();
+        };
+        for (let i = 0; i < st.days.length; i++) {
+          const buy = c.buyArmNow[i], sell = c.sellArmNow[i];
+          if (!buy && !sell) continue;
+          const x = ts.timeToCoordinate(st.days[i]);
+          if (x === null) continue;
+          if (buy) { const y = this.series.priceToCoordinate(c.l[i]); if (y !== null) diamond(x, y, st.colors.buy); }
+          if (sell) { const y = this.series.priceToCoordinate(c.h[i]); if (y !== null) diamond(x, y, st.colors.sell); }
+        }
+      });
+    }
+  }
+
+
   /** Outils de lecture sur le graphique de prix : mesure (Shift+clic, avec totaux achats / ventes de la période) et totaux achats / ventes d'une zone (Ctrl+clic ×2). Dessin canvas pur. */
   class MeasurePrimitive {
     constructor(chart, series, getState) {
@@ -301,6 +335,9 @@
     let data = null, shade = null, panelShades = [], byDay = {}, olsIdx = null, olsState = null;
     const olsPrim = new OlsPrimitive(price.chart, S.candle, () => (data && data.cols.tSma && state.ols ? olsState : null));
     S.candle.attachPrimitive(olsPrim);
+    const ARM_COLORS = { buy: '#4dd0e1', sell: C.down };
+    const armPrim = new ArmDiamondPrimitive(price.chart, S.candle, () => (data && state.markers && data.cols.buyArmNow && data.cols.sellArmNow ? { days: data.d, cols: data.cols, colors: ARM_COLORS } : null));
+    S.candle.attachPrimitive(armPrim);
 
     // ---- outils de lecture : Shift+clic = mesure (clic de départ, puis clic de fin) ; Ctrl+clic (début) puis Ctrl+clic (fin) = totaux achats / ventes de la zone ; clic simple ou Échap = effacer
     const tools = { measure: null, zone: null };
@@ -466,7 +503,9 @@
       const rb = data && data.cols && data.cols.sma;
       const items = [];
       if (rb) items.push(dot(C.muted, 'SMA'), dot(C.s3, 'DOWN2 / DOWN1'), dot(C.s1, 'UP1'), dot(C.s0, 'UP2 / UP3'), dot(C.warn, 'ATH'),
-        dot(C.up, 'achat zone'), dot(C.sim, 'achat déclenché'), dot(C.down, 'vente'), dot(C.warn, 'To the moon'), dot(C.s1, 'stop moon'));
+        dot(C.up, 'achat zone'), dot(C.sim, 'achat déclenché'), dot(C.down, 'vente'), dot(C.warn, 'To the moon'), dot(C.s1, 'stop moon'),
+        h('span', { class: 'row' }, h('i', { class: 'xc-dot xc-diamond', style: { background: ARM_COLORS.buy } }), 'trailing-stop achat armé'),
+        h('span', { class: 'row' }, h('i', { class: 'xc-dot xc-diamond', style: { background: ARM_COLORS.sell } }), 'trailing-stop vente armé'));
       if (data && data.cols && data.cols.tSma) items.push(dot(C.muted, 'SMA'), dot(C.up, 'SMA + k × ATR'), dot(C.down, 'SMA − k × ATR'), dot(C.up, 'régime UP'), dot(C.down, 'régime DOWN'), dot(rgba(C.muted, 0.6), 'RANGE / indécis'),
         ...(data.trendParams && data.trendParams.shortWindow ? [dot(WIN_COLORS[0], 'droite ' + data.trendParams.shortWindow + ' j'), dot(WIN_COLORS[1], 'droite ' + data.trendParams.mediumWindow + ' j'), dot(WIN_COLORS[2], 'droite ' + data.trendParams.longWindow + ' j')] : []));
       items.push(dot(rgba(C.up, 0.5), 'phase UP'), dot(rgba(C.down, 0.5), 'phase DOWN'), dot(rgba(C.muted, 0.6), 'inactif (hors régime)'));
@@ -510,6 +549,7 @@
       bandSpec.forEach(([k]) => S[k].applyOptions({ visible: state.bands && hasRb && (k !== 'ath' || state.ath) }));
       trendBandSpec.forEach(([k]) => S[k].applyOptions({ visible: state.bands && hasTb }));
       S.candle.setMarkers(state.markers ? markers() : []);
+      if (armPrim.requestUpdate) armPrim.requestUpdate();
       if (shade) { shade.opts.phases = state.phases; price.chart.timeScale().applyOptions({}); }
       panelShades.forEach((x) => { x.prim.opts.phases = false; });
       const P = state.panels;

@@ -629,6 +629,7 @@ details.fold > .fold-body { padding: 0 0 6px 48px; }
 
 .xc-legend { gap: 12px; }
 .xc-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; }
+.xc-dot.xc-diamond { border-radius: 1px; width: 8px; height: 8px; transform: rotate(45deg); margin-right: 6px; }
 .xc-panels { display: flex; flex-direction: column; gap: 8px; }
 .xc-panel[hidden], .xc-sws label[hidden] { display: none; }
 .xc-off > .xc-body, .xc-off > .xc-resize { display: none; }
@@ -714,6 +715,7 @@ details.fold > .fold-body { padding: 0 0 6px 48px; }
 .np-dot { width: 9px; height: 9px; border-radius: 50%; margin-top: 6px; flex: none; background: transparent; border: 1.5px solid var(--muted); }
 .np-item[data-unread="true"] .np-dot { background: var(--warn); border-color: var(--warn); }
 .np-item[data-unread="true"][data-sev="ERROR"] .np-dot { background: var(--down); border-color: var(--down); }
+.np-item[data-unread="true"][data-sev="INFO"] .np-dot { background: var(--up); border-color: var(--up); }
 .np-body { min-width: 0; flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; }
 .np-title { font-size: 13px; font-weight: 700; }
 .np-item[data-unread="false"] .np-title { font-weight: 500; color: var(--muted); }
