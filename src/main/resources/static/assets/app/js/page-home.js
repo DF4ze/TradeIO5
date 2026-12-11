@@ -166,13 +166,8 @@
         h('i', { class: 'dot', style: { '--c': s.color } }), h('span', { class: 'num' }, s.label), h('span', { class: 'grow' }),
         h('span', { class: 'num muted' }, F.pct(s.value / hold.total * 100, 1)))));
       const lim = m && m.settings && TIO.isNum(m.settings.exposureMin) && TIO.isNum(m.settings.exposureMax) ? m.settings : null;
-      const cur = TIO.isNum(hold.exposurePct) ? hold.exposurePct : undefined;
-      // limites en lecture seule (mêmes curseurs que Réglages > Modulation), repère = exposition actuelle
-      const lrow = (label, v, name) => h('div', { class: 'stack' }, h('div', { class: 'row row--between' }, h('span', { class: 'lbl muted' }, label), h('span', { class: 'num' }, F.pct(v, 0))),
-        ui.slider({ min: 0, max: 100, step: 1, value: v, marker: cur, label: name, disabled: true }).el);
-      const limits = lim ? h('div', { class: 'stack' },
-        h('div', { class: 'row row--between small muted' }, h('span', null, 'Limites'), h('span', null, cur === undefined ? '' : 'repère = exposition actuelle ' + F.pct(cur, 0))),
-        lrow('Exposition minimale', lim.exposureMin, 'Exposition minimale'), lrow('Exposition maximale', lim.exposureMax, 'Exposition maximale')) : null;
+      // limites en lecture seule sur une piste : barres = Min / Max, rond = exposition actuelle (réglables dans Réglages › Stratégie)
+      const limits = lim ? ui.limitsBar({ min: lim.exposureMin, max: lim.exposureMax, value: hold.exposurePct }) : null;
       return [h('div', { class: 'donut-wrap' }, donut, legend), limits];
     });
     onSelect(card);
@@ -420,15 +415,31 @@
   }
 
   // ---------- Avancé ----------
+  /** Bande d'exposition du portefeuille sélectionné ; « Détail par exchange » déplie une ligne par wallet (la bande s'applique à chacun séparément). */
   function freeZoneCard() {
-    const card = ui.widget('Zone libre', () => Promise.all([holdings(), settings()]), ([hold, m]) => {
+    const info = ui.info();
+    const card = ui.widget('Zone libre', () => Promise.all([holdings(), settings(), TIO.safe(TIO.getOnce('/api/rainbow-live/wallets'), [])]), ([hold, m, wallets]) => {
+      const min = m.settings.exposureMin, max = m.settings.exposureMax;
       const marginPct = TIO.isNum(m.settings.regulationMarginPct) ? m.settings.regulationMarginPct : m.limits.marginDefaultPct;
-      const band = ui.exposureBand({ min: m.settings.exposureMin, max: m.settings.exposureMax, marginPct, value: hold.exposurePct });
-      const st = band.status;
-      return [st ? h('div', { class: 'row' }, ui.chip(st[0], st[1]), h('span', { class: 'muted small' }, TIO.isNum(hold.exposurePct) ? 'Exposition actuelle ' + F.pct(hold.exposurePct, 0) : '')) : h('div', { class: 'muted small' }, 'Exposition inconnue (aucun solde lisible).'),
-        band,
-        ui.note('Dans la marge de régulation, TradeIO module achats et ventes pour te ramener vers la zone libre. Réglable dans les Réglages.')];
-    });
+      const band = ui.exposureBand({ min, max, marginPct, value: hold.exposurePct });
+      const st = band.status, all = sel.wallet === null, multi = all && wallets.length > 1;
+      info.set(ui.exposureBandTip(min, max, marginPct).concat(multi ? ['Tous les portefeuilles : exposition agrégée, indicative (non régulée). Le détail par exchange montre celle que TradeIO régule.'] : []));
+      const chip = st ? ui.chip(multi ? 'Total · ' + st[0] : st[0], st[1]) : null;
+      if (chip && !multi) chip.setAttribute('data-tip', st[2] + '.');
+      const head = st ? h('div', { class: 'row' }, chip, h('span', { class: 'muted small' }, 'Exposition ' + (multi ? 'totale ' : '') + F.pct(hold.exposurePct, 0)))
+        : h('div', { class: 'muted small' }, 'Exposition inconnue (aucun solde lisible).');
+      if (!multi) return [head, band];
+      const body = h('div', { class: 'stack' }, ui.loading(2));
+      const detail = h('details', { class: 'xdetail' }, h('summary', null, 'Détail par exchange'), body);
+      // chargé à la première ouverture seulement (une lecture de soldes par wallet)
+      detail.addEventListener('toggle', () => {
+        if (!detail.open || detail.dataset.loaded) return;
+        detail.dataset.loaded = '1';
+        Promise.all(wallets.map((w) => TIO.safe(TIO.getOnce('/api/portfolio/holdings' + TIO.qs({ walletId: w.id })), null)))
+          .then((hs) => TIO.mount(body, wallets.map((w, i) => ui.exposureRow({ name: w.name, min, max, marginPct, value: hs[i] ? hs[i].exposurePct : null }))));
+      });
+      return [head, band, detail];
+    }, { info });
     onSelect(card);
     return card;
   }

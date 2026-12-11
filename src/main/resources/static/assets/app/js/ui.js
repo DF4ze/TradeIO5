@@ -340,39 +340,98 @@
     return root;
   };
   /**
-   * Bande d'exposition lisible : hors bande (hachuré), marge de régulation basse (rouge → orange), zone libre (vert → bleu → violet),
-   * marge haute (orange → rouge), repères Min / Max et bornes de la zone libre, point = exposition actuelle.
+   * Position d'une exposition par rapport à la bande : [libellé court, type de puce, effet sur les ordres] ; null si inconnue.
+   * Marges = m % de la largeur à l'intérieur de chaque borne (cf. ExposureModulator).
+   */
+  ui.exposureStatus = function (v, min, max, marginPct) {
+    if (!TIO.isNum(v)) return null;
+    const m = TIO.clamp((marginPct || 0) / 100 * (max - min), 0, (max - min) / 2);
+    if (v > max) return ['Au-dessus', 'warn', 'achats bloqués, ventes accentuées'];
+    if (v < min) return ['En dessous', 'warn', 'ventes bloquées, achats accentués'];
+    if (m > 0 && max < 100 && v > max - m) return ['Marge haute', 'warn', 'achats réduits, ventes accentuées'];
+    if (m > 0 && min > 0 && v < min + m) return ['Marge basse', 'warn', 'ventes réduites, achats accentués'];
+    return ['Dans la bande', 'ok', 'achats et ventes non modulés'];
+  };
+  /** Texte d'infobulle commun aux widgets de bande (légende + fonctionnement), à passer à ui.info().set. */
+  ui.exposureBandTip = function (min, max, marginPct) {
+    const pts = TIO.clamp((marginPct || 0) / 100 * (max - min), 0, (max - min) / 2);
+    return ['Bande ' + TIO.fmt.pct(min, 0) + ' – ' + TIO.fmt.pct(max, 0) + ' · marge de régulation ' + TIO.fmt.num(marginPct, 0) + ' % de la bande (' + TIO.fmt.num(pts, 1) + ' pts)'
+      + ' · zone libre ' + TIO.fmt.pct(min + pts, 1) + ' – ' + TIO.fmt.pct(max - pts, 1) + '.',
+      'Vert = zone libre (aucune modulation). Rouge = marge de régulation : TradeIO réduit les achats (marge haute) ou les ventes (marge basse). Hachuré = hors bande : achats ou ventes bloqués.',
+      'La bande est un réglage unique, appliqué à chaque exchange séparément (cash et positions de l\'exchange). Réglable dans Réglages › Stratégie.'];
+  };
+  /** Piste de bande (6 px, segments hors bande / marges / zone libre) + repère rond ; partagée par la bande détaillée et les lignes par exchange. */
+  function bandTrack(min, max, marginPct, v) {
+    const width = max - min, marginPts = TIO.clamp((marginPct || 0) / 100 * width, 0, width / 2);
+    const fmin = min + marginPts, fmax = max - marginPts;
+    const pos = (x) => TIO.clamp(x, 0, 100) + '%';
+    const seg = (cls, from, to) => h('i', { class: 'xb-seg ' + cls, style: { left: pos(from), width: TIO.clamp(to - from, 0, 100) + '%' } });
+    const track = h('div', { class: 'rslider', style: { '--halo': 'var(--s3)' } });
+    track.appendChild(h('div', { class: 'xb-bar' }, seg('xb-out', 0, min), seg('xb-mlow', min, fmin), seg('xb-free', fmin, fmax), seg('xb-mhigh', fmax, max), seg('xb-out', max, 100)));
+    if (TIO.isNum(v)) track.appendChild(h('i', { class: 'rdot', style: { left: pos(v) } }));
+    return { track, fmin, fmax };
+  }
+  /**
+   * Bande d'exposition : hors bande (hachuré), marges de régulation, zone libre, Min / Max, point = exposition actuelle.
+   * Légende et explications : en infobulle (ui.exposureBandTip), pas dans le widget.
    * o : { min, max, marginPct (% de la largeur de bande), value (exposition actuelle, facultative) }
    */
   ui.exposureBand = function (o) {
-    const min = o.min, max = o.max, width = max - min;
-    const marginPts = TIO.clamp((o.marginPct || 0) / 100 * width, 0, width / 2);
-    const fmin = min + marginPts, fmax = max - marginPts;
+    const min = o.min, max = o.max;
     const pct = (n) => TIO.fmt.pct(n, Number.isInteger(Math.round(n * 10) / 10) ? 0 : 1);
     const pos = (v) => TIO.clamp(v, 0, 100) + '%';
-    const seg = (cls, from, to) => h('i', { class: 'xb-seg ' + cls, style: { left: pos(from), width: TIO.clamp(to - from, 0, 100) + '%' } });
     // un libellé ancré sur sa position, rabattu vers l'intérieur près des bords pour ne pas déborder
     const label = (cls, at, text) => h('span', { class: 'xb-lbl ' + cls + (at < 12 ? ' xb-lbl--l' : at > 88 ? ' xb-lbl--r' : ''), style: { left: pos(at) } }, text);
     const v = TIO.isNum(o.value) ? o.value : null;
-    const where = v === null ? null : v < min ? ['Sous la bande', 'warn'] : v > max ? ['Au-dessus de la bande', 'warn']
-      : v < fmin ? ['Marge basse', 'warn'] : v > fmax ? ['Marge haute', 'warn'] : ['Zone libre', 'ok'];
-    // strictement la même structure que les curseurs (.rslider : piste de 6 px, repère rond) ; marges = zones grises translucides qui rougissent vers la borne, zone libre verte
-    const track = h('div', { class: 'rslider', style: { '--halo': 'var(--s3)' } });
-    const bar = h('div', { class: 'xb-bar' }, seg('xb-out', 0, min), seg('xb-mlow', min, fmin), seg('xb-free', fmin, fmax), seg('xb-mhigh', fmax, max), seg('xb-out', max, 100));
-    track.appendChild(bar);
-    if (v !== null) track.appendChild(h('i', { class: 'rdot', style: { left: pos(v) } }));
+    const { track, fmin, fmax } = bandTrack(min, max, o.marginPct, v);
     const root = h('div', { class: 'xband', role: 'img',
       'aria-label': 'Bande d\'exposition de ' + pct(min) + ' à ' + pct(max) + ', zone libre de ' + pct(fmin) + ' à ' + pct(fmax) + (v !== null ? ', exposition actuelle ' + pct(v) : '') });
     root.appendChild(h('div', { class: 'xb-top' }, v !== null ? label('xb-now', v, pct(v)) : null));
     root.appendChild(track);
     root.appendChild(h('div', { class: 'xb-scale' }, label('xb-edge', min, 'Min ' + pct(min)), label('xb-edge', max, 'Max ' + pct(max))));
-    if (marginPts > 0) root.appendChild(h('div', { class: 'xb-scale xb-scale--sub' }, label('xb-sub', fmin, pct(fmin)), label('xb-sub', fmax, pct(fmax))));
-    root.appendChild(h('div', { class: 'xb-legend' },
-      h('span', null, h('i', { class: 'xb-key xb-free' }), 'Zone libre'),
-      h('span', null, h('i', { class: 'xb-key xb-mlow' }), 'Marge de régulation · ' + TIO.fmt.num(o.marginPct, 0) + ' % de la bande (' + TIO.fmt.num(marginPts, 1) + ' pts)'),
-      h('span', null, h('i', { class: 'xb-key xb-out' }), 'Hors bande')));
-    root.status = where;
+    root.status = ui.exposureStatus(v, min, max, o.marginPct);
     return root;
+  };
+  /**
+   * Ligne compacte d'un exchange : nom | piste de bande + repère | exposition | puce de statut (effet en infobulle).
+   * o : { name, min, max, marginPct, value }
+   */
+  ui.exposureRow = function (o) {
+    const v = TIO.isNum(o.value) ? o.value : null;
+    const st = ui.exposureStatus(v, o.min, o.max, o.marginPct);
+    const chip = st ? ui.chip(st[0], st[1]) : ui.chip('Inconnue', 'unknown');
+    chip.setAttribute('data-tip', st ? o.name + ' à ' + TIO.fmt.pct(v, 0) + ' : ' + st[2] + '.' : 'Exposition inconnue (solde ou cours illisible) : la bande est ignorée pour cet exchange.');
+    return h('div', { class: 'xwrow', role: 'img', 'aria-label': o.name + ', exposition ' + (v === null ? 'inconnue' : TIO.fmt.pct(v, 0)) + (st ? ', ' + st[0] : '') },
+      h('span', { class: 'xwrow-name' }, o.name), bandTrack(o.min, o.max, o.marginPct, v).track,
+      h('span', { class: 'num xwrow-val' }, v === null ? TIO.fmt.dash : TIO.fmt.pct(v, 0)), chip);
+  };
+  /**
+   * Limites d'exposition en lecture seule sur une seule piste : barres = Min / Max, rond = exposition actuelle (charte : barre = limite, rond = position).
+   * o : { min, max, value }
+   */
+  ui.limitsBar = function (o) {
+    const pos = (x) => TIO.clamp(x, 0, 100);
+    const v = TIO.isNum(o.value) ? o.value : null;
+    const edge = (x) => h('i', { class: 'lb-edge', style: { left: pos(x) + '%', transform: x <= 0 ? 'none' : x >= 100 ? 'translateX(-100%)' : 'translateX(-50%)' } });
+    const track = h('div', { class: 'rslider lbar', style: { '--lo': pos(o.min) + '%', '--hi': (100 - pos(o.max)) + '%', '--halo': 'var(--s' + Math.round(pos(v === null ? 50 : v) / 100 * 6) + ')' } },
+      h('div', { class: 'trk' }), h('div', { class: 'lb-band' }), edge(o.min), edge(o.max));
+    if (v !== null) track.appendChild(h('i', { class: 'rdot', style: { left: pos(v) + '%' } }));
+    return h('div', { class: 'stack lbar-wrap', role: 'img',
+      'aria-label': 'Limites ' + TIO.fmt.pct(o.min, 0) + ' à ' + TIO.fmt.pct(o.max, 0) + (v !== null ? ', exposition actuelle ' + TIO.fmt.pct(v, 0) : '') },
+      h('div', { class: 'row row--between small' }, h('span', { class: 'muted' }, 'Limites'), h('span', { class: 'num' }, TIO.fmt.pct(o.min, 0) + ' – ' + TIO.fmt.pct(o.max, 0))),
+      track);
+  };
+  /**
+   * Explication d'un signal annulé par la bande (BAND_LIMIT), depuis le journal de modulation : sens, exchange, exposition, bande.
+   * where = nom du wallet / exchange (facultatif). Null sans journal exploitable.
+   */
+  TIO.bandLimitText = function (modulation, where) {
+    const m = TIO.parseMod(modulation);
+    if (!m || !TIO.isNum(m.bandMin) || !TIO.isNum(m.bandMax)) return null;
+    const side = m.signalBuyUsd > 0 ? 'Achat annulé' : 'Vente annulée', x = m.exposureBefore;
+    const pos = TIO.isNum(x) ? (x > m.bandMax ? 'au-dessus de' : x < m.bandMin ? 'en dessous de' : 'dans la marge de') : 'hors de';
+    return side + ' : ' + (where || 'cet exchange') + (TIO.isNum(x) ? ' à ' + TIO.fmt.pct(x, 0) : '') + ', ' + pos + ' la bande '
+      + TIO.fmt.pct(m.bandMin, 0) + ' – ' + TIO.fmt.pct(m.bandMax, 0) + ' (exposition propre à cet exchange).';
   };
   ui.alerts = function () {
     const box = h('div', { class: 'stack' });

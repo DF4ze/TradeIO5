@@ -54,13 +54,18 @@
     return [...groups.values()].sort((a, b) => b.total - a.total);
   }
 
-  function decisionChip(live) {
+  function decisionChip(live, where) {
     const s = live && live.snapshot;
     if (!s) return ui.chip('Pas encore de passe', 'unknown');
     if (s.status && s.status !== 'OK') return ui.chip(s.status === 'UNAVAILABLE' ? 'Données indisponibles' : 'Non tradable', s.status === 'UNAVAILABLE' ? 'unknown' : 'down');
     if (s.liveActionType === 'BUY') return ui.chip('▲ Achat ' + F.usd(s.liveActionAmountUsdc), 'ok');
     if (s.liveActionType === 'SELL') return ui.chip('▽ Vente ' + F.qty(s.liveActionQuantity), 'down');
-    if (s.liveActionType === 'BLOCKED') return ui.chip('Bloqué · ' + TIO.blockLabel(s.blockReason), 'warn');
+    if (s.liveActionType === 'BLOCKED') {
+      const chip = ui.chip('Bloqué · ' + TIO.blockLabel(s.blockReason), 'warn');
+      const tip = s.blockReason === 'BAND_LIMIT' ? TIO.bandLimitText(s.modulation, where) : null;
+      if (tip) chip.setAttribute('data-tip', tip);
+      return chip;
+    }
     return ui.chip('Rien à faire', 'plain');
   }
   const EM = TIO.execMode, confirmRow = EM.confirmRow, FEE_LEVEL = EM.FEE_LEVEL, routeText = EM.routeText;
@@ -177,7 +182,7 @@
       h('div', { class: 'asset-strat' }, st
         ? [h('div', { class: 'asset-strat-label' }, h('span', { class: 'jr-dot jr-dot--' + st.tone, 'aria-hidden': 'true' }), st.label), h('div', { class: 'muted small' }, st.detail)]
         : h('span', { class: 'muted small' }, 'Pas d\'état de stratégie')),
-      h('div', { class: 'asset-state' }, feeChip, item.carry > 0 ? ui.chip('Carry ' + F.usd(item.carry), 'accent') : null, decisionChip(item.live), exec),
+      h('div', { class: 'asset-state' }, feeChip, item.carry > 0 ? ui.chip('Carry ' + F.usd(item.carry), 'accent') : null, decisionChip(item.live, item.b.walletName || (item.b.exchange ? TIO.providerName(item.b.exchange) : null)), exec),
       h('div', { class: 'asset-val' }, h('div', { class: 'num' }, pos && TIO.isNum(pos.value) ? F.usd(pos.value, 0) : F.dash),
         h('div', { class: 'num small ' + TIO.sign(p && p.pnlPct) }, pnlText(p))));
     const det = h('details', { class: 'asset-item' }, head, settingsPanel(item, refresh));

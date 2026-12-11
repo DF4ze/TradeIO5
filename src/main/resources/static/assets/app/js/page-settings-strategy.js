@@ -42,19 +42,28 @@
   }
 
   function modulationCard(state) {
-    const card = ui.widget('Modulation', () => Promise.all([TIO.get(MOD), TIO.safe(TIO.get('/api/portfolio/holdings'), null)]), ([m, hold]) => {
+    const info = ui.info();
+    // exposition par exchange : la bande est un réglage unique appliqué à chaque wallet séparément
+    const loader = async () => {
+      const [m, wallets] = await Promise.all([TIO.get(MOD), TIO.safe(TIO.getOnce('/api/rainbow-live/wallets'), [])]);
+      const hs = await Promise.all(wallets.map((w) => TIO.safe(TIO.get('/api/portfolio/holdings' + TIO.qs({ walletId: w.id })), null)));
+      return [m, wallets.map((w, i) => ({ name: w.name, value: hs[i] ? hs[i].exposurePct : null }))];
+    };
+    const card = ui.widget('Modulation', loader, ([m, perWallet]) => {
       const L = m.limits, S = m.settings;
-      const now = hold && TIO.isNum(hold.exposurePct) ? hold.exposurePct : undefined; // exposition actuelle (repère sur la bande)
+      const single = perWallet.length === 1 && TIO.isNum(perWallet[0].value) ? perWallet[0].value : undefined; // un seul exchange : repère sur la bande
       state.drawdownCaps = L.drawdownCapsPct; state.paintProfile();
       const cur = { min: S.exposureMin, max: S.exposureMax, power: S.power, bias: S.bias, margin: TIO.isNum(S.regulationMarginPct) ? S.regulationMarginPct : L.marginDefaultPct };
       const base = Object.assign({}, cur);
       state.profile = m.profile || state.profile;
       const out = (id) => h('span', { class: 'num', id });
       const minOut = out(), maxOut = out(), marOut = out(), powOut = out(), biasOut = out();
-      const bar = h('div');
+      const bar = h('div'), rows = h('div', { class: 'stack' });
       const paint = () => {
         minOut.textContent = F.pct(cur.min, 0); maxOut.textContent = F.pct(cur.max, 0); marOut.textContent = F.pct(cur.margin, 0); powOut.textContent = F.num(cur.power, 2) + '×'; biasOut.textContent = (cur.bias > 0 ? '+' : '') + F.num(cur.bias, 2);
-        TIO.mount(bar, ui.exposureBand({ min: cur.min, max: cur.max, marginPct: cur.margin, value: now }));
+        TIO.mount(bar, ui.exposureBand({ min: cur.min, max: cur.max, marginPct: cur.margin, value: single }));
+        TIO.mount(rows, perWallet.length > 1 ? perWallet.map((w) => ui.exposureRow({ name: w.name, min: cur.min, max: cur.max, marginPct: cur.margin, value: w.value })) : null);
+        info.set(ui.exposureBandTip(cur.min, cur.max, cur.margin).concat(['Modifier un de ces réglages bascule le profil sur Custom ; chaque changement enregistré est ajouté à l\'historique.']));
         const touched = Object.keys(base).some((k) => cur[k] !== base[k]);
         if (touched !== !!state.preview) { state.preview = touched; state.paintProfile(); }
       };
@@ -64,11 +73,11 @@
       const sPow = ui.slider({ min: L.powerMin, max: L.powerMax, step: 0.05, value: cur.power, marker: 1, label: 'Puissance', onInput: (v) => { cur.power = v; paint(); } });
       const sBias = ui.slider({ min: -L.biasMax, max: L.biasMax, step: 0.05, value: cur.bias, marker: 0, label: 'Biais', onInput: (v) => { cur.bias = v; paint(); } });
       paint();
-      const row = (label, o, s, hint) => h('div', { class: 'stack' }, h('div', { class: 'row row--between' }, h('span', { class: 'lbl muted' }, label), o), s.el, hint ? h('div', { class: 'note' }, hint) : null);
-      return [bar, h('div', { class: 'grid grid--3' }, row('Exposition minimale', minOut, sMin, 'Sous cette part en actifs, les achats sont amplifiés.'), row('Exposition maximale', maxOut, sMax, 'Au-dessus, les achats sont freinés et les ventes amplifiées. Écart minimal ' + F.num(L.minBandWidthPts, 0) + ' pts.'),
+      // explications en infobulle sur le libellé (pas de texte permanent)
+      const row = (label, o, s, hint) => h('div', { class: 'stack' }, h('div', { class: 'row row--between' }, hint ? ui.labelTip(h('span', { class: 'lbl muted' }, label), hint) : h('span', { class: 'lbl muted' }, label), o), s.el);
+      return [bar, rows, h('div', { class: 'grid grid--3' }, row('Exposition minimale', minOut, sMin, 'Sous cette part en actifs, les achats sont amplifiés.'), row('Exposition maximale', maxOut, sMax, 'Au-dessus, les achats sont freinés et les ventes amplifiées. Écart minimal ' + F.num(L.minBandWidthPts, 0) + ' pts.'),
         row('Marge de régulation', marOut, sMar, 'Largeur de la zone de transition près de chaque borne, en % de la bande (défaut ' + F.num(L.marginDefaultPct, 0) + ' %). Plus elle est grande, plus la zone libre est étroite et la régulation précoce.')),
         h('div', { class: 'grid grid--2' }, row('Puissance', powOut, sPow, 'Multiplie tous les montants (repère 1×).'), row('Biais achat / vente', biasOut, sBias, '+ : achats favorisés, − : ventes favorisées.')),
-        h('div', { class: 'note' }, 'Modifier un de ces réglages bascule le profil sur Custom ; chaque changement enregistré est ajouté à l\'historique ci-dessous.'),
         h('div', { class: 'row' }, h('button', { class: 'btn btn--primary', type: 'button', onclick: async () => {
           try {
             const r = await TIO.put(MOD, { exposureMin: cur.min, exposureMax: cur.max, power: cur.power, bias: cur.bias, regulationMarginPct: cur.margin });
@@ -76,7 +85,7 @@
             TIO.toast('Modulation enregistrée'); state.reloadModulation(); state.reloadHistory(); state.paintProfile();
           } catch (e) { fail(e); }
         } }, 'Enregistrer'))];
-    }, { span: true });
+    }, { span: true, info });
     state.reloadModulation = () => card.reload();
     return card;
   }
@@ -89,7 +98,7 @@
   function previewSummary(p) {
     const sell = p.direction === 'SELL';
     return h('div', { class: 'stack' },
-      h('div', { class: 'note' }, (sell ? 'Vente' : 'Achat') + ' pour ramener l\'exposition (' + F.pct(p.exposurePct, 1) + ') dans la bande ' + F.pct(p.bandMin, 0) + ' – ' + F.pct(p.bandMax, 0) + '.'),
+      h('div', { class: 'note' }, (sell ? 'Vente' : 'Achat') + ' pour ramener l\'exposition de cet exchange (' + F.pct(p.exposurePct, 1) + ') dans la bande ' + F.pct(p.bandMin, 0) + ' – ' + F.pct(p.bandMax, 0) + '.'),
       h('div', { class: 'row row--between' }, h('span', { class: 'muted' }, 'Écart à la borne'), h('span', { class: 'num' }, F.usd(p.gapUsd))),
       h('div', { class: 'row row--between' }, h('span', { class: 'muted' }, 'Premier ordre (tous liens)'), h('span', { class: 'num' }, F.usd(p.firstDayUsd))),
       h('div', { class: 'row row--between' }, h('span', { class: 'muted' }, 'Plafonds de retour'), h('span', { class: 'num' }, F.usd(p.orderCapUsd, 0) + ' / ordre · ' + F.usd(p.dayCapUsd, 0) + ' / jour')),
@@ -148,7 +157,7 @@
       card.hidden = !items.length; // rien à montrer (retour coupé, aucune demande) : le bloc n'apparaît pas
       if (!items.length) return null;
       return items.map((w) => h('section', { class: 'stack', 'aria-label': w.name },
-        items.length > 1 ? h('strong', null, w.name) : null,
+        h('strong', null, 'Exchange : ' + w.name),
         w.state.active ? requestView(w.state.active, () => card.reload()) : w.state.enabled ? newRequest(w.id, () => card.reload()) : h('div', { class: 'note' }, 'Le retour dans la bande n\'est pas activé.'),
         (w.state.history || []).filter((r) => r.status !== 'ACTIVE').slice(0, 3).map((r) => requestView(r, () => card.reload()))));
     }, { span: true });

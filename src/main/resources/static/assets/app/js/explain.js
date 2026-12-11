@@ -45,9 +45,11 @@
   }
 
   /** « Pourquoi ce montant ? » : Simple = une phrase ; Avancé = chaîne de calcul ; Expert = journal brut. */
-  function why(sym, d) {
+  /** where = nom du wallet / exchange : la bande s'applique à l'exposition de cet exchange seul. */
+  function why(sym, d, where) {
     const m = TIO.parseMod(d.modulation);
     if (!m) return ui.empty('Pas de détail pour ce jour', 'Le détail du calcul est conservé à partir de la première passe.');
+    if (d.blockReason === 'BAND_LIMIT') return [h('p', null, TIO.bandLimitText(d.modulation, where) || TIO.blockLabel('BAND_LIMIT'))];
     const final = TIO.isNum(m.finalAmountUsd) ? m.finalAmountUsd : m.modulatedBuyUsd;
     if (m.switch) return [h('p', null, switchTitle(m) + ' : ' + switchText(m) + '. Ni puissance ni biais ne s\'appliquent.')];
     const ret = m.return;
@@ -85,10 +87,10 @@
       out.push(h('div', { class: 'stack' },
         calc('Signal du jour', F.usd(m.signalBuyUsd)),
         calc('× Puissance et biais', F.num(m.sideBuy, 2), 'puissance ' + F.num(m.power, 2) + ' · biais ' + F.num(m.bias, 2)),
-        calc('× Facteur de bande', F.num(m.bandBuy, 2), m.exposureStatus === 'UNKNOWN' ? 'exposition inconnue : bande ignorée' : 'exposition ' + F.pct(m.exposureBefore, 0) + ' · bande ' + F.pct(m.bandMin, 0) + ' – ' + F.pct(m.bandMax, 0)),
+        calc('× Facteur de bande', F.num(m.bandBuy, 2), m.exposureStatus === 'UNKNOWN' ? 'exposition inconnue : bande ignorée' : 'exposition ' + (where ? where + ' ' : 'de l\'exchange ') + F.pct(m.exposureBefore, 0) + ' · bande ' + F.pct(m.bandMin, 0) + ' – ' + F.pct(m.bandMax, 0)),
         calc('= Montant modulé', F.usd(m.modulatedBuyUsd), m.productCapped ? 'produit plafonné à ' + F.num(m.productMax, 1) + '×' : null),
         calc('Après plafonds', F.usd(final), m.hardCap ? 'plafond de bande atteint' : 'cash, position, plafonds'),
-        TIO.isNum(m.exposureBefore) && TIO.isNum(m.exposureAfter) ? calc('Exposition', F.pct(m.exposureBefore, 1) + ' → ' + F.pct(m.exposureAfter, 1)) : null));
+        TIO.isNum(m.exposureBefore) && TIO.isNum(m.exposureAfter) ? calc('Exposition' + (where ? ' · ' + where : ''), F.pct(m.exposureBefore, 1) + ' → ' + F.pct(m.exposureAfter, 1), 'propre à cet exchange') : null));
     }
     if (TIO.modeAtLeast('expert')) {
       out.push(h('details', null, h('summary', null, 'Journal brut'), h('table', { class: 'tbl' }, h('tbody', null,

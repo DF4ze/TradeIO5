@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-11-06
-modifié_le: 2026-12-07
-empreinte: e5d150e111
+modifié_le: 2026-12-11
+empreinte: 7b0145e27d
 ---
 # Inventaire GUI — actions utilisateur et informations affichées
 
@@ -141,7 +141,7 @@ Rendu : encart « Achat bloqué » (BLOCKED), avertissement « non tradable sans
 ### 2.5 « Pourquoi ce montant ? » — `snapshot.modulation`
 
 Montants du signal, puissance, biais, facteurs de côté (achat/vente), bande, exposition avant/après (`exposureStatus = UNKNOWN` si prix manquant ⇒ pas de modulation de bande), `l` haute/basse, facteurs de bande et produit, plafonds atteints, paramètres admin utilisés, montant final. Chaîne : montant du signal × puissance × (1 ± biais) × facteur de bande → plafond de produit → plafond dur d'exposition → cash/position.
-Exposition affichée dans la jauge = `exposureAfter` (sinon `exposureBefore`) du dernier journal des liens ; inconnue sinon.
+Exposition : propre au wallet du lien (une bande appliquée par wallet) ; l'exchange est nommé dans le détail et dans le texte `BAND_LIMIT`.
 
 ### 2.6 Plan d'ordres — `GET /api/rainbow-live/execution-plans[?from=&to=]` et `/latest`
 

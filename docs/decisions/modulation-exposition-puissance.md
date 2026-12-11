@@ -3,8 +3,8 @@ statut: decision
 sujet: modulation-exposition-puissance
 cree_le: 2026-11-10
 origine: memoire-claude-migree
-modifié_le: 2026-12-08
-empreinte: f96f1480cb
+modifié_le: 2026-12-11
+empreinte: 80132cdec2
 ---
 # modulation-exposition-puissance
 
@@ -27,6 +27,7 @@ empreinte: f96f1480cb
     - **Rythme du retour** (C immédiat et A) : vente (ou achat) du jour = `min(plafond de retour du jour, écart à la borne, max(écart / 2, marge en USD))`, écart recalculé chaque jour sur l'exposition réelle. Mode prix limite X : cible par le prix (interpolation vers X), mêmes plafond du jour et plancher.
     - **Petits montants** (2026-12-07) : pas de retour pour un montant trop petit (abandon, jamais de carry côté vente). Seuil de valeur **global admin** (onglet Plafonds, en USD) sur la **valeur tradable du lien** : un lien sous le seuil est **exclu du prorata** ; si aucun lien n'est éligible, la demande est annulée avec notification et motif.
     - **Livraison** : moteur éteint par défaut (interrupteur admin `returnEnabled`) ; le simulateur reproduit le retour avant l'allumage en prod (lots 1 et 2 : back, API, écran des Réglages stratégiques, notifications).
+- **Portée de la bande (2026-12-11)** : un réglage unique par utilisateur (bande, marge, puissance, biais), **appliqué à chaque wallet séparément** (exposition = positions ÷ (positions + cash USDC) du wallet ; cash par pool wallet). L'exposition tous wallets confondus n'est qu'un **total indicatif, non régulé**. Tout affichage et tout message nomment l'exchange concerné (« Achat annulé : OKX à 78 %, au-dessus de la bande 30 – 70 % »).
 - Modulateur loggé en JSON.
 - baseAmount côté user.
 - Modulation ATH détachée du preset (2026-11-16) : **plafond de mise** utilisateur, global à tous ses liens ; achat : mise (facteur ATH × multiplicateur de zone) ≤ k × base ; vente : facteur ATH de vente plafonné de même ; valeurs de départ par profil de risque (Prudent, Équilibré, Dynamique, Full), réglées par l'admin comme les plafonds de drawdown. Les paramètres ATH du preset restent le signal ; le plafond s'applique par-dessus. Rejeu d'abord, live ensuite ([roadmap](../etudes/roadmap-moteur-optimisation.md)).
