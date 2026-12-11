@@ -1,6 +1,8 @@
 package fr.ses10doigts.tradeIO5.configuration;
 
 import fr.ses10doigts.tradeIO5.service.connector.apiclient.marketdata.OneTradingMarketDataApiClient;
+import fr.ses10doigts.tradeIO5.service.connector.apiclient.marketdata.BitvavoMarketDataApiClient;
+import fr.ses10doigts.tradeIO5.service.connector.apiclient.marketdata.GateEuMarketDataApiClient;
 import fr.ses10doigts.tradeIO5.repository.market.CandleRepository;
 import fr.ses10doigts.tradeIO5.service.connector.apiclient.marketdata.BinanceMarketDataApiClient;
 import fr.ses10doigts.tradeIO5.service.connector.apiclient.marketdata.CachingMarketDataApiClient;
@@ -51,6 +53,18 @@ public class MarketDataCachingConfig {
     @Bean
     public MarketDataApiClient cachingOneTradingMarketDataApiClient(
             OneTradingMarketDataApiClient delegate, CandleRepository repository, DomainClock clock) {
+        return new CachingMarketDataApiClient(delegate, repository, clock);
+    }
+
+    @Bean
+    public MarketDataApiClient cachingBitvavoMarketDataApiClient(
+            BitvavoMarketDataApiClient delegate, CandleRepository repository, DomainClock clock) {
+        return new CachingMarketDataApiClient(delegate, repository, clock);
+    }
+
+    @Bean
+    public MarketDataApiClient cachingGateEuMarketDataApiClient(
+            GateEuMarketDataApiClient delegate, CandleRepository repository, DomainClock clock) {
         return new CachingMarketDataApiClient(delegate, repository, clock);
     }
 }

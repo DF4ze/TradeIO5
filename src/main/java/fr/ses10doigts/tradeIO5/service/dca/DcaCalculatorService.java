@@ -70,6 +70,8 @@ public class DcaCalculatorService {
             @Qualifier("cachingOkxMarketDataApiClient") MarketDataApiClient okxClient,
             @Qualifier("cachingRevolutXMarketDataApiClient") MarketDataApiClient revolutXClient,
             @Qualifier("cachingOneTradingMarketDataApiClient") MarketDataApiClient oneTradingClient,
+            @Qualifier("cachingBitvavoMarketDataApiClient") MarketDataApiClient bitvavoClient,
+            @Qualifier("cachingGateEuMarketDataApiClient") MarketDataApiClient gateEuClient,
             DomainClock clock,
             AssetProviderRepository assetProviderRepository
     ) {
@@ -79,6 +81,8 @@ public class DcaCalculatorService {
         this.clientsBySource.put(MarketDataSource.OKX, okxClient);
         this.clientsBySource.put(MarketDataSource.REVOLUT_X, revolutXClient);
         this.clientsBySource.put(MarketDataSource.ONE_TRADING, oneTradingClient);
+        this.clientsBySource.put(MarketDataSource.BITVAVO, bitvavoClient);
+        this.clientsBySource.put(MarketDataSource.GATE_EU, gateEuClient);
         this.clock = clock;
         this.assetProviderRepository = assetProviderRepository;
     }

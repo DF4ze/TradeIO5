@@ -226,6 +226,18 @@ class AssetEligibilityServiceTest {
     }
 
     @Test
+    @DisplayName("Exchange sans client de bougies (testnet Binance) : NO_CANDLE_SOURCE, sans sonde D1")
+    void noCandleSource() {
+        WebProvider testnet = WebProvider.builder().code(WebProviderCode.BINANCE_TESTNET).build();
+
+        AssetEligibilityService.Result r = service.check("SOL", testnet);
+
+        assertEquals(IneligibilityReason.NO_CANDLE_SOURCE, r.reason());
+        assertNull(r.d1Days());
+        assertEquals(0, probeCalls.get());
+    }
+
+    @Test
     @DisplayName("Catalogue absent et exchange injoignable : CATALOG_UNAVAILABLE")
     void catalogUnavailable() {
         when(catalog.liveInstruments(any())).thenThrow(new InstrumentLookupException("injoignable"));

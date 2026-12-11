@@ -18,7 +18,6 @@ import org.springframework.stereotype.Component;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.NavigableMap;
 import java.util.TreeMap;
@@ -114,19 +113,7 @@ public class OneTradingMarketDataApiClient implements MarketDataApiClient {
 
     /** Intervalles sans échange entre deux bougies triées : bougie plate à la clôture précédente, volume 0. */
     static List<MarketData> fillGaps(List<MarketData> sorted, TimeFrame timeFrame) {
-        List<MarketData> result = new ArrayList<>(sorted.size());
-        for (MarketData candle : sorted) {
-            if (!result.isEmpty()) {
-                MarketData previous = result.getLast();
-                for (Instant t = timeFrame.addTo(previous.getTimestamp()); t.isBefore(candle.getTimestamp()); t = timeFrame.addTo(t)) {
-                    BigDecimal flat = previous.getClose();
-                    result.add(MarketData.builder().pair(previous.getPair()).timeFrame(timeFrame).timestamp(t)
-                            .open(flat).high(flat).low(flat).close(flat).volume(BigDecimal.ZERO).build());
-                }
-            }
-            result.add(candle);
-        }
-        return result;
+        return CandleWindows.fillGaps(sorted, timeFrame);
     }
 
     /** Bougies de {@code [since, until]} : les {@code limit} premières depuis {@code since}, sinon les {@code limit} dernières. */

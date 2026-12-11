@@ -433,7 +433,7 @@ class RainbowDcaBullScoreExportTest {
                 DomainClock clock,
                 AssetProviderRepository assetProviderRepository
         ) {
-            return new DcaCalculatorService(binanceClient, krakenClient, okxClient, null, null, clock, assetProviderRepository) {
+            return new DcaCalculatorService(binanceClient, krakenClient, okxClient, null, null, null, null, clock, assetProviderRepository) {
                 private final Map<CalculateKey, DcaResult> cache = new ConcurrentHashMap<>();
                 @Override
                 public DcaResult calculate(

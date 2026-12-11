@@ -13,6 +13,8 @@ public enum MarketDataSource {
     OKX(CEX),
     REVOLUT_X(CEX),
     ONE_TRADING(CEX),
+    BITVAVO(CEX),
+    GATE_EU(CEX),
 
     UNISWAP(DEX),
     SUSHISWAP(DEX),

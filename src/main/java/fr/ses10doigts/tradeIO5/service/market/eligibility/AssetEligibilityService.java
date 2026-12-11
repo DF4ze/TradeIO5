@@ -5,6 +5,7 @@ import fr.ses10doigts.tradeIO5.model.entity.exchange.WebProvider;
 import fr.ses10doigts.tradeIO5.model.entity.market.ExchangeInstrument;
 import fr.ses10doigts.tradeIO5.model.enumerate.WebProviderCode;
 import fr.ses10doigts.tradeIO5.repository.market.AssetBlocklistRepository;
+import fr.ses10doigts.tradeIO5.service.dca.atr.bench.LiveCandleSource;
 import fr.ses10doigts.tradeIO5.service.connector.instrument.InstrumentLookupException;
 import fr.ses10doigts.tradeIO5.service.market.DomainClock;
 import fr.ses10doigts.tradeIO5.service.market.instrument.ExecutionDefaults;
@@ -33,6 +34,7 @@ import java.util.Set;
  *   <li>volume spot 24 h (catalogue) : somme des paires live cotées en USD / USDC / USDT chez ce provider, seuil admin. Volume inconnu (exchange sans volume,
  *       lecture périmée au-delà de {@link AssetEligibilityDefaults#VOLUME_MAX_AGE}, aucune paire cotée en USD) : <b>non vérifiable</b>, éligible avec
  *       {@code volumeVerified = false} ({@link AssetEligibilityDefaults#UNKNOWN_VOLUME_ELIGIBLE}) ;</li>
+ *   <li>source de bougies : exchange sans client de bougies ({@link LiveCandleSource#forProvider} nul) => {@link IneligibilityReason#NO_CANDLE_SOURCE} ;</li>
  *   <li>historique : au moins {@link AssetEligibilityDefaults#MIN_D1_DAYS} jours de bougies D1 closes chez ce provider ({@link D1HistoryProbe}, cache DB).</li>
  * </ol>
  */
@@ -106,6 +108,9 @@ public class AssetEligibilityService {
             return Result.refused(asset, code, IneligibilityReason.VOLUME_UNKNOWN);
         }
 
+        if (LiveCandleSource.forProvider(code) == null) {
+            return new Result(asset, code, false, IneligibilityReason.NO_CANDLE_SOURCE, volume.orElse(null), volume.isPresent(), null);
+        }
         OptionalInt days = historyProbe.closedDays(code, asset);
         if (days.isEmpty()) {
             return new Result(asset, code, false, IneligibilityReason.HISTORY_UNAVAILABLE, volume.orElse(null), volume.isPresent(), null);

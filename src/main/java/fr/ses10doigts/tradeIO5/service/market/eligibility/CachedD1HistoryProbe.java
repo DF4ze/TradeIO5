@@ -21,7 +21,7 @@ import java.util.OptionalInt;
  * Historique D1 d'un actif chez un provider via {@link MarketDatasetEngine#getDailyDatasetOnSource} (pipeline à cache DB : la lecture ne
  * rappelle l'exchange que pour les bougies absentes ; ni ligne {@code asset_provider} ni écriture de configuration). Borne haute = la veille 00:00
  * UTC (dernière bougie close) : une fois les {@value AssetEligibilityDefaults#D1_PROBE_DAYS} bougies en base, les vérifications suivantes ne font plus
- * aucun appel réseau. Provider sans client de bougies (Bitvavo, Gate EU) : 0 jour, donc jamais éligible.
+ * aucun appel réseau. Provider sans client de bougies : 0 jour, donc jamais éligible.
  */
 @Slf4j
 @Component

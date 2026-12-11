@@ -26,6 +26,8 @@ public final class LiveCandleSource {
             case OKX -> MarketDataSource.OKX;
             case REVOLUT_X -> MarketDataSource.REVOLUT_X;
             case ONE_TRADING -> MarketDataSource.ONE_TRADING;
+            case BITVAVO -> MarketDataSource.BITVAVO;
+            case GATE_EU -> MarketDataSource.GATE_EU;
             default -> null;
         };
     }

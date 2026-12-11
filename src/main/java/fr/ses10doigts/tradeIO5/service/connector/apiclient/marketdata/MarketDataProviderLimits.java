@@ -30,6 +30,12 @@ public final class MarketDataProviderLimits {
     /** Revolut X candles publiques : 1 requête/seconde (1 jeton/s, 1 jeton par requête) ; marge incluse. */
     public static final long REVOLUT_X_PAGE_PAUSE_MILLIS = 1100;
 
+    /** Bitvavo {@code GET /{market}/candles} : 1440 bougies max par appel (poids 1, 1000 de poids par minute). */
+    public static final int BITVAVO_CANDLES_PAGE_SIZE = 1440;
+
+    /** Gate EU {@code GET /spot/candlesticks} : 1000 points max par fenêtre {@code from}/{@code to}. */
+    public static final int GATE_EU_CANDLES_PAGE_SIZE = 1000;
+
     /** Garde-fou : nombre max d'appels réseau d'une même pagination (200 x 1000 H1 > capacité du Bucket). */
     public static final int MAX_PAGES_PER_FETCH = 200;
 

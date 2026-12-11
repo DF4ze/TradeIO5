@@ -62,6 +62,8 @@ public class MarketDatasetEngine {
             @Qualifier("cachingOkxMarketDataApiClient") MarketDataApiClient okxClient,
             @Qualifier("cachingRevolutXMarketDataApiClient") MarketDataApiClient revolutXClient,
             @Qualifier("cachingOneTradingMarketDataApiClient") MarketDataApiClient oneTradingClient,
+            @Qualifier("cachingBitvavoMarketDataApiClient") MarketDataApiClient bitvavoClient,
+            @Qualifier("cachingGateEuMarketDataApiClient") MarketDataApiClient gateEuClient,
             AssetProviderRepository assetProviderRepository
     ) {
         this.cache = cache;
@@ -75,6 +77,8 @@ public class MarketDatasetEngine {
         this.webClientsBySource.put(MarketDataSource.OKX, okxClient);
         this.webClientsBySource.put(MarketDataSource.REVOLUT_X, revolutXClient);
         this.webClientsBySource.put(MarketDataSource.ONE_TRADING, oneTradingClient);
+        this.webClientsBySource.put(MarketDataSource.BITVAVO, bitvavoClient);
+        this.webClientsBySource.put(MarketDataSource.GATE_EU, gateEuClient);
     }
 
     /**

@@ -52,7 +52,7 @@ Vérifié le : 2026-11-04 (`BitvavoRequests`, `Bitvavo*` sous `service/connector
 - **Authentification** : `Bitvavo-Access-Key`, `Bitvavo-Access-Timestamp` (ms), `Bitvavo-Access-Window` (10 000 ms) et `Bitvavo-Access-Signature` = HMAC-SHA256 **hexadécimal** (clé = secret) de `timestamp + MÉTHODE + chemin complet avec /v2 et la query + corps`, sans séparateur. Clé + secret, **pas de passphrase** (secret chiffré en portée Trade comme Kraken/OKX). Droits de clé : « Voir » pour la lecture, « Trader » pour les ordres, jamais « Retirer ».
 - Lecture : `GET /markets` (tick = `tickSize`, lot = 10^-`quantityDecimals`, minima base / cotation, négociable si `status = trading`) ; `GET /{market}/book?depth=` (paires `[prix, quantité]`) ; `GET /account/fees` (`maker`/`taker` lus comme **fractions décimales** puis convertis en %, **à confirmer sur une réponse réelle**) ; `GET /balance` (`available`) ; `GET /trades?market=` (historique : marchés = devises détenues × EUR/USDC/USDT du catalogue ; **les trades d'une devise entièrement vendue et absente du solde ne sont pas relus**).
 - Marchés : code interne `BASE-QUOTE` = identifiant Bitvavo.
-- Non fait : bougies (pas de `MarketDataApiClient` / `MarketDataSource.BITVAVO`), repli ticker du carnet.
+- Bougies : `BitvavoMarketDataApiClient` ([`04-market-data.md`](04-market-data.md)). Non fait : repli ticker du carnet.
 
 ## Revolut X (exchange, clé API + clé privée Ed25519, API 1.0)
 
@@ -82,5 +82,5 @@ Vérifié le : 2026-11-04 (`GateEuRequests`, `GateEu*` sous `service/connector/a
 - Soldes : `GET /spot/accounts`, `available` par devise, valeurs > 0.
 - Frais : `GET /wallet/fee?currency_pair=` (`maker_fee` / `taker_fee` en fraction ⇒ ×100) ; cache 24 h par `TradingFeeService`.
 - Remplissages : `GET /spot/my_trades` (fenêtres de 30 jours, depuis 2024-01-01 par défaut, pages de 1000, plafond d'appels).
-- Non fait : bougies (pas de `MarketDataApiClient` / `MarketDataSource.GATE_EU`).
+- Bougies : `GateEuMarketDataApiClient` ([`04-market-data.md`](04-market-data.md)).
 

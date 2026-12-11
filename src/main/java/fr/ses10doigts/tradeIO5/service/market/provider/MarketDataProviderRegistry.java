@@ -14,39 +14,47 @@ public class MarketDataProviderRegistry {
     private final Map<MarketDataSource, Function<Object, MarketDataProvider>> registry;
 
     public MarketDataProviderRegistry() {
-        this.registry = Map.of(
+        this.registry = Map.ofEntries(
                 // InMemory
-                MarketDataSource.MEMORY, param -> {
+                Map.entry(MarketDataSource.MEMORY, param -> {
                     return new InMemoryMarketDataProvider((TrendType) param);
-                },
+                }),
                 // File
-                MarketDataSource.FILE, param -> {
+                Map.entry(MarketDataSource.FILE, param -> {
                     return new InFileMarketDataProvider((String) param);
-                },
+                }),
                 // Database (param optional)
-                MarketDataSource.DATABASE, param -> {
+                Map.entry(MarketDataSource.DATABASE, param -> {
                     return new InDatabaseMarketDataProvider();
-                },
+                }),
                 // Web : Binance (candles publiques, sans ApiCredential)
-                MarketDataSource.BINANCE, param -> {
+                Map.entry(MarketDataSource.BINANCE, param -> {
                     return new BinanceMarketDataProvider((MarketDataApiClient) param);
-                },
+                }),
                 // Web : Kraken (candles publiques, sans ApiCredential)
-                MarketDataSource.KRAKEN, param -> {
+                Map.entry(MarketDataSource.KRAKEN, param -> {
                     return new KrakenMarketDataProvider((MarketDataApiClient) param);
-                },
+                }),
                 // Web : OKX (candles publiques, sans ApiCredential)
-                MarketDataSource.OKX, param -> {
+                Map.entry(MarketDataSource.OKX, param -> {
                     return new OkxMarketDataProvider((MarketDataApiClient) param);
-                },
+                }),
                 // Web : Revolut X (candles publiques, sans ApiCredential)
-                MarketDataSource.REVOLUT_X, param -> {
+                Map.entry(MarketDataSource.REVOLUT_X, param -> {
                     return new PublicCandlesMarketDataProvider((MarketDataApiClient) param);
-                },
+                }),
                 // Web : One Trading (candles publiques, sans ApiCredential)
-                MarketDataSource.ONE_TRADING, param -> {
+                Map.entry(MarketDataSource.ONE_TRADING, param -> {
                     return new PublicCandlesMarketDataProvider((MarketDataApiClient) param);
-                }
+                }),
+                // Web : Bitvavo (candles publiques, sans ApiCredential)
+                Map.entry(MarketDataSource.BITVAVO, param -> {
+                    return new PublicCandlesMarketDataProvider((MarketDataApiClient) param);
+                }),
+                // Web : Gate EU (candles publiques, sans ApiCredential)
+                Map.entry(MarketDataSource.GATE_EU, param -> {
+                    return new PublicCandlesMarketDataProvider((MarketDataApiClient) param);
+                })
         );
     }
 
