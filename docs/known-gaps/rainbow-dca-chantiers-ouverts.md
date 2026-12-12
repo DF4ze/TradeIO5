@@ -1,8 +1,8 @@
 ---
 statut: gap
 vérifié_le: 2026-10-11
-modifié_le: 2026-12-08
-empreinte: 291f701dcd
+modifié_le: 2026-12-12
+empreinte: 7c9751dfdd
 ---
 # Rainbow DCA ATR — chantiers ouverts
 
@@ -39,9 +39,13 @@ Reste : les constantes du Trend Mix ont été réglées à la main sur BTC et se
 
 Implémenté (étapes 1–2, 2026-10-13) ; écrans et onboarding restent à faire. Design : l'utilisateur fixe une **bande** `[min, max]` d'exposition (actifs ÷ total), modulation des achats/ventes Rainbow uniquement dans les marges près des bornes (hors bande : achat ramené à 0 ou vente accentuée, **jamais d'ordre de rééquilibrage** : seul le Rainbow déclenche) ; **puissance** (un scalaire sur le montant) et **biais** achat/vente ; journal des modulateurs à chaque action ; paramètres globaux réglables par l'admin. Détail : [spec V1 §2, §4–§7](../etudes/spec-rainbow-v1-trend-global-exposition-risque-macro.md). S'applique dans `LiveSizing`, par lien. **À faire** : retour dans la bande (bornes décalées + retour demandé par l'utilisateur, immédiat ou au prix limite), décidé le 2026-11-14, cf. [`decisions/modulation-exposition-puissance.md`](../decisions/modulation-exposition-puissance.md) ; d'ici là, sans signal de vente l'exposition ne redescend pas. Un achat et une vente simultanés sur la même bougie sont aujourd'hui impossibles (la vente l'emporte).
 
-## 4. Risque macro
+## 4. Indicateurs macro et risque macro (à traiter prochainement)
 
-Intention (pas de code) : `riskCursor` (0-10, persisté, orphelin) comme gain sur un score de risque marché à construire. Voir spec V1 §3 ; pas d'historique macro rejouable pour un backtest.
+Priorité (Clem, 2026-12-12) : à gérer assez prochainement — implémentation et raccordement des indicateurs macro.
+
+- Existant : indicateurs / opinions macro dans la branche décisionnelle (DXY, SP500, NASDAQ, ETF flow…), calendrier macro (MCP + modulation de confidence), non raccordés au Rainbow ([`05-external-providers.md`](../architecture/05-external-providers.md)).
+- À faire : compléter les indicateurs manquants, score de risque marché, raccordement au Rainbow via `riskCursor` (0-10, persisté, orphelin) ; émetteur `MACRO_EVENT` ([notifications](notifications.md)). Design : [spec V1 §3](../etudes/spec-rainbow-v1-trend-global-exposition-risque-macro.md).
+- Limite : pas d'historique macro rejouable pour un backtest.
 
 ## 5. Wallet réel et exécution
 

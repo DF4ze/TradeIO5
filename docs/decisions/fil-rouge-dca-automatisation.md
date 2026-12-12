@@ -3,8 +3,8 @@ statut: decision
 sujet: fil-rouge-dca-automatisation
 cree_le: 2026-11-10
 origine: memoire-claude-migree
-modifié_le: 2026-11-20
-empreinte: ecd3b10ea1
+modifié_le: 2026-12-12
+empreinte: 453e30fa0e
 ---
 # fil-rouge-dca-automatisation
 
@@ -29,7 +29,6 @@ Cadre et architecture : [`../etudes/etude-optimisation-mode-autonome.md`](../etu
 - Réglages utilisateur : politique de pilotage évaluée **par rapport au wallet de l'utilisateur** (état du wallet en entrée).
 - Promotion des presets : **auto-bornée** (dérive limitée, journalisée, réversible) ; Clem garde un regard (visibilité / veto) sans valider chaque promotion.
 - Modulation ATH : **détachée du preset** et traitée en réglage utilisateur plafonné (L2 risque) avant le moteur. Forme et portée : [`modulation-exposition-puissance.md`](modulation-exposition-puissance.md).
-- L3 (macro, YouTube) : **hors périmètre** pour l'instant.
 - Évaluateur du moteur (2026-11-16) : fenêtres = durées fixes ancrées à une même date de fin (12 mois ×3, 24 mois ×2, historique complet ×1) ; score = gain vs DCA fixe sous plafond de drawdown du profil ; le gain à exposition égale (timing pur) est calculé et affiché en second, sans guider la recherche ; lancement par runner de test manuel **et** endpoint admin asynchrone désactivé par défaut ; moteur démontré à la fois sur fonction synthétique (tests) et sur l'espace L2 réel (bande par régime, plafond ATH, montant de base).
 - Évaluateur du moteur, corrections (2026-11-16) : (A) le DCA fixe de référence est soumis au **même cash commun** que la stratégie (jamais au-delà du cash, pas de recharge), gain en % du capital normalisé (10 000 USDC) ; (B) le veto de drawdown ne s'applique qu'aux fenêtres 12 m / 24 m ; la fenêtre complète est rapportée (gain, drawdown) mais n'entre ni dans le veto, ni dans le score, ni dans la dispersion ; (C) la dispersion est calculée sur 12 m / 24 m seulement, alerte si sa part dans le score dépasse 50 %. Un pli dont le départ ou tous les candidats sont vetoés à l'entraînement garde le départ (`ENTRAINEMENT_VETOE`).
 - Calibrage de la politique L2 (2026-11-16) : calibrée sur un **wallet de référence multi-actifs** (BTC, ETH, PAXG, cash commun, capital normalisé, montants en % du capital), transposable aux wallets utilisateurs ; gain mesuré contre un **DCA fixe à budget de référence commun** (identique pour tous les candidats), exprimé en % du capital, le montant de base restant un paramètre libre ; validation par **walk-forward en plis annuels** (entraînement jusqu'à une date, test sur les 12 mois suivants), politique retenue seulement si elle bat le point de départ sur la majorité des plis sans veto, sinon on garde le point de départ ; **les 4 profils** de risque, chacun avec son plafond de drawdown.
