@@ -78,6 +78,10 @@ Vérifié le : 2026-10-03 (`configuration/**`, `RainbowLiveDefaultPresets`).
 
 Cette liste n'est pas nécessairement exhaustive — construite à partir des classes lues dans ce lot (jobs, sécurité, OpenAI, ETF flow), pas d'une recherche exhaustive de tous les `@Value`/`@ConfigurationProperties` du projet.
 
+## Logs
+
+`application.properties` : libs (`org.springframework`, `org.apache`, `org.hibernate`, Hikari, Flyway) en `WARN` ; restent en `INFO` le port Tomcat (`TomcatWebServer`) et Flyway `DbValidate`/`DbMigrate` (lignes grepées par `tools/recette/`). Diagnostiquer une lib => remonter son logger localement.
+
 ## VPS : résolveur DNS
 
 `/etc/resolv.conf` (fichier statique) : `1.1.1.1`, `9.9.9.9`, `options timeout:2 attempts:3` (retry avant le délai de 3 s de la sonde `INTERNET_ACCESS`, [`../architecture/12-doctor.md`](../architecture/12-doctor.md)). Version précédente : `/etc/resolv.conf.bak-20261203`.
