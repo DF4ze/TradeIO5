@@ -66,8 +66,9 @@ else check ko "dump prod" "$(head -c 300 "$REPORT_DIR/dump-prod.err")"; finish; 
 cp -p "$PROD_PROPS" "$BACKUP_DIR/application-prod.properties.$STAMP" && check ok "properties prod sauvegardées"
 
 section "3. Bascule"
-NEWJAR="$PROD_DIR/$(basename "$JAR")"
-[ "$JAR" = "$NEWJAR" ] || cp -p "$JAR" "$NEWJAR"
+# nom horodaté : ne jamais écraser le jar en service (sinon retour arrière impossible)
+NEWJAR="$PROD_DIR/TradeIO5-$STAMP.jar"
+cp -p "$JAR" "$NEWJAR"
 cmp -s "$JAR" "$NEWJAR" && check ok "jar copié" "$NEWJAR" || { check ko "copie du jar"; finish; }
 SINCE=$(date '+%Y-%m-%d %H:%M:%S')
 systemctl stop "$SERVICE" && check ok "systemctl stop $SERVICE" || { check ko "systemctl stop"; finish; }
