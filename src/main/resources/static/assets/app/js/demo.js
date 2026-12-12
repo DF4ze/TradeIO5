@@ -206,7 +206,7 @@
         const list = portfolioAssets(), sum = (k) => r2(list.reduce((s, a) => s + a[k], 0)), cost = list.reduce((s, a) => s + a.quantity * a.avgBuyPrice, 0);
         const rz = sum('realizedPnl'), lat = sum('pnl'), inP = r2(rz * 0.4);
         return { period: q.get('period') || '30d', from: iso(-30), realized: rz, realizedPct: 10, realizedInPeriod: inP, realizedInPeriodPct: 4, sellsInPeriod: 3, unrealized: lat,
-          unrealizedPct: r2(lat / cost * 100), total: r2(rz + lat), totalPct: r2((rz + lat) / cost * 100), fees: sum('fees'), volume: sum('volume'), bought: sum('bought'), incomplete: false, partial: false };
+          unrealizedPct: r2(lat / cost * 100), total: r2(rz + lat), totalPct: r2((rz + lat) / cost * 100), fees: sum('fees'), feesInPeriod: r2(sum('fees') * 0.25), volume: sum('volume'), bought: sum('bought'), incomplete: false, partial: false };
       }
       if (p === '/api/portfolio/holdings') return holdings(q.get('walletId'));
       if (p === '/api/portfolio/history') return history(q.get('walletId'), q.get('period') || '30d');

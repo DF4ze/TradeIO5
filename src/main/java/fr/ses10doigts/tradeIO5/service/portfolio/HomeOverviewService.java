@@ -162,7 +162,7 @@ public class HomeOverviewService {
         Computation c = compute(user, walletId);
         LocalDate today = clock.now().atOffset(ZoneOffset.UTC).toLocalDate();
         LocalDate from = period.from(today);
-        double realized = 0, soldCost = 0, periodGain = 0, periodCost = 0, fees = 0, volume = 0, bought = 0;
+        double realized = 0, soldCost = 0, periodGain = 0, periodCost = 0, fees = 0, feesInPeriod = 0, volume = 0, bought = 0;
         int periodSells = 0;
         boolean incomplete = false;
         for (PnlLedger.Result r : c.ledgers().values()) {
@@ -172,6 +172,11 @@ public class HomeOverviewService {
             volume += r.volume();
             bought += r.bought();
             incomplete |= r.incomplete();
+            for (PnlLedger.FeeEvent e : r.feeEvents()) {
+                if (!e.at().toLocalDate().isBefore(from)) {
+                    feesInPeriod += e.amount();
+                }
+            }
             for (PnlLedger.Realization x : r.realizations()) {
                 if (!x.at().toLocalDate().isBefore(from)) {
                     periodGain += x.amount();
@@ -197,7 +202,7 @@ public class HomeOverviewService {
         return new PnlSummaryDto(period.code(), from, realized, soldCost > EPSILON ? realized / soldCost * 100.0 : null, periodGain,
                 periodCost > EPSILON ? periodGain / periodCost * 100.0 : null, periodSells, anyLatent ? unrealized : null,
                 anyLatent && heldCost > EPSILON ? unrealized / heldCost * 100.0 : null, total,
-                total != null && engaged > EPSILON ? total / engaged * 100.0 : null, fees, volume, bought, incomplete, partial);
+                total != null && engaged > EPSILON ? total / engaged * 100.0 : null, fees, feesInPeriod, volume, bought, incomplete, partial);
     }
 
     private Computation compute(User user, Long walletId) {

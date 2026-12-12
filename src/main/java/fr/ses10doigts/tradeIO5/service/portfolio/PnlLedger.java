@@ -33,9 +33,13 @@ final class PnlLedger {
     record Realization(LocalDateTime at, double amount, double cost) {
     }
 
+    /** Frais d'un trade en dollars, à sa date (pour les frais d'une période). */
+    record FeeEvent(LocalDateTime at, double amount) {
+    }
+
     /** {@code volume} = achats + ventes en dollars ; {@code bought} = achats cumulés en dollars (capital investi), frais exclus. */
     record Result(double quantity, double cost, double realized, double soldCost, double fees, double volume, double bought, int sells,
-                  boolean incomplete, List<Realization> realizations) {
+                  boolean incomplete, List<Realization> realizations, List<FeeEvent> feeEvents) {
 
         /** PRU de la quantité restante ; nul sans position. */
         Double avgPrice() {
@@ -73,8 +77,13 @@ final class PnlLedger {
         int sells = 0;
         boolean incomplete = false;
         List<Realization> realizations = new ArrayList<>();
+        List<FeeEvent> feeEvents = new ArrayList<>();
         for (Fill f : sorted) {
-            fees += f.feeUsd() + f.feeBase() * f.priceUsd();
+            double fee = f.feeUsd() + f.feeBase() * f.priceUsd();
+            fees += fee;
+            if (fee > 0) {
+                feeEvents.add(new FeeEvent(f.at(), fee));
+            }
             volume += f.qty() * f.priceUsd();
             if (f.isBuy()) {
                 bought += f.qty() * f.priceUsd();
@@ -104,6 +113,6 @@ final class PnlLedger {
                 cost = 0;
             }
         }
-        return new Result(held, cost, realized, soldCost, fees, volume, bought, sells, incomplete, realizations);
+        return new Result(held, cost, realized, soldCost, fees, volume, bought, sells, incomplete, realizations, feeEvents);
     }
 }

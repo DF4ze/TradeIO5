@@ -53,6 +53,10 @@ class PnlLedgerTest {
         assertEquals(5.0, r.fees(), 1e-9);
         assertEquals(250.0, r.volume(), 1e-9);           // 100 acheté + 150 vendu
         assertEquals(100.0, r.bought(), 1e-9);
+        // chaque frais est daté : de quoi calculer les frais d'une période
+        assertEquals(2, r.feeEvents().size());
+        assertEquals(D0, r.feeEvents().get(0).at());
+        assertEquals(3.0, r.feeEvents().get(1).amount(), 1e-9);
     }
 
     @Test

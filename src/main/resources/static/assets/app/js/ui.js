@@ -395,12 +395,13 @@
   };
   /**
    * Ligne compacte d'un exchange : nom | piste de bande + repère | exposition | puce de statut (effet en infobulle).
-   * o : { name, min, max, marginPct, value }
+   * o : { name, min, max, marginPct, value, compact } ; compact : la puce de statut devient une pastille seule (le texte reste en infobulle et pour les lecteurs d'écran).
    */
   ui.exposureRow = function (o) {
     const v = TIO.isNum(o.value) ? o.value : null;
     const st = ui.exposureStatus(v, o.min, o.max, o.marginPct);
     const chip = st ? ui.chip(st[0], st[1]) : ui.chip('Inconnue', 'unknown');
+    if (o.compact) chip.classList.add('chip--dot');
     chip.setAttribute('data-tip', st ? o.name + ' à ' + TIO.fmt.pct(v, 0) + ' : ' + st[2] + '.' : 'Exposition inconnue (solde ou cours illisible) : la bande est ignorée pour cet exchange.');
     return h('div', { class: 'xwrow', role: 'img', 'aria-label': o.name + ', exposition ' + (v === null ? 'inconnue' : TIO.fmt.pct(v, 0)) + (st ? ', ' + st[0] : '') },
       h('span', { class: 'xwrow-name' }, o.name), bandTrack(o.min, o.max, o.marginPct, v).track,

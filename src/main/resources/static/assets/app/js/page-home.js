@@ -87,7 +87,7 @@
         ui.stat('Latent', h('span', null, ui.profit(p.unrealized), h('span', { class: 'small muted' }, pct(p.unrealizedPct)))),
         total,
         size === 'L' ? ui.stat('Ventes · ' + label, String(p.sellsInPeriod)) : null,
-        size === 'L' ? ui.stat('Frais cumulés', F.usd(p.fees, 2)) : null);
+        size === 'L' ? ui.stat('Frais · ' + label, F.usd(p.feesInPeriod, 2)) : null);
     }, { hero: true, aside, info });
     onSelect(card);
     return card;
@@ -452,18 +452,24 @@
     return det ? [head, band, det] : [head, band];
   }
   /** « Détail par exchange » : une ligne d'exposition par wallet (la bande s'applique à chacun séparément) ; null hors vue « tous les portefeuilles » ou avec un seul wallet. */
+  /** Nom d'un wallet pour l'affichage : nom « joli » de l'exchange ; suffixé du nom du wallet si deux wallets partagent le même exchange. */
+  function walletLabel(w, wallets) {
+    if (!w.exchange) return w.name;
+    const nice = TIO.providerName(w.exchange);
+    return wallets.filter((x) => x.exchange === w.exchange).length > 1 && w.name ? nice + ' · ' + w.name : nice;
+  }
   function exchangeDetail(m, wallets) {
     if (!(sel.wallet === null && wallets.length > 1) || !m) return null;
     const min = m.settings.exposureMin, max = m.settings.exposureMax;
     const marginPct = TIO.isNum(m.settings.regulationMarginPct) ? m.settings.regulationMarginPct : m.limits.marginDefaultPct;
-    const body = h('div', { class: 'stack' }, ui.loading(2));
+    const body = h('div', { class: 'xdet-grid' }, ui.loading(2));
     const det = h('details', { class: 'xdetail' }, h('summary', null, 'Détail par exchange'), body);
     // chargé à la première ouverture seulement (une lecture de soldes par wallet)
     det.addEventListener('toggle', () => {
       if (!det.open || det.dataset.loaded) return;
       det.dataset.loaded = '1';
       Promise.all(wallets.map((w) => TIO.safe(TIO.getOnce('/api/portfolio/holdings' + TIO.qs({ walletId: w.id })), null)))
-        .then((hs) => TIO.mount(body, wallets.map((w, i) => ui.exposureRow({ name: w.name, min, max, marginPct, value: hs[i] ? hs[i].exposurePct : null }))));
+        .then((hs) => TIO.mount(body, wallets.map((w, i) => ui.exposureRow({ compact: true, name: walletLabel(w, wallets), min, max, marginPct, value: hs[i] ? hs[i].exposurePct : null }))));
     });
     return det;
   }
