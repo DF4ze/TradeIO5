@@ -82,6 +82,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
@@ -734,19 +735,27 @@ public class FullSimulationService {
         int[] n = {0};
         l.add(line(n, "capital", "Capital de départ", cash0, null, "$"));
         l.add(line(n, "final", "Valeur finale du wallet (stratégie)", fin, null, "$"));
+        l.add(line(n, "fees", "Frais totaux stratégie", result.totalCostUsdc(), feesText(result.totalCostUsdc(), fin, withCosts), "$"));
         l.add(line(n, "fixedFinal", "Valeur finale DCA fixe (même budget)", fix, null, "$"));
+        l.add(line(n, "fixedFees", "Frais totaux DCA fixe", result.fixedTotalCostUsdc(), feesText(result.fixedTotalCostUsdc(), fix, withCosts), "$"));
         l.add(line(n, "gain", "Gain vs DCA fixe", fin - fix, null, "$"));
         l.add(line(n, "gainPct", "Gain vs DCA fixe (% du DCA fixe)", fix > EPSILON ? 100.0 * (fin - fix) / fix : null, null, "%"));
         l.add(line(n, "return", "Rendement stratégie", cash0 > EPSILON ? 100.0 * (fin / cash0 - 1.0) : null, null, "%"));
         l.add(line(n, "fixedReturn", "Rendement DCA fixe", cash0 > EPSILON ? 100.0 * (fix / cash0 - 1.0) : null, null, "%"));
-        l.add(line(n, "fees", "Frais totaux stratégie", result.totalCostUsdc(), withCosts ? null : "non simulés", "$"));
-        l.add(line(n, "fixedFees", "Frais totaux DCA fixe", result.fixedTotalCostUsdc(), withCosts ? null : "non simulés", "$"));
         l.add(line(n, "orders", "Ordres passés", null, buys + " achats / " + sells + " ventes", null));
         l.add(line(n, "blockedCash", "Ordres bloqués par manque de cash", (double) blockedCash, null, "j"));
         if (withCosts) {
             l.add(line(n, "belowMin", "Ordres sous le minimum (reportés)", (double) belowMin, null, ""));
         }
         return l;
+    }
+
+    /** Poids des frais cumulés dans la valeur finale du wallet (nul si le wallet final est vide). */
+    private static String feesText(double fees, double finalValue, boolean withCosts) {
+        if (!withCosts) {
+            return "non simulés";
+        }
+        return finalValue > EPSILON ? String.format(Locale.FRANCE, "%.2f %% du wallet final", 100.0 * fees / finalValue) : null;
     }
 
     private static ResultLineDto line(int[] n, String key, String label, Double value, String text, String unit) {
