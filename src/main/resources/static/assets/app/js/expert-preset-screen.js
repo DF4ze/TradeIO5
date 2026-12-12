@@ -231,7 +231,8 @@
     const store = { get(k) { try { return g.localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { g.localStorage.setItem(k, v); } catch (e) { /* ignoré */ } } };
     if (root) root.classList.add('tio-main--wide');
     const sideCard = ui.card('Preset ' + cfg.title + (rg ? (rg === 'UP' ? ' · Bull' : ' · Bear') : ''), ...(opts.noSim ? [selBox] : []), presetBox);
-    sideCard.classList.add('xwork-side');
+    // « Les 2 » : le défilement est porté par la colonne englobante, pas par chaque carte (sinon ascenseurs imbriqués)
+    if (!opts.noSim) sideCard.classList.add('xwork-side');
     const split = h('div', { class: 'xsplit', role: 'separator', 'aria-orientation': 'vertical', tabindex: '0', title: 'Glisser pour redimensionner (double-clic : taille par défaut)' }, h('i'));
     const work = h('div', { class: opts.noSim ? 'stack' : 'xwork' });
     const toggle = h('button', { type: 'button', class: 'btn xwide-only' });
