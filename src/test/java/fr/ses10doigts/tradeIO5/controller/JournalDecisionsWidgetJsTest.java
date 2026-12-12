@@ -21,17 +21,20 @@ class JournalDecisionsWidgetJsTest {
     }
 
     @Test
-    @DisplayName("Widget : ui.widget autonome ajouté aux cartes (Simple et Avancé), sélecteur de portefeuille, données du Journal, rendu isolé par format")
+    @DisplayName("Widget : ui.widget autonome, au catalogue et dans les templates Simple et Avancé, sélecteur de portefeuille, données du Journal, rendu isolé par format")
     void widgetStructure() throws Exception {
         String home = js("page-home.js");
-        for (String needed : new String[] {"'Journal de décisions'", "function journalCard()", "onSelect(card)", "sel.wallet", "/api/rainbow-live/decisions",
-                "/api/rainbow-live/execution-plans", "/api/rainbow-live/bindings", "JOURNAL_DAYS = 30", "const journalView = (cells, format)", "JOURNAL_FORMATS",
+        for (String needed : new String[] {"'Journal de décisions'", "function journalCard(size)", "onSelect(card)", "sel.wallet", "/api/rainbow-live/decisions",
+                "/api/rainbow-live/execution-plans", "/api/rainbow-live/bindings", "JOURNAL_DAYS = 30", "const journalView = (cells, format, size)", "JOURNAL_FORMATS",
                 "TIO.journalCore.buildDays", "TIO.journalCore.window", "'/app/journal?day='", "ui.bubble(", "'aria-label'", "class: 'cal'", "class: 'cal-leg note'"}) {
             assertTrue(home.contains(needed), "manquant dans page-home.js : " + needed);
         }
-        int basic = home.indexOf("const cards = [");
-        int advanced = home.indexOf("if (adv) cards.push(");
-        assertTrue(basic > 0 && home.substring(basic, advanced).contains("journalCard()"), "carte visible dans tous les modes (avant le bloc Avancé)");
+        assertTrue(home.contains("build: journalCard"), "widget inscrit au catalogue de l'accueil");
+        String layout = js("home-layout.js");
+        int simple = layout.indexOf("simple: [");
+        int advanced = layout.indexOf("advanced: [");
+        assertTrue(simple > 0 && advanced > simple && layout.substring(simple, advanced).contains("['journal'")
+                && layout.substring(advanced).contains("['journal'"), "widget présent dans les templates Simple et Avancé");
         for (String label : new String[] {"'Achat'", "'Renforcé'", "'Vente'", "'Reporté'", "'Bloqué'", "'Sans action'", "'Pas de décision'"}) {
             assertTrue(home.contains(label), "légende : " + label);
         }
