@@ -8,7 +8,7 @@
   const ZONES = ['Extrême bas', 'X2', 'X1', 'X0,5', "Pas d'achat", 'Extrême haut'];
   const TRENDS = ['—', 'UP', 'DOWN'];
   const STATES = ['—', 'UP', 'DOWN', 'RANGE'];
-  const DEFAULTS = { bands: true, markers: true, phases: true, fixed: true, ath: true, panels: { bag: true, pnl: true, expo: true, wallet: true, dd: true, epi: true, score: true, sub: true, raw: true, sma: true }, ols: true };
+  const DEFAULTS = { bands: true, markers: true, phases: true, fixed: true, ath: true, bagQty: true, reserve: true, pru: true, panels: { bag: true, pnl: true, expo: true, wallet: true, dd: true, epi: true, score: true, sub: true, raw: true, sma: true }, ols: true };
 
   const PROFILE_LABELS = { PRUDENT: 'Prudent', BALANCED: 'Équilibré', DYNAMIC: 'Dynamique', FULL: 'Full' };
   const SIDE_MIN = 72; // largeur minimale commune des échelles de prix (px)
@@ -259,6 +259,7 @@
       panelsBox.appendChild(box);
       if (name === 'price') box.insertBefore(h('div', { class: 'small muted xc-hint' }, 'Shift+clic = mesurer (2 clics) · Ctrl+clic (début) puis Ctrl+clic (fin) = totaux achats / ventes de la zone · clic ou Échap = effacer'), grip);
       const chart = LW.createChart(body, baseOptions());
+      if (height >= 60) TIO.ui.autoScaleButton(chart, body); // pas sur les pistes (régimes, épisodes) : échelle fixe
       panels[name] = { name, box, body, chart, series: {} };
       return panels[name];
     }
@@ -274,7 +275,7 @@
     }
     const price = panel('price', 'Cours', 360), score = panel('score', 'Score de régression [−1 ; +1] (seuils ENTER / EXIT)', 130),
       rawT = track('rawT', 'Régime de régression · brut (avant confirmation)'), regT = track('regT', 'Régime de régression · appliqué'),
-      smaT = track('smaT', 'Régime SMA (prix vs SMA ± k × ATR)'), bag = panel('bag', 'Taille du bag : quantité d’actif (axe droit, unités de l’actif), réserve moon, valeur en $ (axe gauche)', 150),
+      smaT = track('smaT', 'Régime SMA (prix vs SMA ± k × ATR)'), bag = panel('bag', 'Taille du bag : quantité et réserve moon (axe droit) · valeur $ et coût de revient $ (axe gauche) : valeur au-dessus du coût = gain latent', 150),
       pnl = panel('pnl', 'PnL ($ à gauche, % du capital à droite)', 170), expo = panel('expo', 'Exposition ($ à gauche, % du capital à droite)', 160),
       wal = panel('wallet', 'Wallet stratégie vs DCA fixe (USDC)', 200), ddp = panel('dd', 'Drawdown (%) · signalement seul, aucun effet sur les ordres', 140),
       epi = track('epi', 'Épisodes (couleur = PnL · survol = détail de la zone)');
@@ -297,6 +298,7 @@
     S.candle = price.chart.addCandlestickSeries({ upColor: C.up, downColor: C.down, borderVisible: false, wickUpColor: C.up, wickDownColor: C.down, priceLineVisible: false });
     const bandSpec = [['sma', C.muted, 1, 0], ['down2', C.s3, 2, 0], ['down1', rgba(C.s3, 0.65), 1, 0], ['up1', rgba(C.s1, 0.7), 1, 0], ['up2', rgba(C.s0, 0.8), 1, 0], ['up3', C.s0, 2, 0], ['ath', C.warn, 1, 2]];
     bandSpec.forEach(([k, c, w, st]) => { S[k] = line(price, c, w, st); });
+    S.pru = line(price, C.text, 2, 2); // prix de revient moyen de la position détenue
     const WIN_COLORS = ['#2a78d6', '#eb6834', '#6250d6'];
     score.series.hist = score.chart.addHistogramSeries({ priceLineVisible: false, lastValueVisible: false, priceFormat: { type: 'price', precision: 2, minMove: 0.01 },
       autoscaleInfoProvider: () => ({ priceRange: { minValue: -scoreRange, maxValue: scoreRange } }) });
@@ -308,6 +310,7 @@
     trendBandSpec.forEach(([k, c, w, st]) => { S[k] = line(price, c, w, st); });
     bag.chart.applyOptions({ leftPriceScale: { visible: true, borderVisible: true, borderColor: C.line, minimumWidth: SIDE_MIN } });
     bag.series.value = bag.chart.addLineSeries({ priceScaleId: 'left', color: C.up, lineWidth: 1, lineStyle: 0, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, title: 'valeur $', priceFormat: { type: 'price', precision: 0, minMove: 1 } });
+    bag.series.cost = line(bag, C.text, 1, 2, 'coût $', 'left'); // même axe que la valeur : leur croisement ne dépend pas du zoom
     bag.series.pos = line(bag, C.accent, 2, 0, 'bag'); bag.series.reserve = line(bag, C.warn, 1, 2, 'réserve moon');
     pnl.series.realized = line(pnl, C.up, 2, 0, 'réalisé', 'left'); pnl.series.potential = line(pnl, C.sim, 2, 0, 'potentiel', 'left');
     pnl.series.total = line(pnl, C.text, 2, 0, 'total', 'left'); pnl.series.fixed = line(pnl, C.muted, 1, 2, 'DCA fixe', 'left');
@@ -417,7 +420,7 @@
       g.setTimeout(drawEpisodes, 0);
     }
     // ligne verticale du curseur reproduite sur tous les graphiques ; la ligne horizontale (prix) reste sur le graphique survolé seul
-    const anchorOf = (p) => p.series.candle || p.series.hist || p.series.bar || p.series.pos || p.series.total || p.series.strategy || p.series.base;
+    const anchorOf = (p) => p.series.candle || p.series.hist || p.series.bar || p.series.value || p.series.total || p.series.strategy || p.series.base;
     // seul le graphique réellement survolé pilote les autres : les événements de crosshair émis (en différé) par setCrosshairPosition
     // sur les graphiques suiveurs ne doivent pas repartir en sens inverse (sinon l'horizontale du graphique survolé saute)
     let crossSrc = null, crossBusy = false, hoverSrc = null;
@@ -481,6 +484,7 @@
       place(price,
         sw('SMA et Bandes', () => state.bands, (v) => { state.bands = v; }, 'band'),
         sw('Ligne ATH', () => state.ath, (v) => { state.ath = v; }, 'rb'),
+        sw('Prix de revient', () => state.pru, (v) => { state.pru = v; }, 'rb'),
         sw('Marqueurs', () => state.markers, (v) => { state.markers = v; }),
         sw('Phases UP / DOWN', () => state.phases, (v) => { state.phases = v; }),
         sw('Droites de régression au survol', () => state.ols, (v) => { state.ols = v; }, 'tb'));
@@ -489,7 +493,10 @@
         sw('Afficher', () => state.panels.score, (v) => { state.panels.score = v; }, 'tb'));
       place(rawT, sw('Afficher', () => state.panels.raw, (v) => { state.panels.raw = v; }, 'tb'));
       place(smaT, sw('Afficher', () => state.panels.sma, (v) => { state.panels.sma = v; }, 'tb'));
-      place(bag, sw('Afficher', () => state.panels.bag, (v) => { state.panels.bag = v; }, 'rb'));
+      place(bag,
+        sw('Bag', () => state.bagQty, (v) => { state.bagQty = v; }, 'rb'),
+        sw('Réserve moon', () => state.reserve, (v) => { state.reserve = v; }, 'rb'),
+        sw('Afficher', () => state.panels.bag, (v) => { state.panels.bag = v; }, 'rb'));
       place(pnl,
         sw('Courbe DCA fixe (budget égal)', () => state.fixed, (v) => { state.fixed = v; }, 'rb'),
         sw('Afficher', () => state.panels.pnl, (v) => { state.panels.pnl = v; }, 'rb'));
@@ -502,7 +509,7 @@
     function buildLegend() {
       const rb = data && data.cols && data.cols.sma;
       const items = [];
-      if (rb) items.push(dot(C.muted, 'SMA'), dot(C.s3, 'DOWN2 / DOWN1'), dot(C.s1, 'UP1'), dot(C.s0, 'UP2 / UP3'), dot(C.warn, 'ATH'),
+      if (rb) items.push(dot(C.muted, 'SMA'), dot(C.s3, 'DOWN2 / DOWN1'), dot(C.s1, 'UP1'), dot(C.s0, 'UP2 / UP3'), dot(C.warn, 'ATH'), dot(C.text, 'prix de revient moyen'),
         dot(C.up, 'achat zone'), dot(C.sim, 'achat déclenché'), dot(C.down, 'vente'), dot(C.warn, 'To the moon'), dot(C.s1, 'stop moon'),
         h('span', { class: 'row' }, h('i', { class: 'xc-dot xc-diamond', style: { background: ARM_COLORS.buy } }), 'trailing-stop achat armé'),
         h('span', { class: 'row' }, h('i', { class: 'xc-dot xc-diamond', style: { background: ARM_COLORS.sell } }), 'trailing-stop vente armé'));
@@ -543,6 +550,23 @@
 
     const series = (arr) => data.d.map((t, i) => ({ time: t, value: arr[i] })).filter((p) => p.value !== null && p.value !== undefined);
 
+    /**
+     * Prix de revient moyen pondéré = coût de la position / quantité ; une vente ne le change pas. Position nulle : courbe coupée
+     * (lightweight-charts relie par-dessus les jours sans valeur : le dernier point avant le trou est rendu transparent).
+     */
+    function pruSeries(c) {
+      const out = [];
+      let last = -1;
+      data.d.forEach((t, i) => {
+        const q = c.pos[i], v = c.bagValue[i], pot = c.potential[i];
+        if (!(q > 1e-12) || v === null || v === undefined || pot === null || pot === undefined) return;
+        if (out.length && last !== i - 1) out[out.length - 1].color = 'rgba(0,0,0,0)';
+        out.push({ time: t, value: (v - pot) / q });
+        last = i;
+      });
+      return out;
+    }
+
     function apply() {
       if (!data) return;
       const cols = data.cols, hasRb = !!cols.sma, hasWallet = !!data.wallet, hasTb = !!cols.tSma;
@@ -560,6 +584,8 @@
       show(score, hasTb, P.score); show(rawT, hasTb, P.raw); show(smaT, hasTb, P.sma);
       regT.box.hidden = !(hasTb && (P.score || P.raw));
       score.series.sub.forEach((q) => q.applyOptions({ visible: hasTb && P.sub }));
+      S.pru.applyOptions({ visible: hasRb && !!state.pru });
+      bag.series.pos.applyOptions({ visible: !!state.bagQty }); bag.series.reserve.applyOptions({ visible: !!state.reserve });
       pnl.series.fixed.applyOptions({ visible: !!state.fixed }); pnl.series.fixedPct.applyOptions({ visible: !!state.fixed });
       drawOls(olsIdx);
       const has = { band: hasRb || hasTb, rb: hasRb, wallet: hasWallet, tb: hasTb, sim: !!walletX };
@@ -734,7 +760,7 @@
         foreignPrims.forEach((x) => x.series.detachPrimitive(x.prim)); foreignPrims = [];
         if (!data) return;
         const col = rgba(C.muted, 0.38);
-        [[S.candle, price, assetUntil], [bag.series.pos, bag, assetUntil], [pnl.series.total, pnl, assetUntil], [expo.series.total, expo, assetUntil],
+        [[S.candle, price, assetUntil], [bag.series.value, bag, assetUntil], [pnl.series.total, pnl, assetUntil], [expo.series.total, expo, assetUntil],
           [wal.series.strategy, wal, walletUntil], [ddp.series.base, ddp, walletUntil]].forEach(([sr, pn, until]) => {
           if (!until) return;
           const prim = new ForeignPrimitive(pn.chart, data.d, String(until).slice(0, 10), col);
@@ -787,8 +813,11 @@
           const ttl = score.box.querySelector('.xc-title');
           if (ttl) (ttl.querySelector('.xc-ttext') || ttl).textContent = 'Score de régression · seuils ENTER ±' + F.num(tp.enter, 2) + ' (tirets), EXIT ±' + F.num(tp.exit, 2) + ' (pointillés)';
         } else { ['tSma', 'tUp', 'tDn'].forEach((k) => S[k].setData([])); regT.series.bar.setData([]); rawT.series.bar.setData([]); smaT.series.bar.setData([]); score.series.hist.setData([]); score.series.sub.forEach((q) => q.setData([])); }
+        S.pru.setData(c.pos ? pruSeries(c) : []);
         if (c.pos) {
           bag.series.pos.setData(series(c.pos)); bag.series.reserve.setData(series(c.reserve)); bag.series.value.setData(series(c.bagValue));
+          // coût de revient de la position détenue = valeur − gain latent
+          bag.series.cost.setData(series(c.bagValue.map((v, i) => (v === null || v === undefined || c.potential[i] === null || c.potential[i] === undefined ? null : v - c.potential[i]))));
           // l'axe du bag est en unités de l'actif (ex. 0,0034 BTC) : 2 décimales fixes l'affichaient « 0.00 »
           const bagMax = Math.max(0, ...c.pos.filter(Number.isFinite), ...c.reserve.filter(Number.isFinite));
           const prec = bagMax >= 100 ? 0 : bagMax >= 1 ? 2 : bagMax >= 0.01 ? 4 : bagMax >= 0.0001 ? 6 : 8;
@@ -818,7 +847,7 @@
         shade = new ShadePrimitive(price.chart, data.d, data.trend, data.active, { off: rgba(C.muted, 0.16), up: rgba(C.up, 0.07), down: rgba(C.down, 0.07) });
         S.candle.attachPrimitive(shade);
         // zones hors régime testé grisées aussi sur Bag / PnL / Exposition (la vue Affectation n'en a aucune : rien n'est dessiné)
-        [[bag, bag.series.pos], [pnl, pnl.series.total], [expo, expo.series.total]].forEach(([pn, sr]) => {
+        [[bag, bag.series.value], [pnl, pnl.series.total], [expo, expo.series.total]].forEach(([pn, sr]) => {
           const prim = new ShadePrimitive(pn.chart, data.d, data.trend, data.active, { off: rgba(C.muted, 0.16), up: null, down: null });
           prim.opts.phases = false;
           sr.attachPrimitive(prim);

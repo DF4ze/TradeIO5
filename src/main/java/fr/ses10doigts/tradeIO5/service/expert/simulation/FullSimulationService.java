@@ -82,7 +82,6 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
@@ -471,8 +470,7 @@ public class FullSimulationService {
                 metas.stream().map(FullLinkMetaDto::foreignUntil).filter(java.util.Objects::nonNull).max(LocalDate::compareTo).orElse(null));
         FullSeriesDto series = series(result, links);
         DrawdownDto drawdown = drawdown(series, userModulation.profileOf(user), modulationControl.current());
-        List<ResultLineDto> lines = lines(result, cash0, withCosts);
-        addDrawdownLines(lines, drawdown);
+        List<ResultLineDto> lines = ResultTable.build(result, drawdown, withCosts);
         meta.warnings().add("Drawdown mesuré sur la plage simulée (valeur totale du wallet, cash USDC inclus) ; plus haut initial = capital de "
                 + "départ ; signalement seul, aucun effet sur les ordres.");
         return new FullSimulationResultDto(meta, series, assetCharts(result, links, dsByLink), lines, episodes, drawdown);
@@ -603,17 +601,6 @@ public class FullSimulationService {
         return new DrawdownMeasureDto(m.maxPct(), m.peakDay(), m.troughDay(), m.recoveryDay(), m.longestUnderwaterDays(), m.lastPct());
     }
 
-    private static void addDrawdownLines(List<ResultLineDto> lines, DrawdownDto dd) {
-        int[] n = {lines.size()};
-        lines.add(line(n, "maxDrawdown", "Drawdown max stratégie", dd.strategyMeasure().maxPct(), null, "%"));
-        lines.add(line(n, "fixedMaxDrawdown", "Drawdown max DCA fixe", dd.fixedMeasure().maxPct(), null, "%"));
-        if (dd.defaultProfile() != null) {
-            DrawdownVerdictDto v = dd.verdicts().stream().filter(x -> x.profile().equals(dd.defaultProfile())).findFirst().orElseThrow();
-            lines.add(line(n, "drawdownVerdict", "Plafond de drawdown du profil (" + v.profile() + ", " + v.capPct() + " %)", null,
-                    v.respected() ? "respecté" : "dépassé le " + v.firstBreachDay(), null));
-        }
-    }
-
     // ---------------------------------------------------------------- assemblage du résultat
 
     private static FullSeriesDto series(MultiLinkReplayEngine.Result result, List<MultiLinkReplayEngine.Link> links) {
@@ -721,45 +708,6 @@ public class FullSimulationService {
         String outcome = cost == null ? "OK" : cost.outcome();
         return new FullOrderDto(day.toString(), ld.action().name(), amount, qty, outcome, "OK".equals(outcome) ? null : outcome,
                 cost == null ? 0.0 : cost.costUsdc());
-    }
-
-    private static List<ResultLineDto> lines(MultiLinkReplayEngine.Result result, double cash0, boolean withCosts) {
-        long buys = result.linkDays().stream().filter(x -> x.action() == RainbowLiveAction.BUY).count();
-        long sells = result.linkDays().stream().filter(x -> x.action() == RainbowLiveAction.SELL).count();
-        long blockedCash = result.linkDays().stream().filter(x -> x.action() == RainbowLiveAction.NONE
-                && x.wantedAction() != RainbowLiveAction.NONE && x.blockReason() == LiveBlockReason.INSUFFICIENT_CASH).count();
-        long belowMin = result.costDays().stream().filter(x -> "BELOW_MIN".equals(x.outcome())).count();
-        double fin = result.finalValue();
-        double fix = result.fixedFinalValue();
-        List<ResultLineDto> l = new ArrayList<>();
-        int[] n = {0};
-        l.add(line(n, "capital", "Capital de départ", cash0, null, "$"));
-        l.add(line(n, "final", "Valeur finale du wallet (stratégie)", fin, null, "$"));
-        l.add(line(n, "fees", "Frais totaux stratégie", result.totalCostUsdc(), feesText(result.totalCostUsdc(), fin, withCosts), "$"));
-        l.add(line(n, "fixedFinal", "Valeur finale DCA fixe (même budget)", fix, null, "$"));
-        l.add(line(n, "fixedFees", "Frais totaux DCA fixe", result.fixedTotalCostUsdc(), feesText(result.fixedTotalCostUsdc(), fix, withCosts), "$"));
-        l.add(line(n, "gain", "Gain vs DCA fixe", fin - fix, null, "$"));
-        l.add(line(n, "gainPct", "Gain vs DCA fixe (% du DCA fixe)", fix > EPSILON ? 100.0 * (fin - fix) / fix : null, null, "%"));
-        l.add(line(n, "return", "Rendement stratégie", cash0 > EPSILON ? 100.0 * (fin / cash0 - 1.0) : null, null, "%"));
-        l.add(line(n, "fixedReturn", "Rendement DCA fixe", cash0 > EPSILON ? 100.0 * (fix / cash0 - 1.0) : null, null, "%"));
-        l.add(line(n, "orders", "Ordres passés", null, buys + " achats / " + sells + " ventes", null));
-        l.add(line(n, "blockedCash", "Ordres bloqués par manque de cash", (double) blockedCash, null, "j"));
-        if (withCosts) {
-            l.add(line(n, "belowMin", "Ordres sous le minimum (reportés)", (double) belowMin, null, ""));
-        }
-        return l;
-    }
-
-    /** Poids des frais cumulés dans la valeur finale du wallet (nul si le wallet final est vide). */
-    private static String feesText(double fees, double finalValue, boolean withCosts) {
-        if (!withCosts) {
-            return "non simulés";
-        }
-        return finalValue > EPSILON ? String.format(Locale.FRANCE, "%.2f %% du wallet final", 100.0 * fees / finalValue) : null;
-    }
-
-    private static ResultLineDto line(int[] n, String key, String label, Double value, String text, String unit) {
-        return new ResultLineDto(++n[0], key, label, value, text, unit);
     }
 
     // ---------------------------------------------------------------- outils

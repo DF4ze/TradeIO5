@@ -131,8 +131,7 @@
         h('div', { class: 'small muted' }, F.dayLong(m.from) + ' → ' + F.dayLong(m.to) + ' · capital ' + F.usd(m.cash0, 0) + ' · ' + m.links.map((l) => l.asset + ' (' + l.usedSource + ', ' + l.candles + ' bougies)').join(' · ')),
         res.drawdown ? h('div', { class: 'row' }, ddChip) : null,
         warnPanel(m.warnings || []),
-        h('div', { class: 'scroll-x' }, h('table', { class: 'tbl' }, h('tbody', null, (res.lines || []).map((l) => h('tr', null, h('td', { class: 'muted' }, l.label),
-          h('td', { class: 'num' }, l.value === null || l.value === undefined ? (l.text || F.dash) : (l.unit === '$' ? F.usd(l.value, Math.abs(l.value) >= 1000 ? 0 : 2) : l.unit === '%' ? F.pct(l.value, 1) : F.num(l.value, 2)) + (l.text ? ' · ' + l.text : ''))))))));
+        recapTable(res));
       showAssets(res);
       renderParams(res);
       const paintVerdict = () => {
@@ -150,6 +149,28 @@
       renderReport(res.episodes, null);
     }
 
+
+    // ------------------------------------------------------------ récapitulatif : une colonne par actif, puis le total
+    const RECAP_FMT = { $: (v) => F.usd(v, Math.abs(v) >= 1000 ? 0 : 2), '%': (v) => F.pct(v, 1), q: F.qty, px: F.price, j: (v) => F.num(v, 0) + ' j', '': (v) => F.num(v, 0) };
+    const RECAP_SIGNED = ['pnl', 'fixedPnl', 'gain', 'gainPct', 'return', 'fixedReturn', 'returnOnBought'];
+    function recapCell(l, c, total) {
+      const has = c && c.value !== null && c.value !== undefined;
+      const txt = c && c.text;
+      return h('td', { class: 'num' + (total ? ' xrecap__total' : '') + (has && RECAP_SIGNED.includes(l.key) ? ' ' + TIO.sign(c.value) : '') },
+        has ? (RECAP_FMT[l.unit] || ((v) => F.num(v, 2)))(c.value) + (txt ? ' · ' + txt : '') : (txt || F.dash));
+    }
+    function recapTable(res) {
+      const assets = [...new Set(res.meta.links.map((l) => l.asset))];
+      const trs = [];
+      let theme = null;
+      (res.lines || []).forEach((l) => {
+        if (l.theme !== theme) { theme = l.theme; trs.push(h('tr', { class: 'xrecap__theme' }, h('th', { colspan: assets.length + 2, scope: 'colgroup' }, theme))); }
+        trs.push(h('tr', null, h('td', { class: 'muted' }, l.label), assets.map((a) => recapCell(l, (l.assets || {})[a], false)), recapCell(l, l, true)));
+      });
+      return h('div', { class: 'scroll-x' }, h('table', { class: 'tbl xrecap' },
+        h('thead', null, h('tr', null, h('th', null, ''), assets.map((a) => h('th', { class: 'num' }, a)), h('th', { class: 'num xrecap__total' }, 'Total'))),
+        h('tbody', null, trs)));
+    }
 
     // ------------------------------------------------------------ graphique Rainbow de l'actif (même composant que l'onglet Rainbow)
     const assetSel = h('select', { 'aria-label': 'Actif affiché' });

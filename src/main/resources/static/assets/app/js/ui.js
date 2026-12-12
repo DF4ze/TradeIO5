@@ -229,6 +229,24 @@
 
   // ---------- infobulles : un seul style (.tip), deux usages ----------
   // survol (graphiques) : ui.tooltip(wrap) -> {show(x,y,lines), hide()}
+  /**
+   * Bouton « A » (échelle automatique, comme TradingView) posé dans le coin bas droit d'un graphique Lightweight Charts :
+   * rétablit l'auto-échelle des deux axes de prix ; mis en évidence quand elle est désactivée. Retourne le bouton.
+   */
+  ui.autoScaleButton = function (chart, host) {
+    const SIDES = ['left', 'right'];
+    const btn = h('button', { type: 'button', class: 'autoscale', title: 'Échelle automatique', 'aria-label': 'Rétablir l’échelle automatique' }, 'A');
+    const refresh = () => g.requestAnimationFrame(() => {
+      if (btn.isConnected) btn.classList.toggle('is-off', SIDES.some((s) => chart.priceScale(s).options().autoScale === false));
+    });
+    btn.addEventListener('click', () => { SIDES.forEach((s) => chart.priceScale(s).applyOptions({ autoScale: true })); refresh(); });
+    // le bouton ne doit pas déclencher les outils du graphique (mesure, sélection)
+    ['pointerdown', 'mousedown', 'click', 'dblclick'].forEach((t) => btn.addEventListener(t, (e) => e.stopPropagation()));
+    ['pointerup', 'wheel', 'dblclick', 'touchend'].forEach((t) => host.addEventListener(t, refresh, { passive: true }));
+    host.style.position = 'relative';
+    host.appendChild(btn);
+    return btn;
+  };
   ui.tipEl = function (extra) { return h('div', Object.assign({ class: 'tip hidden', role: 'status' }, extra || {})); };
   ui.tooltip = function (wrap) {
     const tip = ui.tipEl();

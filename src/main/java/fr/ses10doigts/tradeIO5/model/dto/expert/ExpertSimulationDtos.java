@@ -107,8 +107,19 @@ public final class ExpertSimulationDtos {
                            WalletDto wallet, List<SetDto> sets, Map<String, Number> trendParams) {
     }
 
-    /** Ligne de la fenêtre de résultats (tableau du pine) : {@code value} numérique ou {@code text}. */
-    public record ResultLineDto(int index, String key, String label, Double value, String text, String unit) {
+    /**
+     * Ligne de la fenêtre de résultats (tableau du pine) : {@code value} numérique ou {@code text} (= total du wallet).
+     * Simulateur complet : {@code theme} regroupe les lignes, {@code assets} détaille par actif (cellule absente = non ventilable).
+     */
+    public record ResultLineDto(int index, String key, String label, Double value, String text, String unit,
+                                String theme, Map<String, CellDto> assets) {
+
+        public ResultLineDto(int index, String key, String label, Double value, String text, String unit) {
+            this(index, key, label, value, text, unit, null, Map.of());
+        }
+    }
+
+    public record CellDto(Double value, String text) {
     }
 
     public record SimulationResultDto(MetaDto meta, EligibilityDto eligibility, List<PhaseDto> phases, List<SwitchDto> switches,

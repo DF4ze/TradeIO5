@@ -101,6 +101,7 @@
     const badge = TIO.ui.tipEl({ style: { left: '50%', top: '12px', transform: 'translateX(-50%)' } });
     container.style.position = 'relative';
     container.appendChild(badge);
+    const autoBtn = TIO.ui.autoScaleButton(chart, container);
     let anchor = null;
     function point(e) {
       const r = container.getBoundingClientRect();
@@ -157,7 +158,7 @@
         price.setMarkers(markers.concat(sim, virtual).sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0)));
         chart.timeScale().fitContent();
       },
-      destroy() { ro.disconnect(); chart.remove(); },
+      destroy() { ro.disconnect(); autoBtn.remove(); chart.remove(); },
     };
   };
 })(window);
