@@ -2,8 +2,8 @@
 statut: decision
 sujet: accès des amis via tunnel SSH, création de comptes par l'admin
 cree_le: 2026-11-11
-modifié_le: 2026-12-04
-empreinte: 9b7d264357
+modifié_le: 2026-12-12
+empreinte: 4801c764e9
 ---
 # Accès des amis : tunnel SSH et comptes créés par l'admin
 
@@ -13,9 +13,9 @@ empreinte: 9b7d264357
 - **Rôle des amis** : `ROLE_USER` uniquement (pas de rôle « lecture seule » pour l'instant).
 - **Mot de passe** : généré par le serveur, affiché une seule fois à l'admin.
 - **E-mail** : adresse réelle saisie par l'admin à la création, vérifiée par lien ([`notifications.md`](notifications.md)).
-- **Login VPS** : identique au `username` TradeIO (pas de colonne séparée).
+- **Login** : majuscules et minuscules acceptées, unicité sans tenir compte de la casse. Compte VPS = `username` en minuscules (pas de colonne séparée).
 - **Clé publique** : l'ami l'envoie à l'admin, qui la colle dans l'onglet Utilisateurs (V1). Invitation automatique : plus tard.
-- **Package client** : le serveur fournit un zip (scripts + `tradeio.conf` prérempli pour le compte).
+- **Package client** : le serveur fournit un zip (scripts + `tradeio.conf` prérempli pour le compte). Convivial : racine réduite au lanceur et au mode d'emploi, raccourci avec l'icône TradeIO.
 - **Suppression** : désactivation par défaut, suppression explicite (VPS d'abord, puis app).
 - **Archivage pour inactivité** : sans effet sur l'accès VPS.
 - **Inscription publique** : fermée par défaut (`tradeio.signup.enabled`) ; liens d'inscription masqués.

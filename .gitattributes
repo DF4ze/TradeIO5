@@ -1,2 +1,5 @@
 *.sh text eol=lf
 *.sql text eol=lf
+tools/ssh-client/**/*.bat text eol=crlf
+tools/ssh-client/**/*.ps1 text eol=crlf
+tools/ssh-client/*.txt text eol=crlf

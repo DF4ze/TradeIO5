@@ -63,6 +63,8 @@ class SshAccessServiceTest {
         });
         when(users.findById(anyLong())).thenAnswer(i -> Optional.ofNullable(db.get(i.<Long>getArgument(0))));
         when(users.findAll()).thenAnswer(i -> new java.util.ArrayList<>(db.values()));
+        when(users.existsByUsernameIgnoreCase(any())).thenAnswer(i -> db.values().stream()
+                .anyMatch(u -> u.getUsername().equalsIgnoreCase(i.getArgument(0))));
         when(users.existsByUsername(any())).thenAnswer(i -> db.values().stream().anyMatch(u -> u.getUsername().equals(i.getArgument(0))));
         when(users.existsByEmailIgnoreCase(any())).thenAnswer(i -> db.values().stream().anyMatch(u -> u.getEmail().equalsIgnoreCase(i.getArgument(0))));
         emails = mock(EmailVerificationService.class);
@@ -237,5 +239,16 @@ class SshAccessServiceTest {
         assertTrue(conf.contains("LOCAL_PORT=18080"));
         assertTrue(conf.contains("REMOTE=127.0.0.1:9003"));
         assertThrows(ResponseStatusException.class, () -> service.clientConf(create("bob", false)));
+    }
+
+    @Test
+    void loginAvecMajusculesCompteVpsEnMinuscules() {
+        Long id = create("Max", true);
+        assertEquals("Max", db.get(id).getUsername());
+        service.registerKey("admin", id, KEY);
+        assertTrue(provisionerSpy.list().stream().anyMatch(a -> a.login().equals("max")));
+        assertTrue(service.clientConf(id).contains("SSH_USER=tio_max\n"));
+        assertTrue(service.reconcile("admin").orphanVpsAccounts().isEmpty());
+        assertThrows(ResponseStatusException.class, () -> create("max", true));
     }
 }

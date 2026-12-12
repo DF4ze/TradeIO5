@@ -91,7 +91,7 @@ public class SshAccessService {
         return "# TradeIO - config client tunnel SSH (utilisateur " + u.getUsername() + ")\n"
                 + "HOST=" + props.getHost() + "\n"
                 + "PORT=" + props.getPort() + "\n"
-                + "SSH_USER=tio_" + u.getUsername() + "\n"
+                + "SSH_USER=tio_" + vpsLogin(u) + "\n"
                 + "LOCAL_PORT=" + props.getLocalPort() + "\n"
                 + "REMOTE=" + props.getRemote() + "\n"
                 + "URL=" + props.getUrl() + "\n"
@@ -116,7 +116,7 @@ public class SshAccessService {
         if (login.length() > USERNAME_MAX || !SshInputValidator.isValidLogin(login)) {
             audit(actor, login, AdminActionOutcome.REFUSED, "event", "CREATE_REFUSED", "reason", "login invalide");
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Login invalide (a-z0-9, 3 à 20 caractères, commence par une lettre)");
+                    "Login invalide (lettres et chiffres, 3 à 20 caractères, commence par une lettre)");
         }
         String email;
         try {
@@ -129,7 +129,7 @@ public class SshAccessService {
             audit(actor, login, AdminActionOutcome.REFUSED, "event", "CREATE_REFUSED", "reason", "e-mail déjà utilisé");
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Adresse e-mail déjà utilisée");
         }
-        if (userRepository.existsByUsername(login)) {
+        if (userRepository.existsByUsernameIgnoreCase(login)) {
             audit(actor, login, AdminActionOutcome.REFUSED, "event", "CREATE_REFUSED", "reason", "existe déjà");
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Utilisateur déjà existant : " + login);
         }
@@ -153,9 +153,9 @@ public class SshAccessService {
         String key;
         try {
             key = SshInputValidator.requirePublicKey(publicKey);
-            provisioner.add(u.getUsername(), key);
+            provisioner.add(vpsLogin(u), key);
             if (!u.isEnabled()) {
-                provisioner.disable(u.getUsername());
+                provisioner.disable(vpsLogin(u));
             }
         } catch (SshProvisioningException e) {
             return fail(actor, u, "ADD", e, null);
@@ -176,7 +176,7 @@ public class SshAccessService {
             SshProvisioningException failure = null;
             if (hasVps) {
                 try {
-                    provisioner.disable(u.getUsername());
+                    provisioner.disable(vpsLogin(u));
                 } catch (SshProvisioningException e) {
                     failure = e;
                 }
@@ -197,7 +197,7 @@ public class SshAccessService {
         userRepository.save(u);
         if (hasVps) {
             try {
-                provisioner.enable(u.getUsername());
+                provisioner.enable(vpsLogin(u));
             } catch (SshProvisioningException e) {
                 return fail(actor, u, "ENABLE", e, null);
             }
@@ -213,7 +213,7 @@ public class SshAccessService {
         guardSelf(actor, u);
         if (u.getSshStatus() != SshAccessStatus.NONE) {
             try {
-                provisioner.del(u.getUsername());
+                provisioner.del(vpsLogin(u));
             } catch (SshProvisioningException e) {
                 fail(actor, u, "DELETE", e, null);
                 throw toHttp(e);
@@ -235,16 +235,16 @@ public class SshAccessService {
             return toAccess(u);
         }
         try {
-            boolean present = provisioner.list().stream().anyMatch(a -> a.login().equals(u.getUsername()));
+            boolean present = provisioner.list().stream().anyMatch(a -> a.login().equals(vpsLogin(u)));
             if (!present) {
                 setStatus(u, SshAccessStatus.PENDING_KEY, null);
                 audit(actor, u.getUsername(), AdminActionOutcome.OK, "event", "SYNC", "result", "absent => PENDING_KEY");
                 return toAccess(u);
             }
             if (u.isEnabled()) {
-                provisioner.enable(u.getUsername());
+                provisioner.enable(vpsLogin(u));
             } else {
-                provisioner.disable(u.getUsername());
+                provisioner.disable(vpsLogin(u));
             }
         } catch (SshProvisioningException e) {
             return fail(actor, u, "SYNC", e, null);
@@ -264,14 +264,14 @@ public class SshAccessService {
         }
         Map<String, Account> byLogin = accounts.stream().collect(Collectors.toMap(Account::login, Function.identity(), (a, b) -> a));
         List<User> users = userRepository.findAll();
-        Set<String> usernames = users.stream().map(User::getUsername).collect(Collectors.toSet());
+        Set<String> usernames = users.stream().map(SshAccessService::vpsLogin).collect(Collectors.toSet());
         List<String> orphans = accounts.stream().map(Account::login).filter(l -> !usernames.contains(l)).sorted().toList();
         List<String> missing = new java.util.ArrayList<>();
         List<String> mismatches = new java.util.ArrayList<>();
         List<String> pending = new java.util.ArrayList<>();
         for (User u : users) {
             SshAccessStatus st = u.getSshStatus();
-            Account a = byLogin.get(u.getUsername());
+            Account a = byLogin.get(vpsLogin(u));
             if (st == SshAccessStatus.PENDING_KEY) {
                 pending.add(u.getUsername());
             }
@@ -290,6 +290,10 @@ public class SshAccessService {
     }
 
     // ---------------------------------------------------------------- interne
+
+    private static String vpsLogin(User u) {
+        return SshInputValidator.vpsLogin(u.getUsername());
+    }
 
     private boolean hasVpsAccount(User u) {
         SshAccessStatus s = u.getSshStatus();

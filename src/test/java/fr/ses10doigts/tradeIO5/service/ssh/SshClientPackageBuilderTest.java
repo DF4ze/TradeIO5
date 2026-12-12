@@ -53,4 +53,17 @@ class SshClientPackageBuilderTest {
         assertThrows(SshProvisioningException.class, () -> builder.build(dir.toString(), "x"));
         assertThrows(SshProvisioningException.class, () -> builder.build(dir.resolve("absent").toString(), "x"));
     }
+
+    @Test
+    void sousDossierConserveEtConfPlaceeDansApp(@TempDir Path dir) throws Exception {
+        Files.writeString(dir.resolve("TradeIO.bat"), "bat");
+        Files.createDirectory(dir.resolve("app"));
+        Files.writeString(dir.resolve("app").resolve("tradeio-tunnel.ps1"), "ps");
+        Files.writeString(dir.resolve("app").resolve("tradeio.conf"), "SSH_USER=tio_CHANGEME");
+        Map<String, String> files = unzip(builder.build(dir.toString(), "SSH_USER=tio_max\n"));
+        assertEquals("SSH_USER=tio_max\n", files.get("app/tradeio.conf"));
+        assertTrue(files.containsKey("TradeIO.bat"));
+        assertTrue(files.containsKey("app/tradeio-tunnel.ps1"));
+        assertEquals(3, files.size());
+    }
 }

@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-11-07
-modifié_le: 2026-12-04
-empreinte: 6b81ca5655
+modifié_le: 2026-12-12
+empreinte: 5c3b221844
 ---
 # Sécurité
 
@@ -95,7 +95,7 @@ Package `service/user/password`. Écriture par `PasswordService` seul (changemen
 `SshAccessService` (`service/ssh/`) gère le cycle de vie utilisateur + compte Linux `tio_<username>` ; décisions : [`../decisions/acces-amis-tunnel-ssh.md`](../decisions/acces-amis-tunnel-ssh.md), prérequis VPS et test : [`../operations/acces-amis-ssh.md`](../operations/acces-amis-ssh.md).
 
 - **Provisioner** : interface `SshAccessProvisioner` ; `ShellSshAccessProvisioner` (`tradeio.ssh.enabled=true`) appelle `sudo -n /usr/local/sbin/tradeio-user <cmd>` par `ProcessBuilder` en tableau d'arguments (jamais de shell), chemin absolu, timeout, sortie `ERREUR:` ⇒ exception métier ; `NoopSshAccessProvisioner` (défaut, dev/test) : état en mémoire, aucun sudo. Conflit (`add` sur compte existant) et compte inconnu sont détectés par un `list` préalable ; `del` d'un compte inconnu est un no-op.
-- **Validation avant appel** (`SshInputValidator`) : login `^[a-z][a-z0-9]{2,20}$` (username TradeIO borné à 20), clé `ssh-ed25519` une ligne. Les options de clé (`restrict`, `permitopen`) sont injectées par le helper, jamais par l'app.
+- **Validation avant appel** (`SshInputValidator`) : login `^[A-Za-z][A-Za-z0-9]{2,20}$` (username TradeIO borné à 20 ; compte VPS = login en minuscules, unicité insensible à la casse), clé `ssh-ed25519` une ligne. Les options de clé (`restrict`, `permitopen`) sont injectées par le helper, jamais par l'app.
 - **État** : `users.ssh_status` (`NONE`, `PENDING_KEY`, `ACTIVE`, `DISABLED`, `ERROR`), `ssh_message`, `ssh_updated_at`.
 - **Ordre** : création = app puis VPS ; désactivation/suppression = VPS d'abord. Échec VPS ⇒ `ERROR` + message, app cohérente (désactivation appliquée) ; suppression : rien n'est supprimé. « Réessayer » = `sync` (aligne le VPS sur l'état applicatif).
 - **Garde-fous** : `ROLE_ADMIN` strict (`AdminUserAccessController`), le compte créé est toujours `ROLE_USER`, refus sur son propre compte et sur `System`. Pas de CSRF (inchangé : cookie JWT). Le mot de passe généré n'est renvoyé qu'à la création ; aucun secret au journal.

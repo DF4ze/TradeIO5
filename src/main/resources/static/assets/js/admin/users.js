@@ -154,7 +154,7 @@
       });
       add('Supprimer', 'danger', async () => {
         const ok = await core.askConfirm('Supprimer ' + u.username,
-          ['Supprime le compte TradeIO et ses données, et le compte VPS (tio_' + u.username + ') s\'il existe.', 'Irréversible.'],
+          ['Supprime le compte TradeIO et ses données, et le compte VPS (tio_' + u.username.toLowerCase() + ') s\'il existe.', 'Irréversible.'],
           u.username, 'Supprimer');
         if (ok) { await api('DELETE', BASE + '/' + u.id); await load(); }
       });

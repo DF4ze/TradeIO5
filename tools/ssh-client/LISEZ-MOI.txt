@@ -1,0 +1,10 @@
+TradeIO - installation
+
+1. Extraire tout le zip (ne pas lancer depuis l'interieur du zip).
+2. Windows   : double-clic sur TradeIO.bat
+   Mac/Linux : ouvrir un terminal dans ce dossier, puis : bash TradeIO-Mac-Linux.sh
+3. Premiere fois : une "cle" s'affiche (copiee dans le presse-papiers). Envoie-la a l'administrateur.
+4. Quand il confirme, lance TradeIO avec l'icone creee sur le Bureau.
+   Laisse la fenetre ouverte tant que tu utilises TradeIO.
+
+Apres le premier lancement, ce dossier et le zip peuvent etre supprimes.
