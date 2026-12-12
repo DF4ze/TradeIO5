@@ -1,0 +1,28 @@
+---
+statut: gap
+sujet: Études à mener (frais des exchanges, cadre légal / tarification)
+modifié_le: 2026-12-12
+empreinte: 15d6b2964d
+---
+# Études à mener
+
+Non commencées.
+
+## 1. Coût réel par exchange et par actif
+
+But : quel exchange coûte le moins, actif par actif (BTC, ETH, PAXG…) ?
+- Coût total d'un ordre : frais maker / taker + spread + slippage (+ dépôt / retrait, passerelle éventuelle), à la taille réelle des ordres DCA (petite et grosse).
+- Liquidité : quel risque à aller sur un exchange peu liquide mais à frais très bas (ex. One Trading, 0,01) contre un exchange liquide à 0,8 % ? (profondeur du carnet, spread, ordre non exécuté, fiabilité / contrepartie de l'exchange).
+- Taux cités à vérifier sur les grilles officielles.
+
+Base existante : [étude frais / liquidité stablecoin](../etudes/etude-trading-stablecoin-frais-btc-eth-paxg.md).
+
+## 2. Cadre légal et tarification de l'application
+
+But : dans les grandes lignes, quel modèle de prix reste du simple éditeur / loueur de logiciel ?
+- Commission sur le PnL positif : bascule probable dans la réglementation financière (MiCA, AMF), beaucoup plus stricte.
+- Location du logiciel : législation plus souple, mais un prix unique (ex. 20 €/mois) est disproportionné pour 100 € déposés et négligeable pour 100 000 €.
+- **Question centrale** : des forfaits par tranche d'argent présent sur les wallets sont-ils possibles sans requalification (assimilation à des frais sur encours) ?
+- À couvrir aussi : clés API de trading détenues par le service (conseil / gestion pour compte de tiers ?), alternatives de paliers non liés à l'encours (nombre d'actifs, d'exchanges, montant DCA configuré, fonctionnalités).
+
+Position antérieure (commission de performance) : [providers](../decisions/providers.md) => à réexaminer selon le résultat.
