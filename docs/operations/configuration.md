@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-12-03
-modifié_le: 2026-12-04
-empreinte: aa595285d2
+modifié_le: 2026-12-12
+empreinte: 13803e9f05
 ---
 # Configuration
 
@@ -30,7 +30,7 @@ Vérifié le : 2026-10-03 (`configuration/**`, `RainbowLiveDefaultPresets`).
 | `tradeio.ssh.enabled` | `false` | `true` ⇒ provisioning réel des comptes tunnel via le helper root (VPS) ; sinon provisioner factice en mémoire. Détail : [`acces-amis-ssh.md`](acces-amis-ssh.md) |
 | `tradeio.ssh.helper-path` / `sudo` / `timeout-seconds` | `/usr/local/sbin/tradeio-user` / `true` / `10` | Appel `sudo -n <helper> <cmd>` (règle sudoers limitée à ce script) |
 | `tradeio.ssh.host` / `port` / `hostkey` | — / `22` / — | Valeurs du `tradeio.conf` fourni aux amis (`hostkey` = clé publique d'hôte `ssh-ed25519 AAAA…`) |
-| `tradeio.ssh.local-port` / `remote` / `url` | `18080` / `127.0.0.1:9003` / `http://127.0.0.1:18080/` | Idem, côté tunnel |
+| `tradeio.ssh.local-port` / `remote` / `url` | `18080` / `127.0.0.1:9003` / `http://127.0.0.1:18080/` | Idem, côté tunnel (défauts ; la prod met `9003` partout, comme le port de l’app) |
 | `tradeio.ssh.client-dir` | — | Dossier du VPS avec les scripts client zippés avec le `tradeio.conf` ; vide ⇒ pas de package |
 | `tradeio.media-watch.poll-cron` | `0 30 9,15,21,3 * * *` | Cron ingestion veille média |
 | `tradeio.media-watch.extraction-cron` | `0 45 9,15,21,3 * * *` | Cron extraction veille média |
