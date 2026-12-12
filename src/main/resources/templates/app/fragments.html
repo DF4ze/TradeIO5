@@ -65,6 +65,10 @@
     <script th:src="@{/assets/app/js/expert-common.js}"></script>
     <script th:src="@{/assets/app/js/expert-preset-screen.js}"></script>
   </th:block>
+  <th:block th:if="${page == 'home'}">
+    <script th:src="@{/assets/app/js/home-layout.js}"></script>
+    <script th:src="@{/assets/app/js/home-editor.js}"></script>
+  </th:block>
   <script th:src="@{/assets/app/js/page-{p}.js(p=${page})}"></script>
 </th:block>
 </body>

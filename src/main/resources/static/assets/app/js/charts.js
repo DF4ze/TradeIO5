@@ -8,13 +8,13 @@
 
   /**
    * Courbe de valeur. points : [{x:'2026-10-01', y:123.4}] ; les y absents sont ignorés (< 2 points ⇒ null, l'appelant affiche son état vide).
-   * opts : { valueFmt, labelFmt, label, dashed:[{x,y}] (courbe secondaire pointillée) }
+   * opts : { valueFmt, labelFmt, label, dashed:[{x,y}] (courbe secondaire pointillée), compact (mini-courbe sans grille ni dates, pour les petites tuiles) }
    */
   charts.area = function (points, opts) {
     const o = opts || {};
     const pts = (points || []).filter((p) => TIO.isNum(p.y));
     if (pts.length < 2) return null;
-    const W = Math.max(280, Math.min(640, g.innerWidth - (g.innerWidth >= 900 ? 300 : 72))), H = 190, padL = 6, padR = 6, padT = 14, padB = 26;
+    const W = Math.max(280, Math.min(640, g.innerWidth - (g.innerWidth >= 900 ? 300 : 72))), H = o.compact ? 84 : 190, padL = 6, padR = 6, padT = o.compact ? 8 : 14, padB = o.compact ? 6 : 26;
     const ys = pts.map((p) => p.y).concat((o.dashed || []).filter((p) => TIO.isNum(p.y)).map((p) => p.y));
     let lo = Math.min(...ys), hi = Math.max(...ys);
     if (hi === lo) { hi += 1; lo -= 1; }
@@ -32,7 +32,7 @@
         svg('stop', { offset: '0%', 'stop-color': 'var(--s0)' }), svg('stop', { offset: '100%', 'stop-color': 'var(--s3)' })),
       svg('linearGradient', { id: id + 'a', x1: 0, y1: 0, x2: 0, y2: 1 },
         svg('stop', { offset: '0%', 'stop-color': 'var(--s3)', 'stop-opacity': '0.30' }), svg('stop', { offset: '100%', 'stop-color': 'var(--s3)', 'stop-opacity': '0' }))));
-    [lo + (hi - lo) * 0.08 / 1.16, (lo + hi) / 2, hi - (hi - lo) * 0.08 / 1.16].forEach((v) => {
+    if (!o.compact) [lo + (hi - lo) * 0.08 / 1.16, (lo + hi) / 2, hi - (hi - lo) * 0.08 / 1.16].forEach((v) => {
       el.appendChild(svg('line', { class: 'grid-l', x1: padL, x2: W - padR, y1: Y(v), y2: Y(v) }));
     });
     const line = pts.map((p, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(p.y).toFixed(1)).join(' ');
@@ -43,7 +43,7 @@
         fill: 'none', stroke: 'var(--muted)', 'stroke-width': 1.5, 'stroke-dasharray': '4 4', opacity: 0.6 }));
     }
     el.appendChild(svg('path', { d: line, fill: 'none', stroke: 'url(#' + id + 's)', 'stroke-width': 2.5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
-    [0, Math.floor((pts.length - 1) / 2), pts.length - 1].forEach((i, k) => {
+    if (!o.compact) [0, Math.floor((pts.length - 1) / 2), pts.length - 1].forEach((i, k) => {
       el.appendChild(svg('text', { class: 'axis', x: X(i), y: H - 6, 'text-anchor': k === 0 ? 'start' : k === 2 ? 'end' : 'middle' }, lf(pts[i].x)));
     });
     const cross = svg('line', { y1: padT, y2: H - padB, stroke: 'var(--muted)', 'stroke-width': 1, opacity: 0, 'stroke-dasharray': '3 3' });

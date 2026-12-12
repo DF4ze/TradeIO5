@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-11-07
-modifié_le: 2026-12-08
-empreinte: 48cd09a5f2
+modifié_le: 2026-12-12
+empreinte: 47bd8fdf70
 ---
 # Endpoints REST — Espace Expert, patrimoine, préférences
 
@@ -34,6 +34,7 @@ Base seule (instantanés quotidiens `portfolio_snapshot` et transactions), aucun
 | GET | `/preferences` | `{theme (ignoré : l'application est sombre), displayMode SIMPLE\|ADVANCED\|EXPERT, startingProfile, caps{maxOrderUsd, maxDayUsd, absoluteMaxOrderUsd, absoluteMaxDayUsd}, warnings[]}` : valeurs par défaut si jamais réglé |
 | PUT | `/preferences` | Corps `{theme, maxOrderUsd, maxDayUsd}` (remplace le bloc ; plafonds nuls = pas de plafond personnel). Plafond > plafond absolu (30 USD/ordre, 100 USD/jour) ou valeur invalide ⇒ 400, rien n'écrit. `warnings` non vide dès 80 % du plafond absolu |
 | PUT | `/preferences/profile` | Corps `{profile PRUDENT\|BALANCED\|DYNAMIC\|FULL}` (`CUSTOM` refusé) : applique la bande d'exposition du profil (20–50 / 30–70 / 40–90 / 0–100), historisé, réponse `{profile, modulation}` ; profil absent ⇒ 400 |
+| GET / PUT / DELETE | `/ui-prefs/{key}` | Préférences d'affichage synchronisées entre appareils (`UserUiPrefController`). Seule clé : `home.layout` = `{version:1, widgets:[{id, size S\|M\|L, params?}]}` (≤ 30 widgets, ids connus, sans doublon, params ≤ 8 valeurs simples). GET : 404 tant que rien n'est enregistré ; PUT `{value}` valide et renvoie la valeur normalisée (400 `{error}` si invalide) ; DELETE revient au modèle par défaut |
 | GET | `/alerts` | `[AlertDto{type, severity WARNING\|ERROR, assetSymbol, bindingId, message, day}]` dérivés des statuts existants (aucun stockage), seulement dans l'app, hors types coupés : `BUY_BLOCKED, DATA_UNAVAILABLE, NOT_TRADABLE, CREDENTIAL_PROBLEM, PLAN_PROBLEM, TRANSIT_STOCK` |
 
 Les plafonds personnels ne font que **resserrer** les plafonds absolus de l'exécution (en base, réglables par l'admin) (`OrderExecutor` : min des deux, `CAP_ORDER` limite l'ordre sans le bloquer, `CAP_DAY` bloque).

@@ -20,6 +20,7 @@
   const bySymbol = (s) => ASSETS[String(s).toUpperCase()];
   const byId = (id) => Object.entries(ASSETS).find(([, a]) => a.id === Number(id));
 
+  let homeLayout = null;   // accueil personnalisé : en mémoire de page seulement, jamais persisté en démo
   let prefs = { theme: 'DARK', displayMode: 'SIMPLE', startingProfile: 'BALANCED', caps: { maxOrderUsd: null, maxDayUsd: null, absoluteMaxOrderUsd: 30, absoluteMaxDayUsd: 100 }, warnings: [] };
   let modulation = { profile: 'BALANCED', settings: { exposureMin: 5, exposureMax: 95, power: 1, bias: 0, regulationMarginPct: null }, limits: { minBandWidthPts: 10, powerMin: 0.5, powerMax: 2, biasMax: 0.5, marginDefaultPct: 25, marginMinPct: 5, marginMaxPct: 50, drawdownCapsPct: { PRUDENT: -15, BALANCED: -25, DYNAMIC: -40, FULL: -60 } } };
 
@@ -242,6 +243,7 @@
       if (p === '/api/rainbow-live/defaults') return { assets: ['BTC', 'ETH', 'PAXG'], cashCurrency: 'USDC', baseAmount: 10 };
       if (p === '/api/rainbow-live/affectations') return [{ id: 11, assetSymbol: q.get('asset') || 'BTC', name: 'Trend de base', enabled: true, complete: true }];
       if (p === '/api/user/preferences') return prefs;
+      if (p === '/api/user/ui-prefs/home.layout') { if (!homeLayout) throw new TIO.ApiError(404, 'Aucune préférence'); return { key: 'home.layout', value: homeLayout }; }
       if (p === '/api/user/notifications/preferences') return notificationMatrix();
       if (p === '/api/user/modulation-settings') return modulation;
       if (p === '/api/user/modulation-settings/history') return [
@@ -253,11 +255,13 @@
         { type: 'BUY_BLOCKED', severity: 'WARNING', assetSymbol: 'PAXG', bindingId: 3, message: 'Achat PAXG bloqué : cash insuffisant sur Wallet KRAKEN.', day: iso(0) }];
     }
     if (method === 'PUT') {
+      if (p === '/api/user/ui-prefs/home.layout') { homeLayout = body.value; return { key: 'home.layout', value: homeLayout }; }
       if (p === '/api/user/preferences') { prefs = Object.assign({}, prefs, body, { caps: Object.assign({}, prefs.caps, { maxOrderUsd: body.maxOrderUsd ?? null, maxDayUsd: body.maxDayUsd ?? null }) }); return prefs; }
       if (p === '/api/user/preferences/profile') { const R = { PRUDENT: [20, 50], BALANCED: [30, 70], DYNAMIC: [40, 90], FULL: [0, 100] }[body.profile]; modulation.settings.exposureMin = R[0]; modulation.settings.exposureMax = R[1]; prefs.startingProfile = body.profile; modulation.profile = body.profile; return { profile: body.profile, modulation: modulation.settings }; }
       if (p === '/api/user/modulation-settings') { modulation = Object.assign({}, modulation, { profile: 'CUSTOM', settings: Object.assign({}, modulation.settings, body) }); prefs.startingProfile = 'CUSTOM'; return modulation; }
       if (/\/execution$/.test(p)) refuse("Interrupteur d'exécution");
     }
+    if (method === 'DELETE' && p === '/api/user/ui-prefs/home.layout') { homeLayout = null; return null; }
     if (method === 'DELETE' && /\/api\/rainbow-live\/bindings\/\d+$/.test(p)) refuse("Retrait d'un actif");
     if (method === 'DELETE' && p.startsWith('/api/exchanges')) refuse('Suppression');
     if (method === 'POST') {

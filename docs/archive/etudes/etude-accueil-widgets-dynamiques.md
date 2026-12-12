@@ -1,13 +1,17 @@
 ---
-statut: journal
+statut: archivé
 sujet: Étude — Accueil personnalisable (widgets dynamiques, tailles, catalogue, animation)
+archivé_le: 2026-12-12
+raison: Décisions reprises dans architecture/11a-front-pages.md et decisions/architecture-interface.md (accueil personnalisable livré)
 cree_le: 2026-12-11
-modifié_le: 2026-12-11
-empreinte: cc45032e60
+modifié_le: 2026-12-12
+empreinte: c71eb7d291
 ---
 # Étude — Accueil personnalisable : widgets dynamiques
 
-Origine : [`../decisions/architecture-interface.md`](../decisions/architecture-interface.md) (« Accueil personnalisable », TODO) et [`../known-gaps/front-gaps.md`](../known-gaps/front-gaps.md). Page actuelle : [`../architecture/11a-front-pages.md`](../architecture/11a-front-pages.md) (`/app`).
+> ⚠ **ARCHIVÉ le 2026-12-12** — Décisions reprises dans architecture/11a-front-pages.md et decisions/architecture-interface.md (accueil personnalisable livré). Ne jamais lire comme référence de l'état courant.
+
+Origine : [`../decisions/architecture-interface.md`](../../decisions/architecture-interface.md) (« Accueil personnalisable », TODO) et [`../known-gaps/front-gaps.md`](../../known-gaps/front-gaps.md). Page actuelle : [`../architecture/11a-front-pages.md`](../../architecture/11a-front-pages.md) (`/app`).
 
 ## 1. Verdict : faisable, sans refonte
 
@@ -121,7 +125,7 @@ Recommandation : **maison**. Repli : SortableJS en `vendor/` si le tactile pose 
 | 3 | Catalogue en tiroir avec aperçus démo | découverte des widgets |
 | 4 | Tailles S/M/L : variantes widget par widget (commencer par Patrimoine, Profits, Journal, Cash, Exposition) | modulations |
 
-## 7. Tranché (2026-12-11) — détail dans [`../decisions/architecture-interface.md`](../decisions/architecture-interface.md)
+## 7. Tranché (2026-12-11) — détail dans [`../decisions/architecture-interface.md`](../../decisions/architecture-interface.md)
 Tous les widgets proposés (pas de filtre de mode) · un layout pour tous les appareils, stocké en base · pas de multi-instances ni d'écran de réglage : la taille porte l'information · `params` du widget persistés · défaut = template commun par mode d'affichage, sans effet du mode une fois le layout personnalisé · tuiles S en demi-largeur sur mobile (à valider au rendu) · le guide de première visite présente « Personnaliser ».
 
 ## 8. Reste ouvert

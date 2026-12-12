@@ -1,8 +1,8 @@
 ---
 statut: index
 sujet: Index des archives
-modifié_le: 2026-12-04
-empreinte: 793f61e1f1
+modifié_le: 2026-12-12
+empreinte: 49deb1634f
 ---
 # Archive
 
@@ -79,3 +79,4 @@ Documents conservés pour l'historique. **Jamais une référence de l'état cour
 | [`etudes/etude-notifications-lot-d.md`](etudes/etude-notifications-lot-d.md) | 2026-12-03 | Décision reprise dans architecture\/16-notifications.md, 12-doctor.md et decisions\/ | — |
 | [`etudes/etude-notifications-digest-fuseau.md`](etudes/etude-notifications-digest-fuseau.md) | 2026-12-04 | Décision reprise dans architecture/16-notifications.md et decisions/notifications.md | — |
 | [`etudes/etude-notifications-matrice.md`](etudes/etude-notifications-matrice.md) | 2026-12-04 | Q1-Q7 tranchées (recos acceptées), implémentée | docs/decisions/notifications.md |
+| [`etudes/etude-accueil-widgets-dynamiques.md`](etudes/etude-accueil-widgets-dynamiques.md) | 2026-12-12 | Décisions reprises dans architecture/11a-front-pages.md et decisions/architecture-interface.md (accueil personnalisable livré) | — |

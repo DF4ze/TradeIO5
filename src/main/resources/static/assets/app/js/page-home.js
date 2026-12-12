@@ -1,6 +1,6 @@
-/* Accueil : sélecteur de portefeuille (un ou tous), patrimoine + courbe reconstruite, détail par actif, exposition (donut actifs / stables),
-   transactions par exchange, décisions du jour groupées par actif, journal de décisions (calendrier 30 jours), cash et autonomie, prix moyen vs cours (Simple) ;
-   zone libre, puissance, biais, reporté (Avancé). */
+/* Accueil personnalisable : une liste de widgets (taille S / M / L) lue depuis le layout de l'utilisateur (home-layout.js), à défaut le template du mode d'affichage.
+   Chaque widget est une fonction `xxxCard(size, ctx)` dont le contenu varie avec la taille ; le registre WIDGETS (en bas) les décrit pour la grille, le mode
+   édition et le catalogue (home-editor.js). Un widget en échec n'empêche pas les autres. */
 (function (g) {
   'use strict';
   const TIO = g.TIO, h = TIO.h, ui = TIO.ui, F = TIO.fmt;
@@ -18,6 +18,7 @@
   const holdings = () => TIO.getOnce('/api/portfolio/holdings' + walletQs());
   const history = (period) => TIO.getOnce('/api/portfolio/history' + TIO.qs({ walletId: sel.wallet, period }));
   const onSelect = (card) => sel.listeners.push(card);
+  const reloadSelected = () => { sel.listeners = sel.listeners.filter((c) => c.isConnected); sel.listeners.forEach((c) => c.reload()); };
 
   function selector() {
     const box = h('div', { class: 'toolbar' });
@@ -25,7 +26,7 @@
       if (wallets.length < 2) return;
       const options = [{ value: '', label: 'Tous les portefeuilles' }].concat(wallets.map((w) => ({ value: String(w.id), label: w.name })));
       box.appendChild(h('span', { class: 'lbl' }, 'Portefeuille'));
-      box.appendChild(ui.pchips(options, '', (v) => { sel.wallet = v === '' ? null : Number(v); sel.listeners.forEach((c) => c.reload()); }, 'Portefeuille'));
+      box.appendChild(ui.pchips(options, '', (v) => { sel.wallet = v === '' ? null : Number(v); reloadSelected(); }, 'Portefeuille'));
     });
     return box;
   }
@@ -34,35 +35,38 @@
     return list && list.length ? ui.note('Soldes indisponibles : ' + list.map((u) => u.walletName + ' (' + u.reason + ')').join(', ') + '. Ils ne sont pas comptés.') : null;
   }
 
-  function patrimoineCard() {
-    const period = { v: '30d' };
+
+  function patrimoineCard(size, ctx) {
+    const period = { v: ctx.param('period', '30d') };
     let card;
-    const aside = ui.periods(PERIODS, period.v, (v) => { period.v = v; card.reload(); });
+    const aside = size === 'S' ? null : ui.periods(PERIODS, period.v, (v) => { period.v = v; ctx.setParam('period', v); card.reload(); });
     card = ui.widget('Patrimoine', () => Promise.all([holdings(), TIO.safe(history(period.v), null)]), ([hold, hist]) => {
       const pnl = hist && hist.pnl;
-      const chart = hist ? TIO.charts.area((hist.series || []).map((p) => ({ x: p.day, y: p.total })), { label: 'Patrimoine' }) : null;
+      const chart = hist ? TIO.charts.area((hist.series || []).map((p) => ({ x: p.day, y: p.total })), { label: 'Patrimoine', compact: size === 'S' }) : null;
       return [
-        h('div', { class: 'num value-xl' }, F.usd(hold.total, 0)),
-        pnl ? h('div', { class: 'row' },
-          h('span', { class: 'num value-md ' + TIO.sign(pnl.amount) }, (pnl.amount > 0 ? '▲ ' : pnl.amount < 0 ? '▽ ' : '') + F.signedUsd(pnl.amount, 0)),
-          h('span', { class: 'num ' + TIO.sign(pnl.pct) }, F.signedPct(pnl.pct)),
-          h('span', { class: 'muted small' }, 'variation du patrimoine depuis le ' + F.day(pnl.since)), ui.pnlNote())
-          : h('div', { class: 'muted' }, 'Variation : ' + F.dash + ' (historique indisponible)'),
-        chart || ui.empty('Historique indisponible', 'Aucun trade enregistré ni cours disponible sur cette période.'),
-        chart ? ui.note('Courbe estimée : soldes actuels remontés à rebours à partir des trades enregistrés, valorisés au cours du jour. Les dépôts et retraits ne sont pas pris en compte.') : null,
+        h('div', { class: 'row row--between', style: 'flex-wrap:wrap;align-items:baseline' },
+          h('div', { class: 'num value-xl' }, F.usd(hold.total, 0)),
+          pnl ? h('div', { class: 'row', style: 'align-items:baseline' },
+            h('span', { class: 'num value-md ' + TIO.sign(pnl.amount), title: 'Variation du patrimoine depuis le ' + F.day(pnl.since) }, (pnl.amount > 0 ? '▲ ' : pnl.amount < 0 ? '▽ ' : '') + F.signedUsd(pnl.amount, 0)),
+            h('span', { class: 'num ' + TIO.sign(pnl.pct) }, F.signedPct(pnl.pct)))
+            : h('div', { class: 'muted', title: 'Historique indisponible' }, 'Variation : ' + F.dash)),
+        pnl && size !== 'S' ? h('div', { class: 'row' }, h('span', { class: 'muted small' }, 'variation du patrimoine depuis le ' + F.day(pnl.since)), ui.pnlNote()) : null,
+        chart || (size === 'S' ? null : ui.empty('Historique indisponible', 'Aucun trade enregistré ni cours disponible sur cette période.')),
+        size === 'L' && chart ? ui.note('Courbe estimée : soldes actuels remontés à rebours à partir des trades enregistrés, valorisés au cours du jour. Les dépôts et retraits ne sont pas pris en compte.') : null,
         hold.partial ? ui.note('Certains actifs n\'ont pas de cours : ils ne sont pas comptés dans le total.') : null,
-        unavailableNote(hold.unavailable),
+        size === 'L' ? unavailableNote(hold.unavailable) : null,
       ];
-    }, { hero: true, span: true, aside });
+    }, { hero: true, aside });
     onSelect(card);
     return card;
   }
 
   /** Profits réels (ventes) et latents (positions), frais inclus ; réalisé sur la période choisie, total cumulé depuis le premier trade. */
-  function profitsCard() {
-    const period = { v: '30d' };
+
+  function profitsCard(size, ctx) {
+    const period = { v: ctx.param('period', '30d') };
     let card;
-    const aside = ui.periods(PERIODS, period.v, (v) => { period.v = v; card.reload(); });
+    const aside = size === 'S' ? null : ui.periods(PERIODS, period.v, (v) => { period.v = v; ctx.setParam('period', v); card.reload(); });
     const info = ui.info();
     card = ui.widget('Profits', () => TIO.getOnce('/api/portfolio/pnl' + TIO.qs({ walletId: sel.wallet, period: period.v })), (p) => {
       if (p.total === null && !(p.realized > 0 || p.realized < 0)) {
@@ -76,19 +80,21 @@
         p.incomplete ? '⚠ Historique incomplet : des ventes dépassent les achats enregistrés (dépôts ou transferts non suivis) ; elles sont plafonnées à la quantité connue.' : null,
         p.partial ? '⚠ Certains actifs n\'ont pas de cours ou de prix moyen : ils sont exclus du latent.' : null,
       ], p.incomplete || p.partial);
-      return [
-        h('div', { class: 'stats' },
-          ui.stat('Réalisé · ' + label, h('span', null, ui.profit(p.realizedInPeriod), h('span', { class: 'small muted' }, pct(p.realizedInPeriodPct)))),
-          ui.stat('Latent', h('span', null, ui.profit(p.unrealized), h('span', { class: 'small muted' }, pct(p.unrealizedPct)))),
-          ui.stat('Total depuis le début', h('span', null, ui.profit(p.total), h('span', { class: 'small muted' }, pct(p.totalPct))))),
-      ];
-    }, { hero: true, span: true, aside, info });
+      const total = ui.stat('Total depuis le début', h('span', null, ui.profit(p.total), h('span', { class: 'small muted' }, pct(p.totalPct))));
+      if (size === 'S') return h('div', { class: 'stats' }, total);
+      return h('div', { class: 'stats' },
+        ui.stat('Réalisé · ' + label, h('span', null, ui.profit(p.realizedInPeriod), h('span', { class: 'small muted' }, pct(p.realizedInPeriodPct)))),
+        ui.stat('Latent', h('span', null, ui.profit(p.unrealized), h('span', { class: 'small muted' }, pct(p.unrealizedPct)))),
+        total,
+        size === 'L' ? ui.stat('Ventes · ' + label, String(p.sellsInPeriod)) : null,
+        size === 'L' ? ui.stat('Frais cumulés', F.usd(p.fees, 2)) : null);
+    }, { hero: true, aside, info });
     onSelect(card);
     return card;
   }
 
   /** Frais payés (courtage) : poids face au capital investi, au volume échangé et aux gains bruts ; répartition par provider et par actif. */
-  function feesCard() {
+  function feesCard(size) {
     const card = ui.widget('Frais', () => Promise.all([TIO.getOnce('/api/portfolio/pnl' + TIO.qs({ walletId: sel.wallet, period: 'all' })),
       TIO.safe(TIO.getOnce('/api/portfolio/asset-performance' + walletQs()), [])]), ([p, assets]) => {
       if (!(p.fees > 0)) return ui.empty('Aucun frais enregistré', 'Les frais apparaissent dès qu\'un trade en comporte.');
@@ -104,17 +110,19 @@
         h('div', { class: 'r' }, h('div', { class: 'num' }, F.usd(fees, 2)), h('div', { class: 'muted small' }, F.pct(fees / p.fees * 100, 0) + ' des frais')));
       const providers = [...byProvider.values()].filter((e) => e.fees > 0).sort((a, b) => b.fees - a.fees);
       const top = assets.filter((a) => a.fees > 0).sort((a, b) => b.fees - a.fees).slice(0, 5);
+      const stats = h('div', { class: 'stats' },
+        ui.stat('Frais cumulés', F.usd(p.fees, 2)),
+        ui.stat('Du capital investi', ratio(p.fees, p.bought)),
+        ui.stat('Du volume échangé', ratio(p.fees, p.volume)),
+        ui.stat('Des gains bruts', gross !== null && gross > 0 ? F.pct(p.fees / gross * 100, 1) : F.dash));
+      if (size === 'M') return stats;
       return [
-        h('div', { class: 'stats' },
-          ui.stat('Frais cumulés', F.usd(p.fees, 2)),
-          ui.stat('Du capital investi', ratio(p.fees, p.bought)),
-          ui.stat('Du volume échangé', ratio(p.fees, p.volume)),
-          ui.stat('Des gains bruts', gross !== null && gross > 0 ? F.pct(p.fees / gross * 100, 1) : F.dash)),
+        stats,
         providers.length > 1 ? h('div', { class: 'stack' }, h('div', { class: 'muted small' }, 'Par provider'), providers.map((e) => row(e.name, e.fees, e.volume))) : null,
         top.length ? h('div', { class: 'stack' }, h('div', { class: 'muted small' }, 'Par actif'), top.map((a) => row(a.assetSymbol, a.fees, a.volume))) : null,
         ui.note('Gains bruts = total (réalisé + latent) + frais. Frais pris en compte : stable, devise de cotation, actif acheté ou devise avec cours ; les autres sont ignorés.'),
       ];
-    }, { span: true });
+    });
     onSelect(card);
     return card;
   }
@@ -132,12 +140,13 @@
     const d = h('details', { class: 'fold' }, h('summary', null, head), body);
     return d;
   }
-  function holdingsCard() {
+  function holdingsCard(size) {
     const card = ui.widget('Détail par actif', holdings, (hold) => {
       const assets = hold.assets.filter((l) => !l.stable), stables = hold.assets.filter((l) => l.stable);
       if (!hold.assets.length) return ui.empty('Aucun solde', 'Aucun solde lisible sur ce portefeuille. Vérifiez la clé de lecture dans les réglages.',
         h('a', { class: 'btn', href: TIO.href('/app/settings') }, 'Réglages'));
-      const rows = assets.map((l) => holdingRow(l, hold.total));
+      const shown = size === 'S' ? assets.slice(0, 5) : assets;
+      const rows = shown.map((l) => holdingRow(l, hold.total));
       if (stables.length) {
         const stableValue = stables.reduce((t, l) => t + (l.value || 0), 0);
         const sum = h('div', { class: 'hold-row' }, h('span', { class: 'coin', 'aria-hidden': 'true' }, '$'),
@@ -147,29 +156,39 @@
         rows.push(stables.length > 1 ? h('details', { class: 'fold' }, h('summary', null, sum),
           h('div', { class: 'fold-body' }, stables.map((l) => h('div', { class: 'hold-row' }, h('div', { class: 'grow num small' }, l.assetSymbol), h('div', { class: 'r num small' }, F.usd(l.value)))))) : sum);
       }
-      return [h('div', null, rows), unavailableNote(hold.unavailable)];
+      return [h('div', null, rows), size === 'S' && assets.length > shown.length ? h('div', { class: 'muted small' }, '+ ' + (assets.length - shown.length) + ' autres actifs') : null, unavailableNote(hold.unavailable)];
     });
     onSelect(card);
     return card;
   }
 
   const DONUT_MIN_PCT = 0.1;   // sous ce poids dans le patrimoine, l'actif n'est pas affiché dans l'exposition
-  function donutCard() {
-    const card = ui.widget('Exposition', () => Promise.all([holdings(), TIO.safe(settings(), null)]), ([hold, m]) => {
+
+  function donutCard(size) {
+    const info = ui.info();
+    const card = ui.widget('Exposition', () => Promise.all([holdings(), TIO.safe(settings(), null), TIO.safe(TIO.getOnce('/api/rainbow-live/wallets'), [])]), ([hold, m, wallets]) => {
       const priced = hold.assets.filter((l) => TIO.isNum(l.value) && l.value > 0 && hold.total > 0 && l.value / hold.total * 100 >= DONUT_MIN_PCT);
       if (!priced.length) return ui.empty('Aucune position valorisée', 'La répartition apparaît dès qu\'un solde est lisible.');
       const assets = priced.filter((l) => !l.stable), stables = priced.filter((l) => l.stable);
       const segments = assets.map((l, i) => ({ label: l.assetSymbol, value: l.value, pct: l.value / hold.total * 100, color: 'var(--s' + (i % 7) + ')', group: 'assets' }))
         .concat(stables.map((l, i) => ({ label: l.assetSymbol, value: l.value, pct: l.value / hold.total * 100, color: 'color-mix(in srgb, var(--muted) ' + Math.max(35, 85 - i * 20) + '%, var(--surface))', group: 'stable' })));
       const donut = TIO.charts.donut(segments, { label: 'Répartition actifs et stablecoins', centerValue: F.pct(hold.exposurePct, 0), centerLabel: 'en actifs', valueFmt: (s) => F.usd(s.value, 0) });
-      const legend = h('div', { class: 'stack', style: { flex: '1 1 180px' } }, segments.map((s) => h('div', { class: 'row' },
+      const rows = size === 'S' ? segments.slice(0, 4) : segments;
+      const legend = h('div', { class: 'stack', style: { flex: '1 1 140px' } }, rows.map((s) => h('div', { class: 'row' },
         h('i', { class: 'dot', style: { '--c': s.color } }), h('span', { class: 'num' }, s.label), h('span', { class: 'grow' }),
-        h('span', { class: 'num muted' }, F.pct(s.value / hold.total * 100, 1)))));
+        h('span', { class: 'num muted' }, F.pct(s.value / hold.total * 100, 1)))),
+      rows.length < segments.length ? h('div', { class: 'muted small' }, '+ ' + (segments.length - rows.length) + ' autres') : null);
+      const main = h('div', { class: 'donut-wrap' }, donut, legend);
+      const xd = size === 'L' ? null : exchangeDetail(m, wallets);
+      if (size === 'S') return [main, xd];
       const lim = m && m.settings && TIO.isNum(m.settings.exposureMin) && TIO.isNum(m.settings.exposureMax) ? m.settings : null;
-      // limites en lecture seule sur une piste : barres = Min / Max, rond = exposition actuelle (réglables dans Réglages › Stratégie)
-      const limits = lim ? ui.limitsBar({ min: lim.exposureMin, max: lim.exposureMax, value: hold.exposurePct }) : null;
-      return [h('div', { class: 'donut-wrap' }, donut, legend), limits];
-    });
+      if (size === 'M') {
+        // limites en lecture seule sur une piste : barres = Min / Max, rond = exposition actuelle (réglables dans Réglages › Stratégie)
+        return [main, lim ? ui.limitsBar({ min: lim.exposureMin, max: lim.exposureMax, value: hold.exposurePct }) : null, xd];
+      }
+      // L : + bande d'exposition (zone libre, marges) et détail par exchange
+      return [main].concat(m ? zoneNodes(hold, m, wallets, info, true) : []);
+    }, size === 'L' ? { info } : {});
     onSelect(card);
     return card;
   }
@@ -246,7 +265,7 @@
       };
       draw();
       return [body, foot];
-    }, { span: true, aside: h('button', { class: 'btn', type: 'button', onclick: () => { syncFlag.force = true; card.reload(); } }, 'Actualiser') });
+    }, { aside: h('button', { class: 'btn', type: 'button', onclick: () => { syncFlag.force = true; card.reload(); } }, 'Actualiser') });
     onSelect(card);
     return card;
   }
@@ -281,7 +300,7 @@
         : [ui.coin(it.assetSymbol), h('div', { class: 'grow' }, h('div', { class: 'num' }, it.assetSymbol), h('div', { class: 'muted small' }, exchangeName(it.exchange) + ' · ' + execText(it)))],
       actionChip(it));
   }
-  function decisionsCard() {
+  function decisionsCard(size) {
     return ui.widget('Décisions du jour', liveWallet, (items) => {
       if (!items.length) return ui.empty('Aucun actif suivi', 'Reliez un actif et un exchange pour recevoir une décision chaque jour.',
         h('a', { class: 'btn btn--primary', href: TIO.href('/app/onboarding') }, 'Démarrer'));
@@ -292,10 +311,10 @@
         const head = h('div', { class: 'item' }, ui.coin(symbol),
           h('div', { class: 'grow' }, h('div', { class: 'num' }, symbol), h('div', { class: 'muted small' }, list.length + ' exchanges')),
           groupChip(list), h('span', { class: 'chev', 'aria-hidden': 'true' }, '›'));
-        return h('details', { class: 'fold' }, h('summary', null, head),
+        return h('details', { class: 'fold', open: size === 'M' }, h('summary', null, head),
           h('div', { class: 'fold-body' }, h('div', { class: 'list' }, list.map((it) => decisionRow(it, exchangeName(it.exchange) + ' · ' + it.walletName)))));
       }));
-    }, { span: false });
+    });
   }
   // ---------- Journal de décisions (calendrier : un jour par case) ----------
   const JOURNAL_DAYS = 30;
@@ -342,25 +361,26 @@
   }
   /** Formats du widget : un seul pour l'instant (calendrier). Le rendu ne lit que les jours déjà classés, un autre format s'ajoute ici sans toucher au chargement. */
   const JOURNAL_FORMATS = {
-    calendar: (cells) => {
+    calendar: (cells, size) => {
       const today = TIO.journalCore.isoDay(0);
       return [h('div', { class: 'cal' }, cells.map((c) => journalCell(c, today))),
-        h('ul', { class: 'cal-leg note' }, [['k-buy', 'Achat'], ['k-boost', 'Renforcé'], ['k-sell', 'Vente'], ['k-carry', 'Reporté'], ['k-blocked', 'Bloqué'], ['', 'Sans action'], ['k-empty', 'Pas de décision']]
+        size === 'S' ? null : h('ul', { class: 'cal-leg note' }, [['k-buy', 'Achat'], ['k-boost', 'Renforcé'], ['k-sell', 'Vente'], ['k-carry', 'Reporté'], ['k-blocked', 'Bloqué'], ['', 'Sans action'], ['k-empty', 'Pas de décision']]
           .map((x) => h('li', null, h('i', { class: x[0] || null, 'aria-hidden': 'true' }), x[1]))),
-        ui.note('Un jour regroupe tous les liens. Case coupée en deux : un achat (ou renforcé) et une vente le même jour. Renforcé : achat déclenché ×3.')];
+        size === 'L' ? ui.note('Un jour regroupe tous les liens. Case coupée en deux : un achat (ou renforcé) et une vente le même jour. Renforcé : achat déclenché ×3.') : null];
     },
   };
-  const journalView = (cells, format) => (JOURNAL_FORMATS[format] || JOURNAL_FORMATS.calendar)(cells);
+  const journalView = (cells, format, size) => (JOURNAL_FORMATS[format] || JOURNAL_FORMATS.calendar)(cells, size);
 
-  function journalCard() {
+  function journalCard(size) {
+    const days = size === 'S' ? 20 : JOURNAL_DAYS;
     const card = ui.widget('Journal de décisions', () => {
-      const range = { from: TIO.journalCore.isoDay(-(JOURNAL_DAYS - 1)), to: TIO.journalCore.isoDay(0) };
+      const range = { from: TIO.journalCore.isoDay(-(days - 1)), to: TIO.journalCore.isoDay(0) };
       return Promise.all([TIO.get('/api/rainbow-live/execution-plans' + TIO.qs(range)), TIO.get('/api/rainbow-live/decisions' + TIO.qs(Object.assign({ walletId: sel.wallet }, range))),
         TIO.safe(TIO.get('/api/rainbow-live/bindings'), [])]).then(([plans, decisions, bindings]) => TIO.journalCore.buildDays(plans, decisions, bindings));
     }, (model) => {
-      const cells = TIO.journalCore.window(model, JOURNAL_DAYS, (r) => TIO.journalCore.isManaged(r) && (sel.wallet === null || Number(r.walletId) === sel.wallet));
+      const cells = TIO.journalCore.window(model, days, (r) => TIO.journalCore.isManaged(r) && (sel.wallet === null || Number(r.walletId) === sel.wallet));
       if (!cells.some((c) => c.rows.length)) return ui.empty('Aucune décision', 'Le calendrier se remplit à chaque passe quotidienne.');
-      return journalView(cells, 'calendar');
+      return journalView(cells, 'calendar', size);
     });
     onSelect(card);
     return card;
@@ -377,11 +397,11 @@
     const total = Array.from(m.values()).reduce((t, e) => t + e.value, 0);
     return Array.from(m.values()).filter((e) => total > 0 && e.value / total * 100 >= DONUT_MIN_PCT).sort((a, b) => b.value - a.value).map((e, i) => ({ label: e.label, value: e.value, pct: e.value / total * 100, color: 'var(--s' + (i % 7) + ')', group: 'assets' }));
   }
-  function cashCard() {
+  function cashCard(size) {
     const card = ui.widget('Cash et autonomie', () => Promise.all([TIO.get('/api/portfolio/autonomy' + walletQs()), TIO.safe(holdings(), null)]), (res) => {
       const a = res[0], segments = cashByWallet(res[1]);
       const days = a.days;
-      const split = segments.length > 1 ? h('div', { class: 'donut-wrap' },
+      const split = size !== 'S' && segments.length > 1 ? h('div', { class: 'donut-wrap' },
         TIO.charts.donut(segments, { label: 'Cash par wallet', centerValue: F.usd(a.cash, 0), centerLabel: 'de cash', valueFmt: (s) => F.usd(s.value, 0) }),
         h('div', { class: 'stack', style: { flex: '1 1 160px' } }, segments.map((s) => h('div', { class: 'row' },
           h('i', { class: 'dot', style: { '--c': s.color } }), h('span', { class: 'num' }, s.label), h('span', { class: 'grow' }),
@@ -390,96 +410,199 @@
         split,
         h('div', { class: 'row row--between' }, h('span', { class: 'muted' }, 'Autonomie'), h('span', { class: 'num' }, F.days(days))),
         TIO.isNum(days) ? ui.bar(Math.min(100, days / 365 * 100)) : null,
-        ui.note(TIO.isNum(days)
+        size === 'S' ? null : ui.note(TIO.isNum(days)
           ? 'Stablecoins disponibles (camembert : par wallet) ; autonomie = nombre de jours d\'achats de base qu\'ils couvrent (' + F.usd(a.dailySpend, 0) + ' par jour en moyenne).'
           : 'Stablecoins disponibles. L\'autonomie se calcule dès qu\'un actif est lié avec un montant de base.')];
     });
     onSelect(card);
     return card;
   }
-  function priceCard() {
+  function priceCard(size) {
     const card = ui.widget('Prix moyen vs cours', () => TIO.get('/api/portfolio/asset-performance' + walletQs()), (assets) => {
-      const rows = assets.filter((a) => TIO.isNum(a.price) && TIO.isNum(a.avgBuyPrice) && a.avgBuyPrice > 0);
+      const all = assets.filter((a) => TIO.isNum(a.price) && TIO.isNum(a.avgBuyPrice) && a.avgBuyPrice > 0);
+      const rows = size === 'S' ? all.slice(0, 3) : all;
       if (!rows.length) return ui.empty('Pas encore d\'achat', 'Le prix moyen vient de vos achats enregistrés sur l\'exchange (manuels ou TradeIO).');
-      return h('div', { class: 'pva-list' }, rows.map((a) => {
+      return [h('div', { class: 'pva-list' }, rows.map((a) => {
         const diff = (a.price / a.avgBuyPrice - 1) * 100;
         return h('div', { class: 'pva' },
           h('div', { class: 'pva-head' }, ui.coin(a.assetSymbol), h('span', { class: 'num pva-sym' }, a.assetSymbol),
             h('span', { class: 'num pva-vals' }, h('span', { class: TIO.sign(diff) }, F.price(a.avgBuyPrice)), ' / ' + F.price(a.price)),
             h('span', { class: 'num pva-diff ' + TIO.sign(diff) }, (diff > 0 ? '▲ ' : diff < 0 ? '▽ ' : '') + F.signedPct(diff))),
           TIO.charts.priceVsAvg(a.price, a.avgBuyPrice, { bare: true }));
-      }));
+      })), rows.length < all.length ? h('div', { class: 'muted small' }, '+ ' + (all.length - rows.length) + ' autres actifs') : null];
     });
     onSelect(card);
     return card;
   }
 
-  // ---------- Avancé ----------
-  /** Bande d'exposition du portefeuille sélectionné ; « Détail par exchange » déplie une ligne par wallet (la bande s'applique à chacun séparément). */
-  function freeZoneCard() {
+  // ---------- zone libre / modulation ----------
+  /** Bande d'exposition du portefeuille sélectionné ; avec `detail`, « Détail par exchange » déplie une ligne par wallet (la bande s'applique à chacun séparément). */
+  function zoneNodes(hold, m, wallets, info, detail) {
+    const min = m.settings.exposureMin, max = m.settings.exposureMax;
+    const marginPct = TIO.isNum(m.settings.regulationMarginPct) ? m.settings.regulationMarginPct : m.limits.marginDefaultPct;
+    const multi = sel.wallet === null && wallets.length > 1;
+    const band = ui.exposureBand({ min, max, marginPct, value: hold.exposurePct, ghost: multi });
+    const st = band.status;
+    info.set(ui.exposureBandTip(min, max, marginPct).concat(multi ? ['Tous les portefeuilles : exposition agrégée, indicative (non régulée). Le détail par exchange montre celle que TradeIO régule.'] : []));
+    const chip = st ? ui.chip(multi ? 'Total · ' + st[0] : st[0], st[1]) : null;
+    if (chip && !multi) chip.setAttribute('data-tip', st[2] + '.');
+    const head = st ? h('div', { class: 'row' }, chip, h('span', { class: 'muted small' }, 'Exposition ' + (multi ? 'totale ' : '') + F.pct(hold.exposurePct, 0)))
+      : h('div', { class: 'muted small' }, 'Exposition inconnue (aucun solde lisible).');
+    const det = detail ? exchangeDetail(m, wallets) : null;
+    return det ? [head, band, det] : [head, band];
+  }
+  /** « Détail par exchange » : une ligne d'exposition par wallet (la bande s'applique à chacun séparément) ; null hors vue « tous les portefeuilles » ou avec un seul wallet. */
+  function exchangeDetail(m, wallets) {
+    if (!(sel.wallet === null && wallets.length > 1) || !m) return null;
+    const min = m.settings.exposureMin, max = m.settings.exposureMax;
+    const marginPct = TIO.isNum(m.settings.regulationMarginPct) ? m.settings.regulationMarginPct : m.limits.marginDefaultPct;
+    const body = h('div', { class: 'stack' }, ui.loading(2));
+    const det = h('details', { class: 'xdetail' }, h('summary', null, 'Détail par exchange'), body);
+    // chargé à la première ouverture seulement (une lecture de soldes par wallet)
+    det.addEventListener('toggle', () => {
+      if (!det.open || det.dataset.loaded) return;
+      det.dataset.loaded = '1';
+      Promise.all(wallets.map((w) => TIO.safe(TIO.getOnce('/api/portfolio/holdings' + TIO.qs({ walletId: w.id })), null)))
+        .then((hs) => TIO.mount(body, wallets.map((w, i) => ui.exposureRow({ name: w.name, min, max, marginPct, value: hs[i] ? hs[i].exposurePct : null }))));
+    });
+    return det;
+  }
+  function freeZoneCard(size) {
     const info = ui.info();
-    const card = ui.widget('Zone libre', () => Promise.all([holdings(), settings(), TIO.safe(TIO.getOnce('/api/rainbow-live/wallets'), [])]), ([hold, m, wallets]) => {
-      const min = m.settings.exposureMin, max = m.settings.exposureMax;
-      const marginPct = TIO.isNum(m.settings.regulationMarginPct) ? m.settings.regulationMarginPct : m.limits.marginDefaultPct;
-      const multi = sel.wallet === null && wallets.length > 1;
-      const band = ui.exposureBand({ min, max, marginPct, value: hold.exposurePct, ghost: multi });
-      const st = band.status;
-      info.set(ui.exposureBandTip(min, max, marginPct).concat(multi ? ['Tous les portefeuilles : exposition agrégée, indicative (non régulée). Le détail par exchange montre celle que TradeIO régule.'] : []));
-      const chip = st ? ui.chip(multi ? 'Total · ' + st[0] : st[0], st[1]) : null;
-      if (chip && !multi) chip.setAttribute('data-tip', st[2] + '.');
-      const head = st ? h('div', { class: 'row' }, chip, h('span', { class: 'muted small' }, 'Exposition ' + (multi ? 'totale ' : '') + F.pct(hold.exposurePct, 0)))
-        : h('div', { class: 'muted small' }, 'Exposition inconnue (aucun solde lisible).');
-      if (!multi) return [head, band];
-      const body = h('div', { class: 'stack' }, ui.loading(2));
-      const detail = h('details', { class: 'xdetail' }, h('summary', null, 'Détail par exchange'), body);
-      // chargé à la première ouverture seulement (une lecture de soldes par wallet)
-      detail.addEventListener('toggle', () => {
-        if (!detail.open || detail.dataset.loaded) return;
-        detail.dataset.loaded = '1';
-        Promise.all(wallets.map((w) => TIO.safe(TIO.getOnce('/api/portfolio/holdings' + TIO.qs({ walletId: w.id })), null)))
-          .then((hs) => TIO.mount(body, wallets.map((w, i) => ui.exposureRow({ name: w.name, min, max, marginPct, value: hs[i] ? hs[i].exposurePct : null }))));
-      });
-      return [head, band, detail];
-    }, { info });
+    const card = ui.widget('Zone libre', () => Promise.all([holdings(), settings(), TIO.safe(TIO.getOnce('/api/rainbow-live/wallets'), [])]),
+      ([hold, m, wallets]) => zoneNodes(hold, m, wallets, info, size === 'M'), { info });
     onSelect(card);
     return card;
   }
-  function powerCard() {
+  function powerCard(size) {
     return ui.widget('Puissance', settings, (m) => {
       const sl = ui.slider({ min: m.limits.powerMin, max: m.limits.powerMax, step: 0.05, value: m.settings.power, marker: 1, label: 'Puissance', disabled: true });
-      return [h('div', { class: 'num value-lg' }, F.num(m.settings.power, 2) + '×'), sl.el,
-        h('div', { class: 'row row--between small muted' }, h('span', null, F.num(m.limits.powerMin, 1) + '×'), h('span', null, 'repère 1×'), h('span', null, F.num(m.limits.powerMax, 1) + '×')),
-        h('a', { href: TIO.href('/app/settings') }, 'Ajuster dans les réglages')];
+      return [h('div', { class: 'num value-lg', title: 'Multiplicateur appliqué aux montants d\'achat et de vente (1× = montant de base).' }, F.num(m.settings.power, 2) + '×'),
+        h('div', { title: 'Puissance : réglée entre ' + F.num(m.limits.powerMin, 1) + '× et ' + F.num(m.limits.powerMax, 1) + '×, repère à 1×.' }, sl.el,
+          h('div', { class: 'row row--between small muted' }, h('span', null, F.num(m.limits.powerMin, 1) + '×'), h('span', null, '1×'), h('span', null, F.num(m.limits.powerMax, 1) + '×'))),
+        size === 'S' ? null : h('a', { href: TIO.href('/app/settings'), title: 'Modifier la puissance dans les réglages' }, 'Ajuster dans les réglages')];
     });
   }
-  function biasCard() {
+  function biasCard(size) {
     return ui.widget('Biais achat / vente', settings, (m) => {
       const b = m.settings.bias;
       const sl = ui.slider({ min: -m.limits.biasMax, max: m.limits.biasMax, step: 0.05, value: b, marker: 0, label: 'Biais', disabled: true });
-      return [h('div', { class: 'num value-lg' }, (b > 0 ? '+' : '') + F.num(b, 2)), sl.el,
-        h('div', { class: 'row row--between small muted' }, h('span', null, '▽ vente'), h('span', null, 'neutre'), h('span', null, '▲ achat')),
-        h('div', { class: 'muted small' }, b > 0 ? 'Plutôt achat : achats amplifiés, ventes atténuées.' : b < 0 ? 'Plutôt vente : ventes amplifiées, achats atténués.' : 'Neutre : achats et ventes à égalité.')];
+      const tip = b > 0 ? 'Plutôt achat : achats amplifiés, ventes atténuées.' : b < 0 ? 'Plutôt vente : ventes amplifiées, achats atténués.' : 'Neutre : achats et ventes à égalité.';
+      return [h('div', { class: 'num value-lg', title: tip }, (b > 0 ? '+' : '') + F.num(b, 2)),
+        h('div', { title: tip }, sl.el,
+          h('div', { class: 'row row--between small muted' }, h('span', null, '▽ vente'), h('span', null, '0'), h('span', null, '▲ achat'))),
+        size === 'S' ? null : h('a', { href: TIO.href('/app/settings'), title: 'Modifier le biais dans les réglages' }, 'Ajuster dans les réglages')];
     });
   }
-  function carryCard() {
+  function carryCard(size) {
     return ui.widget('Reporté (carry)', () => TIO.safe(TIO.getOnce('/api/rainbow-live/execution-plans/latest'), null), (plan) => {
       if (!plan) return ui.empty('Aucun plan', 'Le reporté apparaît dès qu\'un plan d\'ordres existe.');
       const out = (plan.assets || []).filter((a) => a.carryOutUsd > 0), inn = (plan.assets || []).filter((a) => a.carryInUsd > 0);
       const total = out.reduce((t, a) => t + Number(a.carryOutUsd), 0);
       if (!out.length && !inn.length) return ui.empty('Rien de reporté', 'Les montants trop petits pour l\'exchange sont reportés au jour suivant.');
-      return [h('div', { class: 'num value-lg warn' }, F.usd(total)), h('div', { class: 'muted small' }, 'à reporter au prochain jour (sous le minimum de l\'exchange)'),
-        h('div', { class: 'list' }, out.concat(inn.filter((a) => !out.includes(a))).map((a) => h('div', { class: 'item' }, h('span', { class: 'carry', 'aria-hidden': 'true' }), h('span', { class: 'num' }, a.assetSymbol),
+      return [h('div', { class: 'num value-lg warn', title: 'À reporter au prochain jour : montants sous le minimum de l\'exchange.' }, F.usd(total)),
+        h('div', { class: 'list' }, out.concat(inn.filter((a) => !out.includes(a))).slice(0, size === 'S' ? 3 : 99).map((a) => h('div', { class: 'item' }, h('span', { class: 'carry', 'aria-hidden': 'true' }), h('span', { class: 'num' }, a.assetSymbol),
           h('span', { class: 'grow' }), h('span', { class: 'small muted' }, ui.carryLabel(a.carryInUsd, a.carryOutUsd)))))];
     });
   }
 
+  // ---------- registre des widgets ----------
+  /** Un widget = id stable, libellé et description (catalogue), tailles supportées, taille par défaut, constructeur build(size, ctx).
+   *  Taille = variante de contenu ET largeur dans la grille (S = 1/3, M = 2/3, L = pleine largeur sur PC). */
+  const WIDGETS = [
+    { id: 'patrimoine', title: 'Patrimoine', desc: 'Valeur totale, variation et courbe du patrimoine.', sizes: ['S', 'M', 'L'], defaultSize: 'L', build: patrimoineCard },
+    { id: 'profits', title: 'Profits', desc: 'Gains réalisés, latents et total depuis le début.', sizes: ['S', 'M', 'L'], defaultSize: 'L', build: profitsCard },
+    { id: 'holdings', title: 'Détail par actif', desc: 'Soldes et valeur de chaque actif, par exchange.', sizes: ['S', 'M'], defaultSize: 'M', build: holdingsCard },
+    { id: 'exposure', title: 'Exposition', desc: 'Répartition actifs / stablecoins, limites, bande d\'exposition et détail par exchange.', sizes: ['S', 'M', 'L'], defaultSize: 'S', build: donutCard },
+    { id: 'price', title: 'Prix moyen vs cours', desc: 'Votre prix moyen d\'achat face au cours, actif par actif.', sizes: ['S', 'M'], defaultSize: 'M', build: priceCard },
+    { id: 'transactions', title: 'Transactions', desc: 'Achats et ventes par exchange, manuels et TradeIO.', sizes: ['L'], defaultSize: 'L', build: transactionsCard },
+    { id: 'decisions', title: 'Décisions du jour', desc: 'Ce que TradeIO fait aujourd\'hui, actif par actif.', sizes: ['S', 'M'], defaultSize: 'S', build: decisionsCard },
+    { id: 'journal', title: 'Journal de décisions', desc: 'Calendrier des décisions, un jour par case.', sizes: ['S', 'M', 'L'], defaultSize: 'M', build: journalCard },
+    { id: 'cash', title: 'Cash et autonomie', desc: 'Stablecoins disponibles et jours d\'achats couverts.', sizes: ['S', 'M'], defaultSize: 'S', build: cashCard },
+    { id: 'freezone', title: 'Zone libre', desc: 'Bande d\'exposition : marges de régulation et zone libre.', sizes: ['S', 'M'], defaultSize: 'S', build: freeZoneCard },
+    { id: 'power', title: 'Puissance', desc: 'Multiplicateur des montants d\'achat et de vente.', sizes: ['S', 'M'], defaultSize: 'S', build: powerCard },
+    { id: 'bias', title: 'Biais achat / vente', desc: 'Penchant de la stratégie vers l\'achat ou la vente.', sizes: ['S', 'M'], defaultSize: 'S', build: biasCard },
+    { id: 'carry', title: 'Reporté (carry)', desc: 'Montants trop petits pour l\'exchange, reportés au jour suivant.', sizes: ['S', 'M'], defaultSize: 'S', build: carryCard },
+    { id: 'fees', title: 'Frais', desc: 'Poids des frais face au capital, au volume et aux gains.', sizes: ['M', 'L'], defaultSize: 'L', build: feesCard },
+  ];
+  const BY_ID = Object.fromEntries(WIDGETS.map((w) => [w.id, w]));
+  const META = Object.fromEntries(WIDGETS.map((w) => [w.id, { sizes: w.sizes, defaultSize: w.defaultSize }]));
+
+  // ---------- état de l'accueil ----------
+  const L = TIO.homeLayout;
+  const state = { widgets: [], custom: false, editing: false, grid: null, saveTimer: null };
+  const home = TIO.home = { WIDGETS, BY_ID, META, state, SIZE_LABEL: { S: 'Petit', M: 'Moyen', L: 'Grand' } };
+
+  /** Construit la tuile (cellule de grille) d'une entrée du layout. Les choix faits dans le widget (période) sont relus de l'entrée et réécrits dans le layout. */
+  home.buildTile = function (entry) {
+    const def = BY_ID[entry.id];
+    const ctx = { param: (k, d) => (entry.params && entry.params[k] !== undefined ? entry.params[k] : d), setParam: (k, v) => home.setParam(entry.id, k, v) };
+    const tile = h('div', { class: 'hw hw--' + entry.size.toLowerCase(), dataset: { id: entry.id, size: entry.size } });
+    try { tile.appendChild(def.build(entry.size, ctx)); } catch (e) { tile.appendChild(ui.error(e)); }
+    return tile;
+  };
+  /** Remplace le contenu d'une tuile (changement de taille) en gardant la cellule. */
+  home.rebuildTile = function (tile, entry) {
+    const fresh = home.buildTile(entry);
+    tile.className = fresh.className;
+    tile.dataset.size = entry.size;
+    Array.from(tile.children).filter((c) => !c.classList.contains('hw-edit')).forEach((c) => c.remove());
+    Array.from(fresh.children).forEach((c) => tile.insertBefore(c, tile.firstChild));
+    return tile;
+  };
+  home.renderAll = function () {
+    sel.listeners = [];
+    if (!state.widgets.length) {
+      TIO.mount(state.grid, h('div', { class: 'hw hw--l hw-empty' }, ui.empty('Accueil vide', 'Ajoutez les widgets que vous voulez voir ici.',
+        h('button', { class: 'btn btn--primary', type: 'button', onclick: () => home.editor && home.editor.open(true) }, 'Ajouter un widget'))));
+      return;
+    }
+    TIO.mount(state.grid, state.widgets.map(home.buildTile));
+  };
+  const entryOf = (id) => state.widgets.find((w) => w.id === id);
+  home.entry = entryOf;
+  /** Enregistre le layout (au « Terminé », ou, hors édition, à chaque choix de widget pour un layout déjà personnalisé). */
+  home.persist = async function () {
+    const layout = { version: 1, widgets: L.clone(state.widgets) };
+    await L.save(layout);
+    state.custom = true;
+  };
+  home.setParam = function (id, key, value) {
+    state.widgets = L.withParam(state.widgets, id, key, value);
+    if (!state.custom || state.editing) return;   // layout non personnalisé : le choix reste pour la session, il ne fige pas le template du mode
+    g.clearTimeout(state.saveTimer);
+    state.saveTimer = g.setTimeout(() => { home.persist().catch(() => {}); }, 800);
+  };
+  /** Retour au template du mode d'affichage (DELETE côté serveur). */
+  home.resetLayout = async function () {
+    await L.reset();
+    state.custom = false;
+    state.widgets = L.template(TIO.modeAtLeast('advanced')).widgets;
+    home.renderAll();
+  };
+
   TIO.start(function (root) {
     const user = document.body.dataset.user || '';
-    const adv = TIO.modeAtLeast('advanced');
-    const cards = [patrimoineCard(), profitsCard(), holdingsCard(), donutCard(), priceCard(), transactionsCard(), decisionsCard(), journalCard(), cashCard()];
-    if (adv) cards.push(freeZoneCard(), powerCard(), biasCard(), carryCard());
-    cards.push(feesCard());   // tout en bas de la page
-    TIO.mount(root, ui.pageHeader('Bonjour' + (user ? ', ' + user : '')), ui.demoBanner(), ui.alerts(), selector(), h('div', { class: 'grid grid--3' }, cards),
-      adv ? null : h('p', { class: 'note' }, 'Mode Simple. ', h('a', { href: TIO.href('/app/settings') }, 'Passer en Avancé'), ' pour voir la bande d\'exposition, puissance, biais et reporté.'));
+    const advanced = TIO.modeAtLeast('advanced');
+    const cached = L.sanitize(L.readCache(), META);
+    state.custom = !!cached;
+    state.widgets = (cached || L.template(advanced)).widgets;
+    state.grid = h('div', { class: 'home-grid', id: 'home-grid' });
+    home.renderAll();
+    const tools = h('div', { class: 'home-tools' }, selector());
+    if (TIO.homeEditor) TIO.homeEditor.attach(home, tools);
+    TIO.mount(root, ui.pageHeader('Bonjour' + (user ? ', ' + user : '')), ui.demoBanner(), ui.alerts(), tools, state.grid);
+    // le serveur fait foi : layout enregistré (ou absence = template du mode) ; pas de remplacement pendant une édition
+    L.load().then((raw) => {
+      if (state.editing) return;
+      const lay = L.sanitize(raw, META);
+      if (lay) {
+        L.writeCache(lay);
+        if (!state.custom || !L.same(lay.widgets, state.widgets)) { state.custom = true; state.widgets = lay.widgets; home.renderAll(); }
+      } else if (state.custom) {
+        L.writeCache(null);
+        state.custom = false; state.widgets = L.template(advanced).widgets; home.renderAll();
+      }
+    }).catch(() => { /* hors ligne : on garde le cache / le template */ });
   });
 })(window);

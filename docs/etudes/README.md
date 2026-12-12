@@ -1,8 +1,8 @@
 ---
 statut: index
 sujet: Index des études actives
-modifié_le: 2026-12-11
-empreinte: 6b4b54b85e
+modifié_le: 2026-12-12
+empreinte: cc42432432
 ---
 # Études (journal de conception daté)
 
@@ -11,7 +11,7 @@ empreinte: 6b4b54b85e
 | Étude | Sujet | Dernière modif |
 |---|---|---|
 | [`etude-architecture-interface.md`](etude-architecture-interface.md) | Étude — Architecture de l'interface |  |
-| [`etude-accueil-widgets-dynamiques.md`](etude-accueil-widgets-dynamiques.md) | Étude — Accueil personnalisable (widgets dynamiques, tailles, catalogue, animation) |  |
+| [`etude-accueil-widgets-dynamiques.md`](../archive/etudes/etude-accueil-widgets-dynamiques.md) | Étude — Accueil personnalisable (widgets dynamiques, tailles, catalogue, animation) |  |
 | [`etude-bascule-fiat-usdc.md`](etude-bascule-fiat-usdc.md) | Étude — Bascule automatique fiat → USDC (faisabilité) |  |
 | [`etude-bench-auto-trend-mix-nouvel-actif.md`](etude-bench-auto-trend-mix-nouvel-actif.md) | Étude — Bench automatique du Trend Mix sur un nouvel actif |  |
 | [`etude-chemin-achat-execution.md`](etude-chemin-achat-execution.md) | Étude — chemin d'achat via API (passerelle USDT), plan d'ordres, Fee Test, exécution réelle |  |
