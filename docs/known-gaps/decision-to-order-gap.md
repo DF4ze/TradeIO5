@@ -1,8 +1,8 @@
 ---
 statut: gap
 vérifié_le: 2026-12-02
-modifié_le: 2026-12-08
-empreinte: 61f78aa512
+modifié_le: 2026-12-12
+empreinte: d1d29215aa
 ---
 # Le trou décision → ordre réel
 
@@ -51,3 +51,8 @@ Idée de Clem (2026-12-06), à implémenter plus tard. Aujourd'hui le kill switc
 - Avant la passe du soir (`ExecutionPlanJob` / `ExecutionJob`) : levée automatique ; fin de passe (exécution et réconciliation terminées) : rengagement automatique, y compris en cas d'erreur (`finally`).
 - Hors fenêtre : toute action non planifiée (testeur d'ordre, exécution manuelle) reste bloquée tant que l'admin ne lève pas le kill switch ; le rengagement auto du testeur (`AUTO_REENGAGE`) existe déjà.
 - Points à trancher : fenêtre exacte (une ou plusieurs passes), ordre de la réconciliation au démarrage (`ExecutionStartupReconciler`), alarme Docteur si le kill switch reste levé hors passe. Voir [`architecture/14-execution-reelle.md`](../architecture/14-execution-reelle.md).
+
+Retour dans la bande (Clem, 2026-12-12), à traiter avec ce chantier :
+- L'ordre de retour est calculé et exécuté dans les passes planifiées (23:55 => plan => exécution) : la levée automatique le couvre.
+- La création d'une demande est refusée kill switch engagé (409 `KILL_SWITCH`, [`08f`](../architecture/08f-rainbow-retour-bande.md)) : engagé en permanence, aucun utilisateur ne pourrait en créer une hors fenêtre => contrôle à revoir.
+- Hors fenêtre : le kill switch est global, le lever pour un seul utilisateur l'ouvre à tous. À trancher : retour uniquement à la passe planifiée, ou levée limitée à un utilisateur.

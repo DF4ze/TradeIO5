@@ -2,7 +2,7 @@
 statut: gap
 vérifié_le: 2026-10-11
 modifié_le: 2026-12-12
-empreinte: 7c9751dfdd
+empreinte: dae19b1061
 ---
 # Rainbow DCA ATR — chantiers ouverts
 
@@ -20,7 +20,7 @@ Vérifié le : 2026-10-11 (code + décisions de Clem). Objectif n°1 du projet :
 | Run Rainbow quotidien 23:55 UTC (signal des presets actifs, page web ; sans simulation de wallet ni performance) | fait, tourne chaque jour sur le VPS — [`08`](../architecture/08-rainbow-live.md) |
 | Candles du signal par lien (D1 natif 720 j, source = exchange du wallet) | fait et en prod (colonnes `live_candle_source` dans `V1__init.sql`, `ONE_TRADING` ajouté par V25) — [`08`](../architecture/08-rainbow-live.md). Reste : affichage page, ATH Trend Mix sur la source du lien — §8bis, [étude](../etudes/etude-source-candles-provider-du-lien.md) |
 | Recréation d'une base (Flyway + initializers) | fait : `V1__init.sql` généré, Flyway actif (baseline V1), défauts créés par les initializers (presets système de base) — [`operations/flyway.md`](../operations/flyway.md). données historiques (`candle`, `etf_flow_snapshot`) sauvegardées chaque semaine et rechargées au démarrage. **Ouvert** : sauvegarde récurrente de la branche décisionnelle (branche en pause) |
-| Bande d'exposition, puissance, biais, onboarding | design validé, non fait — [spec V1 §2, §4–§7](../etudes/spec-rainbow-v1-trend-global-exposition-risque-macro.md) |
+| Bande d'exposition, puissance, biais, onboarding | fait : modulation par lien, Réglages stratégiques, « Ajouter un actif », retour dans la bande (éteint par défaut) — [`08d`](../architecture/08d-rainbow-modulation.md), [`08f`](../architecture/08f-rainbow-retour-bande.md), cf. §3 |
 | Risque macro (`riskCursor`) | non fait — spec V1 §3 |
 | Wallet réel (lecture seule) branché au preset live | fait : connecteurs, bindings, moteur sur vrai cash, page ; lecture OKX et Kraken vérifiée en réel (Home affiche PAXG Kraken) ; reste la bascule preset / `bagPercent` et les cas BLOCKED / UNAVAILABLE en conditions réelles, cf. §5 ; `WalletSnapshot` (branche décisionnelle) non branché — [`decision-to-order-gap.md`](decision-to-order-gap.md) |
 | Exécution d'ordres réels | partiel : exécuteur, audit, kill switch, plafonds faits ; 1ᵉʳ ordre réel OKX (BTC-USDC) et vente via le testeur d'ordre validés, 1ᵉʳ achat réel PAXG sur Kraken (USDC → BTC → PAXG) exécuté depuis la Console, **en prod : mode `LIVE` déverrouillé, crons plan 23:58 / exécution 23:59 UTC actifs, DCA réel quotidien en cours depuis plus d'un mois** (ordres `FILLED` chaque jour dans le journal VPS) — [`../operations/scheduled-jobs.md`](../operations/scheduled-jobs.md), cf. §5c |
@@ -37,7 +37,7 @@ Reste : les constantes du Trend Mix ont été réglées à la main sur BTC et se
 
 ## 3. Bande d'exposition, puissance et biais
 
-Implémenté (étapes 1–2, 2026-10-13) ; écrans et onboarding restent à faire. Design : l'utilisateur fixe une **bande** `[min, max]` d'exposition (actifs ÷ total), modulation des achats/ventes Rainbow uniquement dans les marges près des bornes (hors bande : achat ramené à 0 ou vente accentuée, **jamais d'ordre de rééquilibrage** : seul le Rainbow déclenche) ; **puissance** (un scalaire sur le montant) et **biais** achat/vente ; journal des modulateurs à chaque action ; paramètres globaux réglables par l'admin. Détail : [spec V1 §2, §4–§7](../etudes/spec-rainbow-v1-trend-global-exposition-risque-macro.md). S'applique dans `LiveSizing`, par lien. **À faire** : retour dans la bande (bornes décalées + retour demandé par l'utilisateur, immédiat ou au prix limite), décidé le 2026-11-14, cf. [`decisions/modulation-exposition-puissance.md`](../decisions/modulation-exposition-puissance.md) ; d'ici là, sans signal de vente l'exposition ne redescend pas. Un achat et une vente simultanés sur la même bougie sont aujourd'hui impossibles (la vente l'emporte).
+Implémenté (back et écrans). Design : l'utilisateur fixe une **bande** `[min, max]` d'exposition (actifs ÷ total), modulation des achats/ventes Rainbow uniquement dans les marges près des bornes (hors bande : achat ramené à 0 ou vente accentuée, **jamais d'ordre de rééquilibrage** : seul le Rainbow déclenche) ; **puissance** (un scalaire sur le montant) et **biais** achat/vente ; journal des modulateurs à chaque action ; paramètres globaux réglables par l'admin. Détail : [spec V1 §2, §4–§7](../etudes/spec-rainbow-v1-trend-global-exposition-risque-macro.md). S'applique dans `LiveSizing`, par lien. **Retour dans la bande** (bornes décalées + retour demandé par l'utilisateur, immédiat ou au prix limite) : codé, moteur éteint par défaut (interrupteur admin), cf. [`08f`](../architecture/08f-rainbow-retour-bande.md) ; sans lui ni signal de vente, l'exposition ne redescend pas. Un achat et une vente simultanés sur la même bougie sont aujourd'hui impossibles (la vente l'emporte).
 
 ## 4. Indicateurs macro et risque macro (à traiter prochainement)
 
