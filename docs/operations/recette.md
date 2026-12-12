@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-11-11
-modifié_le: 2026-12-04
-empreinte: 8d33b22ce4
+modifié_le: 2026-12-12
+empreinte: f5029490f4
 ---
 # Recette et déploiement prod
 
@@ -53,7 +53,7 @@ Décision : [`../decisions/recette.md`](../decisions/recette.md). Opération `de
 
 ## Déploiement prod (après recette OK + « go »)
 
-`deploy-prod.sh <jar> --go` (lancé par `deploy:tradeio-5`, `runAsUser: root`) : vérifie le tampon de recette ; dump prod `~/backups/prod-avant-deploy-*.sql.gz` et copie de `application-prod.properties` ; copie du jar dans `/home/oklm/TradeIO/` sous un nom horodaté `TradeIO5-<date>-<heure>.jar` (le jar en service n'est jamais écrasé ; les anciens restent, à purger à la main) ; `systemctl stop` ; bascule du lien `tradeio.jar` ; `systemctl start` ; attend `Started TradeIO5` ; contrôle Flyway (aucun échec), `/login` sur 9003, ERROR hors 401 de polling. **Démarrage en échec ⇒ retour automatique au jar précédent** (lien + redémarrage).
+`deploy-prod.sh <jar> --go` (lancé par `deploy:tradeio-5`, `runAsUser: root`) : vérifie le tampon de recette ; dump prod `~/backups/prod-avant-deploy-*.sql.gz` et copie de `application-prod.properties` ; copie du jar dans `/home/oklm/TradeIO/` sous un nom horodaté `TradeIO5-<date>-<heure>.jar` (le jar en service n'est jamais écrasé ; les anciens restent, à purger à la main) ; `systemctl stop` ; bascule du lien `tradeio.jar` (relu après coup) ; `systemctl start` ; attend `Started TradeIO5` ; vérifie que le processus du service a bien ouvert le nouveau jar (`/proc/<pid>/fd`) ; contrôle Flyway (aucun échec), `/login` sur 9003, ERROR hors 401 de polling. **Un contrôle KO (bascule, démarrage, version en service, `/login`…) ⇒ retour automatique au jar précédent** (lien + redémarrage), avec les mêmes contrôles de lien et de version.
 
 ## Retour arrière manuel
 

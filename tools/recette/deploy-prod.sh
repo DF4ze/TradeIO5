@@ -3,7 +3,7 @@
 #   deploy-prod.sh <jar> --go [--sans-recette]
 # Garde-fous : refuse sans tampon « recette OK » (même sha256 de jar, < 24 h), SAUF avec --sans-recette (changement
 # sans modification de DB : refusé si le jar contient une migration Flyway plus récente que la prod) ; backup de la base avant tout ;
-# retour automatique au jar précédent si le démarrage échoue. Procédure : docs/operations/recette.md
+# retour automatique au jar précédent si la bascule, le démarrage ou un contrôle échoue. Procédure : docs/operations/recette.md
 set -uo pipefail
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 . "$HERE/lib.sh"
@@ -29,14 +29,29 @@ finish() {
   [ "$verdict" = "OK" ] && exit 0 || exit 1
 }
 
+# links_to <jar> : le lien désigne bien ce jar.
+links_to() { [ "$(readlink -f "$LINK")" = "$1" ]; }
+
+# runs_jar <jar> : un processus du service a ce jar ouvert. /login seul ne dit pas quelle version répond.
+runs_jar() {
+  local pid cg
+  cg=$(systemctl show -p ControlGroup --value "$SERVICE" 2>/dev/null)
+  for pid in $(systemctl show -p MainPID --value "$SERVICE" 2>/dev/null) $(cat "${CGROUP_ROOT:-/sys/fs/cgroup}$cg/cgroup.procs" 2>/dev/null); do
+    [ "$pid" -gt 0 ] && find "/proc/$pid/fd" -lname "$1" 2>/dev/null | grep -q . && return 0
+  done
+  return 1
+}
+
 rollback() {
   [ -n "$PREV_TARGET" ] || { check ko "retour arrière impossible" "lien précédent inconnu"; return; }
   log "Retour arrière vers $PREV_TARGET"
-  systemctl stop "$SERVICE"; ln -sfn "$PREV_TARGET" "$LINK"; systemctl start "$SERVICE"
+  systemctl stop "$SERVICE" || check ko "retour arrière : systemctl stop"
+  ln -sfn "$PREV_TARGET" "$LINK" && links_to "$PREV_TARGET" || check ko "retour arrière : bascule du lien" "intervention manuelle"
+  systemctl start "$SERVICE"
   sleep 20
-  [ "$(http_code "http://127.0.0.1:$PROD_PORT/login")" = "200" ] \
-    && check warn "retour arrière effectué, ancien jar redémarré" "$PREV_TARGET (restaurer le dump seulement si une migration a modifié des données)" \
-    || check ko "retour arrière : l'ancien jar ne répond pas non plus" "intervention manuelle"
+  if ! runs_jar "$PREV_TARGET"; then check ko "retour arrière : l'ancien jar n'est pas celui qui tourne" "intervention manuelle"
+  elif [ "$(http_code "http://127.0.0.1:$PROD_PORT/login")" != "200" ]; then check ko "retour arrière : l'ancien jar ne répond pas non plus" "intervention manuelle"
+  else check warn "retour arrière effectué, ancien jar en service" "$PREV_TARGET (restaurer le dump seulement si une migration a modifié des données)"; fi
 }
 
 section "1. Garde-fous"
@@ -72,7 +87,7 @@ cp -p "$JAR" "$NEWJAR"
 cmp -s "$JAR" "$NEWJAR" && check ok "jar copié" "$NEWJAR" || { check ko "copie du jar"; finish; }
 SINCE=$(date '+%Y-%m-%d %H:%M:%S')
 systemctl stop "$SERVICE" && check ok "systemctl stop $SERVICE" || { check ko "systemctl stop"; finish; }
-ln -sfn "$NEWJAR" "$LINK"
+ln -sfn "$NEWJAR" "$LINK" && links_to "$NEWJAR" && check ok "bascule du lien" || check ko "bascule du lien" "$LINK ne désigne pas $NEWJAR"
 systemctl start "$SERVICE"
 
 STARTED=0
@@ -87,6 +102,7 @@ if [ "$STARTED" -eq 1 ]; then check ok "démarrage" "Started TradeIO5"; else che
 section "4. Vérifications"
 grep -E 'Flyway|Migrating schema|Successfully applied|Current version|up to date' "$JOURNAL" | cut -c1-250 > "$REPORT_DIR/deploy-flyway.log"
 block "Flyway :" "$REPORT_DIR/deploy-flyway.log" 20
+runs_jar "$NEWJAR" && check ok "version en service" "$(basename "$NEWJAR")" || check ko "version en service" "$(basename "$NEWJAR") n'est pas le jar qui tourne"
 FAILED=$(mysql_as PDB -N "$PDB_NAME" -e "SELECT COUNT(*) FROM flyway_schema_history WHERE success=0" 2>/dev/null || echo "?")
 [ "$FAILED" = "0" ] && check ok "aucune migration en échec" || check ko "migration en échec" "$FAILED"
 [ "$(http_code "http://127.0.0.1:$PROD_PORT/login")" = "200" ] && check ok "GET /login sur $PROD_PORT" "HTTP 200" || check ko "GET /login sur $PROD_PORT"
