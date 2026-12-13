@@ -525,6 +525,50 @@
     }, { info });
   }
 
+  // ---------- lecture du marché ----------
+  const insight = () => TIO.getOnce('/api/macro/insight');
+  const macroLink = () => h('a', { class: 'small', href: TIO.href('/app/macro') }, 'Détail sur la page Macro');
+
+  function weatherCard(size) {
+    const info = ui.info();
+    return ui.widget('Météo du marché', insight, (d) => {
+      info.set(TIO.macro.INSIGHT_TIP);
+      return [TIO.macro.mood(d.assessment), TIO.macro.brief(d.brief, size !== 'S'),
+        size === 'L' ? TIO.macro.blocks(d.assessment) : null, size === 'S' ? null : macroLink()];
+    }, { info });
+  }
+  function watchCard(size) {
+    return ui.widget('À surveiller', insight, (d) => [
+      TIO.macro.watchList(d.assessment.watch.slice(0, size === 'S' ? 3 : 99).map((w) => w.text)), size === 'S' ? null : macroLink()]);
+  }
+  function wallsCard(size) {
+    const info = ui.info();
+    return ui.widget('Murs BTC', () => TIO.getOnce('/api/macro/liquidity'), (data) => {
+      info.set(['Ordres en attente sur le carnet Binance BTC/USDC, cumulés par tranche de prix. Photo du moment : un mur peut être retiré à tout instant.', TIO.macro.NOTICE]);
+      return TIO.macro.liquidityView(data, size === 'S' ? 3 : 5);
+    }, { info });
+  }
+  function derivativesCard(size) {
+    const info = ui.info();
+    const codes = ['FUNDING_RATE', 'LONG_SHORT_RATIO', 'OPEN_INTEREST'];
+    return ui.widget('Dérivés BTC', () => TIO.getOnce('/api/macro/history'), (data) => {
+      info.set(codes.map((c) => TIO.macro.META[c][2]).concat(['Flèche : variation sur un jour. ' + TIO.macro.NOTICE]));
+      const items = codes.map((code) => {
+        const points = ((data.series.find((s) => s.code === code) || {}).points || []).slice(-2);
+        const last = points[points.length - 1];
+        return { code, value: last ? last.value : null, previous: points.length > 1 ? points[0].value : null };
+      });
+      return [TIO.macro.stats(items), size === 'S' ? null : macroLink()];
+    }, { info });
+  }
+  function opinionsCard(size) {
+    return ui.widget('Avis YouTube', () => Promise.all([TIO.getOnce('/api/macro/views'), TIO.getOnce('/api/macro/summary')]), ([views, digest]) => {
+      if (!views.length) return ui.empty('Aucun avis récent', 'Aucune vidéo avec avis sur les 14 derniers jours.');
+      return [TIO.macro.synthesis(views.slice(0, size === 'S' ? 1 : size === 'M' ? 3 : 99)),
+        size === 'L' && digest.summary ? h('div', { class: 'small' }, digest.summary) : null, size === 'S' ? null : macroLink()];
+    });
+  }
+
   // ---------- registre des widgets ----------
   /** Un widget = id stable, libellé et description (catalogue), tailles supportées, taille par défaut, constructeur build(size, ctx).
    *  Taille = variante de contenu ET largeur dans la grille (S = 1/3, M = 2/3, L = pleine largeur sur PC). */
@@ -543,6 +587,11 @@
     { id: 'bias', title: 'Biais achat / vente', desc: 'Penchant de la stratégie vers l\'achat ou la vente.', sizes: ['S', 'M'], defaultSize: 'S', build: biasCard },
     { id: 'carry', title: 'Reporté (carry)', desc: 'Montants trop petits pour l\'exchange, reportés au jour suivant.', sizes: ['S', 'M'], defaultSize: 'S', build: carryCard },
     { id: 'macro', title: 'Macro', desc: 'VIX, taux réels, dollar, indices et évènements à venir.', sizes: ['S', 'M', 'L'], defaultSize: 'M', build: macroCard },
+    { id: 'weather', title: 'Météo du marché', desc: 'Sentiment BTC et macro, expliqué simplement.', sizes: ['S', 'M', 'L'], defaultSize: 'M', build: weatherCard },
+    { id: 'watch', title: 'À surveiller', desc: 'Les points d\'attention du moment.', sizes: ['S', 'M'], defaultSize: 'S', build: watchCard },
+    { id: 'walls', title: 'Murs BTC', desc: 'Plus gros ordres en attente autour du cours.', sizes: ['S', 'M'], defaultSize: 'M', build: wallsCard },
+    { id: 'derivatives', title: 'Dérivés BTC', desc: 'Funding, ratio long / short et Open Interest.', sizes: ['S', 'M'], defaultSize: 'S', build: derivativesCard },
+    { id: 'opinions', title: 'Avis YouTube', desc: 'Sens des avis des chaînes suivies, par actif.', sizes: ['S', 'M', 'L'], defaultSize: 'M', build: opinionsCard },
     { id: 'fees', title: 'Frais', desc: 'Poids des frais face au capital, au volume et aux gains.', sizes: ['M', 'L'], defaultSize: 'L', build: feesCard },
   ];
   const BY_ID = Object.fromEntries(WIDGETS.map((w) => [w.id, w]));

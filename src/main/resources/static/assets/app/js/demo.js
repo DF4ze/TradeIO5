@@ -202,6 +202,14 @@
       if (p === '/api/portfolio/summary') return summary(q.get('period') || '30d');
       if (p === '/api/portfolio/assets') return portfolioAssets();
       if (p === '/api/portfolio/asset-performance') return portfolioAssets().map((a) => Object.assign({}, a, { investedNet: a.investedNet }));
+      if (p === '/api/macro/insight') {
+        const b = (code, label, verdict, weight, phrase) => ({ code, label, verdict, weight, phrase });
+        return { admin: false, assessment: { asOf: iso(0), score: 0.2, sentiment: 'BULLISH', blocks: [b('MACRO', 'Macro', 0, 30, 'VIX 16,4'),
+          b('DERIVATIVES', 'Dérivés BTC', 0, 20, 'funding +0,0100 %'), b('LIQUIDITY', 'Liquidité', 1, 15, 'stablecoins +1,15 % sur 7 j'), b('MEDIA', 'Avis YouTube', 1, 15, 'avis sur 14 j'),
+          b('WALLS', 'Murs BTC', 0, 10, 'à ± 5 % du cours'), b('SENTIMENT', 'Fear & Greed', 0, 10, 'indice 54 / 100')], watch: [{ key: 'e', text: 'Annonce à fort impact sous 48 h : USD CPI' }] },
+          brief: { createdAt: iso(0), headline: 'Un marché calme, légèrement favorable.', text: 'Exemple de démonstration.', watch: ['L\'annonce de l\'inflation américaine.'], pending: false } };
+      }
+      if (p === '/api/macro/reports') return [1, 0].map((n) => ({ day: iso(-n).slice(0, 10), score: n ? 0.1 : 0.2, sentiment: n ? 'NEUTRAL' : 'BULLISH', price: 100000, headline: 'Rapport d\'exemple', report: 'Exemple de démonstration.', changes: [] }));
       if (p === '/api/macro') {
         const i = (code, value, previous) => ({ code, value, previous, readAt: iso(0) });
         return { asOf: iso(0), indicators: [i('VIX', 16.4, 17.1), i('REAL_YIELD', 1.92, 1.88), i('DXY', 103.2, 103.6), i('NASDAQ', 19840, 19710), i('SP500', 6120, 6098),

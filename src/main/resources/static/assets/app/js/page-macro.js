@@ -2,6 +2,7 @@
 (function (g) {
   'use strict';
   const TIO = g.TIO, h = TIO.h, ui = TIO.ui, F = TIO.fmt, M = TIO.macro, LW = g.LightweightCharts;
+  const { SENTIMENT, HORIZON, ARROW, synthesis, liquidityView } = M;
   const PERIODS = [{ value: '31', label: '1 M' }, { value: '92', label: '3 M' }, { value: '366', label: '1 A' }];
 
   const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -105,15 +106,6 @@
     return { node, chart: box ? () => draw(box, data, format, isLast, series.code) : null };
   }
 
-  const SENTIMENT = { BULLISH: ['▲ haussier', 'ok'], BEARISH: ['▽ baissier', 'down'], NEUTRAL: ['= neutre', 'plain'] };
-  const HORIZON = { COURT_TERME: 'court terme', MOYEN_TERME: 'moyen terme', LONG_TERME: 'long terme' };
-  const ARROW = { BULLISH: '▲', BEARISH: '▽', NEUTRAL: '=' };
-  /** Une ligne par actif : horizons puis désaccords. Pas de carte : la tuile YouTube en est déjà une. */
-  function synthesis(rows) {
-    return h('div', { class: 'yt-sum' }, rows.map((r) => [h('strong', null, r.symbol), h('div', { class: 'chips' },
-      r.views.map((v) => ui.chip(HORIZON[v.horizon] + ' ' + ARROW[v.sentiment] + ' (' + v.channels + ')', SENTIMENT[v.sentiment][1])),
-      r.views.filter((v) => v.disagreement).map((v) => ui.chip('⚠ ' + HORIZON[v.horizon] + ' : ' + v.bullish + ' ▲ / ' + v.bearish + ' ▽', 'warn')))]).flat());
-  }
   function digestView(d) {
     if (!d.summary) return null;
     return h('div', { class: 'stack' }, h('div', null, d.summary),
@@ -150,22 +142,6 @@
     }));
   }
 
-  /** Les 5 plus gros murs de chaque côté du cours, du prix le plus haut au plus bas. */
-  function liquidityView(data) {
-    if (!TIO.isNum(data.price)) return ui.empty('Carnet indisponible', 'La source ne répond pas.');
-    const top = (walls) => walls.slice().sort((a, b) => b.amount - a.amount).slice(0, 5).sort((a, b) => b.price - a.price);
-    const asks = top(data.asks), bids = top(data.bids);
-    const max = Math.max(1, ...asks.concat(bids).map((w) => w.amount));
-    const row = (side) => (w) => {
-      const bar = h('span', { class: 'liq-bar liq-bar--' + side });
-      bar.style.width = (w.amount / max * 100).toFixed(1) + '%';
-      return h('div', { class: 'liq-row num' }, h('span', null, F.num(w.price, 0) + ' – ' + F.num(w.price + data.step, 0)),
-        h('span', { class: 'liq-track' }, bar), h('span', null, F.num(w.amount / 1e6, 1) + ' M$'),
-        h('span', { class: 'muted' }, F.signedPct((w.price + data.step / 2) / data.price * 100 - 100)));
-    };
-    return h('div', null, asks.map(row('ask')), h('div', { class: 'liq-price num' }, 'Cours ' + F.num(data.price, 0) + ' · ' + F.dateTime(data.asOf)), bids.map(row('bid')));
-  }
-
   /** Cours et plus gros murs relevés jour par jour ; box doit être dans la page avant l'appel du dessin. */
   function wallsHistory(data) {
     if (!LW || data.price.length < 2) return { node: h('div', { class: 'muted small' }, 'Évolution des murs : historique en cours de construction (' + data.price.length + ' jour relevé, 2 minimum).') };
@@ -182,6 +158,41 @@
       chart.timeScale().fitContent();
     };
     return { node: box, paint };
+  }
+
+  /** Note archivée jour par jour, puis les rapports, du plus récent au plus ancien. */
+  function reportsView(list) {
+    if (!list.length) return { node: h('div', { class: 'muted small' }, 'Aucun rapport encore : le premier sera rédigé ce soir.') };
+    const scored = list.filter((r) => TIO.isNum(r.score));
+    const box = LW && scored.length > 1 ? h('div', { class: 'macro-chart liq-history' }) : null;
+    const paint = box && (() => draw(box, scored.map((r) => ({ time: r.day, value: r.score })), (v) => F.num(v, 2), true, 'SCORE'));
+    const rows = list.slice().reverse().slice(0, 60).map((r) => h('details', null,
+      h('summary', null, h('span', { class: 'num' }, F.day(r.day)), ' · ', (SENTIMENT[r.sentiment] || ['—'])[0],
+        r.headline ? ' · ' + r.headline : ''),
+      h('div', { class: 'stack small' }, r.report ? h('div', null, r.report) : h('div', { class: 'muted' }, 'Texte non rédigé ce jour-là.'),
+        bullets('Ce qui a changé', r.changes),
+        h('div', { class: 'muted' }, 'Note ' + (TIO.isNum(r.score) ? F.num(r.score, 2) : '—') + (TIO.isNum(r.price) ? ' · BTC ' + F.num(r.price, 0) + ' $' : '')))));
+    return { node: h('div', { class: 'stack' }, box, rows), paint };
+  }
+
+  function insightCards() {
+    const info = ui.info();
+    const reports = ui.widget('Rapports journaliers', () => TIO.get('/api/macro/reports'), (list) => {
+      const view = reportsView(list);
+      if (view.paint) requestAnimationFrame(view.paint);
+      return view.node;
+    });
+    const weather = ui.widget('Météo du marché (BTC)', () => TIO.get('/api/macro/insight'), (d) => {
+      info.set(M.INSIGHT_TIP);
+      const write = d.admin ? h('button', { class: 'btn', type: 'button', onclick: async (e) => {
+        e.target.disabled = true; e.target.textContent = 'Rédaction…';
+        try { await TIO.post('/api/admin/macro/report'); reports.reload(); e.target.textContent = 'Rapport du jour rédigé'; }
+        catch (err) { e.target.textContent = 'Échec : réessayer'; e.target.disabled = false; }
+      } }, 'Rédiger le rapport du jour') : null;
+      return [M.mood(d.assessment), M.brief(d.brief, true), M.blocks(d.assessment),
+        h('div', null, h('strong', null, 'Points à surveiller'), M.watchList(d.assessment.watch.map((w) => w.text))), write];
+    }, { info });
+    return [weather, reports];
   }
 
   TIO.start(function (root) {
@@ -232,6 +243,6 @@
     ui.load(box, () => TIO.get('/api/macro/history'), (data) => { history = data; paint(); return board; });
     const fred = h('p', { class: 'note', lang: 'en' }, 'This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. ',
       h('a', { href: 'https://fred.stlouisfed.org/docs/api/terms_of_use.html', target: '_blank', rel: 'noopener noreferrer' }, 'FRED® API Terms of Use'));
-    TIO.mount(root, ui.pageHeader('Macro'), ui.demoBanner(), now, agenda, videos, box, liquidity, fred);
+    TIO.mount(root, ui.pageHeader('Macro'), ui.demoBanner(), insightCards(), now, agenda, videos, box, liquidity, fred);
   });
 })(window);

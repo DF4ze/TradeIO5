@@ -2,7 +2,7 @@
 statut: courant
 vérifié_le: 2026-10-27
 modifié_le: 2026-12-13
-empreinte: a03c3456be
+empreinte: 9dd02ef5e3
 ---
 # Veille média (YouTube)
 

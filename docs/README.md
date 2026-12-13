@@ -2,7 +2,7 @@
 statut: index
 sujet: Table de routage de la documentation
 modifié_le: 2026-12-13
-empreinte: b7180b2c76
+empreinte: b27e2fb253
 ---
 # TradeIO-5 — Documentation
 
@@ -59,6 +59,7 @@ Table de routage : ne lire que la ligne utile. Hiérarchie de confiance : `decis
 | [`architecture/14-execution-reelle.md`](architecture/14-execution-reelle.md) | exécution réelle : verrous, credentials, run, constats exchange |
 | [`architecture/14a-ports-exchanges.md`](architecture/14a-ports-exchanges.md) | ports d'ordres par exchange (OKX, Kraken, One Trading, Bitvavo), testeur d'ordre |
 | [`architecture/14b-ecrans-execution.md`](architecture/14b-ecrans-execution.md) | exécution réelle : écrans utilisateur, page Admin |
+| [`architecture/17-lecture-marche.md`](architecture/17-lecture-marche.md) | lecture du marché : verdicts, note, rapport journalier, texte vulgarisé, widgets |
 | [`architecture/11-front-app.md`](architecture/11-front-app.md) | front `/app` : pages publiques, modes, code statique |
 | [`architecture/11a-front-pages.md`](architecture/11a-front-pages.md) | front `/app` : routes et contenu de chaque page |
 | [`architecture/12-doctor.md`](architecture/12-doctor.md) | Docteur / alarmes |

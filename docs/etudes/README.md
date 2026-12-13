@@ -2,7 +2,7 @@
 statut: index
 sujet: Index des études actives
 modifié_le: 2026-12-13
-empreinte: 443f60cc5e
+empreinte: 413fd2db02
 ---
 # Études (journal de conception daté)
 
@@ -26,6 +26,7 @@ empreinte: 443f60cc5e
 | [`etude-indicateur-trend-unifie.md`](etude-indicateur-trend-unifie.md) | Étude — Indicateur de Trend unifié (Régime + Force + Confiance + BOS) |  |
 | [`etude-liens-strategie-provider-actif.md`](etude-liens-strategie-provider-actif.md) | Étude — Liens stratégie / provider / actif (vocabulaire et modèle cible) |  |
 | [`etude-passerelle-actif-non-stable.md`](etude-passerelle-actif-non-stable.md) | Étude — Passerelle par actif non stable (PAXG sur Kraken), USDT exclu |  |
+| [`etude-interpretation-marche.md`](../archive/etudes/etude-interpretation-marche.md) | Interprétation du marché (BTC + macro) : verdicts, note, points à surveiller, cache, widgets |  |
 | [`etude-macro-score-risque.md`](etude-macro-score-risque.md) | Macro : inventaire des sources, historique, score de risque V1 |  |
 | [`etude-optimisation-mode-autonome.md`](etude-optimisation-mode-autonome.md) | Étude — Optimiser TradeIO vers un mode Full Autonome (définition du bon paramétrage, rejeu intégral, méthode, agencement des briques) |  |
 | [`etude-protocole-calibrage-couches.md`](etude-protocole-calibrage-couches.md) | Étude — Protocole de calibrage Rainbow, attribution des pertes, couches de pilotage, gestion du risque |  |

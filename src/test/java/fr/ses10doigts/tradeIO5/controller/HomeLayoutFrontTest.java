@@ -30,7 +30,7 @@ class HomeLayoutFrontTest {
         Matcher m = Pattern.compile("\\{ id: '([a-z]+)', title:").matcher(home);
         List<String> front = new java.util.ArrayList<>();
         while (m.find()) front.add(m.group(1));
-        assertEquals(15, front.size(), "15 widgets au registre");
+        assertEquals(20, front.size(), "20 widgets au registre");
         for (String id : front) {
             assertTrue(UserUiPrefService.HOME_WIDGET_IDS.contains(id), "id connu du serveur : " + id);
         }

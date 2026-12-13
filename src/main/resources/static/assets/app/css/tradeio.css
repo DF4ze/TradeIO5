@@ -845,3 +845,6 @@ body.home-editing .tio-main { padding-bottom: 170px; }
 .yt-frieze th { text-align: left; font-weight: 700; padding: 4px 10px 4px 0; white-space: nowrap; }
 .yt-frieze td { padding: 4px 8px; text-align: center; }
 .yt-versus { height: 340px; }
+.mood-track { position: relative; height: 8px; border-radius: 4px; background: var(--line); margin: 0 7px; }
+.mood-track::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--muted); }
+.mood-dot { position: absolute; top: -3px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--accent); z-index: 1; }

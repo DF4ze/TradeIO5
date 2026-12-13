@@ -69,5 +69,58 @@
     ? h('div', { class: 'list' }, list.map((e) => h('div', { class: 'item small' }, h('span', { class: 'num' }, F.dateTime(e.dateTime)), h('span', null, e.country + ' · ', ui.labelTip(e.title, eventTip(e))))))
     : h('div', { class: 'muted small' }, 'Aucun évènement connu.'));
 
-  TIO.macro = { META, IMPACT, NOTICE, stats, events, tips: (indicators) => indicators.map((i) => META[i.code][2]) };
+  // ---------- lecture du marché (/api/macro/insight) ----------
+  const VERDICT = { '1': ['▲ favorable', 'ok'], '0': ['= neutre', 'plain'], '-1': ['▽ défavorable', 'down'] };
+  const MOOD = { BULLISH: ['▲ Plutôt favorable', 'ok'], BEARISH: ['▽ Plutôt défavorable', 'down'], NEUTRAL: ['= Neutre', 'plain'] };
+  /** Chip de sentiment et note sur une piste de -1 à +1 (rond = position actuelle). */
+  function mood(a) {
+    const [label, tone] = TIO.isNum(a.score) ? MOOD[a.sentiment] : ['Données indisponibles', 'unknown'];
+    const dot = h('span', { class: 'mood-dot' });
+    if (TIO.isNum(a.score)) dot.style.left = ((a.score + 1) * 50).toFixed(1) + '%';
+    return h('div', { class: 'stack' },
+      h('div', { class: 'row row--between' }, ui.chip(label, tone), TIO.isNum(a.score) ? h('span', { class: 'num' }, F.num(a.score, 2)) : null),
+      h('div', { class: 'mood-track', role: 'img', 'aria-label': 'Note de -1 à +1 : ' + (TIO.isNum(a.score) ? F.num(a.score, 2) : 'inconnue') }, TIO.isNum(a.score) ? dot : null));
+  }
+  const blockRow = (b) => {
+    const [label, tone] = b.verdict === null || b.verdict === undefined ? ['indisponible', 'unknown'] : VERDICT[b.verdict];
+    return h('div', { class: 'item' }, ui.labelTip(b.label, b.phrase + '\nPoids dans la note : ' + b.weight + ' %'), h('span', { class: 'grow' }), ui.chip(label, tone));
+  };
+  const blocks = (a) => h('div', { class: 'list' }, a.blocks.map(blockRow));
+  const watchList = (lines) => (lines.length ? h('ul', { class: 'small' }, lines.map((l) => h('li', null, l))) : h('div', { class: 'muted small' }, 'Rien de particulier.'));
+  /** Version vulgarisée ; full : avec les points à suivre. */
+  function brief(b, full) {
+    if (!b.text) return h('div', { class: 'muted small' }, b.pending ? 'Explication en cours de rédaction : revenez dans une minute.' : 'Explication pas encore disponible.');
+    return h('div', { class: 'stack' }, h('strong', null, b.headline), full ? h('div', null, b.text) : null,
+      full && b.watch.length ? h('div', null, h('span', { class: 'muted small' }, 'À suivre'), watchList(b.watch)) : null,
+      h('div', { class: 'muted small' }, 'Rédigé par IA le ' + F.dateTime(b.createdAt) + (b.pending ? ' · mise à jour en cours' : '')));
+  }
+  const INSIGHT_TIP = ['Verdicts et note calculés par règles à partir des indicateurs (BTC et macro) ; l\'explication est rédigée par une IA et peut se tromper.', 'Note de -1 (défavorable) à +1 (favorable). ' + NOTICE];
+
+  const SENTIMENT = { BULLISH: ['▲ haussier', 'ok'], BEARISH: ['▽ baissier', 'down'], NEUTRAL: ['= neutre', 'plain'] };
+  const HORIZON = { COURT_TERME: 'court terme', MOYEN_TERME: 'moyen terme', LONG_TERME: 'long terme' };
+  const ARROW = { BULLISH: '▲', BEARISH: '▽', NEUTRAL: '=' };
+  /** Une ligne par actif : horizons puis désaccords. Pas de carte : la tuile YouTube en est déjà une. */
+  function synthesis(rows) {
+    return h('div', { class: 'yt-sum' }, rows.map((r) => [h('strong', null, r.symbol), h('div', { class: 'chips' },
+      r.views.map((v) => ui.chip(HORIZON[v.horizon] + ' ' + ARROW[v.sentiment] + ' (' + v.channels + ')', SENTIMENT[v.sentiment][1])),
+      r.views.filter((v) => v.disagreement).map((v) => ui.chip('⚠ ' + HORIZON[v.horizon] + ' : ' + v.bullish + ' ▲ / ' + v.bearish + ' ▽', 'warn')))]).flat());
+  }
+  /** Les {count} plus gros murs de chaque côté du cours, du prix le plus haut au plus bas. */
+  function liquidityView(data, count) {
+    if (!TIO.isNum(data.price)) return ui.empty('Carnet indisponible', 'La source ne répond pas.');
+    const top = (walls) => walls.slice().sort((a, b) => b.amount - a.amount).slice(0, count || 5).sort((a, b) => b.price - a.price);
+    const asks = top(data.asks), bids = top(data.bids);
+    const max = Math.max(1, ...asks.concat(bids).map((w) => w.amount));
+    const row = (side) => (w) => {
+      const bar = h('span', { class: 'liq-bar liq-bar--' + side });
+      bar.style.width = (w.amount / max * 100).toFixed(1) + '%';
+      return h('div', { class: 'liq-row num' }, h('span', null, F.num(w.price, 0) + ' – ' + F.num(w.price + data.step, 0)),
+        h('span', { class: 'liq-track' }, bar), h('span', null, F.num(w.amount / 1e6, 1) + ' M$'),
+        h('span', { class: 'muted' }, F.signedPct((w.price + data.step / 2) / data.price * 100 - 100)));
+    };
+    return h('div', null, asks.map(row('ask')), h('div', { class: 'liq-price num' }, 'Cours ' + F.num(data.price, 0) + ' · ' + F.dateTime(data.asOf)), bids.map(row('bid')));
+  }
+
+  TIO.macro = { META, IMPACT, NOTICE, SENTIMENT, HORIZON, ARROW, stats, events, synthesis, liquidityView, mood, blocks, brief, watchList, INSIGHT_TIP,
+    tips: (indicators) => indicators.map((i) => META[i.code][2]) };
 })(window);

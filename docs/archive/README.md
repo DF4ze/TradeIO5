@@ -1,8 +1,8 @@
 ---
 statut: index
 sujet: Index des archives
-modifié_le: 2026-12-12
-empreinte: 49deb1634f
+modifié_le: 2026-12-13
+empreinte: 7e6cee0713
 ---
 # Archive
 
@@ -80,3 +80,4 @@ Documents conservés pour l'historique. **Jamais une référence de l'état cour
 | [`etudes/etude-notifications-digest-fuseau.md`](etudes/etude-notifications-digest-fuseau.md) | 2026-12-04 | Décision reprise dans architecture/16-notifications.md et decisions/notifications.md | — |
 | [`etudes/etude-notifications-matrice.md`](etudes/etude-notifications-matrice.md) | 2026-12-04 | Q1-Q7 tranchées (recos acceptées), implémentée | docs/decisions/notifications.md |
 | [`etudes/etude-accueil-widgets-dynamiques.md`](etudes/etude-accueil-widgets-dynamiques.md) | 2026-12-12 | Décisions reprises dans architecture/11a-front-pages.md et decisions/architecture-interface.md (accueil personnalisable livré) | — |
+| [`etudes/etude-interpretation-marche.md`](etudes/etude-interpretation-marche.md) | 2026-12-13 | reprise dans architecture/17 et decisions | docs/architecture/17-lecture-marche.md |

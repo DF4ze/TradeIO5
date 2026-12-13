@@ -35,7 +35,8 @@ public class UserUiPrefService {
     public static final String HOME_LAYOUT = "home.layout";
     /** Identifiants de widgets de l'accueil : à tenir alignés avec le registre {@code WIDGETS} de {@code page-home.js}. */
     public static final Set<String> HOME_WIDGET_IDS = Set.of("patrimoine", "profits", "holdings", "exposure", "price", "transactions", "decisions", "journal", "cash",
-            "freezone", "power", "bias", "carry", "fees", "macro");
+            "freezone", "power", "bias", "carry", "fees", "macro",
+            "weather", "watch", "walls", "derivatives", "opinions");
     static final Set<String> HOME_SIZES = Set.of("S", "M", "L");
     static final int HOME_MAX_WIDGETS = 30;
     static final int MAX_PARAMS = 8;

@@ -95,6 +95,7 @@ public final class DoctorDefaults {
     public static final String JOB_MEDIA_EXTRACTION = "MediaWatchExtractionJob";
     public static final String JOB_ETF_FLOW = "EtfFlowHistorizationJob";
     public static final String JOB_MACRO = "MacroHistorizationJob";
+    public static final String JOB_MARKET_REPORT = "MarketReportJob";
     public static final String JOB_SNAPSHOT = "DecisionScenarioSnapshotJob";
     public static final String JOB_ARCHIVAL = "UserArchivalJob";
 }

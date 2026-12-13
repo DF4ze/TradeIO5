@@ -2,7 +2,7 @@
 statut: courant
 vérifié_le: 2026-10-10
 modifié_le: 2026-12-13
-empreinte: 6e0795ca3b
+empreinte: 889bb99a03
 ---
 # Jobs planifiés
 
@@ -16,6 +16,7 @@ Vérifié le : 2026-10-10 (`service/scheduler/**`).
 | `MediaWatchIngestionJob` | `tradeio.media-watch.poll-cron` | `0 30 9,15,21,3 * * *` | **Oui** | `POST /api/admin/media-watch/ingest` |
 | `MediaWatchExtractionJob` | `tradeio.media-watch.extraction-cron` | `0 45 9,15,21,3 * * *` | **Oui** | `POST /api/admin/media-watch/extract` |
 | `MacroHistorizationJob` | `tradeio.macro.historization-cron` | `0 30 */6 * * *` | **Oui** | — (relevé macro du jour, idempotent) |
+| `MarketReportJob` | `tradeio.macro.report-cron` | `0 15 22 * * *` | **Oui** (LLM) | `POST /api/admin/macro/report` |
 | `EtfFlowHistorizationJob` | `tradeio.etf-flow.historization-cron` | `0 0 7 * * *` | **Oui** | — (pas d'endpoint dédié ; `POST /api/admin/etf-flow/backfill` couvre le backfill historique, pas ce rafraîchissement quotidien) |
 | `DailyRecapJob` | `tradeio.notifications.recap-cron` | `0 */15 * * * *` (zone `Europe/Paris`) | **Oui** (traite les users dont l'heure de récap est passée ; tracé `job_run`, attendu par le Docteur) | — |
 | `DecisionScenarioSnapshotJob` | `tradeio.decision.snapshot-cron` | `-` (`CRON_DISABLED`) | **Non** | `POST /api/admin/decision/snapshot` |

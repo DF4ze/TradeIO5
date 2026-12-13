@@ -24,7 +24,7 @@ import java.util.*;
 @RequiredArgsConstructor
 public class MacroOwnHistoryService {
 
-    static final String BTC_PRICE = "BTC_PRICE";
+    public static final String BTC_PRICE = "BTC_PRICE";
     /** Séries lues dans l'historique Coinalyze, absentes de la photo « En ce moment ». */
     private static final Set<String> DERIVATIVES = Set.of(IndicatorType.OPEN_INTEREST.name(), IndicatorType.FUNDING_RATE.name(),
             MacroHistoryService.LONG_SHORT_RATIO);
