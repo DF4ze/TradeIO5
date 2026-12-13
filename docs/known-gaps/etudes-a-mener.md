@@ -1,8 +1,8 @@
 ---
 statut: gap
-sujet: Études à mener (frais des exchanges, cadre légal / tarification)
-modifié_le: 2026-12-12
-empreinte: 15d6b2964d
+sujet: Études à mener (frais des exchanges, cadre légal / tarification, mentions des API, veille YouTube)
+modifié_le: 2026-12-13
+empreinte: 839c1ca508
 ---
 # Études à mener
 
@@ -26,3 +26,18 @@ But : dans les grandes lignes, quel modèle de prix reste du simple éditeur / l
 - À couvrir aussi : clés API de trading détenues par le service (conseil / gestion pour compte de tiers ?), alternatives de paliers non liés à l'encours (nombre d'actifs, d'exchanges, montant DCA configuré, fonctionnalités).
 
 Position antérieure (commission de performance) : [providers](../decisions/providers.md) => à réexaminer selon le résultat.
+
+## 3. Mentions et conditions d'utilisation des sources de données
+
+But : vérifier, pour chaque API utilisée, les obligations d'attribution, de lien, de clause dans les CGU, et les restrictions d'affichage à des tiers.
+- Fait : FRED (page Macro + CGU).
+- À vérifier : Twelve Data, Yahoo Finance (endpoint non officiel), CoinStats, DefiLlama, SoSoValue, Coinalyze, ForexFactory, Finnhub, exchanges.
+- YouTube : la veille récupère les transcriptions hors API officielle (Innertube) et la page Macro montre des avis qui en sont tirés => à confronter aux conditions YouTube avant une ouverture au public.
+
+## 4. Indicateur YouTube (veille média) à réanalyser
+
+Constaté par Clem sur la carte YouTube de la page Macro :
+- des vidéos publiées sur YouTube n'apparaissent pas ;
+- certaines informations d'une vidéo ne sont pas retranscrites.
+
+À examiner sur toute la chaîne : ingestion (RSS), transcription, classification (pertinence), extraction des avis (couverture), puis affichage (fenêtre 14 jours, 6 vidéos au plus, vidéos sans avis masquées).

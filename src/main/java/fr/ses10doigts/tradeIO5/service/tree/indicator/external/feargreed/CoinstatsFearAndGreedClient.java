@@ -3,6 +3,14 @@ package fr.ses10doigts.tradeIO5.service.tree.indicator.external.feargreed;
 import fr.ses10doigts.tradeIO5.exceptions.ExternalApiException;
 import fr.ses10doigts.tradeIO5.model.dto.tree.indicator.external.FearAndGreedResponse;
 import fr.ses10doigts.tradeIO5.model.dto.provider.web.ApiCredentialDTO;
+import fr.ses10doigts.tradeIO5.service.tree.indicator.external.DailyPoint;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.external.AbstractExternalIndicator;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Component;
@@ -12,7 +20,7 @@ import lombok.extern.slf4j.Slf4j;
 
 @Component
 @Slf4j
-public class CoinstatsFearAndGreedClient extends AbstractExternalIndicator implements FearAndGreedProvider{
+public class CoinstatsFearAndGreedClient extends AbstractExternalIndicator implements FearAndGreedProvider, FearAndGreedHistoryProvider {
 
 
     @Override
@@ -31,6 +39,45 @@ public class CoinstatsFearAndGreedClient extends AbstractExternalIndicator imple
             return FearAndGreedResponse.invalid();
         }
          return response;
+    }
+
+    @Override
+    public List<DailyPoint> fetchHistory(ApiCredentialDTO credential) {
+        if (credential == null) {
+            return List.of();
+        }
+        try {
+            return parseHistory(getWebClient(credential).get()
+                    .uri("/insights/fear-and-greed/chart")
+                    .header("X-API-KEY", credential.apiKey())
+                    .retrieve()
+                    .bodyToMono(String.class)
+                    .timeout(Duration.ofSeconds(20))
+                    .block());
+        } catch (Exception e) {
+            log.warn("CoinStats : historique Fear & Greed indisponible ({})", e.getClass().getSimpleName());
+            return List.of();
+        }
+    }
+
+    static List<DailyPoint> parseHistory(String body) {
+        List<DailyPoint> points = new ArrayList<>();
+        if (body == null) {
+            return points;
+        }
+        try {
+            for (JsonNode item : new ObjectMapper().readTree(body).path("data")) {
+                long epoch = item.path("timestamp").asLong();
+                if (epoch > 0 && item.path("value").isNumber()) {
+                    points.add(new DailyPoint(Instant.ofEpochSecond(epoch).atZone(ZoneOffset.UTC).toLocalDate(),
+                            item.path("value").asDouble()));
+                }
+            }
+        } catch (Exception e) {
+            return new ArrayList<>();
+        }
+        points.sort(Comparator.comparing(DailyPoint::day));
+        return points;
     }
 
     private FearAndGreedResponse getFearAndGreed(ApiCredentialDTO credential) {

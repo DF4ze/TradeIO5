@@ -513,30 +513,15 @@
   }
 
   // ---------- macro (lecture seule, aucun effet sur les ordres) ----------
-  const MACRO = {
-    VIX: ['VIX', (v) => F.num(v, 1), 'VIX : volatilité attendue du S&P 500 à 30 jours. Sous 15 = calme, au-delà de 30 = stress.'],
-    REAL_YIELD: ['Taux réel US 10 ans', (v) => F.num(v, 2) + ' %', 'Taux réel : taux d\'intérêt moins inflation attendue. En hausse, il pèse sur les actifs risqués.'],
-    DXY: ['Dollar (DXY)', (v) => F.num(v, 1), 'DXY : force du dollar. En hausse, plutôt défavorable aux cryptos.'],
-    NASDAQ: ['Nasdaq', (v) => F.num(v, 0), 'Nasdaq : actions technologiques US, baromètre de l\'appétit pour le risque.'],
-    SP500: ['S&P 500', (v) => F.num(v, 0), 'S&P 500 : grandes actions US.'],
-    STABLECOIN_MARKET_CAP: ['Stablecoins (7 j)', (v) => F.num(v / 1e9, 1) + ' Md$', 'Capitalisation totale des stablecoins, comparée à 7 jours avant : liquidités prêtes à entrer.'],
-    FEAR_GREED: ['Fear & Greed', (v) => F.num(v, 0) + ' / 100', 'Fear & Greed : humeur du marché crypto, 0 = peur extrême, 100 = euphorie.'],
-  };
   function macroCard(size) {
     const info = ui.info();
     return ui.widget('Macro', () => TIO.getOnce('/api/macro'), (m) => {
       const shown = m.indicators.slice(0, size === 'S' ? 3 : 99);
-      info.set(shown.map((i) => MACRO[i.code][2]).concat(['Flèche : variation depuis la valeur précédente. Information seule : aucun effet sur les ordres.']));
-      const stats = h('div', { class: 'stats' }, shown.map((i) => {
-        const [label, format] = MACRO[i.code];
-        const known = TIO.isNum(i.value);
-        const arrow = !known || !TIO.isNum(i.previous) ? '' : i.value > i.previous ? ' ▲' : i.value < i.previous ? ' ▼' : ' =';
-        return ui.stat(label, known ? format(i.value) + arrow : '—');
-      }));
-      if (size !== 'L') return stats;
-      return [stats, h('div', { class: 'muted small' }, 'Évènements à fort impact (7 jours)'),
-        m.events.length ? h('div', { class: 'list' }, m.events.map((e) => h('div', { class: 'item' }, h('span', { class: 'num' }, F.day(e.dateTime)), h('span', null, e.country + ' · ' + e.title))))
-          : h('div', { class: 'muted small' }, 'Aucun évènement connu.')];
+      info.set(TIO.macro.tips(shown).concat(['Flèche : variation depuis la valeur précédente. ' + TIO.macro.NOTICE]));
+      const out = [TIO.macro.stats(shown)];
+      if (size === 'L') out.push(h('div', { class: 'muted small' }, 'Évènements à fort impact (7 jours)'), TIO.macro.events(m.events));
+      if (size !== 'S') out.push(h('a', { href: TIO.href('/app/macro') }, 'Voir la page Macro'));
+      return out;
     }, { info });
   }
 

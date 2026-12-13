@@ -1,0 +1,201 @@
+/* Page Macro (1er jet) : valeurs du moment, historique d'un an (1 / 3 / 12 mois, une seule tuile de graphiques TradingView redimensionnables) et agenda. Lecture seule, aucun effet sur les ordres. */
+(function (g) {
+  'use strict';
+  const TIO = g.TIO, h = TIO.h, ui = TIO.ui, F = TIO.fmt, M = TIO.macro, LW = g.LightweightCharts;
+  const PERIODS = [{ value: '31', label: '1 M' }, { value: '92', label: '3 M' }, { value: '366', label: '1 A' }];
+
+  const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const HEIGHT = { min: 44, max: 800, mobile: 130, fitMax: 220, step: 20, axis: 26 };
+  const PAGE_CHROME = 115, ROW_CHROME = 28; // px hors tracés : en-tête de tuile et dates ; titre et poignée de chaque ligne
+  /** Sur PC, hauteur qui fait tenir tous les graphiques dans la fenêtre ; une hauteur réglée à la main est gardée. */
+  function readHeight(code, count) {
+    let saved = 0;
+    try { saved = Number(g.localStorage.getItem('tio.macro.row.' + code)); } catch (e) { /* préférence facultative */ }
+    if (saved) return saved;
+    if (!g.matchMedia('(min-width: 900px)').matches) return HEIGHT.mobile;
+    return Math.min(HEIGHT.fitMax, Math.max(HEIGHT.min, Math.floor((g.innerHeight - PAGE_CHROME) / count) - ROW_CHROME));
+  }
+  const saveHeight = (code, px) => { try { g.localStorage.setItem('tio.macro.row.' + code, String(px)); } catch (e) { /* préférence facultative */ } };
+
+  /** Poignée sous un graphique : glisser (ou flèches haut / bas) change la hauteur du graphique du dessus. extra : place des dates. */
+  function splitter(box, code, label, extra) {
+    const handle = h('div', { class: 'macro-split', role: 'separator', 'aria-orientation': 'horizontal', 'aria-label': 'Hauteur du graphique ' + label, tabindex: '0' });
+    const resize = (px) => { box.style.height = Math.round(Math.min(HEIGHT.max, Math.max(HEIGHT.min, px))) + extra + 'px'; };
+    const current = () => box.clientHeight - extra;
+    let start = null;
+    const stop = () => { if (start) { start = null; saveHeight(code, current()); } };
+    handle.addEventListener('pointerdown', (e) => { start = { y: e.clientY, height: current() }; handle.setPointerCapture(e.pointerId); e.preventDefault(); });
+    handle.addEventListener('pointermove', (e) => { if (start) resize(start.height + e.clientY - start.y); });
+    handle.addEventListener('pointerup', stop);
+    handle.addEventListener('pointercancel', stop);
+    handle.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+      e.preventDefault();
+      resize(current() + (e.key === 'ArrowDown' ? HEIGHT.step : -HEIGHT.step));
+      saveHeight(code, current());
+    });
+    return handle;
+  }
+
+  /** data : tous les jours de l'axe commun (sans valeur les jours où la série ne cote pas) ; dates affichées sur le dernier seulement. */
+  function draw(box, data, format, last, code) {
+    const line = css('--line'), accent = css('--accent');
+    const chart = LW.createChart(box, {
+      autoSize: true,
+      // le logo TradingView (attribution de la licence) est gardé sur le graphique du bas
+      layout: { background: { type: 'solid', color: 'transparent' }, textColor: css('--muted'), fontFamily: 'Manrope, system-ui, sans-serif', fontSize: 11, attributionLogo: last },
+      grid: { vertLines: { color: line }, horzLines: { color: line } },
+      // même largeur d'échelle partout : les dates des graphiques restent alignées
+      rightPriceScale: { borderColor: line, minimumWidth: 88, scaleMargins: { top: 0.1, bottom: 0.1 } },
+      timeScale: { borderColor: line, fixLeftEdge: true, fixRightEdge: true, visible: last },
+      // la molette et le glissement vertical au doigt restent au défilement de la page
+      handleScroll: { mouseWheel: false, vertTouchDrag: false }, handleScale: { mouseWheel: false },
+      localization: { locale: 'fr-FR', priceFormatter: format },
+    });
+    // le funding se lit à la 4e décimale
+    const area = chart.addAreaSeries({ lineColor: accent, topColor: 'transparent', bottomColor: 'transparent', lineWidth: 2,
+      priceFormat: { type: 'custom', formatter: format, minMove: code === 'FUNDING_RATE' ? 0.0001 : 0.01 } });
+    area.setData(data);
+    // seuil d'équilibre entre acheteurs et vendeurs
+    const balance = { FUNDING_RATE: 0, LONG_SHORT_RATIO: 1 }[code];
+    if (balance != null) area.createPriceLine({ price: balance, color: css('--muted'), lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+    ui.autoScaleButton(chart, box);
+    requestAnimationFrame(() => requestAnimationFrame(() => chart.timeScale().fitContent()));
+    return chart;
+  }
+
+  /** Zoom ou déplacement d'un graphique => même plage sur les autres. */
+  function syncRanges(charts) {
+    let busy = false;
+    charts.forEach((source) => source.timeScale().subscribeVisibleLogicalRangeChange((range) => {
+      if (busy || !range) return;
+      busy = true;
+      charts.forEach((other) => { if (other !== source) other.timeScale().setVisibleLogicalRange(range); });
+      busy = false;
+    }));
+  }
+
+  /** Une ligne de la tuile (titre, dernier mouvement, graphique, poignée) ; renvoie { node, chart }. */
+  function seriesRow(series, byDay, axis, count, isLast) {
+    const [short, format, tip] = M.META[series.code];
+    // la série est la capitalisation elle-même, pas l'écart à 7 jours affiché « En ce moment »
+    const label = series.code === 'STABLECOIN_MARKET_CAP' ? 'Stablecoins (capitalisation)' : short;
+    const info = ui.info();
+    const values = axis.filter((d) => byDay.has(d)).map((d) => byDay.get(d));
+    const head = h('div', { class: 'macro-head' }, h('span', { class: 'macro-name', tabindex: '0' }, label, info));
+    let box = null, handle = null;
+    if (!LW || values.length < 2) head.appendChild(h('span', { class: 'muted small' }, series.code === 'STABLECOIN_MARKET_CAP' ? 'Historique en cours de construction (un relevé par jour)' : 'Historique indisponible'));
+    else {
+      const first = values[0], last = values[values.length - 1];
+      // un taux ou un indice 0-100 s'exprime en écart de points, pas en pourcentage de lui-même
+      const digits = { REAL_YIELD: 2, FEAR_GREED: 0, FUNDING_RATE: 4, LONG_SHORT_RATIO: 2 }[series.code];
+      const change = digits != null ? (last >= first ? '+' : '') + F.num(last - first, digits) + ' pt' : F.signedPct((last / first - 1) * 100);
+      head.appendChild(h('span', { class: 'num' }, format(last)));
+      head.appendChild(h('span', { class: 'muted small num' }, change));
+      box = h('div', { class: 'macro-chart' });
+      const extra = isLast ? HEIGHT.axis : 0;
+      box.style.height = readHeight(series.code, count) + extra + 'px';
+      handle = splitter(box, series.code, label, extra);
+    }
+    const node = h('div', { class: 'macro-row' }, head, box, handle);
+    const [up, down] = M.IMPACT[series.code];
+    info.set([tip, '▲ En hausse : ' + up, '▼ En baisse : ' + down,
+      series.code === 'DXY' ? 'Courbe : indice DXY publié (Yahoo) ; la valeur du moment est recalculée depuis le marché des devises.' : null]);
+    const data = axis.map((d) => (byDay.has(d) ? { time: d, value: byDay.get(d) } : { time: d }));
+    return { node, chart: box ? () => draw(box, data, format, isLast, series.code) : null };
+  }
+
+  const SENTIMENT = { BULLISH: ['▲ haussier', 'ok'], BEARISH: ['▽ baissier', 'down'], NEUTRAL: ['= neutre', 'plain'] };
+  const HORIZON = { COURT_TERME: 'court terme', MOYEN_TERME: 'moyen terme', LONG_TERME: 'long terme' };
+  function videoList(videos) {
+    if (!videos.length) return ui.empty('Aucune vidéo récente', 'Rien d\'exploitable sur les 14 derniers jours.');
+    return h('div', { class: 'list' }, videos.map((v) => h('div', { class: 'item' }, h('div', { class: 'stack' },
+      h('a', { href: v.url, target: '_blank', rel: 'noopener noreferrer' }, v.title),
+      h('div', { class: 'muted small' }, v.channel + ' · ' + F.dateTime(v.publishedAt)),
+      h('div', { class: 'chips' }, v.claims.map((c) => ui.chip(c.symbol + ' ' + SENTIMENT[c.sentiment][0] + ' · ' + HORIZON[c.horizon], SENTIMENT[c.sentiment][1])))))));
+  }
+
+  /** Les 5 plus gros murs de chaque côté du cours, du prix le plus haut au plus bas. */
+  function liquidityView(data) {
+    if (!TIO.isNum(data.price)) return ui.empty('Carnet indisponible', 'La source ne répond pas.');
+    const top = (walls) => walls.slice().sort((a, b) => b.amount - a.amount).slice(0, 5).sort((a, b) => b.price - a.price);
+    const asks = top(data.asks), bids = top(data.bids);
+    const max = Math.max(1, ...asks.concat(bids).map((w) => w.amount));
+    const row = (side) => (w) => {
+      const bar = h('span', { class: 'liq-bar liq-bar--' + side });
+      bar.style.width = (w.amount / max * 100).toFixed(1) + '%';
+      return h('div', { class: 'liq-row num' }, h('span', null, F.num(w.price, 0) + ' – ' + F.num(w.price + data.step, 0)),
+        h('span', { class: 'liq-track' }, bar), h('span', null, F.num(w.amount / 1e6, 1) + ' M$'),
+        h('span', { class: 'muted' }, F.signedPct((w.price + data.step / 2) / data.price * 100 - 100)));
+    };
+    return h('div', null, asks.map(row('ask')), h('div', { class: 'liq-price num' }, 'Cours ' + F.num(data.price, 0) + ' · ' + F.dateTime(data.asOf)), bids.map(row('bid')));
+  }
+
+  /** Cours et plus gros murs relevés jour par jour ; box doit être dans la page avant l'appel du dessin. */
+  function wallsHistory(data) {
+    if (!LW || data.price.length < 2) return { node: h('div', { class: 'muted small' }, 'Évolution des murs : historique en cours de construction (' + data.price.length + ' jour relevé, 2 minimum).') };
+    const box = h('div', { class: 'macro-chart liq-history' });
+    // murs à plus de 1 % du cours (relevés côté serveur)
+    const lines = [[data.ask, '--down', 'Mur de vente'], [data.price, '--accent', 'Cours'], [data.bid, '--up', 'Mur d\'achat']];
+    const paint = () => {
+      const line = css('--line');
+      const chart = LW.createChart(box, { autoSize: true, layout: { background: { type: 'solid', color: 'transparent' }, textColor: css('--muted'), fontSize: 11 },
+        grid: { vertLines: { color: line }, horzLines: { color: line } }, rightPriceScale: { borderColor: line }, timeScale: { borderColor: line, fixLeftEdge: true, fixRightEdge: true },
+        handleScroll: { mouseWheel: false, vertTouchDrag: false }, handleScale: { mouseWheel: false }, localization: { locale: 'fr-FR', priceFormatter: (v) => F.num(v, 0) } });
+      lines.forEach(([points, color, title]) => chart.addLineSeries({ color: css(color), lineWidth: 2, title }).setData(points.map((p) => ({ time: p.day, value: p.value }))));
+      ui.autoScaleButton(chart, box);
+      chart.timeScale().fitContent();
+    };
+    return { node: box, paint };
+  }
+
+  TIO.start(function (root) {
+    let days = '92', history = null;
+    const nowInfo = ui.info();
+    const now = ui.widget('En ce moment', () => TIO.getOnce('/api/macro'), (m) => {
+      nowInfo.set(M.tips(m.indicators).concat(['Flèche : variation depuis la valeur précédente. ' + M.NOTICE]));
+      return M.stats(m.indicators);
+    }, { info: nowInfo });
+    const agenda = ui.widget('Agenda (7 jours, fort impact)', () => TIO.getOnce('/api/macro'), (m) => M.events(m.events));
+    const videoInfo = ui.info();
+    const videos = ui.widget('YouTube (14 jours)', () => TIO.get('/api/macro/videos'), (list) => {
+      videoInfo.set(['Avis extraits automatiquement des vidéos suivies : ils peuvent se tromper et ne sont pas un conseil.']);
+      return videoList(list);
+    }, { info: videoInfo });
+    const liqInfo = ui.info();
+    const liquidity = ui.widget('Zones de liquidité BTC', () => TIO.get('/api/macro/liquidity'), (data) => {
+      liqInfo.set(['Ordres en attente sur le carnet Binance BTC/USDC, cumulés par tranche de prix (± 10 % du cours). Photo du moment : un mur peut être retiré à tout instant.',
+        '▲ Mur au-dessus du cours (vente) : résistance ; s\'il est absorbé, le mouvement peut accélérer.',
+        '▼ Mur sous le cours (achat) : support ; s\'il cède, la baisse peut accélérer.']);
+      return liquidityView(data);
+    }, { info: liqInfo });
+    const wallsBox = h('div');
+    ui.load(wallsBox, () => TIO.get('/api/macro/liquidity/history'), (data) => {
+      const view = wallsHistory(data);
+      if (view.paint) requestAnimationFrame(view.paint);
+      return view.node;
+    });
+    liquidity.appendChild(wallsBox);
+    const rows = h('div');
+    let charts = [];
+    const box = h('div');
+    const paint = () => {
+      charts.forEach((c) => c.remove());
+      const from = new Date(Date.now() - Number(days) * 86400000).toISOString().slice(0, 10);
+      const maps = history.series.map((s) => new Map(s.points.filter((p) => p.day >= from).map((p) => [p.day, p.value])));
+      // la bibliothèque exige des jours uniques et croissants
+      const axis = [...new Set(maps.flatMap((m) => [...m.keys()]))].sort();
+      const lastShown = maps.reduce((last, m, i) => (m.size > 1 ? i : last), -1);
+      const built = history.series.map((s, i) => seriesRow(s, maps[i], axis, history.series.length, i === lastShown));
+      TIO.mount(rows, built.map((r) => r.node));
+      charts = built.filter((r) => r.chart).map((r) => r.chart());
+      syncRanges(charts);
+    };
+    const board = h('section', { class: 'card', 'aria-label': 'Historique' },
+      h('div', { class: 'row row--between' }, h('strong', null, 'Historique'), ui.periods(PERIODS, days, (v) => { days = v; if (history) paint(); })), rows);
+    ui.load(box, () => TIO.get('/api/macro/history'), (data) => { history = data; paint(); return board; });
+    const fred = h('p', { class: 'note', lang: 'en' }, 'This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. ',
+      h('a', { href: 'https://fred.stlouisfed.org/docs/api/terms_of_use.html', target: '_blank', rel: 'noopener noreferrer' }, 'FRED® API Terms of Use'));
+    TIO.mount(root, ui.pageHeader('Macro'), ui.demoBanner(), now, agenda, videos, box, liquidity, fred);
+  });
+})(window);

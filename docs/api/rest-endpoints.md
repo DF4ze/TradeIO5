@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-11-07
-modifié_le: 2026-12-04
-empreinte: 4850634687
+modifié_le: 2026-12-13
+empreinte: 404bcef07c
 ---
 # Endpoints REST
 
@@ -121,5 +121,13 @@ Voir [`architecture/07-security.md`](../architecture/07-security.md) pour le fon
 - [`rest-expert-portfolio.md`](rest-expert-portfolio.md) — Endpoints REST — Espace Expert, patrimoine, préférences
 
 ## Macro
+
+`GET /api/macro/videos` : `[{title, channel, url, publishedAt, claims:[{symbol, sentiment, horizon}]}]` (14 jours, 6 vidéos au plus).
+
+`GET /api/macro/liquidity` : `{asOf, price, step, bids:[{price, amount}], asks:[…]}` (carnet Binance BTC/USDC, montants USDC par tranche de 250, ± 10 % ; cache 1 min ; `price` nul si indisponible).
+
+`GET /api/macro/liquidity/history` : `{price, bid, ask}` (un point par jour relevé : cours et plus gros mur d'achat / de vente à plus de 1 % du cours).
+
+`GET /api/macro/history` : `{asOf, series:[{code, points:[{day, value}]}]}` (un an, `points` vide si indisponible).
 
 `GET /api/macro` (authentifié, `MacroController`) : `{asOf, indicators:[{code, value, previous, readAt}], events:[{title, country, dateTime}]}` ; `value` nul = jamais obtenu depuis le démarrage ; cache serveur 30 min (quota Twelve Data).

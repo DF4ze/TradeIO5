@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-10-10
-modifié_le: 2026-12-04
-empreinte: 76484c0d9b
+modifié_le: 2026-12-13
+empreinte: 6e0795ca3b
 ---
 # Jobs planifiés
 
@@ -15,6 +15,7 @@ Vérifié le : 2026-10-10 (`service/scheduler/**`).
 | `HistoricalDataBackupJob` | `tradeio.backup.historical-cron` | `0 0 4 * * SUN` | **Oui** | — |
 | `MediaWatchIngestionJob` | `tradeio.media-watch.poll-cron` | `0 30 9,15,21,3 * * *` | **Oui** | `POST /api/admin/media-watch/ingest` |
 | `MediaWatchExtractionJob` | `tradeio.media-watch.extraction-cron` | `0 45 9,15,21,3 * * *` | **Oui** | `POST /api/admin/media-watch/extract` |
+| `MacroHistorizationJob` | `tradeio.macro.historization-cron` | `0 30 */6 * * *` | **Oui** | — (relevé macro du jour, idempotent) |
 | `EtfFlowHistorizationJob` | `tradeio.etf-flow.historization-cron` | `0 0 7 * * *` | **Oui** | — (pas d'endpoint dédié ; `POST /api/admin/etf-flow/backfill` couvre le backfill historique, pas ce rafraîchissement quotidien) |
 | `DailyRecapJob` | `tradeio.notifications.recap-cron` | `0 */15 * * * *` (zone `Europe/Paris`) | **Oui** (traite les users dont l'heure de récap est passée ; tracé `job_run`, attendu par le Docteur) | — |
 | `DecisionScenarioSnapshotJob` | `tradeio.decision.snapshot-cron` | `-` (`CRON_DISABLED`) | **Non** | `POST /api/admin/decision/snapshot` |
@@ -67,7 +68,7 @@ Vérifié le : 2026-11-06 (`service/doctor/**`, `service/scheduler/**`).
 
 Chaque exécution d'un job planifié laisse une ligne `job_run` (table gérée par Flyway) : job, déclencheur (`CRON` / `MANUAL`), statut (`OK` / `PARTIAL` si des éléments isolés sont en erreur / `FAILED` si exception), début, durée, nombre d'erreurs, résumé, message d'exception. L'écriture est best-effort (`JobRunRecorder`) : un échec du journal ne casse jamais le job, et l'exception du job est relancée à l'identique.
 
-Jobs tracés : `RainbowLivePass2355Job`, `ExecutionPlanJob`, `ExecutionJob`, `HistoricalDataBackupJob`, `MediaWatchIngestionJob`, `MediaWatchExtractionJob`, `EtfFlowHistorizationJob`, `DecisionScenarioSnapshotJob`, `UserArchivalJob`. Les déclenchements manuels `POST /api/admin/rainbow-live/run` et du plan du jour (Console) sont tracés en `MANUAL`. `DecisionOrchestratorJob` n'est pas tracé (hors périmètre du Docteur pour l'instant).
+Jobs tracés : `MacroHistorizationJob`, `RainbowLivePass2355Job`, `ExecutionPlanJob`, `ExecutionJob`, `HistoricalDataBackupJob`, `MediaWatchIngestionJob`, `MediaWatchExtractionJob`, `EtfFlowHistorizationJob`, `DecisionScenarioSnapshotJob`, `UserArchivalJob`. Les déclenchements manuels `POST /api/admin/rainbow-live/run` et du plan du jour (Console) sont tracés en `MANUAL`. `DecisionOrchestratorJob` n'est pas tracé (hors périmètre du Docteur pour l'instant).
 
 Purge : `JobRunPurgeJob` (`tradeio.doctor.purge-cron`, défaut `0 30 3 * * *`, actif par défaut) supprime les traces de plus de 90 jours (`DoctorDefaults.JOB_RUN_RETENTION_DAYS`).
 

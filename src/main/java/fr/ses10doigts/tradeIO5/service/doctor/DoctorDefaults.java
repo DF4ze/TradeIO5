@@ -61,6 +61,11 @@ public final class DoctorDefaults {
     /** Intervalle minimal entre deux sondes réelles d'une même clé (les passes du Docteur sont plus fréquentes). */
     public static final int KEY_PROBE_INTERVAL_MINUTES = 60;
 
+    /** Intervalle minimal entre deux sondes du compte LLM. */
+    public static final int LLM_PROBE_INTERVAL_MINUTES = 60;
+    /** Crédit LLM (USD) sous lequel le Docteur alerte. */
+    public static final java.math.BigDecimal LLM_CREDIT_WARN_USD = new java.math.BigDecimal("2");
+
     // --- Accès internet (INTERNET_ACCESS)
     public static final String INTERNET_ACCESS_CHECK = "INTERNET_ACCESS";
     /** Hôtes d'exchanges dont la résolution DNS est sondée (liste séparée par des virgules, surchargeable). */
@@ -89,6 +94,7 @@ public final class DoctorDefaults {
     public static final String JOB_MEDIA_INGESTION = "MediaWatchIngestionJob";
     public static final String JOB_MEDIA_EXTRACTION = "MediaWatchExtractionJob";
     public static final String JOB_ETF_FLOW = "EtfFlowHistorizationJob";
+    public static final String JOB_MACRO = "MacroHistorizationJob";
     public static final String JOB_SNAPSHOT = "DecisionScenarioSnapshotJob";
     public static final String JOB_ARCHIVAL = "UserArchivalJob";
 }

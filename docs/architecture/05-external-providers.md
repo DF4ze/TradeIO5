@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-10-27
-modifié_le: 2026-12-11
-empreinte: b79742193b
+modifié_le: 2026-12-13
+empreinte: e6f75808f4
 ---
 # Providers de données externes
 
@@ -13,8 +13,8 @@ Vérifié le : 2026-10-27 (symboles Coinalyze/carnet/ETF, Finnhub 403 ; 2026-09-
 | Open Interest / Funding / Liquidations | Coinalyze | — | `context.symbol()` est le symbole nu de l'actif (`BTC`) : `CoinalyzeSymbolResolver`, `OrderBookIndicator` (carnet Binance) et `EtfFlowConfidenceStrategy` le convertissent en paire Binance via `ProviderSymbolMapper.binancePair` (`BTC` -> `BTCUSDT`, paire déjà suffixée conservée). Un actif sans marché future Binance (ex. PAXG) donne un indicateur invalide, modulateur ignoré |
 | DXY (indice dollar) | Twelve Data | — | Seul indicateur encore sur Twelve Data (voir ligne suivante) |
 | SP500 / NASDAQ | Yahoo Finance | Twelve Data | Migration effectuée — ne pas documenter SP500/NASDAQ comme venant de Twelve Data |
-| VIX | Yahoo Finance (`^VIX`) | — | Indicateur `VIX` |
-| Taux réel US 10 ans | FRED (`DFII10`, `FredClient`) | — | Indicateur `REAL_YIELD`, en %. Clé gratuite `tradeio.fred.apiKey` (credential System) ; sans clé, indicateur invalide. Clé passée en query : ne jamais loguer l'URI |
+| VIX | Yahoo Finance (`^VIX`) | — | Indicateur `VIX`. La page Macro lit aussi un an de clôtures Yahoo (`^VIX`, `^IXIC`, `^GSPC`, `DX-Y.NYB`) et FRED, plus l'Open Interest quotidien BTC Coinalyze et, de même, le funding et le ratio long / short (`CoinalyzeHistoryProvider`) (`MacroHistoryService`). Zones de liquidité : carnet public Binance BTC/USDC, 5000 niveaux (`MacroLiquidityService`). Historique construit par l'application : `MacroHistorizationJob` -> `macro_daily` (valeur par mesure et par jour) et `macro_wall` (murs du jour), `MacroOwnHistoryService` |
+| Taux réel US 10 ans | FRED (`DFII10`, `FredClient`) | — | Indicateur `REAL_YIELD`, en %. Clé gratuite `tradeio.fred.apiKey` (credential System) ; sans clé, indicateur invalide. Clé passée en query : ne jamais loguer l'URI. Conditions FRED : mention « not endorsed or certified » + lien vers leurs conditions, sur la page Macro et dans les CGU (`terms.html`) |
 | Fear & Greed | CoinStats | — | Endpoint codé en dur (`/insights/fear-and-greed`) dans `CoinstatsFearAndGreedClient` — TODO connu, non bloquant |
 | Plafond stablecoin | DefiLlama | — | — |
 | ETF flow (BTC/ETH) | SoSoValue (`SosoValueEtfFlowClient`, via `CachingEtfFlowClient`, bean `@Primary`) | Farside (scraping HTML `jsoup`, `FarsideEtfFlowClient`) | Farside n'est plus la source du flux courant mais reste injecté **uniquement** dans `EtfFlowBackfillService` pour le backfill historique — 3ᵉ candidat `EtfFlowProvider` dans le contexte Spring, sans casser le `@Primary` posé sur SoSoValue |

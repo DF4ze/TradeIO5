@@ -93,7 +93,7 @@ button, input, select { font: inherit; color: inherit; }
 .tab-count[data-sev="crit"] { background: var(--down); color: #fff; }
 .tio-nav a.tab svg { flex: none; }
 .tio-nav a.tab .tab-count { position: absolute; top: 2px; right: 8px; }
-@media (max-width: 380px) { .tio-nav a.tab { font-size: 10px; padding: 7px 4px; } }
+@media (max-width: 430px) { .tio-nav a.tab { font-size: 10px; padding: 7px 4px; } }
 @media (min-width: 900px) { .tio-nav a.tab .tab-count { top: 50%; right: 12px; transform: translateY(-50%); } }
 @media (min-width: 900px) {
   .tio-main { margin-left: 218px; margin-right: 24px; max-width: none; padding: 26px 8px 40px; }
@@ -811,3 +811,19 @@ body.home-editing .tio-main { padding-bottom: 170px; }
 .hw-pic i.on { border-style: solid; border-color: var(--accent); color: var(--accent-text); opacity: 1; }
 .hw-cat-reset { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
 @media (prefers-reduced-motion: reduce) { .home-grid.editing .hw > .card, .hw--new > .card { animation: none; } .hw--drag { transform: none; } }
+
+/* Page Macro : une tuile, graphiques empilés au plus serré */
+.macro-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; line-height: 18px; }
+.macro-name { font-weight: 700; }
+.macro-chart { width: 100%; min-width: 0; }
+.macro-split { height: 10px; display: flex; align-items: center; justify-content: center; cursor: row-resize; touch-action: none; }
+.macro-split::before { content: ""; width: 48px; height: 3px; border-radius: 2px; background: var(--line); }
+.macro-split:hover::before, .macro-split:focus-visible::before { background: var(--accent); }
+.liq-row { display: grid; grid-template-columns: 8.5em 1fr 4.5em 4em; gap: 8px; align-items: center; font-size: 12px; line-height: 20px; white-space: nowrap; }
+.liq-row > :nth-child(3), .liq-row > :nth-child(4) { text-align: right; }
+.liq-track { height: 8px; }
+.liq-bar { display: block; height: 100%; border-radius: 2px; }
+.liq-bar--ask { background: var(--down); }
+.liq-bar--bid { background: var(--up); }
+.liq-price { border-top: 1px dashed var(--accent); border-bottom: 1px dashed var(--accent); text-align: center; font-weight: 700; font-size: 12px; margin: 4px 0; }
+.liq-history { height: 220px; margin-top: 12px; }

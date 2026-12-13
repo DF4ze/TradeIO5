@@ -205,7 +205,24 @@
       if (p === '/api/macro') {
         const i = (code, value, previous) => ({ code, value, previous, readAt: iso(0) });
         return { asOf: iso(0), indicators: [i('VIX', 16.4, 17.1), i('REAL_YIELD', 1.92, 1.88), i('DXY', 103.2, 103.6), i('NASDAQ', 19840, 19710), i('SP500', 6120, 6098),
-          i('STABLECOIN_MARKET_CAP', 2.61e11, 2.58e11), i('FEAR_GREED', 54, 49)], events: [{ title: 'CPI', country: 'USD', dateTime: iso(2) }] };
+          i('STABLECOIN_MARKET_CAP', 2.61e11, 2.58e11), i('FEAR_GREED', 54, 49)], events: [{ title: 'CPI', country: 'USD', dateTime: iso(2).slice(0, 10) + 'T13:30:00Z' }] };
+      }
+      if (p === '/api/macro/history') {
+        const serie = (code, base, amp) => ({ code, points: Array.from({ length: 260 }, (_, k) => ({ day: iso(Math.round((k - 259) * 1.4)).slice(0, 10),
+          value: r2(base + amp * (Math.sin(k / 17) + Math.sin(k / 5) / 3)) })) });
+        return { asOf: iso(0), series: [serie('VIX', 17, 3), serie('REAL_YIELD', 1.9, 0.2), serie('DXY', 103, 2), serie('NASDAQ', 19000, 900), serie('SP500', 5900, 220), serie('FEAR_GREED', 50, 18), serie('OPEN_INTEREST', 92000, 8000), { code: 'FUNDING_RATE', points: serie('F', 40, 90).points.map((p) => ({ day: p.day, value: p.value / 10000 })) }, serie('LONG_SHORT_RATIO', 1.3, 0.4), serie('STABLECOIN_MARKET_CAP', 2.6e11, 6e9)] };
+      }
+      if (p === '/api/macro/liquidity') {
+        const walls = (from) => Array.from({ length: 8 }, (_, k) => ({ price: from + k * 250, amount: 1e6 * (2 + ((k * 7) % 11)) }));
+        return { asOf: iso(0), price: 61120, step: 250, bids: walls(59000), asks: walls(61250) };
+      }
+      if (p === '/api/macro/liquidity/history') {
+        const line = (base) => Array.from({ length: 30 }, (_, k) => ({ day: iso(k - 29).slice(0, 10), value: r2(base + 600 * Math.sin(k / 4)) }));
+        return { price: line(61100), bid: line(59800), ask: line(62400) };
+      }
+      if (p === '/api/macro/videos') {
+        return [{ title: 'Vidéo de démonstration : point marché', channel: 'Chaîne démo', url: 'https://www.youtube.com/', publishedAt: iso(-1).slice(0, 10) + 'T18:00:00Z',
+          claims: [{ symbol: 'BTC', sentiment: 'BULLISH', horizon: 'MOYEN_TERME' }, { symbol: 'ETH', sentiment: 'NEUTRAL', horizon: 'COURT_TERME' }] }];
       }
       if (p === '/api/portfolio/pnl') {
         const list = portfolioAssets(), sum = (k) => r2(list.reduce((s, a) => s + a[k], 0)), cost = list.reduce((s, a) => s + a.quantity * a.avgBuyPrice, 0);

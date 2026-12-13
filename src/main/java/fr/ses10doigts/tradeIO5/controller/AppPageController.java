@@ -47,6 +47,11 @@ public class AppPageController {
         return page(model, "journal", "Journal");
     }
 
+    @GetMapping("/app/macro")
+    public String macro(Model model) {
+        return page(model, "macro", "Macro");
+    }
+
     /** Ancienne adresse unique des réglages : renvoie vers les réglages stratégiques. */
     @GetMapping("/app/settings")
     public String settings() {

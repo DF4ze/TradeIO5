@@ -4,6 +4,10 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import fr.ses10doigts.tradeIO5.exceptions.ExternalApiException;
 import fr.ses10doigts.tradeIO5.model.dto.provider.web.ApiCredentialDTO;
+import fr.ses10doigts.tradeIO5.service.tree.indicator.external.DailyPoint;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.external.AbstractExternalIndicator;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
@@ -45,7 +49,7 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Component
 @Slf4j
-public class YahooFinanceQuoteClient extends AbstractExternalIndicator implements YahooFinanceQuoteProvider {
+public class YahooFinanceQuoteClient extends AbstractExternalIndicator implements YahooFinanceQuoteProvider, YahooFinanceHistoryProvider {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
@@ -101,6 +105,45 @@ public class YahooFinanceQuoteClient extends AbstractExternalIndicator implement
      * {@code result} absent/vide/null (symbole inconnu, cf. javadoc de classe), ou
      * {@code regularMarketPrice} manquant — jamais d'exception.
      */
+    @Override
+    public List<DailyPoint> fetchYear(ApiCredentialDTO credential, String symbol) {
+        try {
+            return parseHistory(getWebClient(credential).get()
+                    .uri(uriBuilder -> uriBuilder.path("/v8/finance/chart/{symbol}")
+                            .queryParam("interval", "1d")
+                            .queryParam("range", "1y")
+                            .build(symbol))
+                    .header(HttpHeaders.USER_AGENT, BROWSER_USER_AGENT)
+                    .retrieve()
+                    .onStatus(HttpStatusCode::is4xxClientError, this::toClientException)
+                    .onStatus(HttpStatusCode::is5xxServerError, this::toServerException)
+                    .bodyToMono(String.class)
+                    .timeout(Duration.ofSeconds(20))
+                    .block());
+        } catch (Exception e) {
+            log.warn("Yahoo Finance : historique {} indisponible ({})", symbol, e.getClass().getSimpleName());
+            return List.of();
+        }
+    }
+
+    static List<DailyPoint> parseHistory(String body) {
+        List<DailyPoint> points = new ArrayList<>();
+        JsonNode root = readTree(body);
+        if (root == null) {
+            return points;
+        }
+        JsonNode result = root.path("chart").path("result").path(0);
+        JsonNode times = result.path("timestamp");
+        JsonNode closes = result.path("indicators").path("quote").path(0).path("close");
+        for (int i = 0; i < times.size() && i < closes.size(); i++) {
+            if (closes.get(i).isNumber()) {
+                points.add(new DailyPoint(Instant.ofEpochSecond(times.get(i).asLong()).atZone(ZoneOffset.UTC).toLocalDate(),
+                        closes.get(i).asDouble()));
+            }
+        }
+        return points;
+    }
+
     static YahooFinanceQuote parseQuote(String body) {
         JsonNode root = readTree(body);
         if (root == null) {
