@@ -7,7 +7,7 @@ import fr.ses10doigts.tradeIO5.model.entity.media.VideoContentEntity;
 import fr.ses10doigts.tradeIO5.model.enumerate.LlmTier;
 import fr.ses10doigts.tradeIO5.model.enumerate.media.ClaimHorizon;
 import fr.ses10doigts.tradeIO5.model.enumerate.tree.SignalType;
-import fr.ses10doigts.tradeIO5.service.connector.OpenAIService;
+import fr.ses10doigts.tradeIO5.service.connector.LlmService;
 import fr.ses10doigts.tradeIO5.service.tree.media.youtube.TranscriptSegment;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -26,10 +26,10 @@ import static org.mockito.Mockito.when;
 class TranscriptClaimExtractionServiceTest {
 
     @Test
-    @DisplayName("extractClaims() appelle OpenAIService avec le tier MEDIUM et le callSite media-watch:extraction")
+    @DisplayName("extractClaims() appelle LlmService avec le tier MEDIUM et le callSite media-watch:extraction")
     void extractClaims_callsOpenAIServiceWithMediumTier() throws Exception {
-        OpenAIService openAIService = mock(OpenAIService.class);
-        TranscriptClaimExtractionService service = new TranscriptClaimExtractionService(openAIService);
+        LlmService llmService = mock(LlmService.class);
+        TranscriptClaimExtractionService service = new TranscriptClaimExtractionService(llmService);
 
         // Transcript > 120s : la passe 2 ne tronque pas, contrairement à la passe 1.
         String transcriptJson = new ObjectMapper().writeValueAsString(List.of(
@@ -43,17 +43,28 @@ class TranscriptClaimExtractionServiceTest {
                 .transcript(transcriptJson)
                 .build();
 
-        ExtractionResult expected = new ExtractionResult(List.of(
+        ExtractionResult expected = new ExtractionResult("résumé", List.of(
                 new ExtractedClaim("BTC", "BULLISH", "COURT_TERME", 0.7, "extrait")
-        ));
+        ), List.of(), List.of(), List.of());
 
-        when(openAIService.ask(any(), eq(LlmTier.MEDIUM), eq("media-watch:extraction"), eq(ExtractionResult.class)))
+        when(llmService.ask(any(), eq(LlmTier.MEDIUM), eq("media-watch:extraction"), eq(ExtractionResult.class)))
                 .thenReturn(expected);
 
-        ExtractionResult result = service.extractClaims(video);
+        ExtractionResult result = service.extractClaims(video, List.of());
 
         assertEquals(expected, result);
-        verify(openAIService).ask(any(), eq(LlmTier.MEDIUM), eq("media-watch:extraction"), eq(ExtractionResult.class));
+        verify(llmService).ask(any(), eq(LlmTier.MEDIUM), eq("media-watch:extraction"), eq(ExtractionResult.class));
+    }
+
+    @Test
+    @DisplayName("chunks() : une tranche jusqu'à 30 min, au-delà 15 min avec la queue rattachée")
+    void chunks_splitsLongVideos() {
+        List<TranscriptSegment> shortVideo = List.of(new TranscriptSegment("a", 0.0, 1.0), new TranscriptSegment("b", 1800.0, 1.0));
+        assertEquals(List.of("a b"), TranscriptClaimExtractionService.chunks(shortVideo));
+
+        List<TranscriptSegment> live = List.of(new TranscriptSegment("a", 0.0, 1.0), new TranscriptSegment("b", 900.0, 1.0),
+                new TranscriptSegment("c", 1800.0, 1.0), new TranscriptSegment("d", 2800.0, 1.0));
+        assertEquals(List.of("a", "b", "c d"), TranscriptClaimExtractionService.chunks(live));
     }
 
     @Test

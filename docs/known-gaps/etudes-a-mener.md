@@ -2,7 +2,7 @@
 statut: gap
 sujet: Études à mener (frais des exchanges, cadre légal / tarification, mentions des API, veille YouTube)
 modifié_le: 2026-12-13
-empreinte: 839c1ca508
+empreinte: d2c1e8b8f6
 ---
 # Études à mener
 
@@ -25,6 +25,8 @@ But : dans les grandes lignes, quel modèle de prix reste du simple éditeur / l
 - **Question centrale** : des forfaits par tranche d'argent présent sur les wallets sont-ils possibles sans requalification (assimilation à des frais sur encours) ?
 - À couvrir aussi : clés API de trading détenues par le service (conseil / gestion pour compte de tiers ?), alternatives de paliers non liés à l'encours (nombre d'actifs, d'exchanges, montant DCA configuré, fonctionnalités).
 
+Étude ouverte : [monétisation](../etudes/etude-monetisation.md), décision de Clem attendue.
+
 Position antérieure (commission de performance) : [providers](../decisions/providers.md) => à réexaminer selon le résultat.
 
 ## 3. Mentions et conditions d'utilisation des sources de données
@@ -37,7 +39,10 @@ But : vérifier, pour chaque API utilisée, les obligations d'attribution, de li
 ## 4. Indicateur YouTube (veille média) à réanalyser
 
 Constaté par Clem sur la carte YouTube de la page Macro :
-- des vidéos publiées sur YouTube n'apparaissent pas ;
-- certaines informations d'une vidéo ne sont pas retranscrites.
+- des vidéos publiées sur YouTube n'apparaissent pas (reprise des erreurs, découpage des longues vidéos et affichage de toutes les vidéos ingérées faits : à revérifier à l'usage) ;
+- certaines informations d'une vidéo ne sont pas retranscrites (résumé, niveaux, scénarios ajoutés : à juger à l'usage).
+- plus tard : vocal quotidien du résumé global envoyé aux utilisateurs par Telegram.
 
-À examiner sur toute la chaîne : ingestion (RSS), transcription, classification (pertinence), extraction des avis (couverture), puis affichage (fenêtre 14 jours, 6 vidéos au plus, vidéos sans avis masquées).
+À examiner sur toute la chaîne : ingestion (RSS), transcription, extraction des avis (couverture), affichage (fenêtre 14 jours).
+
+Pistes OpenRouter : [étude](../etudes/etude-openrouter-features.md).

@@ -69,4 +69,8 @@ public class VideoContentEntity {
      * erreur ne s'est produite.
      */
     private String errorReason;
+
+    /** Résumé, niveaux clés et scénarios (JSON de {@code VideoDigest}). */
+    @Column(columnDefinition = "TEXT")
+    private String digest;
 }

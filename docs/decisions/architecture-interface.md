@@ -4,7 +4,7 @@ sujet: architecture-interface
 cree_le: 2026-11-10
 origine: memoire-claude-migree
 modifié_le: 2026-12-13
-empreinte: c7b4f88d0a
+empreinte: 654d43424a
 ---
 # architecture-interface
 

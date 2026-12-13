@@ -1,5 +1,7 @@
 package fr.ses10doigts.tradeIO5.service.scheduler;
 
+import fr.ses10doigts.tradeIO5.service.macro.MacroVideoService;
+import fr.ses10doigts.tradeIO5.service.tree.media.TranscriptExtractionService;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.JobTrigger;
 import fr.ses10doigts.tradeIO5.service.doctor.DoctorDefaults;
 import fr.ses10doigts.tradeIO5.service.doctor.JobOutcome;
@@ -23,6 +25,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
@@ -93,11 +96,40 @@ public class MediaWatchIngestionJob {
             }
         }
 
+        int retried = retryErrors(credential);
+        log.info("MediaWatchIngestionJob: {} vidéo(s) en erreur relancée(s).", retried);
         log.info("MediaWatchIngestionJob: exécution terminée — {} nouvelle(s) vidéo(s), "
                         + "{} déjà connue(s), {} source(s) en erreur (sur {} source(s) active(s)).",
                 discovered, alreadyKnown, errorSources, sources.size());
         return new JobOutcome(errorSources, discovered + " nouvelle(s), " + alreadyKnown + " connue(s), " + errorSources
-                + " source(s) en erreur sur " + sources.size());
+                + " source(s) en erreur sur " + sources.size() + ", " + retried + " relancée(s)");
+    }
+
+    /**
+     * Reprend les vidéos en erreur publiées dans la fenêtre affichée : transcript présent => retour en attente d'extraction,
+     * transcript absent => nouvelle récupération. Exclu : réponse LLM illisible (rejouer coûterait sans résultat sûr).
+     */
+    private int retryErrors(ApiCredentialDTO credential) {
+        int retried = 0;
+        for (VideoContentEntity video : videoContentRepository.findByStatusAndPublishedAtAfter(
+                VideoContentStatus.ERROR, Instant.now().minus(MacroVideoService.WINDOW))) {
+            String reason = video.getErrorReason();
+            if (reason != null && reason.startsWith(TranscriptExtractionService.INVALID_RESPONSE_ERROR)) {
+                continue;
+            }
+            if (video.getTranscript() == null) {
+                Optional<String> fetched = transcriptClient.fetchTranscript(credential, video.getVideoId()).flatMap(this::serialize);
+                if (fetched.isEmpty()) {
+                    continue;
+                }
+                video.setTranscript(fetched.get());
+            }
+            video.setStatus(VideoContentStatus.PENDING);
+            video.setErrorReason(null);
+            videoContentRepository.save(video);
+            retried++;
+        }
+        return retried;
     }
 
     private int[] ingestSource(ContentSourceEntity source, ApiCredentialDTO credential) {

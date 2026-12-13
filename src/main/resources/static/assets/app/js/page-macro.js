@@ -107,12 +107,47 @@
 
   const SENTIMENT = { BULLISH: ['▲ haussier', 'ok'], BEARISH: ['▽ baissier', 'down'], NEUTRAL: ['= neutre', 'plain'] };
   const HORIZON = { COURT_TERME: 'court terme', MOYEN_TERME: 'moyen terme', LONG_TERME: 'long terme' };
+  const ARROW = { BULLISH: '▲', BEARISH: '▽', NEUTRAL: '=' };
+  /** Une ligne par actif : horizons puis désaccords. Pas de carte : la tuile YouTube en est déjà une. */
+  function synthesis(rows) {
+    return h('div', { class: 'yt-sum' }, rows.map((r) => [h('strong', null, r.symbol), h('div', { class: 'chips' },
+      r.views.map((v) => ui.chip(HORIZON[v.horizon] + ' ' + ARROW[v.sentiment] + ' (' + v.channels + ')', SENTIMENT[v.sentiment][1])),
+      r.views.filter((v) => v.disagreement).map((v) => ui.chip('⚠ ' + HORIZON[v.horizon] + ' : ' + v.bullish + ' ▲ / ' + v.bearish + ' ▽', 'warn')))]).flat());
+  }
+  function digestView(d) {
+    if (!d.summary) return null;
+    return h('div', { class: 'stack' }, h('div', null, d.summary),
+      bullets('Désaccords', d.disagreements),
+      h('div', { class: 'muted small' }, 'Résumé rédigé le ' + F.dateTime(d.createdAt) + ' sur ' + d.videos + ' vidéos.'));
+  }
+  function details(list) {
+    return h('details', null, h('summary', null, 'Détail par vidéo (' + list.length + ')'), videoList(list));
+  }
+  function bullets(title, lines) {
+    return lines.length ? h('div', null, h('strong', null, title), h('ul', null, lines.map((l) => h('li', null, l)))) : null;
+  }
+  const STATUS = { PENDING: ['en attente', 'warn'], ERROR: ['erreur', 'down'], IRRELEVANT: ['sans avis', 'plain'] };
+  /** En-tête sur une ligne, puis résumé, niveaux et scénarios côte à côte (empilés sur mobile) ; sans avis : résumé replié. */
   function videoList(videos) {
-    if (!videos.length) return ui.empty('Aucune vidéo récente', 'Rien d\'exploitable sur les 14 derniers jours.');
-    return h('div', { class: 'list' }, videos.map((v) => h('div', { class: 'item' }, h('div', { class: 'stack' },
-      h('a', { href: v.url, target: '_blank', rel: 'noopener noreferrer' }, v.title),
-      h('div', { class: 'muted small' }, v.channel + ' · ' + F.dateTime(v.publishedAt)),
-      h('div', { class: 'chips' }, v.claims.map((c) => ui.chip(c.symbol + ' ' + SENTIMENT[c.sentiment][0] + ' · ' + HORIZON[c.horizon], SENTIMENT[c.sentiment][1])))))));
+    if (!videos.length) return ui.empty('Aucune vidéo récente', 'Aucune vidéo ingérée sur les 14 derniers jours.');
+    return h('div', null, videos.map((v) => {
+      const state = STATUS[v.status];
+      const columns = [v.summary ? h('div', null, v.summary) : null,
+        bullets('Niveaux clés', v.keyLevels.map((l) => l.symbol + ' ' + l.level + ' : ' + l.label)),
+        bullets('Scénarios', v.scenarios)];
+      const topics = v.topics.length ? h('span', { class: 'muted small' }, 'Sujets : ' + v.topics.join(', ')) : null;
+      let body = null;
+      if (v.claims.length) body = h('div', { class: 'yt-body small' }, columns);
+      else if (v.summary) body = h('details', { class: 'small' }, h('summary', null, 'Résumé'), h('div', { class: 'yt-body' }, columns));
+      return h('div', { class: 'yt-video' },
+        h('div', { class: 'yt-head' },
+          h('a', { href: v.url, target: '_blank', rel: 'noopener noreferrer' }, v.title),
+          h('span', { class: 'muted small' }, v.channel + ' · ' + F.dateTime(v.publishedAt)),
+          topics,
+          h('div', { class: 'chips' }, state ? ui.chip(state[0] + (v.error ? ' : ' + v.error : ''), state[1]) : null,
+            v.claims.map((c) => ui.chip(c.symbol + ' ' + ARROW[c.sentiment] + ' ' + HORIZON[c.horizon], SENTIMENT[c.sentiment][1])))),
+        body);
+    }));
   }
 
   /** Les 5 plus gros murs de chaque côté du cours, du prix le plus haut au plus bas. */
@@ -158,9 +193,10 @@
     }, { info: nowInfo });
     const agenda = ui.widget('Agenda (7 jours, fort impact)', () => TIO.getOnce('/api/macro'), (m) => M.events(m.events));
     const videoInfo = ui.info();
-    const videos = ui.widget('YouTube (14 jours)', () => TIO.get('/api/macro/videos'), (list) => {
-      videoInfo.set(['Avis extraits automatiquement des vidéos suivies : ils peuvent se tromper et ne sont pas un conseil.']);
-      return videoList(list);
+    const videos = ui.widget('YouTube (14 jours)', () => Promise.all([TIO.get('/api/macro/views'), TIO.get('/api/macro/videos'), TIO.get('/api/macro/summary')]), ([views, list, digest]) => {
+      videoInfo.set(['Avis extraits automatiquement des vidéos suivies : ils peuvent se tromper et ne sont pas un conseil.', 'Synthèse : par actif et horizon (CT court, MT moyen, LT long terme), les avis récents pèsent plus ; entre parenthèses, le nombre de chaînes (une voix par chaîne, son avis le plus récent).']);
+      const more = h('a', { class: 'small', href: '/app/macro/videos' }, 'Suivi dans le temps →');
+      return views.length ? h('div', { class: 'yt' }, digestView(digest), synthesis(views), more, details(list)) : h('div', { class: 'yt' }, more, videoList(list));
     }, { info: videoInfo });
     const liqInfo = ui.info();
     const liquidity = ui.widget('Zones de liquidité BTC', () => TIO.get('/api/macro/liquidity'), (data) => {

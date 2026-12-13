@@ -20,7 +20,7 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h12l-3-3M17 17H5l3 3"/></svg><span>Exchanges</span></a>
   <a class="tab" th:href="@{/app/journal}" th:attr="aria-current=${page == 'journal'} ? 'page' : null">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 8h6M9 12h6M9 16h3"/></svg><span>Journal</span></a>
-  <a class="tab" th:href="@{/app/macro}" th:attr="aria-current=${page == 'macro'} ? 'page' : null">
+  <a class="tab" th:href="@{/app/macro}" th:attr="aria-current=${page == 'macro' or page == 'macro-videos'} ? 'page' : null">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span>Macro</span></a>
   <a class="tab" th:href="@{/app/settings/strategy}" th:attr="aria-current=${#strings.startsWith(page, 'settings')} ? 'page' : null">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg><span>Réglages</span></a>

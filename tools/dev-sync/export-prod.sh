@@ -7,7 +7,7 @@ HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 . "$HERE/../recette/lib.sh"
 
 # Tables dont on ne copie PAS les données (rechargées/recalculées en dev).
-NODATA="candle etf_flow_snapshot llm_call_logs events decision_snapshots scenario_snapshots video_contents media_claims job_run portfolio_snapshot"
+NODATA="candle etf_flow_snapshot llm_call_logs events decision_snapshots scenario_snapshots video_contents media_claims media_digests job_run portfolio_snapshot"
 
 db_load "$PROD_PROPS" PDB "jdbc:mysql://localhost:3306/tradeio5" || { log "properties prod illisibles"; exit 1; }
 mkdir -p "$BACKUP_DIR"

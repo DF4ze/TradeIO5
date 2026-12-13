@@ -11,11 +11,11 @@ spring.thymeleaf.cache=true
 bezkoder.app.jwtCookieName=bezkoder
 bezkoder.app.jwtSecret=<secret JWT>
 bezkoder.app.jwtExpirationMs=86400000
-tradeio.openai.apiKey=<ou valeur factice>
-tradeio.openai.baseUrl=https://api.openai.com/v1
-tradeio.openai.model.low=GPT_4_1_MINI
-tradeio.openai.model.medium=GPT_4_1
-tradeio.openai.model.high=GPT_5_5
+tradeio.llm.apiKey=A_RENSEIGNER
+tradeio.llm.baseUrl=https://openrouter.ai/api/v1
+tradeio.llm.model.low=openai/gpt-4.1-mini
+tradeio.llm.model.medium=openai/gpt-4.1
+tradeio.llm.model.high=openai/gpt-5.5
 
 # Aucun effet de bord : pas d'ordre, pas de cron, pas de clé maître (clés TRADE chiffrées illisibles).
 tradeio.execution.mode=OFF

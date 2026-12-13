@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-11-11
-modifié_le: 2026-12-12
-empreinte: 294195eeb7
+modifié_le: 2026-12-13
+empreinte: 73465d16d7
 ---
 # Flyway et défauts d'initialisation
 
@@ -103,3 +103,7 @@ Initializers existants : `AssetInitializer` (1), `AssetGroupInitializer` (2, gro
 - Branche décisionnelle (`decision_snapshots`, `scenario_snapshots`, `events`) : en pause ; un mécanisme de sauvegarde récurrente reste à définir si elle reprend.
 
 `V37__indicateurs_macro.sql` : ajoute `VIX` et `REAL_YIELD` à l'enum `indicator_parameter_set.indicator_code`, et `FRED` aux enums de provider (`provider.code`, `wallet.web_provider_code`, `exchange_instrument.provider`). Idempotente. Détail : [`../architecture/05-external-providers.md`](../architecture/05-external-providers.md).
+
+`V39__video_digest.sql` : ajoute `video_contents.digest` (résumé, niveaux clés, scénarios en JSON) et repasse en `PENDING` les vidéos traitées ou écartées des 14 derniers jours, pour ré-extraction. Idempotente.
+
+`V40__media_digest.sql` : crée `media_digests` (résumés globaux datés des vidéos). Idempotente.

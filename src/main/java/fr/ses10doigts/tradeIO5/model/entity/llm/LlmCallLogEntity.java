@@ -28,7 +28,7 @@ public class LlmCallLogEntity {
     @Enumerated(EnumType.STRING)
     private LlmTier tier;
 
-    /** Nom du modèle concret résolu (ex. {@code OpenAIModel.name()}), pas le nom d'API du fournisseur. */
+    /** Nom du modèle concret résolu (slug du fournisseur, ex. {@code openai/gpt-4.1}). */
     private String model;
 
     private Long inputTokens;

@@ -10,6 +10,7 @@ import fr.ses10doigts.tradeIO5.model.enumerate.media.ClaimHorizon;
 import fr.ses10doigts.tradeIO5.model.enumerate.tree.SignalType;
 import fr.ses10doigts.tradeIO5.model.enumerate.tree.opinion.OpinionScope;
 import fr.ses10doigts.tradeIO5.repository.MediaClaimRepository;
+import fr.ses10doigts.tradeIO5.service.tree.media.MediaClaims;
 import fr.ses10doigts.tradeIO5.service.tree.event.engine.EventBus;
 import fr.ses10doigts.tradeIO5.service.tree.opinion.MarketOpinion;
 import org.springframework.stereotype.Component;
@@ -89,7 +90,8 @@ public class MediaMarketOpinion implements MarketOpinion {
 
         Instant now = context.clock().now();
         Instant cutoff = now.minus(QUERY_CUTOFF_WINDOW);
-        List<MediaClaimEntity> claims = mediaClaimRepository.findBySymbolAndVideoContent_PublishedAtAfter(symbol, cutoff);
+        List<MediaClaimEntity> claims = MediaClaims.unique(
+                mediaClaimRepository.findBySymbolAndVideoContent_PublishedAtAfter(symbol, cutoff));
 
         double weightedSum = 0.0;
         double totalWeight = 0.0;
@@ -144,7 +146,7 @@ public class MediaMarketOpinion implements MarketOpinion {
      * (docs/archive/etudes/etude-veille-media-youtube.md §5). Package-private + statique-friendly pour être
      * testable isolément.
      */
-    static double computeWeight(MediaClaimEntity claim, Instant now) {
+    public static double computeWeight(MediaClaimEntity claim, Instant now) {
         if (claim.getVideoContent() == null || claim.getVideoContent().getPublishedAt() == null
                 || claim.getVideoContent().getSource() == null) {
             return 0.0;
@@ -165,7 +167,7 @@ public class MediaMarketOpinion implements MarketOpinion {
         return claim.getConfidence() * credibility * decay;
     }
 
-    static double halfLifeDays(ClaimHorizon horizon) {
+    public static double halfLifeDays(ClaimHorizon horizon) {
         return switch (horizon) {
             case COURT_TERME -> COURT_TERME_HALF_LIFE_DAYS;
             case MOYEN_TERME -> MOYEN_TERME_HALF_LIFE_DAYS;
@@ -173,7 +175,7 @@ public class MediaMarketOpinion implements MarketOpinion {
         };
     }
 
-    static double directionalSign(SignalType sentiment) {
+    public static double directionalSign(SignalType sentiment) {
         return switch (sentiment) {
             case BULLISH -> 1.0;
             case BEARISH -> -1.0;

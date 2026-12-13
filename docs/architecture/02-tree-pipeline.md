@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-12-07
-modifié_le: 2026-12-07
-empreinte: dfe5328956
+modifié_le: 2026-12-13
+empreinte: 33840ac860
 ---
 # Le moteur "tree" — pipeline Indicator → Strategy → Opinion → Scenario → Decision
 

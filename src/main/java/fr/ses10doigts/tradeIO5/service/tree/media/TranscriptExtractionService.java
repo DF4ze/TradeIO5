@@ -1,6 +1,10 @@
 package fr.ses10doigts.tradeIO5.service.tree.media;
 
-import fr.ses10doigts.tradeIO5.model.dto.tree.media.ClassificationResult;
+import com.openai.errors.OpenAIException;
+import com.openai.errors.OpenAIServiceException;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import fr.ses10doigts.tradeIO5.model.dto.tree.media.VideoDigest;
 import fr.ses10doigts.tradeIO5.model.dto.tree.media.ExtractedClaim;
 import fr.ses10doigts.tradeIO5.model.dto.tree.media.ExtractionResult;
 import fr.ses10doigts.tradeIO5.model.entity.media.MediaClaimEntity;
@@ -11,15 +15,14 @@ import fr.ses10doigts.tradeIO5.repository.MediaClaimRepository;
 import fr.ses10doigts.tradeIO5.repository.VideoContentRepository;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Orchestrateur des 2 passes du pipeline de veille média
- * (prompt supprimé (docs/prompts retiré le 2026-11-10), Lot 2) : consomme les
- * {@code VideoContentEntity} en statut {@code PENDING}, applique la passe 1 (classification), puis
- * la passe 2 (extraction) uniquement si pertinent, et persiste les {@code MediaClaimEntity}.
+ * Orchestrateur de l'extraction : consomme les {@code VideoContentEntity} en statut {@code PENDING} ; sans avis extrait,
+ * la vidéo est classée {@code IRRELEVANT}.
  * <p>
  * Isolation d'erreur à deux niveaux : une vidéo en échec (timeout LLM, JSON invalide) ne bloque
  * jamais le traitement des autres vidéos de la même exécution ; un claim individuel avec un
@@ -32,21 +35,29 @@ public class TranscriptExtractionService {
 
     private final VideoContentRepository videoContentRepository;
     private final MediaClaimRepository mediaClaimRepository;
-    private final TranscriptClassificationService classificationService;
     private final TranscriptClaimExtractionService claimExtractionService;
+    private final MediaGlobalSummaryService summaryService;
+    private final MediaTopicService topicService;
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     public TranscriptExtractionService(VideoContentRepository videoContentRepository,
                                         MediaClaimRepository mediaClaimRepository,
-                                        TranscriptClassificationService classificationService,
-                                        TranscriptClaimExtractionService claimExtractionService) {
+                                        TranscriptClaimExtractionService claimExtractionService,
+                                        MediaGlobalSummaryService summaryService,
+                                        MediaTopicService topicService) {
         this.videoContentRepository = videoContentRepository;
         this.mediaClaimRepository = mediaClaimRepository;
-        this.classificationService = classificationService;
         this.claimExtractionService = claimExtractionService;
+        this.summaryService = summaryService;
+        this.topicService = topicService;
     }
 
+    public static final String INVALID_RESPONSE_ERROR = "llm_response_invalid";
+
     public void processPendingVideos() {
-        List<VideoContentEntity> pending = videoContentRepository.findByStatus(VideoContentStatus.PENDING);
+        // Au-delà de la fenêtre de la page Macro, une vidéo est périmée : ni extraite ni payée.
+        List<VideoContentEntity> pending = videoContentRepository.findByStatusAndPublishedAtAfter(VideoContentStatus.PENDING,
+                Instant.now().minus(MediaGlobalSummaryService.WINDOW));
 
         int processed = 0;
         int irrelevant = 0;
@@ -60,6 +71,19 @@ public class TranscriptExtractionService {
                 } else if (resultStatus == VideoContentStatus.IRRELEVANT) {
                     irrelevant++;
                 }
+            } catch (OpenAIException e) {
+                errors++;
+                if (!isPermanent(e)) {
+                    // LLM indisponible (crédit, quota, clé, réseau) : la vidéo reste PENDING, reprise au prochain passage.
+                    log.warn("TranscriptExtractionService: LLM indisponible, vidéo '{}' laissée en attente : {}",
+                            video.getVideoId(), e.getMessage());
+                    continue;
+                }
+                video.setStatus(VideoContentStatus.ERROR);
+                video.setErrorReason(describeError(e));
+                videoContentRepository.save(video);
+                log.error("TranscriptExtractionService: requête refusée pour la vidéo '{}' ({})",
+                        video.getTitle(), video.getVideoId(), e);
             } catch (Exception e) {
                 errors++;
                 video.setStatus(VideoContentStatus.ERROR);
@@ -73,27 +97,62 @@ public class TranscriptExtractionService {
         log.info("TranscriptExtractionService: exécution terminée — {} traitée(s), {} hors-sujet, "
                         + "{} erreur(s) (sur {} vidéo(s) en attente).",
                 processed, irrelevant, errors, pending.size());
+        backfillTopics();
+        refreshSummary(processed + irrelevant > 0);
+    }
+
+    private void backfillTopics() {
+        try {
+            topicService.backfill();
+        } catch (RuntimeException e) {
+            log.warn("TranscriptExtractionService: marquage des sujets reporté : {}", e.getMessage());
+        }
+    }
+
+    /** Un échec du résumé global ne remet pas en cause l'extraction : repris au passage suivant s'il n'est pas à jour. */
+    private void refreshSummary(boolean changed) {
+        try {
+            if (changed || !summaryService.upToDate()) {
+                summaryService.refresh();
+            }
+        } catch (RuntimeException e) {
+            log.warn("TranscriptExtractionService: résumé global non régénéré : {}", e.getMessage());
+        }
+    }
+
+    /** Requête refusée pour ce contenu (trop long, invalide) : réessayer ne changerait rien. */
+    private static boolean isPermanent(OpenAIException e) {
+        return e instanceof OpenAIServiceException service && (service.statusCode() == 400 || service.statusCode() == 413);
     }
 
     private VideoContentStatus processVideo(VideoContentEntity video) {
-        ClassificationResult classification = classificationService.classify(video);
-
-        if (!classification.isMarketRelevant()) {
-            video.setStatus(VideoContentStatus.IRRELEVANT);
-            videoContentRepository.save(video);
-            return VideoContentStatus.IRRELEVANT;
-        }
-
-        ExtractionResult extraction = claimExtractionService.extractClaims(video);
+        List<String> knownTopics = topicService.knownTopics();
+        ExtractionResult extraction = claimExtractionService.extractClaims(video, knownTopics);
         List<MediaClaimEntity> claims = toEntities(video, extraction);
-
+        // Une vidéo rejouée remplace ses avis.
+        mediaClaimRepository.deleteByVideoContent(video);
         if (!claims.isEmpty()) {
             mediaClaimRepository.saveAll(claims);
         }
-
-        video.setStatus(VideoContentStatus.PROCESSED);
+        video.setDigest(digest(extraction, knownTopics));
+        VideoContentStatus status = claims.isEmpty() ? VideoContentStatus.IRRELEVANT : VideoContentStatus.PROCESSED;
+        video.setStatus(status);
         videoContentRepository.save(video);
-        return VideoContentStatus.PROCESSED;
+        return status;
+    }
+
+    private String digest(ExtractionResult extraction, List<String> knownTopics) {
+        if (extraction == null) {
+            return null;
+        }
+        try {
+            return objectMapper.writeValueAsString(
+                    new VideoDigest(extraction.summary(), extraction.keyLevels(), extraction.scenarios(),
+                            MediaTopicService.canonical(extraction.topics(), knownTopics)));
+        } catch (JsonProcessingException e) {
+            log.error("TranscriptExtractionService: résumé non sérialisable", e);
+            return null;
+        }
     }
 
     private List<MediaClaimEntity> toEntities(VideoContentEntity video, ExtractionResult extraction) {
@@ -121,18 +180,18 @@ public class TranscriptExtractionService {
             }
         }
 
-        return entities;
+        return MediaClaims.unique(entities);
     }
 
     /**
      * Message d'erreur explicite plutôt que générique (Lot 4, observabilité) : distingue
      * spécifiquement un échec côté LLM (JSON invalide, réponse vide/timeout — les deux remontent
-     * via {@link LlmResponseParsingException}, cf. {@code OpenAIService#ask(..., Class)}) d'une
+     * via {@link LlmResponseParsingException}, cf. {@code LlmService#ask(..., Class)}) d'une
      * autre erreur de traitement.
      */
     private String describeError(Exception e) {
         if (e instanceof LlmResponseParsingException) {
-            return "llm_response_invalid: " + e.getMessage();
+            return INVALID_RESPONSE_ERROR + ": " + e.getMessage();
         }
         return "processing_error (" + e.getClass().getSimpleName() + ")"
                 + (e.getMessage() != null ? ": " + e.getMessage() : "");

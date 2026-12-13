@@ -2,7 +2,7 @@
 statut: courant
 vérifié_le: 2026-11-07
 modifié_le: 2026-12-13
-empreinte: 404bcef07c
+empreinte: a70b20a0ff
 ---
 # Endpoints REST
 
@@ -122,7 +122,13 @@ Voir [`architecture/07-security.md`](../architecture/07-security.md) pour le fon
 
 ## Macro
 
-`GET /api/macro/videos` : `[{title, channel, url, publishedAt, claims:[{symbol, sentiment, horizon}]}]` (14 jours, 6 vidéos au plus).
+`GET /api/macro/videos` : `[{title, channel, url, publishedAt, status, error, claims:[{symbol, sentiment, horizon}], summary, keyLevels:[{symbol, level, label}], scenarios:[string], topics:[string]}]` (toutes les vidéos ingérées des 14 derniers jours ; `error` = motif lisible).
+
+`GET /api/macro/summary` : `{createdAt, videos, summary, disagreements:[string]}` (dernier résumé global ; `summary` nul tant qu'aucun).
+
+`GET /api/macro/video-history?days=90` (30 à 180) : `{themes:[{name, tags, points:[{day, value}]}], opinions:[{day, channel, symbol, horizon, sentiment}], journal:[{createdAt, videos, summary, disagreements}], btc:{price:[{day, value}], scores:{horizon:[{day, value}]}}}`.
+
+`GET /api/macro/views` : `[{symbol, views:[{horizon, sentiment, score, channels, bullish, bearish, disagreement}]}]` (synthèse 14 jours, toutes les vidéos ; actifs les plus commentés d'abord).
 
 `GET /api/macro/liquidity` : `{asOf, price, step, bids:[{price, amount}], asks:[…]}` (carnet Binance BTC/USDC, montants USDC par tranche de 250, ± 10 % ; cache 1 min ; `price` nul si indisponible).
 

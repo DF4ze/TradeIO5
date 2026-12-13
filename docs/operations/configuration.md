@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-12-03
-modifié_le: 2026-12-12
-empreinte: 73720ec6df
+modifié_le: 2026-12-13
+empreinte: 97bca3e025
 ---
 # Configuration
 
@@ -13,7 +13,7 @@ Vérifié le : 2026-10-03 (`configuration/**`, `RainbowLiveDefaultPresets`).
 | Classe | Rôle |
 |---|---|
 | `McpServerConfig` | Enregistre les 3 groupes de tools MCP (voir [`api/mcp-tools.md`](../api/mcp-tools.md)) |
-| `OpenAIConfig` + `properties/OpenAIProperties` | Client OpenAI-compatible (`baseUrl` configurable, donc pas nécessairement l'API OpenAI officielle). Tarification par modèle optionnelle (`pricing`), utilisée uniquement en lecture pour calculer un coût a posteriori à partir de tokens déjà loggés — volontairement pas stockée en base (les tarifs changent sans devoir invalider l'historique) |
+| `LlmConfig` + `properties/LlmProperties` | Client LLM au format OpenAI (Chat Completions), pointé sur OpenRouter. Tarification par modèle optionnelle (`pricing`), utilisée uniquement en lecture pour calculer un coût a posteriori à partir de tokens déjà loggés — volontairement pas stockée en base (les tarifs changent sans devoir invalider l'historique) |
 | `MarketDataCachingConfig` | Enveloppe Binance/Kraken/OKX dans un cache DB (voir [`architecture/04-market-data.md`](../architecture/04-market-data.md)) |
 | `EtfFlowCachingConfig` | Enveloppe SoSoValue dans un cache DB, `@Primary` nécessaire (2 candidats `EtfFlowProvider` : SoSoValue + Farside pour le backfill) — voir [`architecture/05-external-providers.md`](../architecture/05-external-providers.md) |
 
@@ -21,10 +21,10 @@ Vérifié le : 2026-10-03 (`configuration/**`, `RainbowLiveDefaultPresets`).
 
 | Propriété | Défaut | Effet |
 |---|---|---|
-| `tradeio.openai.api-key` | — (requis, `@NotBlank`) | Clé du client OpenAI-compatible |
-| `tradeio.openai.base-url` | — (requis) | Endpoint du client |
-| `tradeio.openai.model.{low,medium,high}` | — (chacun optionnel) | Mapping `LlmTier` → modèle concret ; fallback vers le niveau inférieur si celui demandé n'est pas configuré (`OpenAIService`) |
-| `tradeio.openai.pricing.<MODEL_NAME>.{input,output}` | — (optionnel) | Tarifs par million de tokens, pour `LlmCostCalculator` |
+| `tradeio.llm.api-key` | — (requis, `@NotBlank`) | Clé OpenRouter |
+| `tradeio.llm.base-url` | — (requis) | `https://openrouter.ai/api/v1` |
+| `tradeio.llm.model.{low,medium,high}` | — (chacun optionnel) | Mapping `LlmTier` → slug OpenRouter (`fournisseur/modèle`) ; fallback vers le niveau inférieur si celui demandé n'est pas configuré (`LlmService`) |
+| `tradeio.llm.pricing[<slug>].{input,output}` | — (optionnel) | Tarifs par million de tokens, pour `LlmCostCalculator` |
 | `tradeio.signup.enabled` | `false` | Inscription publique (`/register`, `POST /api/auth/signupForm`) ; fermée : les comptes sont créés par l'admin |
 | `tradeio.legal.contact-email` / `host-name` / `host-address` / `host-phone` | vide | Pages `/contact` et `/mentions-legales` (e-mail de contact, coordonnées de l'hébergeur) ; vide ⇒ mention « non renseigné » |
 | `tradeio.ssh.enabled` | `false` | `true` ⇒ provisioning réel des comptes tunnel via le helper root (VPS) ; sinon provisioner factice en mémoire. Détail : [`acces-amis-ssh.md`](acces-amis-ssh.md) |
@@ -76,7 +76,7 @@ Vérifié le : 2026-10-03 (`configuration/**`, `RainbowLiveDefaultPresets`).
 | `tradeio.security.agent-api-key` | vide (filtre inactif) | Active l'authentification par clé API (`ROLE_API_AGENT`) |
 | `tradeio.security.agent-api-key-admin` | `false` | Recette : la clé agent reçoit aussi `ROLE_ADMIN`, **uniquement** si le profil `recette` est actif (jamais en prod) ; cf. [`recette.md`](recette.md) |
 
-Cette liste n'est pas nécessairement exhaustive — construite à partir des classes lues dans ce lot (jobs, sécurité, OpenAI, ETF flow), pas d'une recherche exhaustive de tous les `@Value`/`@ConfigurationProperties` du projet.
+Cette liste n'est pas nécessairement exhaustive — construite à partir des classes lues dans ce lot (jobs, sécurité, LLM, ETF flow), pas d'une recherche exhaustive de tous les `@Value`/`@ConfigurationProperties` du projet.
 
 ## Logs
 

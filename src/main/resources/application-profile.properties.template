@@ -43,14 +43,14 @@ bezkoder.app.jwtCookieName=setYourCookieName
 bezkoder.app.jwtSecret=setYourJwtSecret
 bezkoder.app.jwtExpirationMs=86400000
 
-# OpenAI
-tradeio.openai.apiKey=yourKey
+# LLM (OpenRouter)
+tradeio.llm.apiKey=A_RENSEIGNER
 # Mapping niveau logique -> modele concret. LOW obligatoire (utilise en repli si MEDIUM/HIGH absents) ;
-# MEDIUM/HIGH optionnels (voir LlmTier / OpenAIService#resolveModel pour la logique de repli).
-tradeio.openai.model.low=GPT_4_1_MINI
-tradeio.openai.model.medium=GPT_4_1
-tradeio.openai.model.high=GPT_5_5
-tradeio.openai.baseUrl=https://api.openai.com/v1
+# MEDIUM/HIGH optionnels (voir LlmTier / LlmService#resolveModel pour la logique de repli).
+tradeio.llm.model.low=openai/gpt-4.1-mini
+tradeio.llm.model.medium=openai/gpt-4.1
+tradeio.llm.model.high=openai/gpt-5.5
+tradeio.llm.baseUrl=https://openrouter.ai/api/v1
 
 # Clé generee manuellement sur https://coinalyze.net/account/api-key/ (compte gratuit). Voir
 # ApiCredentialInitializer#run : sans cette valeur, aucune credential COINALYZE n'est creee pour

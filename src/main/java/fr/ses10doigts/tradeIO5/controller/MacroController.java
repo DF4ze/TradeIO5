@@ -5,6 +5,8 @@ import fr.ses10doigts.tradeIO5.service.macro.MacroLiquidityService;
 import fr.ses10doigts.tradeIO5.service.macro.MacroHistoryService;
 import fr.ses10doigts.tradeIO5.service.macro.MacroSnapshotService;
 import fr.ses10doigts.tradeIO5.service.macro.MacroVideoService;
+import fr.ses10doigts.tradeIO5.service.macro.MediaHistoryService;
+import org.springframework.web.bind.annotation.RequestParam;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -25,6 +27,8 @@ public class MacroController {
 
     private final MacroVideoService videoService;
 
+    private final MediaHistoryService mediaHistoryService;
+
     private final MacroLiquidityService liquidityService;
 
     private final MacroOwnHistoryService ownHistoryService;
@@ -42,6 +46,21 @@ public class MacroController {
     @GetMapping("/videos")
     public List<MacroVideoService.Video> videos() {
         return videoService.latest();
+    }
+
+    @GetMapping("/views")
+    public List<MacroVideoService.SymbolViews> views() {
+        return videoService.synthesis();
+    }
+
+    @GetMapping("/summary")
+    public MacroVideoService.Digest summary() {
+        return videoService.globalSummary();
+    }
+
+    @GetMapping("/video-history")
+    public MediaHistoryService.History videoHistory(@RequestParam(defaultValue = "90") int days) {
+        return mediaHistoryService.history(days);
     }
 
     @GetMapping("/history")

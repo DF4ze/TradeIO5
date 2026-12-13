@@ -2,6 +2,7 @@
 statut: journal
 sujet: Macro : inventaire des sources, historique disponible, périmètre du score de risque V1
 modifié_le: 2026-12-13
+empreinte: b03f5a3834
 ---
 # Étude — Macro : sources et score de risque V1
 

@@ -1,7 +1,7 @@
 ---
 statut: courant
-modifié_le: 2026-12-07
-empreinte: 2e160b1cff
+modifié_le: 2026-12-13
+empreinte: eb651b1d90
 ---
 # Docteur — diagnostic et alarmes (Admin)
 
@@ -33,6 +33,7 @@ Un contrôle est une sonde pure qui renvoie un `CheckResult` (sujet, statut OK/U
 | `MAIL_SMTP` | SYSTEM, famille INFRA, impact INFO. Relais SMTP configuré : connexion + authentification (`JavaMailSenderImpl.testConnection`, verdict mis en cache 10 min) ; identifiants refusés (mot de passe d'application révoqué ou erroné) ⇒ CRIT ; relais injoignable ⇒ inconnu (coupure réseau = `INTERNET_ACCESS`). Aucun relais configuré ⇒ aucun résultat. Détail : [`16a-notifications-canaux-externes.md`](16a-notifications-canaux-externes.md) |
 | `MAIL_REDIRECT` | SYSTEM, famille INFRA, impact INFO. Relais et `tradeio.mail.redirect-to` configurés : redirection active ⇒ WARN (plus personne ne reçoit ses e-mails), décochée ⇒ OK. Sinon aucun résultat |
 | `TELEGRAM_BOT` | SYSTEM, famille INFRA, impact INFO. Pour chaque bot Telegram configuré (system, user) : long polling arrêté (`TelegramBotStatus.isPollingDown`) ⇒ CRIT ; token rejeté (`getMe` 401) ⇒ CRIT ; Telegram injoignable ⇒ inconnu (coupure réseau = `INTERNET_ACCESS`). Aucun bot configuré ⇒ aucun résultat. Détail : [`16a-notifications-canaux-externes.md`](16a-notifications-canaux-externes.md) |
+| `LLM_API` | SYSTEM, famille INFRA, impact QUALITY. `llm-calls` : dernier appel LLM réel (`LlmCallMonitor`, en mémoire) : HTTP 401 / 402 / 403 / 429 ⇒ CRIT, autre échec ⇒ WARN, aucun appel depuis le démarrage ⇒ UNKNOWN. `llm-account` : sonde OpenRouter au plus toutes les 60 min (`LlmAccountClient`, `/key` puis `/credits` si la clé y a droit) : clé refusée ou crédit ≤ 0 ⇒ CRIT, crédit < 2 $ (`LLM_CREDIT_WARN_USD`) ⇒ WARN. Solde non communiqué ⇒ OK (seul `llm-calls` détecte alors l'épuisement) |
 | `LINK_SUSPENDED` | STRATEGY, famille DATA, impact EXÉCUTION : une alarme par lien suspendu, **WARN (après le seuil de persistance, INFO avant) si le lien est actif, INFO s'il est en simulation ou désactivé** (`LinkStateService` : actif en liste noire, provider déconnecté ou clé supprimée, route d'achat retirée du catalogue). Sujet `lien#<id> <ACTIF> (user <id>)` : pas de doublon, acquittable, clôturée à la passe où la cause disparaît. Catalogue en base, aucun réseau. Alarme rattachée au user (`owner_user_id`) : le passage WARN notifie le user ([`16-notifications.md`](16-notifications.md)) |
 | `DATABASE` | Requête de test, lenteur > 1 s |
 | `DISK` | Espace libre < 15 % (WARN) / < 5 % (CRIT) |

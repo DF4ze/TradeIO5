@@ -1,6 +1,6 @@
 package fr.ses10doigts.tradeIO5.service.connector;
 
-import fr.ses10doigts.tradeIO5.configuration.properties.OpenAIProperties;
+import fr.ses10doigts.tradeIO5.configuration.properties.LlmProperties;
 import fr.ses10doigts.tradeIO5.model.entity.llm.LlmCallLogEntity;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -13,7 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 
 /**
  * Calcule le coût réel d'un ou plusieurs {@link LlmCallLogEntity} à la demande, à partir du
- * tarif courant configuré ({@code tradeio.openai.pricing.<model>.input/.output}, prix par
+ * tarif courant configuré ({@code tradeio.llm.pricing.<model>.input/.output}, prix par
  * million de tokens). Aucun coût n'est stocké : seul le nombre de tokens l'est (cf. l'entité),
  * ce calculateur sert de point unique de lecture pour une requête/rapport ponctuel.
  */
@@ -25,17 +25,17 @@ public class LlmCostCalculator {
 
     private static final BigDecimal PER_MILLION = BigDecimal.valueOf(1_000_000);
 
-    private final OpenAIProperties props;
+    private final LlmProperties props;
 
     /**
      * Coût du log donné, ou {@link Optional#empty()} si aucun tarif n'est configuré pour son
      * modèle (pas d'exception : un tarif manquant ne doit pas casser un rapport agrégé).
      */
     public Optional<BigDecimal> cost(LlmCallLogEntity callLog) {
-        OpenAIProperties.ModelPricing pricing = props.pricing().get(callLog.getModel());
+        LlmProperties.ModelPricing pricing = props.pricing().get(callLog.getModel());
 
         if (pricing == null) {
-            log.warn("Aucun tarif configuré pour le modèle {} (tradeio.openai.pricing.{}.input/.output) — coût non calculable pour le log id={}",
+            log.warn("Aucun tarif configuré pour le modèle {} (tradeio.llm.pricing.{}.input/.output) — coût non calculable pour le log id={}",
                     callLog.getModel(), callLog.getModel(), callLog.getId());
             return Optional.empty();
         }

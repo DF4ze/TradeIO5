@@ -9,7 +9,7 @@ import fr.ses10doigts.tradeIO5.model.dto.tree.strategy.MarketContext;
 import fr.ses10doigts.tradeIO5.model.enumerate.LlmTier;
 import fr.ses10doigts.tradeIO5.model.enumerate.market.TimeFrame;
 import fr.ses10doigts.tradeIO5.model.enumerate.tree.indicator.IndicatorType;
-import fr.ses10doigts.tradeIO5.service.connector.OpenAIService;
+import fr.ses10doigts.tradeIO5.service.connector.LlmService;
 import fr.ses10doigts.tradeIO5.service.market.DomainClock;
 import fr.ses10doigts.tradeIO5.service.market.FixedDomainClock;
 import fr.ses10doigts.tradeIO5.service.tree.indicator.impl.RsiIndicator;
@@ -28,7 +28,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Non-régression : maintenant que OpenAIService#ask exige un LlmTier explicite (plus de modèle
+ * Non-régression : maintenant que LlmService#ask exige un LlmTier explicite (plus de modèle
  * par défaut implicite), OpenAIAdvisor doit demander le niveau MEDIUM (choix explicite validé,
  * cf. prompt supprimé (docs/prompts retiré le 2026-11-10)).
  */
@@ -45,7 +45,7 @@ class OpenAIAdvisorTierTest {
     @Test
     @DisplayName("callModel demande explicitement le niveau MEDIUM")
     void callModel_requestsMediumTier() {
-        OpenAIService service = mock(OpenAIService.class);
+        LlmService service = mock(LlmService.class);
         LlmAdvice expected = LlmAdvice.invalid();
         when(service.ask(anyString(), eq(LlmTier.MEDIUM), anyString())).thenReturn(expected);
 

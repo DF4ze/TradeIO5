@@ -1,8 +1,8 @@
 ---
 statut: index
 sujet: Index des études actives
-modifié_le: 2026-12-12
-empreinte: cc42432432
+modifié_le: 2026-12-13
+empreinte: 01113f1c10
 ---
 # Études (journal de conception daté)
 

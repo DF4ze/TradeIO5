@@ -1,6 +1,6 @@
 package fr.ses10doigts.tradeIO5.service.tree.media;
 
-import fr.ses10doigts.tradeIO5.model.dto.tree.media.ClassificationResult;
+import com.openai.errors.OpenAIIoException;
 import fr.ses10doigts.tradeIO5.model.dto.tree.media.ExtractedClaim;
 import fr.ses10doigts.tradeIO5.model.dto.tree.media.ExtractionResult;
 import fr.ses10doigts.tradeIO5.model.entity.media.MediaClaimEntity;
@@ -19,6 +19,8 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -30,47 +32,54 @@ class TranscriptExtractionServiceTest {
 
     private VideoContentRepository videoContentRepository;
     private MediaClaimRepository mediaClaimRepository;
-    private TranscriptClassificationService classificationService;
     private TranscriptClaimExtractionService claimExtractionService;
+    private MediaGlobalSummaryService summaryService;
     private TranscriptExtractionService service;
 
     @BeforeEach
     void setUp() {
         videoContentRepository = mock(VideoContentRepository.class);
         mediaClaimRepository = mock(MediaClaimRepository.class);
-        classificationService = mock(TranscriptClassificationService.class);
         claimExtractionService = mock(TranscriptClaimExtractionService.class);
+        summaryService = mock(MediaGlobalSummaryService.class);
 
-        service = new TranscriptExtractionService(videoContentRepository, mediaClaimRepository, classificationService, claimExtractionService);
+        service = new TranscriptExtractionService(videoContentRepository, mediaClaimRepository, claimExtractionService, summaryService, mock(MediaTopicService.class));
     }
 
     @Test
-    @DisplayName("isMarketRelevant=false -> statut IRRELEVANT, la passe 2 n'est jamais appelée")
-    void processPendingVideos_neverCallsPass2_whenIrrelevant() {
-        VideoContentEntity video = videoPending("V1");
+    @DisplayName("résumé global en échec -> l'extraction reste acquise")
+    void processPendingVideos_keepsExtraction_whenSummaryFails() {
+        VideoContentEntity video = videoPending("V9");
+        when(videoContentRepository.findByStatusAndPublishedAtAfter(eq(VideoContentStatus.PENDING), any())).thenReturn(List.of(video));
+        when(claimExtractionService.extractClaims(eq(video), any())).thenReturn(result());
+        doThrow(new RuntimeException("LLM")).when(summaryService).refresh();
 
-        when(videoContentRepository.findByStatus(VideoContentStatus.PENDING)).thenReturn(List.of(video));
-        when(classificationService.classify(video)).thenReturn(new ClassificationResult(false, "off_topic_defi_tutorial"));
-        // Si la passe 2 est appelée alors qu'elle ne devrait pas l'être, on le fait échouer bruyamment.
-        when(claimExtractionService.extractClaims(any())).thenThrow(new AssertionError("La passe 2 n'aurait jamais dû être appelée"));
+        assertDoesNotThrow(() -> service.processPendingVideos());
+
+        assertEquals(VideoContentStatus.IRRELEVANT, video.getStatus());
+    }
+
+    @Test
+    @DisplayName("aucun avis extrait -> statut IRRELEVANT")
+    void processPendingVideos_marksIrrelevant_whenNoClaim() {
+        VideoContentEntity video = videoPending("V1");
+        when(videoContentRepository.findByStatusAndPublishedAtAfter(eq(VideoContentStatus.PENDING), any())).thenReturn(List.of(video));
+        when(claimExtractionService.extractClaims(eq(video), any())).thenReturn(result());
 
         service.processPendingVideos();
 
-        verify(claimExtractionService, never()).extractClaims(any());
         assertEquals(VideoContentStatus.IRRELEVANT, video.getStatus());
         verify(videoContentRepository).save(video);
     }
 
     @Test
-    @DisplayName("isMarketRelevant=true -> passe 2 appelée, claims valides persistés, statut PROCESSED")
+    @DisplayName("avis extraits -> persistés, statut PROCESSED")
     void processPendingVideos_persistsClaims_whenRelevant() {
         VideoContentEntity video = videoPending("V2");
 
-        when(videoContentRepository.findByStatus(VideoContentStatus.PENDING)).thenReturn(List.of(video));
-        when(classificationService.classify(video)).thenReturn(new ClassificationResult(true, "market_analysis"));
-        when(claimExtractionService.extractClaims(video)).thenReturn(new ExtractionResult(List.of(
-                new ExtractedClaim("BTC", "BULLISH", "COURT_TERME", 0.8, "extrait 1")
-        )));
+        when(videoContentRepository.findByStatusAndPublishedAtAfter(eq(VideoContentStatus.PENDING), any())).thenReturn(List.of(video));
+        when(claimExtractionService.extractClaims(eq(video), any())).thenReturn(result(
+                new ExtractedClaim("BTC", "BULLISH", "COURT_TERME", 0.8, "extrait 1")));
 
         service.processPendingVideos();
 
@@ -88,13 +97,11 @@ class TranscriptExtractionServiceTest {
     void processPendingVideos_isolatesInvalidClaim_amongValidOnes() {
         VideoContentEntity video = videoPending("V3");
 
-        when(videoContentRepository.findByStatus(VideoContentStatus.PENDING)).thenReturn(List.of(video));
-        when(classificationService.classify(video)).thenReturn(new ClassificationResult(true, "market_analysis"));
-        when(claimExtractionService.extractClaims(video)).thenReturn(new ExtractionResult(List.of(
+        when(videoContentRepository.findByStatusAndPublishedAtAfter(eq(VideoContentStatus.PENDING), any())).thenReturn(List.of(video));
+        when(claimExtractionService.extractClaims(eq(video), any())).thenReturn(result(
                 new ExtractedClaim("BTC", "BULLISH", "COURT_TERME", 0.8, "valide"),
                 new ExtractedClaim("ETH", "haussier", "COURT_TERME", 0.5, "sentiment invalide"),
-                new ExtractedClaim("SOL", "BEARISH", "jamais", 0.3, "horizon invalide")
-        )));
+                new ExtractedClaim("SOL", "BEARISH", "jamais", 0.3, "horizon invalide")));
 
         assertDoesNotThrow(() -> service.processPendingVideos());
 
@@ -108,15 +115,15 @@ class TranscriptExtractionServiceTest {
     }
 
     @Test
-    @DisplayName("Isolation entre vidéos : une vidéo en échec (classification) n'empêche pas le traitement des autres")
+    @DisplayName("Isolation entre vidéos : une vidéo en échec n'empêche pas le traitement des autres")
     void processPendingVideos_isolatesErrors_betweenVideos() {
         VideoContentEntity failing = videoPending("FAIL");
         VideoContentEntity ok = videoPending("OK");
 
-        when(videoContentRepository.findByStatus(VideoContentStatus.PENDING)).thenReturn(List.of(failing, ok));
-        when(classificationService.classify(failing)).thenThrow(new RuntimeException("timeout LLM"));
-        when(classificationService.classify(ok)).thenReturn(new ClassificationResult(true, "market_analysis"));
-        when(claimExtractionService.extractClaims(ok)).thenReturn(new ExtractionResult(List.of()));
+        when(videoContentRepository.findByStatusAndPublishedAtAfter(eq(VideoContentStatus.PENDING), any())).thenReturn(List.of(failing, ok));
+        when(claimExtractionService.extractClaims(eq(failing), any())).thenThrow(new RuntimeException("timeout LLM"));
+        when(claimExtractionService.extractClaims(eq(ok), any())).thenReturn(result(
+                new ExtractedClaim("BTC", "BULLISH", "COURT_TERME", 0.8, "valide")));
 
         assertDoesNotThrow(() -> service.processPendingVideos());
 
@@ -126,6 +133,23 @@ class TranscriptExtractionServiceTest {
 
         verify(videoContentRepository, times(1)).save(failing);
         verify(videoContentRepository, times(1)).save(ok);
+    }
+
+    @Test
+    @DisplayName("LLM indisponible (réseau, crédit) -> la vidéo reste PENDING, rien n'est enregistré")
+    void processPendingVideos_keepsPending_whenLlmUnavailable() {
+        VideoContentEntity video = videoPending("V4");
+        when(videoContentRepository.findByStatusAndPublishedAtAfter(eq(VideoContentStatus.PENDING), any())).thenReturn(List.of(video));
+        when(claimExtractionService.extractClaims(eq(video), any())).thenThrow(new OpenAIIoException("réseau"));
+
+        service.processPendingVideos();
+
+        assertEquals(VideoContentStatus.PENDING, video.getStatus());
+        verify(videoContentRepository, never()).save(video);
+    }
+
+    private static ExtractionResult result(ExtractedClaim... claims) {
+        return new ExtractionResult("résumé", List.of(claims), List.of(), List.of(), List.of());
     }
 
     private VideoContentEntity videoPending(String videoId) {

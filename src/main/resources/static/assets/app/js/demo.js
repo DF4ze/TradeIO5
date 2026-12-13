@@ -220,9 +220,24 @@
         const line = (base) => Array.from({ length: 30 }, (_, k) => ({ day: iso(k - 29).slice(0, 10), value: r2(base + 600 * Math.sin(k / 4)) }));
         return { price: line(61100), bid: line(59800), ask: line(62400) };
       }
+      if (p === '/api/macro/views') {
+        return [{ symbol: 'BTC', views: [{ horizon: 'COURT_TERME', sentiment: 'BEARISH', score: -0.3, channels: 3, bullish: 1, bearish: 2, disagreement: true }, { horizon: 'MOYEN_TERME', sentiment: 'BULLISH', score: 0.5, channels: 2, bullish: 1, bearish: 0, disagreement: false }] }];
+      }
+      if (p.startsWith('/api/macro/video-history')) {
+        const day = (n) => iso(-n).slice(0, 10);
+        return { themes: [{ name: 'Quantique', tags: ['Quantique'], points: [{ day: day(3), value: 1 }, { day: day(2), value: 2 }, { day: day(1), value: 3 }] }],
+          opinions: [{ day: day(2), channel: 'Chaîne démo', symbol: 'BTC', horizon: 'COURT_TERME', sentiment: 'BULLISH' }],
+          journal: [{ createdAt: iso(-1), videos: 3, summary: 'Résumé global de démonstration.', disagreements: [] }],
+          btc: { price: [{ day: day(3), value: 58000 }, { day: day(2), value: 56500 }, { day: day(1), value: 57200 }],
+            scores: { COURT_TERME: [{ day: day(3), value: 0.2 }, { day: day(2), value: -0.4 }, { day: day(1), value: -0.1 }] } } };
+      }
+      if (p === '/api/macro/summary') {
+        return { createdAt: iso(-1), videos: 3, summary: 'Résumé global de démonstration.', disagreements: ['Chaîne A voit un rebond, chaîne B une baisse.'] };
+      }
       if (p === '/api/macro/videos') {
-        return [{ title: 'Vidéo de démonstration : point marché', channel: 'Chaîne démo', url: 'https://www.youtube.com/', publishedAt: iso(-1).slice(0, 10) + 'T18:00:00Z',
-          claims: [{ symbol: 'BTC', sentiment: 'BULLISH', horizon: 'MOYEN_TERME' }, { symbol: 'ETH', sentiment: 'NEUTRAL', horizon: 'COURT_TERME' }] }];
+        return [{ title: 'Vidéo de démonstration : point marché', channel: 'Chaîne démo', url: 'https://www.youtube.com/', publishedAt: iso(-1).slice(0, 10) + 'T18:00:00Z', status: 'PROCESSED', error: null,
+          claims: [{ symbol: 'BTC', sentiment: 'BULLISH', horizon: 'MOYEN_TERME' }, { symbol: 'ETH', sentiment: 'NEUTRAL', horizon: 'COURT_TERME' }],
+          summary: 'Résumé de démonstration.', keyLevels: [{ symbol: 'BTC', level: '58 000', label: 'support' }], scenarios: ['Au-dessus de 58 000 => reprise.'], topics: ['ETF', 'Fed / taux'] }];
       }
       if (p === '/api/portfolio/pnl') {
         const list = portfolioAssets(), sum = (k) => r2(list.reduce((s, a) => s + a[k], 0)), cost = list.reduce((s, a) => s + a.quantity * a.avgBuyPrice, 0);

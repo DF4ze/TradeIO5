@@ -52,6 +52,11 @@ public class AppPageController {
         return page(model, "macro", "Macro");
     }
 
+    @GetMapping("/app/macro/videos")
+    public String macroVideos(Model model) {
+        return page(model, "macro-videos", "Suivi YouTube");
+    }
+
     /** Ancienne adresse unique des réglages : renvoie vers les réglages stratégiques. */
     @GetMapping("/app/settings")
     public String settings() {

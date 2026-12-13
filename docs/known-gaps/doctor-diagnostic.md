@@ -1,7 +1,7 @@
 ---
 statut: gap
 vérifié_le: 2026-11-06
-modifié_le: 2026-12-03
+modifié_le: 2026-12-13
 empreinte: 87d9d644a2
 ---
 # Docteur / Diagnostic Admin — reste à faire

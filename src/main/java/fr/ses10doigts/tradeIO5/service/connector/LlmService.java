@@ -3,18 +3,15 @@ package fr.ses10doigts.tradeIO5.service.connector;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openai.client.OpenAIClient;
-import com.openai.models.responses.Response;
-import com.openai.models.responses.ResponseCreateParams;
-import com.openai.models.responses.ResponseOutputItem;
-import com.openai.models.responses.ResponseOutputMessage.Content;
-import com.openai.models.responses.ResponseOutputText;
-import com.openai.models.responses.ResponseUsage;
-import fr.ses10doigts.tradeIO5.configuration.properties.OpenAIProperties;
+import com.openai.errors.OpenAIServiceException;
+import com.openai.models.chat.completions.ChatCompletion;
+import com.openai.models.chat.completions.ChatCompletionCreateParams;
+import com.openai.models.completions.CompletionUsage;
+import fr.ses10doigts.tradeIO5.configuration.properties.LlmProperties;
 import fr.ses10doigts.tradeIO5.exceptions.LlmResponseParsingException;
 import fr.ses10doigts.tradeIO5.model.dto.tree.opinion.LlmAdvice;
 import fr.ses10doigts.tradeIO5.model.entity.llm.LlmCallLogEntity;
 import fr.ses10doigts.tradeIO5.model.enumerate.LlmTier;
-import fr.ses10doigts.tradeIO5.model.enumerate.OpenAIModel;
 import fr.ses10doigts.tradeIO5.repository.LlmCallLogRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -27,11 +24,12 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class OpenAIService {
+public class LlmService {
 
     private final OpenAIClient client;
-    private final OpenAIProperties props;
+    private final LlmProperties props;
     private final LlmCallLogRepository llmCallLogRepository;
+    private final LlmCallMonitor callMonitor;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     /**
@@ -51,7 +49,7 @@ public class OpenAIService {
             advice.setValid(true);
             return advice;
         } catch (LlmResponseParsingException e) {
-            log.error("Error mapping OpenAI response: {}\nPrompt: \n{}", e.getMessage(), userInput);
+            log.error("Error mapping LLM response: {}\nPrompt: \n{}", e.getMessage(), userInput);
             return LlmAdvice.invalid();
         }
     }
@@ -69,18 +67,11 @@ public class OpenAIService {
      */
     public <T> T ask(String userInput, LlmTier tier, String callSite, Class<T> responseType){
 
-        OpenAIModel model = resolveModel(tier);
-
-        Response response = client.responses().create(
-                ResponseCreateParams.builder()
-                        .model(model.toChatModel())
-                        .input(userInput)
-                        .build()
-        );
+        String model = resolveModel(tier);
+        ChatCompletion response = call(userInput, model);
 
         log.debug("Input : {}", userInput);
         log.debug("Response : {}", response);
-
         logUsage(response, tier, model, callSite);
 
         List<String> texts = extractText(response);
@@ -104,23 +95,43 @@ public class OpenAIService {
      * en non-streamé, mais pas d'exception à lever pour autant), on se contente d'un warning :
      * pas de log LlmCallLogEntity créé pour cet appel.
      */
-    private void logUsage(Response response, LlmTier tier, OpenAIModel model, String callSite) {
-        Optional<ResponseUsage> usage = response.usage();
+    /** Appel réseau ; l'issue est retenue pour le Docteur ({@link LlmCallMonitor}). */
+    private ChatCompletion call(String userInput, String model) {
+        try {
+            ChatCompletion response = client.chat().completions().create(
+                    ChatCompletionCreateParams.builder()
+                            .model(model)
+                            .addUserMessage(userInput)
+                            .build()
+            );
+            callMonitor.success();
+            return response;
+        } catch (OpenAIServiceException e) {
+            callMonitor.failure(e.statusCode(), e.getMessage());
+            throw e;
+        } catch (RuntimeException e) {
+            callMonitor.failure(null, e.getMessage());
+            throw e;
+        }
+    }
+
+    private void logUsage(ChatCompletion response, LlmTier tier, String model, String callSite) {
+        Optional<CompletionUsage> usage = response.usage();
 
         if (usage.isEmpty()) {
-            log.warn("Pas d'usage token remonté par l'API OpenAI (callSite={}, tier={}, model={}) — rien persisté",
+            log.warn("Pas d'usage token remonté par l'API LLM (callSite={}, tier={}, model={}) — rien persisté",
                     callSite, tier, model);
             return;
         }
 
-        ResponseUsage responseUsage = usage.get();
+        CompletionUsage responseUsage = usage.get();
 
         LlmCallLogEntity callLog = new LlmCallLogEntity();
         callLog.setCallSite(callSite);
         callLog.setTier(tier);
-        callLog.setModel(model.name());
-        callLog.setInputTokens(responseUsage.inputTokens());
-        callLog.setOutputTokens(responseUsage.outputTokens());
+        callLog.setModel(model);
+        callLog.setInputTokens(responseUsage.promptTokens());
+        callLog.setOutputTokens(responseUsage.completionTokens());
         callLog.setTotalTokens(responseUsage.totalTokens());
         callLog.setOccurredAt(Instant.now());
 
@@ -133,30 +144,30 @@ public class OpenAIService {
      * Si aucun niveau, y compris LOW, n'est configuré, lève une exception (pas de fallback silencieux
      * en dessous de LOW).
      */
-    OpenAIModel resolveModel(LlmTier tier) {
-        OpenAIProperties.ModelTiers tiers = props.model();
+    String resolveModel(LlmTier tier) {
+        LlmProperties.ModelTiers tiers = props.model();
 
-        OpenAIModel model = switch (tier) {
+        String model = switch (tier) {
             case HIGH -> tiers.high();
             case MEDIUM -> tiers.medium();
             case LOW -> tiers.low();
         };
 
-        if (model != null) {
+        if (model != null && !model.isBlank()) {
             return model;
         }
 
         return switch (tier) {
             case HIGH -> {
-                log.warn("Aucun modèle OpenAI configuré pour le niveau HIGH (tradeio.openai.model.high), fallback vers MEDIUM");
+                log.warn("Aucun modèle LLM configuré pour le niveau HIGH (tradeio.llm.model.high), fallback vers MEDIUM");
                 yield resolveModel(LlmTier.MEDIUM);
             }
             case MEDIUM -> {
-                log.warn("Aucun modèle OpenAI configuré pour le niveau MEDIUM (tradeio.openai.model.medium), fallback vers LOW");
+                log.warn("Aucun modèle LLM configuré pour le niveau MEDIUM (tradeio.llm.model.medium), fallback vers LOW");
                 yield resolveModel(LlmTier.LOW);
             }
             case LOW -> throw new IllegalStateException(
-                    "Aucun modèle OpenAI configuré : tradeio.openai.model.low doit définir au minimum un modèle de repli (medium/high sont optionnels)");
+                    "Aucun modèle LLM configuré : tradeio.llm.model.low doit définir au minimum un modèle de repli (medium/high sont optionnels)");
         };
     }
 
@@ -167,14 +178,10 @@ public class OpenAIService {
         return result;
     }
 
-    private static List<String> extractText( Response response ){
-        return response.output().stream()
-                .map(ResponseOutputItem::message)                                   // Optional<ResponseOutputMessage>
-                .flatMap(Optional::stream)                                          // transforme Optional en Stream
-                .flatMap(msg -> msg.content().stream())       // Stream<Content>
-                .map(Content::outputText)                                           // Optional<ResponseOutputText>
-                .flatMap(Optional::stream)                                          // transforme Optional en Stream
-                .map(ResponseOutputText::text)                                      // récupérer le texte
+    private static List<String> extractText( ChatCompletion response ){
+        return response.choices().stream()
+                .map(choice -> choice.message().content())
+                .flatMap(Optional::stream)
                 .toList();
     }
 }

@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-12-02
-modifié_le: 2026-12-07
-empreinte: eca3acb4f9
+modifié_le: 2026-12-13
+empreinte: 56ca91c03f
 ---
 # Vue d'ensemble
 
@@ -45,7 +45,7 @@ Organisation réelle du code :
 | Exposition | `controller/**` (web + REST admin), `service/tree/api/mcp/**`, `service/dca/DcaMcpTools`, `service/tree/macro/MacroCalendarMcpTools` | Endpoints REST/Thymeleaf + tools MCP |
 | Orchestration temporelle | `service/scheduler/**` | Jobs `@Scheduled` (tous désactivables individuellement par propriété) |
 | Sécurité | `security/**` | JWT cookie (utilisateur interactif) + clé API statique (agent machine-à-machine), voir [`architecture/07-security.md`](07-security.md) |
-| Configuration | `configuration/**` | Beans de cache (candles, ETF flow), MCP server, OpenAI client, initializers de démarrage |
+| Configuration | `configuration/**` | Beans de cache (candles, ETF flow), MCP server, client LLM, initializers de démarrage |
 
 Voir [`architecture/02-tree-pipeline.md`](02-tree-pipeline.md) pour le détail du moteur `tree`, qui est le cœur du projet.
 
@@ -59,7 +59,7 @@ L'app gère plusieurs utilisateurs (`User` + `Role` Spring Security classique) a
 - Persistance : Spring Data JPA + MySQL (`mysql-connector-j` runtime) ; H2 en test.
 - Sécurité : Spring Security + JWT (`io.jsonwebtoken:jjwt:0.9.1`) + filtre clé API custom.
 - Web : Thymeleaf (UI serveur) + `spring-boot-starter-web` + `webflux` (clients HTTP réactifs vers les providers externes) + MCP server HTTP/SSE (`spring-ai-starter-mcp-server-webmvc`).
-- LLM : `com.openai:openai-java-spring-boot-starter` (client OpenAI-compatible, `baseUrl` configurable — pas nécessairement OpenAI en dur).
+- LLM : `com.openai:openai-java-spring-boot-starter` (SDK au format OpenAI, pointé sur OpenRouter ; modèle par niveau en configuration).
 - Client exchange : `io.github.binance:binance-connector-java`.
 - Scraping HTML : `jsoup` (ETF flow Farside — chemin conservé pour le backfill historique, plus pour le flux courant, voir [`architecture/05-external-providers.md`](05-external-providers.md)).
 - ID : `ulid-creator`.

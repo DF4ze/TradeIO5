@@ -8,76 +8,119 @@ import fr.ses10doigts.tradeIO5.model.entity.media.VideoContentEntity;
 import fr.ses10doigts.tradeIO5.model.enumerate.LlmTier;
 import fr.ses10doigts.tradeIO5.model.enumerate.media.ClaimHorizon;
 import fr.ses10doigts.tradeIO5.model.enumerate.tree.SignalType;
-import fr.ses10doigts.tradeIO5.service.connector.OpenAIService;
+import fr.ses10doigts.tradeIO5.service.connector.LlmService;
 import fr.ses10doigts.tradeIO5.service.tree.media.youtube.TranscriptSegment;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
-import lombok.extern.slf4j.Slf4j;
 
 /**
- * Passe 2 du pipeline de veille média (docs/archive/etudes/etude-veille-media-youtube.md §2, Lot 2 item B) :
- * extraction de claims structurés à partir du transcript complet (pas de troncature ici,
- * contrairement à {@link TranscriptClassificationService}) — uniquement déclenchée pour les
- * vidéos jugées pertinentes par la passe 1.
+ * Extraction d'une vidéo : avis, résumé, niveaux clés et scénarios. Au-delà de {@link #LONG_VIDEO_SECONDS}, le transcript est
+ * lu par tranches de {@link #CHUNK_SECONDS} puis les résultats sont consolidés par un dernier appel.
  */
 @Service
 @Slf4j
 public class TranscriptClaimExtractionService {
 
+    static final int LONG_VIDEO_SECONDS = 30 * 60;
+    static final int CHUNK_SECONDS = 15 * 60;
+    /** Une dernière tranche plus courte est rattachée à la précédente. */
+    static final int MIN_CHUNK_SECONDS = 5 * 60;
     private static final String CALL_SITE = "media-watch:extraction";
+    private static final String CONSOLIDATION_CALL_SITE = "media-watch:consolidation";
 
+    private static final String FORMAT = """
+            Réponds en français, STRICTEMENT au format JSON :
+            {
+              "summary": "3 à 6 phrases : la thèse de l'auteur et ses arguments",
+              "claims": [
+                {"symbol": "BTC", "sentiment": "BULLISH|BEARISH|NEUTRAL", "horizon": "COURT_TERME|MOYEN_TERME|LONG_TERME",
+                 "confidence": 0.0, "excerpt": "court extrait justifiant l'avis"}
+              ],
+              "keyLevels": [{"symbol": "BTC", "level": "56000", "label": "support, résistance, objectif, liquidations..."}],
+              "scenarios": ["une phrase par scénario : condition => conséquence"],
+              "topics": ["sujet"]
+            }
+            Règle impérative : UN SEUL claim par couple (symbol, horizon). Plusieurs arguments pour le même couple => \
+            synthèse : le sentiment est celui que l'auteur privilégie, "NEUTRAL" s'il ne tranche pas.
+            Un claim suppose un avis directionnel argumenté de l'auteur sur un actif. Contenu historique, biographique, \
+            tutoriel, actualité sans avis, discussion avec le public => aucun claim.
+            Couvre TOUS les actifs sur lesquels l'auteur donne un avis, même bref (BTC, ETH, SOL, altcoins, indices, or...). Altcoins en général => symbole "ALTS".
+            Un niveau (keyLevels) est un prix ou une valeur d'indice, jamais un ratio (Fibonacci 0.618, 0.786) ni un pourcentage.
+            N'invente rien : niveau ou scénario non cité => liste vide.
+            """;
 
-    private final OpenAIService openAIService;
+    private final LlmService llmService;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    public TranscriptClaimExtractionService(OpenAIService openAIService) {
-        this.openAIService = openAIService;
+    public TranscriptClaimExtractionService(LlmService llmService) {
+        this.llmService = llmService;
     }
 
-    public ExtractionResult extractClaims(VideoContentEntity video) {
-        List<TranscriptSegment> segments = deserializeTranscript(video.getTranscript());
-        String fullText = segments.stream().map(TranscriptSegment::text).collect(Collectors.joining(" "));
-        String prompt = buildPrompt(video.getTitle(), fullText);
-
-        return openAIService.ask(prompt, LlmTier.MEDIUM, CALL_SITE, ExtractionResult.class);
+    public ExtractionResult extractClaims(VideoContentEntity video, List<String> knownTopics) {
+        List<String> chunks = chunks(deserializeTranscript(video.getTranscript()));
+        if (chunks.size() == 1) {
+            return llmService.ask(buildPrompt(video.getTitle(), chunks.getFirst(), knownTopics), LlmTier.MEDIUM, CALL_SITE, ExtractionResult.class);
+        }
+        List<ExtractionResult> parts = chunks.stream()
+                .map(chunk -> llmService.ask(buildPrompt(video.getTitle(), chunk, knownTopics), LlmTier.MEDIUM, CALL_SITE, ExtractionResult.class))
+                .toList();
+        return llmService.ask(buildConsolidationPrompt(video.getTitle(), parts, knownTopics), LlmTier.MEDIUM, CONSOLIDATION_CALL_SITE,
+                ExtractionResult.class);
     }
 
-    static String buildPrompt(String title, String fullTranscript) {
-        // Valeurs autorisées pour sentiment/horizon précisées explicitement (nom exact, casse
-        // incluse) pour éviter tout écart qui casserait le valueOf(...) à la persistance
-        // (prompt supprimé (docs/prompts retiré le 2026-11-10), Lot 2 item B).
+    /** Texte du transcript, en une ou plusieurs tranches selon la durée. */
+    static List<String> chunks(List<TranscriptSegment> segments) {
+        double end = segments.stream().mapToDouble(TranscriptSegment::startSeconds).max().orElse(0.0);
+        if (end <= LONG_VIDEO_SECONDS) {
+            return List.of(text(segments));
+        }
+        int count = (int) (end / CHUNK_SECONDS) + 1;
+        if (end - (count - 1) * (double) CHUNK_SECONDS < MIN_CHUNK_SECONDS) {
+            count--;
+        }
+        List<String> chunks = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            double from = i * (double) CHUNK_SECONDS;
+            double to = i == count - 1 ? Double.MAX_VALUE : from + CHUNK_SECONDS;
+            chunks.add(text(segments.stream().filter(s -> s.startSeconds() >= from && s.startSeconds() < to).toList()));
+        }
+        return chunks;
+    }
+
+    private static String text(List<TranscriptSegment> segments) {
+        return segments.stream().map(TranscriptSegment::text).collect(Collectors.joining(" "));
+    }
+
+    static String buildPrompt(String title, String transcript, List<String> knownTopics) {
         return """
-                Tu es un assistant qui extrait des affirmations de marché structurées à partir du \
-                transcript complet d'une vidéo d'analyse crypto/macro.
-
+                Tu extrais les informations de marché d'une vidéo crypto / macro.
                 Titre : %s
-
-                Transcript complet :
+                Transcript (vidéo entière, ou une tranche d'une longue vidéo) :
                 %s
+                %s%s""".formatted(title, transcript, FORMAT, topicRules(knownTopics));
+    }
 
-                Extrais une liste de 0 à N affirmations de marché ("claims"), chacune avec :
-                - symbol : le symbole concerné (ex: "BTC", "ETH", "SOL")
-                - sentiment : exactement l'une de ces valeurs (respecter la casse) : "BULLISH", "BEARISH", "NEUTRAL"
-                - horizon : exactement l'une de ces valeurs (respecter la casse) : "COURT_TERME", "MOYEN_TERME", "LONG_TERME"
-                - confidence : niveau de confiance entre 0.0 et 1.0
-                - excerpt : un court extrait du texte source justifiant l'affirmation (audit/traçabilité)
+    private String buildConsolidationPrompt(String title, List<ExtractionResult> parts, List<String> knownTopics) {
+        try {
+            return """
+                    Voici les extractions successives des tranches d'une même longue vidéo, dans l'ordre. Consolide-les en une \
+                    seule : l'avis le plus tardif ou conclusif l'emporte, sans doublon de niveau ni de scénario (8 niveaux et \
+                    5 scénarios au plus, les plus importants).
+                    Titre : %s
+                    Extractions :
+                    %s
+                    %s%s""".formatted(title, objectMapper.writeValueAsString(parts), FORMAT, topicRules(knownTopics));
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Sérialisation des extractions partielles impossible", e);
+        }
+    }
 
-                Réponds STRICTEMENT au format JSON :
-                {
-                  "claims": [
-                    {
-                      "symbol": "BTC",
-                      "sentiment": "BULLISH|BEARISH|NEUTRAL",
-                      "horizon": "COURT_TERME|MOYEN_TERME|LONG_TERME",
-                      "confidence": 0.0,
-                      "excerpt": "..."
-                    }
-                  ]
-                }
-                Si aucune affirmation exploitable n'est trouvée, réponds {"claims": []}.
-                """.formatted(title, fullTranscript);
+    private static String topicRules(List<String> knownTopics) {
+        return MediaTopicService.RULES + "\nSujets déjà connus : " + String.join(", ", knownTopics) + "\n";
     }
 
     private List<TranscriptSegment> deserializeTranscript(String transcriptJson) {
@@ -92,12 +135,10 @@ public class TranscriptClaimExtractionService {
         }
     }
 
-    /** Exposé pour {@code TranscriptExtractionService} : mapping String -> enum isolé par claim. */
     public static SignalType parseSentiment(String raw) {
         return SignalType.valueOf(raw);
     }
 
-    /** Exposé pour {@code TranscriptExtractionService} : mapping String -> enum isolé par claim. */
     public static ClaimHorizon parseHorizon(String raw) {
         return ClaimHorizon.valueOf(raw);
     }

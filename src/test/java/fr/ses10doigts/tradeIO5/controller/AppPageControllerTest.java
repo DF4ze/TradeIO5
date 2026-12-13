@@ -70,7 +70,7 @@ class AppPageControllerTest {
     @Test
     @DisplayName("Chaque page : 200, thème et mode des préférences, navigation, script de la page")
     void everyPageRenders() throws Exception {
-        for (String page : List.of("home:/app", "assets:/app/assets", "journal:/app/journal", "macro:/app/macro", "settings-strategy:/app/settings/strategy", "settings-user:/app/settings/user", "onboarding:/app/onboarding", "components:/app/components")) {
+        for (String page : List.of("home:/app", "assets:/app/assets", "journal:/app/journal", "macro:/app/macro", "macro-videos:/app/macro/videos", "settings-strategy:/app/settings/strategy", "settings-user:/app/settings/user", "onboarding:/app/onboarding", "components:/app/components")) {
             String name = page.substring(0, page.indexOf(':'));
             String html = render(page.substring(page.indexOf(':') + 1));
             assertTrue(html.contains("data-theme=\"dark\""), name + " : thème sombre seul, même si la préférence enregistrée est « clair »");
