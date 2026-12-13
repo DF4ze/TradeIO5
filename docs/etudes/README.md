@@ -44,3 +44,4 @@ empreinte: 01113f1c10
 | [`spec-composition-trend-unifie.md`](spec-composition-trend-unifie.md) | Spécification — Fonction de composition régime/régression du Trend unifié (+ protocole de walk-forward) |  |
 | [`spec-rainbow-v1-trend-global-exposition-risque-macro.md`](spec-rainbow-v1-trend-global-exposition-risque-macro.md) | Spec V1 — DCA Rainbow : bande d'exposition, puissance et biais, embrayage risque macro |  |
 | [`spec-structure-regression-rainbow.md`](spec-structure-regression-rainbow.md) | Spec — Structure de marché, Canal de régression, Rainbow à mémoire |  |
+| [`etude-monetisation.md`](etude-monetisation.md) | Étude — Faire payer les utilisateurs (MiCA, modèles de prix, encaissement) |  |
