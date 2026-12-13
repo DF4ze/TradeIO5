@@ -64,7 +64,7 @@ public final class DoctorDefaults {
     /** Intervalle minimal entre deux sondes du compte LLM. */
     public static final int LLM_PROBE_INTERVAL_MINUTES = 60;
     /** Crédit LLM (USD) sous lequel le Docteur alerte. */
-    public static final java.math.BigDecimal LLM_CREDIT_WARN_USD = new java.math.BigDecimal("2");
+    public static final java.math.BigDecimal LLM_CREDIT_WARN_USD = new java.math.BigDecimal("0.5");
 
     // --- Accès internet (INTERNET_ACCESS)
     public static final String INTERNET_ACCESS_CHECK = "INTERNET_ACCESS";

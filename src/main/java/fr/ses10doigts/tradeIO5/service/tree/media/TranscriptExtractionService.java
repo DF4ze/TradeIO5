@@ -13,6 +13,7 @@ import fr.ses10doigts.tradeIO5.model.enumerate.media.VideoContentStatus;
 import fr.ses10doigts.tradeIO5.exceptions.LlmResponseParsingException;
 import fr.ses10doigts.tradeIO5.repository.MediaClaimRepository;
 import fr.ses10doigts.tradeIO5.repository.VideoContentRepository;
+import fr.ses10doigts.tradeIO5.service.doctor.JobOutcome;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -54,7 +55,8 @@ public class TranscriptExtractionService {
 
     public static final String INVALID_RESPONSE_ERROR = "llm_response_invalid";
 
-    public void processPendingVideos() {
+    /** @return bilan pour le journal des jobs : vidéo ou résumé global en échec (LLM indisponible compris) = erreur. */
+    public JobOutcome processPendingVideos() {
         // Au-delà de la fenêtre de la page Macro, une vidéo est périmée : ni extraite ni payée.
         List<VideoContentEntity> pending = videoContentRepository.findByStatusAndPublishedAtAfter(VideoContentStatus.PENDING,
                 Instant.now().minus(MediaGlobalSummaryService.WINDOW));
@@ -62,6 +64,7 @@ public class TranscriptExtractionService {
         int processed = 0;
         int irrelevant = 0;
         int errors = 0;
+        int waiting = 0;
 
         for (VideoContentEntity video : pending) {
             try {
@@ -74,6 +77,7 @@ public class TranscriptExtractionService {
             } catch (OpenAIException e) {
                 errors++;
                 if (!isPermanent(e)) {
+                    waiting++;
                     // LLM indisponible (crédit, quota, clé, réseau) : la vidéo reste PENDING, reprise au prochain passage.
                     log.warn("TranscriptExtractionService: LLM indisponible, vidéo '{}' laissée en attente : {}",
                             video.getVideoId(), e.getMessage());
@@ -98,7 +102,11 @@ public class TranscriptExtractionService {
                         + "{} erreur(s) (sur {} vidéo(s) en attente).",
                 processed, irrelevant, errors, pending.size());
         backfillTopics();
-        refreshSummary(processed + irrelevant > 0);
+        boolean summaryOk = refreshSummary(processed + irrelevant > 0);
+        return new JobOutcome(summaryOk ? errors : errors + 1,
+                processed + " traitée(s), " + irrelevant + " hors-sujet, " + errors + " erreur(s) dont " + waiting
+                        + " en attente (LLM indisponible), sur " + pending.size()
+                        + (summaryOk ? "" : " ; résumé global non régénéré"));
     }
 
     private void backfillTopics() {
@@ -110,13 +118,15 @@ public class TranscriptExtractionService {
     }
 
     /** Un échec du résumé global ne remet pas en cause l'extraction : repris au passage suivant s'il n'est pas à jour. */
-    private void refreshSummary(boolean changed) {
+    private boolean refreshSummary(boolean changed) {
         try {
             if (changed || !summaryService.upToDate()) {
                 summaryService.refresh();
             }
+            return true;
         } catch (RuntimeException e) {
             log.warn("TranscriptExtractionService: résumé global non régénéré : {}", e.getMessage());
+            return false;
         }
     }
 

@@ -2,11 +2,11 @@
 statut: courant
 vérifié_le: 2026-10-27
 modifié_le: 2026-12-13
-empreinte: d89ced6aa3
+empreinte: a03c3456be
 ---
 # Veille média (YouTube)
 
-Vérifié le : 2026-10-27 (`YoutubeRssClient` retry ; 2026-09-12 : `service/tree/media/{TranscriptExtractionService,TranscriptClassificationService,TranscriptClaimExtractionService}`, `service/scheduler/{MediaWatchIngestionJob,MediaWatchExtractionJob}`).
+Vérifié le : 2026-10-27 (`YoutubeRssClient` retry ; 2026-09-12 : `service/tree/media/{TranscriptExtractionService,TranscriptClaimExtractionService}`, `service/scheduler/{MediaWatchIngestionJob,MediaWatchExtractionJob}`).
 
 ## Pipeline en 2 jobs planifiés
 
@@ -14,7 +14,7 @@ Vérifié le : 2026-10-27 (`YoutubeRssClient` retry ; 2026-09-12 : `service/tree
 
    Créneaux revus le 2026-07-15 (avant : `0 0 */6 * * *`) suite à l'observation des horaires réels de publication d'une chaîne suivie (~09h00 et ~18h17 heure de Paris) — l'ancien calage ratait la vidéo du soir de près de 6h.
 
-2. **Extraction** (`MediaWatchExtractionJob`, cron par défaut `0 45 9,15,21,3 * * *`, **actif**, décalé de 15 min après l'ingestion) : LLM (OpenRouter, `LlmService`) sur les vidéos `PENDING` publiées depuis moins de 14 j (les plus anciennes ne sont jamais extraites) (`TranscriptClaimExtractionService`) : avis (`MediaClaimEntity`), résumé, niveaux clés, scénarios et sujets (`video_contents.digest`, JSON). Au-delà de 30 min de vidéo : un appel par tranche de 15 min puis un appel de consolidation. Aucun avis ⇒ `IRRELEVANT` ; une vidéo rejouée remplace ses avis. LLM indisponible (crédit, quota, clé, réseau, 5xx) ⇒ la vidéo reste `PENDING` ; requête refusée (400 / 413) ⇒ `ERROR`.
+2. **Extraction** (`MediaWatchExtractionJob`, cron par défaut `0 45 9,15,21,3 * * *`, **actif**, décalé de 15 min après l'ingestion) : LLM (OpenRouter, `LlmService`) sur les vidéos `PENDING` publiées depuis moins de 14 j (les plus anciennes ne sont jamais extraites) (`TranscriptClaimExtractionService`) : avis (`MediaClaimEntity`), résumé, niveaux clés, scénarios et sujets (`video_contents.digest`, JSON). Au-delà de 30 min de vidéo : un appel par tranche de 15 min puis un appel de consolidation. Aucun avis ⇒ `IRRELEVANT` ; une vidéo rejouée remplace ses avis. LLM indisponible (crédit, quota, clé, réseau, 5xx) ⇒ la vidéo reste `PENDING` ; requête refusée (400 / 413) ⇒ `ERROR`. Journal des jobs : vidéo en échec (attente LLM comprise) ou résumé global non régénéré ⇒ run `PARTIAL`.
 
 **Résumé global** (`MediaGlobalSummaryService`) : après une extraction qui a changé quelque chose (ou s'il n'en existe aucun avec thèmes), un appel LLM rédige résumé et désaccords à partir des vidéos à avis des 14 derniers jours ; stocké daté dans `media_digests` (anciens conservés). Un échec n'affecte pas l'extraction. Le même appel regroupe toutes les étiquettes de sujets en **thèmes** évolutifs (douzaine au plus ; thèmes précédents conservés, création d'un nouveau, fusion des synonymes), stockés avec le résumé : le regroupement le plus récent s'applique rétroactivement, les étiquettes des vidéos ne changent pas.
 

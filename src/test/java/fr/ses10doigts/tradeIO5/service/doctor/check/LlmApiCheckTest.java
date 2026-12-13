@@ -25,7 +25,7 @@ class LlmApiCheckTest {
     @Test
     @DisplayName("aucun appel => inconnu ; crédit sous le seuil => WARN")
     void noCallAndLowCredit() {
-        when(account.remainingUsd()).thenReturn(Optional.of(BigDecimal.ONE));
+        when(account.remainingUsd()).thenReturn(Optional.of(new BigDecimal("0.25")));
         var results = check.run();
         assertEquals(DoctorStatus.UNKNOWN, results.getFirst().status());
         assertEquals(DoctorStatus.WARN, results.getLast().status());

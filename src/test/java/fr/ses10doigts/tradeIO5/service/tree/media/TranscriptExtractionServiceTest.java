@@ -54,8 +54,9 @@ class TranscriptExtractionServiceTest {
         when(claimExtractionService.extractClaims(eq(video), any())).thenReturn(result());
         doThrow(new RuntimeException("LLM")).when(summaryService).refresh();
 
-        assertDoesNotThrow(() -> service.processPendingVideos());
+        var outcome = assertDoesNotThrow(() -> service.processPendingVideos());
 
+        assertEquals(1, outcome.errors());
         assertEquals(VideoContentStatus.IRRELEVANT, video.getStatus());
     }
 
@@ -142,8 +143,9 @@ class TranscriptExtractionServiceTest {
         when(videoContentRepository.findByStatusAndPublishedAtAfter(eq(VideoContentStatus.PENDING), any())).thenReturn(List.of(video));
         when(claimExtractionService.extractClaims(eq(video), any())).thenThrow(new OpenAIIoException("réseau"));
 
-        service.processPendingVideos();
+        var outcome = service.processPendingVideos();
 
+        assertEquals(1, outcome.errors());
         assertEquals(VideoContentStatus.PENDING, video.getStatus());
         verify(videoContentRepository, never()).save(video);
     }
