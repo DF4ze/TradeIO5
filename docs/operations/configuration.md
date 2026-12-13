@@ -2,7 +2,7 @@
 statut: courant
 vérifié_le: 2026-12-03
 modifié_le: 2026-12-13
-empreinte: 97bca3e025
+empreinte: 4cca8983fd
 ---
 # Configuration
 
@@ -34,6 +34,8 @@ Vérifié le : 2026-10-03 (`configuration/**`, `RainbowLiveDefaultPresets`).
 | `tradeio.ssh.client-dir` | — | Dossier du VPS avec les scripts client zippés avec le `tradeio.conf` ; vide ⇒ pas de package |
 | `tradeio.media-watch.poll-cron` | `0 30 9,15,21,3 * * *` | Cron ingestion veille média |
 | `tradeio.media-watch.extraction-cron` | `0 45 9,15,21,3 * * *` | Cron extraction veille média |
+| `tradeio.macro.report-cron` | `0 15 22 * * *` | Cron (fuseau du serveur) du rapport journalier de [lecture du marché](../architecture/17-lecture-marche.md) |
+| `tradeio.macro.brief-ttl` | `4h` | Âge minimal avant régénération (LLM) de la version vulgarisée, si les faits ont changé |
 | `tradeio.etf-flow.historization-cron` | `0 0 7 * * *` | Cron historisation ETF flow |
 | `tradeio.decision.snapshot-cron` | `-` (désactivé) | Cron photo quotidienne |
 | `tradeio.decision.archival-cron` | `-` (désactivé) | Cron archivage inactivité |
