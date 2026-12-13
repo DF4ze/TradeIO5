@@ -13,6 +13,8 @@ Vérifié le : 2026-10-27 (symboles Coinalyze/carnet/ETF, Finnhub 403 ; 2026-09-
 | Open Interest / Funding / Liquidations | Coinalyze | — | `context.symbol()` est le symbole nu de l'actif (`BTC`) : `CoinalyzeSymbolResolver`, `OrderBookIndicator` (carnet Binance) et `EtfFlowConfidenceStrategy` le convertissent en paire Binance via `ProviderSymbolMapper.binancePair` (`BTC` -> `BTCUSDT`, paire déjà suffixée conservée). Un actif sans marché future Binance (ex. PAXG) donne un indicateur invalide, modulateur ignoré |
 | DXY (indice dollar) | Twelve Data | — | Seul indicateur encore sur Twelve Data (voir ligne suivante) |
 | SP500 / NASDAQ | Yahoo Finance | Twelve Data | Migration effectuée — ne pas documenter SP500/NASDAQ comme venant de Twelve Data |
+| VIX | Yahoo Finance (`^VIX`) | — | Indicateur `VIX` |
+| Taux réel US 10 ans | FRED (`DFII10`, `FredClient`) | — | Indicateur `REAL_YIELD`, en %. Clé gratuite `tradeio.fred.apiKey` (credential System) ; sans clé, indicateur invalide. Clé passée en query : ne jamais loguer l'URI |
 | Fear & Greed | CoinStats | — | Endpoint codé en dur (`/insights/fear-and-greed`) dans `CoinstatsFearAndGreedClient` — TODO connu, non bloquant |
 | Plafond stablecoin | DefiLlama | — | — |
 | ETF flow (BTC/ETH) | SoSoValue (`SosoValueEtfFlowClient`, via `CachingEtfFlowClient`, bean `@Primary`) | Farside (scraping HTML `jsoup`, `FarsideEtfFlowClient`) | Farside n'est plus la source du flux courant mais reste injecté **uniquement** dans `EtfFlowBackfillService` pour le backfill historique — 3ᵉ candidat `EtfFlowProvider` dans le contexte Spring, sans casser le `@Primary` posé sur SoSoValue |

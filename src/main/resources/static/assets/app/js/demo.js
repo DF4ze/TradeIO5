@@ -202,6 +202,11 @@
       if (p === '/api/portfolio/summary') return summary(q.get('period') || '30d');
       if (p === '/api/portfolio/assets') return portfolioAssets();
       if (p === '/api/portfolio/asset-performance') return portfolioAssets().map((a) => Object.assign({}, a, { investedNet: a.investedNet }));
+      if (p === '/api/macro') {
+        const i = (code, value, previous) => ({ code, value, previous, readAt: iso(0) });
+        return { asOf: iso(0), indicators: [i('VIX', 16.4, 17.1), i('REAL_YIELD', 1.92, 1.88), i('DXY', 103.2, 103.6), i('NASDAQ', 19840, 19710), i('SP500', 6120, 6098),
+          i('STABLECOIN_MARKET_CAP', 2.61e11, 2.58e11), i('FEAR_GREED', 54, 49)], events: [{ title: 'CPI', country: 'USD', dateTime: iso(2) }] };
+      }
       if (p === '/api/portfolio/pnl') {
         const list = portfolioAssets(), sum = (k) => r2(list.reduce((s, a) => s + a[k], 0)), cost = list.reduce((s, a) => s + a.quantity * a.avgBuyPrice, 0);
         const rz = sum('realizedPnl'), lat = sum('pnl'), inP = r2(rz * 0.4);

@@ -19,5 +19,6 @@ public enum WebProviderCode {
     ONE_TRADING,
     BITVAVO,
     REVOLUT_X,
-    GATE_EU
+    GATE_EU,
+    FRED
 }

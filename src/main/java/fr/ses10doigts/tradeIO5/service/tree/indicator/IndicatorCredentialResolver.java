@@ -46,7 +46,8 @@ public class IndicatorCredentialResolver {
             // SP500/NASDAQ : Twelve Data (tickers SPX/IXIC) verrouillé au palier payant, confirmé
             // par test réel le 2026-07-15 — bascule sur Yahoo Finance (gratuit, sans clé), cf.
             // YahooFinanceQuoteProvider.
-            case SP500, NASDAQ -> WebProviderCode.YAHOO_FINANCE;
+            case SP500, NASDAQ, VIX -> WebProviderCode.YAHOO_FINANCE;
+            case REAL_YIELD -> WebProviderCode.FRED;
             // ETF_FLOW : bascule FARSIDE (scraping HTML) -> SOSOVALUE (API REST officielle) le
             // 2026-07-16, cf. docs/archive/etudes/etude-sourcing-etf-flow-alternative-farside.md.
             case ETF_FLOW -> WebProviderCode.SOSOVALUE;

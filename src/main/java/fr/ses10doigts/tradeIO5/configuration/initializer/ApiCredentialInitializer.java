@@ -418,6 +418,16 @@ public class ApiCredentialInitializer implements CommandLineRunner {
 			log.debug("- Clé API ajoutée pour System sur YAHOO_FINANCE");
 		}
 
+		// Taux reels (REAL_YIELD) : cle gratuite fred.stlouisfed.org, propriete tradeio.fred.apiKey.
+		String fredApiKey = environment.getProperty("tradeio.fred.apiKey");
+		if (fredApiKey != null && !fredApiKey.isBlank()) {
+			providerRepository.findByCode(WebProviderCode.FRED)
+					.filter(fred -> credentialRepository.findReadByUserAndWebProvider(sys, fred).isEmpty())
+					.ifPresent(fred -> credentialRepository.save(ApiCredential.builder()
+							.user(sys).webProvider(fred).apiKey(fredApiKey).enabled(true)
+							.createdAt(LocalDateTime.now()).build()));
+		}
+
 		if (alreadyExistsSosoValue) {
 			log.debug("🔑 Clé API {} déjà présente pour l'utilisateur System.", webProviderSosoValue.getName());
 

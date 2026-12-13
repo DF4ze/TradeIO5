@@ -10,5 +10,6 @@ public enum IndicatorType {
     REJECTION_ZONE,
     SWING_STRUCTURE,
     LINEAR_REGRESSION,
-    RAINBOW_ATR
+    RAINBOW_ATR,
+    VIX, REAL_YIELD
 }

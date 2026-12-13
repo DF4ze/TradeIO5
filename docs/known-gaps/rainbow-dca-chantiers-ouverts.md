@@ -45,7 +45,7 @@ Priorité (Clem, 2026-12-12) : à gérer assez prochainement — implémentation
 
 - Existant : indicateurs / opinions macro dans la branche décisionnelle (DXY, SP500, NASDAQ, ETF flow…), calendrier macro (MCP + modulation de confidence), non raccordés au Rainbow ([`05-external-providers.md`](../architecture/05-external-providers.md)).
 - À faire : compléter les indicateurs manquants, score de risque marché, raccordement au Rainbow via `riskCursor` (0-10, persisté, orphelin) ; émetteur `MACRO_EVENT` ([notifications](notifications.md)). Design : [spec V1 §3](../etudes/spec-rainbow-v1-trend-global-exposition-risque-macro.md).
-- Limite : pas d'historique macro rejouable pour un backtest.
+- Inventaire des sources, historique disponible et périmètre V1 : [étude macro](../etudes/etude-macro-score-risque.md).
 
 ## 5. Wallet réel et exécution
 

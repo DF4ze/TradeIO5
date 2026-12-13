@@ -120,6 +120,13 @@ public class WebProviderInitializer implements CommandLineRunner {
                         .createdAt(LocalDateTime.now())
                         .build(),
                 WebProvider.builder()
+                        .code(WebProviderCode.FRED)
+                        .name("FRED")
+                        .apiBaseUrl("https://api.stlouisfed.org/fred")
+                        .enabled(true)
+                        .createdAt(LocalDateTime.now())
+                        .build(),
+                WebProvider.builder()
                         .code(WebProviderCode.SOSOVALUE)
                         .name("SoSoValue")
                         // ETF_FLOW (docs/archive/etudes/etude-sourcing-etf-flow-alternative-farside.md) : remplace FARSIDE

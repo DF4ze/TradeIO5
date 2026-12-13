@@ -101,3 +101,5 @@ Initializers existants : `AssetInitializer` (1), `AssetGroupInitializer` (2, gro
 - Données historiques de marché (`candle`, `etf_flow_snapshot`) : sauvegardées chaque semaine par `HistoricalDataBackupJob` (`tradeio.backup.dir`, défaut `backup/historical`, fichiers `<table>.tsv.gz`, jamais écrasés par une table vide) et rechargées au démarrage par `HistoricalDataInitializer` si la table est vide et le fichier présent. Le dossier de backup doit être conservé hors de la base supprimée.
 - Données d'exploitation : `video_contents`/`media_claims`/`llm_call_logs` (coût LLM), `transaction`.
 - Branche décisionnelle (`decision_snapshots`, `scenario_snapshots`, `events`) : en pause ; un mécanisme de sauvegarde récurrente reste à définir si elle reprend.
+
+`V37__indicateurs_macro.sql` : ajoute `VIX` et `REAL_YIELD` à l'enum `indicator_parameter_set.indicator_code`, et `FRED` aux enums de provider (`provider.code`, `wallet.web_provider_code`, `exchange_instrument.provider`). Idempotente. Détail : [`../architecture/05-external-providers.md`](../architecture/05-external-providers.md).

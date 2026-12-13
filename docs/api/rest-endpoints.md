@@ -119,3 +119,7 @@ Voir [`architecture/07-security.md`](../architecture/07-security.md) pour le fon
 - [`rest-execution-plans.md`](rest-execution-plans.md) — Endpoints REST — Plans d'ordres et état d'exécution
 - [`rest-rainbow-live.md`](rest-rainbow-live.md) — Endpoints REST — Rainbow live (bindings, wallet, décisions, modulation, run)
 - [`rest-expert-portfolio.md`](rest-expert-portfolio.md) — Endpoints REST — Espace Expert, patrimoine, préférences
+
+## Macro
+
+`GET /api/macro` (authentifié, `MacroController`) : `{asOf, indicators:[{code, value, previous, readAt}], events:[{title, country, dateTime}]}` ; `value` nul = jamais obtenu depuis le démarrage ; cache serveur 30 min (quota Twelve Data).

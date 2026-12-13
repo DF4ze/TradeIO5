@@ -30,7 +30,7 @@ class HomeLayoutFrontTest {
         Matcher m = Pattern.compile("\\{ id: '([a-z]+)', title:").matcher(home);
         List<String> front = new java.util.ArrayList<>();
         while (m.find()) front.add(m.group(1));
-        assertEquals(14, front.size(), "14 widgets au registre");
+        assertEquals(15, front.size(), "15 widgets au registre");
         for (String id : front) {
             assertTrue(UserUiPrefService.HOME_WIDGET_IDS.contains(id), "id connu du serveur : " + id);
         }
@@ -49,7 +49,7 @@ class HomeLayoutFrontTest {
             assertTrue(d.find(), "widget au registre : " + t.group(1));
             assertTrue(d.group(1).contains("'" + t.group(2) + "'"), t.group(1) + " supporte la taille " + t.group(2));
         }
-        assertEquals(24, n, "10 widgets en Simple + 14 en Avancé");
+        assertEquals(25, n, "10 widgets en Simple + 15 en Avancé");
     }
 
     @Test

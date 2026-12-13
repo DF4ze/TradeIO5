@@ -15,7 +15,7 @@
     simple: [['patrimoine', 'L'], ['profits', 'L'], ['holdings', 'M'], ['exposure', 'S'], ['price', 'M'], ['decisions', 'S'], ['journal', 'M'], ['cash', 'S'],
       ['transactions', 'L'], ['fees', 'L']],
     advanced: [['patrimoine', 'L'], ['profits', 'L'], ['holdings', 'M'], ['exposure', 'S'], ['price', 'M'], ['decisions', 'S'], ['journal', 'M'], ['cash', 'S'],
-      ['freezone', 'S'], ['power', 'S'], ['bias', 'S'], ['carry', 'S'], ['transactions', 'L'], ['fees', 'L']],
+      ['freezone', 'S'], ['power', 'S'], ['bias', 'S'], ['carry', 'S'], ['macro', 'M'], ['transactions', 'L'], ['fees', 'L']],
   };
 
   const entry = (pair) => ({ id: pair[0], size: pair[1] });
