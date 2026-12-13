@@ -81,6 +81,15 @@
       h('div', { class: 'row row--between' }, ui.chip(label, tone), TIO.isNum(a.score) ? h('span', { class: 'num' }, F.num(a.score, 2)) : null),
       h('div', { class: 'mood-track', role: 'img', 'aria-label': 'Note de -1 à +1 : ' + (TIO.isNum(a.score) ? F.num(a.score, 2) : 'inconnue') }, TIO.isNum(a.score) ? dot : null));
   }
+  const track = (value, label) => {
+    const dot = h('span', { class: 'mood-dot' });
+    if (TIO.isNum(value)) dot.style.left = ((value + 1) * 50).toFixed(1) + '%';
+    return h('div', { class: 'mood-track', role: 'img', 'aria-label': label + ' de -1 à +1 : ' + (TIO.isNum(value) ? F.num(value, 2) : 'inconnu') }, TIO.isNum(value) ? dot : null);
+  };
+  /** Les jauges continues Macro et Crypto ; le détail des entrées est dans l'infobulle. */
+  const gauges = (a) => h('div', { class: 'stack' }, (a.gauges || []).map((g) => h('div', { class: 'stack' },
+    h('div', { class: 'row row--between small' }, ui.labelTip(g.label, g.detail.join('\n') || 'Données indisponibles'),
+      h('span', { class: 'num' }, TIO.isNum(g.value) ? F.num(g.value, 2) : '—')), track(g.value, g.label))));
   const blockRow = (b) => {
     const [label, tone] = b.verdict === null || b.verdict === undefined ? ['indisponible', 'unknown'] : VERDICT[b.verdict];
     return h('div', { class: 'item' }, ui.labelTip(b.label, b.phrase + '\nPoids dans la note : ' + b.weight + ' %'), h('span', { class: 'grow' }), ui.chip(label, tone));
@@ -121,6 +130,6 @@
     return h('div', null, asks.map(row('ask')), h('div', { class: 'liq-price num' }, 'Cours ' + F.num(data.price, 0) + ' · ' + F.dateTime(data.asOf)), bids.map(row('bid')));
   }
 
-  TIO.macro = { META, IMPACT, NOTICE, SENTIMENT, HORIZON, ARROW, stats, events, synthesis, liquidityView, mood, blocks, brief, watchList, INSIGHT_TIP,
+  TIO.macro = { META, IMPACT, NOTICE, SENTIMENT, HORIZON, ARROW, stats, events, synthesis, liquidityView, mood, gauges, blocks, brief, watchList, INSIGHT_TIP,
     tips: (indicators) => indicators.map((i) => META[i.code][2]) };
 })(window);

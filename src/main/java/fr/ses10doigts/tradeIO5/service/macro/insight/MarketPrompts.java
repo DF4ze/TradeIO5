@@ -15,6 +15,8 @@ final class MarketPrompts {
                 .collect(Collectors.joining("\n"));
         String watch = a.watch().stream().map(p -> "- " + p.text()).collect(Collectors.joining("\n"));
         return "Sentiment global : " + a.sentiment() + " (note " + a.score() + " entre -1 et 1)\n" + blocks
+                + "\nJauges (-1 à 1) : " + a.gauges().stream()
+                .map(g -> g.label() + " " + (g.value() == null ? "indisponible" : g.value())).collect(Collectors.joining(", "))
                 + "\nPoints à surveiller :\n" + (watch.isEmpty() ? "aucun" : watch);
     }
 

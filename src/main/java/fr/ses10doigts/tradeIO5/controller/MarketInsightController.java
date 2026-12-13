@@ -6,6 +6,7 @@ import fr.ses10doigts.tradeIO5.service.macro.insight.MarketBriefService;
 import fr.ses10doigts.tradeIO5.service.macro.insight.MarketInsightService;
 import fr.ses10doigts.tradeIO5.service.macro.insight.MarketReportService;
 import fr.ses10doigts.tradeIO5.service.scheduler.MarketReportJob;
+import fr.ses10doigts.tradeIO5.service.tree.indicator.external.DailyPoint;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -41,6 +42,11 @@ public class MarketInsightController {
     @GetMapping("/api/macro/reports")
     public List<MarketReportService.Report> reports() {
         return reportService.history();
+    }
+
+    @GetMapping("/api/macro/scores/macro")
+    public List<DailyPoint> macroScores() {
+        return insightService.macroHistory();
     }
 
     /** Rédige (ou refait) le rapport du jour sans attendre le cron. */

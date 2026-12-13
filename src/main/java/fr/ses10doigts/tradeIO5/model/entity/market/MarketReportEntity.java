@@ -29,6 +29,10 @@ public class MarketReportEntity {
     /** Note des règles (-1 à 1), nulle sans aucune donnée. */
     private Double score;
 
+    /** Jauges continues (-1 à 1) du jour. */
+    private Double macroScore;
+    private Double cryptoScore;
+
     @Column(nullable = false, length = 10)
     private String sentiment;
 

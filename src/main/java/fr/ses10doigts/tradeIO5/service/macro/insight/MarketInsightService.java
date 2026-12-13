@@ -8,7 +8,10 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import fr.ses10doigts.tradeIO5.service.tree.indicator.external.DailyPoint;
+
 import java.time.Instant;
+import java.util.List;
 import java.util.function.Supplier;
 
 /** Rassemble les données (chacune déjà en cache dans son service) et applique les règles. */
@@ -29,6 +32,11 @@ public class MarketInsightService {
                 read("carnet", liquidityService::liquidity),
                 read("synthèse vidéos", videoService::synthesis),
                 read("vidéos", videoService::latest)));
+    }
+
+    /** Jauge macro recalculée sur un an (rejouable, sans stockage). */
+    public List<DailyPoint> macroHistory() {
+        return MarketGauges.macroHistory(read("historique", historyService::history));
     }
 
     /** Une source en panne retire son bloc de la note sans bloquer les autres. */

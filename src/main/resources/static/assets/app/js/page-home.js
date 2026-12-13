@@ -534,7 +534,7 @@
     return ui.widget('Météo du marché', insight, (d) => {
       info.set(TIO.macro.INSIGHT_TIP);
       return [TIO.macro.mood(d.assessment), TIO.macro.brief(d.brief, size !== 'S'),
-        size === 'L' ? TIO.macro.blocks(d.assessment) : null, size === 'S' ? null : macroLink()];
+        size === 'S' ? null : TIO.macro.gauges(d.assessment), size === 'L' ? TIO.macro.blocks(d.assessment) : null, size === 'S' ? null : macroLink()];
     }, { info });
   }
   function watchCard(size) {

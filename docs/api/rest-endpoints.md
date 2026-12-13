@@ -2,7 +2,7 @@
 statut: courant
 vérifié_le: 2026-11-07
 modifié_le: 2026-12-13
-empreinte: 1ddbaa3346
+empreinte: e2a6e87fb4
 ---
 # Endpoints REST
 
@@ -122,7 +122,7 @@ Voir [`architecture/07-security.md`](../architecture/07-security.md) pour le fon
 
 ## Macro
 
-Lecture du marché (`/api/macro/insight`, `/reports`, rapport admin) : [`../architecture/17-lecture-marche.md`](../architecture/17-lecture-marche.md#api).
+Lecture du marché (`/api/macro/insight`, `/reports`, `/scores/macro`, rapport admin) : [`../architecture/17-lecture-marche.md`](../architecture/17-lecture-marche.md#api).
 
 `GET /api/macro/videos` : `[{title, channel, url, publishedAt, status, error, claims:[{symbol, sentiment, horizon}], summary, keyLevels:[{symbol, level, label}], scenarios:[string], topics:[string]}]` (toutes les vidéos ingérées des 14 derniers jours ; `error` = motif lisible).
 

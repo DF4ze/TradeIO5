@@ -49,5 +49,19 @@ class MarketInsightRulesTest {
         assertEquals(SignalType.BEARISH, a.sentiment());
         assertEquals(3, a.watch().size());
         assertTrue(a.watch().getFirst().key().startsWith("EVENT:"));
+        // macro : dollar +3 % sur 30 j (saturé) ; crypto : murs +1 (15), Fear & Greed +1 (20)
+        assertEquals(-1, a.gauge(MarketGauges.MACRO), 1e-9);
+        assertEquals(1, a.gauge(MarketGauges.CRYPTO), 1e-9);
+    }
+
+    @Test
+    void macroGaugeIsContinuousAndReplayedWithoutLookAhead() {
+        LocalDate day = LocalDate.of(2026, 12, 13);
+        var history = new MacroHistoryService.History(now, List.of(new MacroHistoryService.Series(IndicatorType.VIX.name(),
+                List.of(new DailyPoint(day.minusDays(31), 30d), new DailyPoint(day.minusDays(1), 19d), new DailyPoint(day, 23d)))));
+
+        var replay = MarketGauges.macroHistory(history);
+
+        assertEquals(List.of(new DailyPoint(day.minusDays(1), 0.5), new DailyPoint(day, -0.5)), replay);
     }
 }

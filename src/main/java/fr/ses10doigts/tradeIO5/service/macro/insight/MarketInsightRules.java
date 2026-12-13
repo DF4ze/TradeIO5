@@ -30,7 +30,7 @@ final class MarketInsightRules {
     /** Note en valeur absolue sous laquelle le sentiment est neutre. */
     static final double NEUTRAL_BAND = 0.2;
     static final int MAX_WATCH = 5;
-    private static final String SYMBOL = "BTC";
+    static final String SYMBOL = "BTC";
     private static final Duration EVENT_HORIZON = Duration.ofHours(48);
     private static final double WALL_NEAR = 0.03;
     private static final double WALL_RANGE = 0.05;
@@ -49,7 +49,8 @@ final class MarketInsightRules {
         MarketAssessment.Block media = media(in);
         List<MarketAssessment.Block> blocks = List.of(macro(in), derivatives(in), liquidity(in), media, walls(in), sentiment(in));
         Double score = score(blocks);
-        return new MarketAssessment(in.now(), score, sentimentOf(score), blocks, watch(in, blocks, media));
+        return new MarketAssessment(in.now(), score, sentimentOf(score), blocks, watch(in, blocks, media),
+                List.of(MarketGauges.macro(in), MarketGauges.crypto(in)));
     }
 
     static Double score(List<MarketAssessment.Block> blocks) {
@@ -169,7 +170,7 @@ final class MarketInsightRules {
                 List.of("à ± 5 % du cours : " + num(bids / 1e6, 1) + " M$ à l'achat, " + num(asks / 1e6, 1) + " M$ à la vente"));
     }
 
-    private static double near(List<MacroLiquidityService.Wall> walls, MacroLiquidityService.Liquidity book) {
+    static double near(List<MacroLiquidityService.Wall> walls, MacroLiquidityService.Liquidity book) {
         return walls.stream()
                 .filter(w -> Math.abs(w.price() + book.step() / 2 - book.price()) <= book.price() * WALL_RANGE)
                 .mapToDouble(MacroLiquidityService.Wall::amount)
@@ -262,14 +263,14 @@ final class MarketInsightRules {
                 facts.isEmpty() ? "Données indisponibles" : String.join(" · ", facts));
     }
 
-    private static MacroSnapshotService.Item item(Inputs in, IndicatorType type) {
+    static MacroSnapshotService.Item item(Inputs in, IndicatorType type) {
         return in.snapshot() == null ? null : in.snapshot().indicators().stream()
                 .filter(i -> i.code() == type)
                 .findFirst()
                 .orElse(null);
     }
 
-    private static Double fearGreed(Inputs in) {
+    static Double fearGreed(Inputs in) {
         MacroSnapshotService.Item item = item(in, IndicatorType.FEAR_GREED);
         return item != null && item.value() != null ? item.value() : last(in, IndicatorType.FEAR_GREED.name());
     }
@@ -282,7 +283,7 @@ final class MarketInsightRules {
                 .orElse(List.of());
     }
 
-    private static Double last(Inputs in, String code) {
+    static Double last(Inputs in, String code) {
         List<DailyPoint> points = points(in, code);
         return points.isEmpty() ? null : points.getLast().value();
     }
@@ -300,21 +301,21 @@ final class MarketInsightRules {
                 .orElse(null);
     }
 
-    private static Double change(Inputs in, String code, int days) {
+    static Double change(Inputs in, String code, int days) {
         Double reference = reference(points(in, code), days);
         return reference == null ? null : last(in, code) - reference;
     }
 
-    private static Double changePct(Inputs in, String code, int days) {
+    static Double changePct(Inputs in, String code, int days) {
         Double reference = reference(points(in, code), days);
         return reference == null || reference == 0 ? null : (last(in, code) / reference - 1) * 100;
     }
 
-    private static String num(double value, int digits) {
+    static String num(double value, int digits) {
         return String.format(Locale.FRANCE, "%,." + digits + "f", value);
     }
 
-    private static String signed(double value, int digits) {
+    static String signed(double value, int digits) {
         return (value > 0 ? "+" : "") + num(value, digits);
     }
 }

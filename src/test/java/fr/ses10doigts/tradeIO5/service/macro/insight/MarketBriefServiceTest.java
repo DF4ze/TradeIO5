@@ -24,7 +24,7 @@ class MarketBriefServiceTest {
     private final MarketBriefRepository repository = mock(MarketBriefRepository.class);
     private final LlmService llm = mock(LlmService.class);
     private final MarketBriefService service = new MarketBriefService(repository, llm, Duration.ofHours(4), Runnable::run);
-    private final MarketAssessment assessment = new MarketAssessment(Instant.now(), 0d, SignalType.NEUTRAL, List.of(), List.of());
+    private final MarketAssessment assessment = new MarketAssessment(Instant.now(), 0d, SignalType.NEUTRAL, List.of(), List.of(), List.of());
 
     private void stored(int hoursAgo, String hash) {
         when(repository.findFirstByOrderByCreatedAtDesc()).thenReturn(Optional.of(MarketBriefEntity.builder()

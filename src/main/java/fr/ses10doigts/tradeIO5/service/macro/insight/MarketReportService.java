@@ -36,7 +36,7 @@ public class MarketReportService {
     }
 
     public record Report(LocalDate day, Double score, String sentiment, Double price, String headline, String report,
-                         List<String> changes) {
+                         List<String> changes, Double macroScore, Double cryptoScore) {
     }
 
     private final MarketInsightService insightService;
@@ -53,6 +53,8 @@ public class MarketReportService {
         MarketReportEntity row = repository.findByDay(day).orElseGet(() -> new MarketReportEntity(day));
         row.setCreatedAt(Instant.now());
         row.setScore(assessment.score());
+        row.setMacroScore(assessment.gauge(MarketGauges.MACRO));
+        row.setCryptoScore(assessment.gauge(MarketGauges.CRYPTO));
         row.setSentiment(assessment.sentiment().name());
         row.setFacts(MarketPrompts.facts(assessment));
         int errors = 0;
@@ -89,7 +91,7 @@ public class MarketReportService {
             }
         }
         return new Report(row.getDay(), row.getScore(), row.getSentiment(), price, content.headline(), content.report(),
-                content.changes() == null ? List.of() : content.changes());
+                content.changes() == null ? List.of() : content.changes(), row.getMacroScore(), row.getCryptoScore());
     }
 
     private String videos() {

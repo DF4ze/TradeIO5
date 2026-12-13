@@ -2,7 +2,7 @@
 statut: gap
 vérifié_le: 2026-10-11
 modifié_le: 2026-12-13
-empreinte: 537901192c
+empreinte: 1286f8bf20
 ---
 # Rainbow DCA ATR — chantiers ouverts
 
@@ -44,7 +44,8 @@ Implémenté (back et écrans). Design : l'utilisateur fixe une **bande** `[min,
 Priorité (Clem, 2026-12-12) : à gérer assez prochainement — implémentation et raccordement des indicateurs macro.
 
 - Existant : indicateurs / opinions macro dans la branche décisionnelle (DXY, SP500, NASDAQ, ETF flow…), calendrier macro (MCP + modulation de confidence), non raccordés au Rainbow ([`05-external-providers.md`](../architecture/05-external-providers.md)).
-- À faire : compléter les indicateurs manquants, score de risque marché, raccordement au Rainbow via `riskCursor` (0-10, persisté, orphelin) ; émetteur `MACRO_EVENT` ([notifications](notifications.md)). Design : [spec V1 §3](../etudes/spec-rainbow-v1-trend-global-exposition-risque-macro.md).
+- Jauges Macro et Crypto/BTC (-1 → +1) calculées et archivées, en observation ([`17`](../architecture/17-lecture-marche.md#jauges-continues-marketgauges)).
+- À faire : compléter les indicateurs manquants (ETF flow, calendrier), choisir la ou les jauges et le sens de l'effet (frein à l'achat seul ou aussi vente), raccordement au Rainbow via `riskCursor` (0-10, persisté, orphelin) ; émetteur `MACRO_EVENT` ([notifications](notifications.md)). Design : [spec V1 §3](../etudes/spec-rainbow-v1-trend-global-exposition-risque-macro.md).
 - Inventaire des sources, historique disponible et périmètre V1 : [étude macro](../etudes/etude-macro-score-risque.md).
 
 ## 5. Wallet réel et exécution

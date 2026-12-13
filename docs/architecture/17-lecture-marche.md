@@ -3,11 +3,11 @@ statut: courant
 sujet: Lecture du marché (BTC + macro) : règles, note, rapport journalier, texte vulgarisé, widgets
 vérifié_le: 2026-12-13
 modifié_le: 2026-12-13
-empreinte: 8bd6b26fc0
+empreinte: b21dd79b98
 ---
 # Lecture du marché
 
-Vérifié le : 2026-12-13 (`service/macro/insight/`, `MarketInsightController`, `MarketReportJob`, `V41__lecture_marche.sql`). Information seule : aucun effet sur les ordres ni sur `riskCursor`. Décision : [`../decisions/architecture-interface.md`](../decisions/architecture-interface.md).
+Vérifié le : 2026-12-13 (`service/macro/insight/`, `MarketInsightController`, `MarketReportJob`, `V41__lecture_marche.sql`, `V42__jauges_marche.sql`). Information seule : aucun effet sur les ordres ni sur `riskCursor`. Décision : [`../decisions/architecture-interface.md`](../decisions/architecture-interface.md).
 
 ## Règles (`MarketInsightRules`, sans LLM)
 Verdict de bloc -1 / 0 / +1, calculé à chaque lecture. Note = Σ(verdict × poids) / Σ(poids disponibles) ; |note| < 0,2 => neutre. Source en panne => bloc hors note.
@@ -22,6 +22,16 @@ Verdict de bloc -1 / 0 / +1, calculé à chaque lecture. Note = Σ(verdict × po
 | Fear & Greed (10) | contrarien : < 25 / > 75 |
 
 Points à surveiller (5 max, dans cet ordre) : évènements US à fort impact sous 48 h (2), divergence avis ↔ autres blocs, funding extrême, Fear & Greed extrême, plus gros mur à moins de 3 %, niveaux BTC des vidéos (2).
+
+## Jauges continues (`MarketGauges`)
+Deux valeurs de -1 (défavorable au BTC) à +1, sans LLM, distinctes de la note. Chaque entrée varie linéairement et sature aux bornes ; une entrée absente sort de la moyenne.
+
+| Jauge | Entrée (poids) : valeur à +1 → valeur à -1 |
+|---|---|
+| Macro (poids égaux) | VIX 17 → 25 ; taux réel Δ30 j -0,25 → +0,25 pt ; DXY Δ30 j -2 → +2 % ; Nasdaq Δ30 j +6 → -6 % ; S&P 500 Δ30 j +4 → -4 % |
+| Crypto / BTC | dérivés (25), moyenne de : funding -0,02 → 0,04 %, long/short 0,9 → 2, Open Interest Δ7 j ≥ 20 % à funding > 0,01 % => -1 (jamais positif) ; stablecoins (25) Δ7 j +1 → -1 % ; Fear & Greed (20, contrarien) 15 → 85 ; murs (15) déséquilibre +0,5 → -0,5 ; avis YouTube (15) score moyen |
+
+Historique : **Macro** rejouée sur un an à la demande (`macroHistory`, sans stockage, sans regard vers le futur) ; **Crypto** relevée avec le rapport journalier (murs et avis non rejouables). Les deux sont archivées dans `market_report`. Non raccordées au Rainbow ([chantier §4](../known-gaps/rainbow-dca-chantiers-ouverts.md)).
 
 ## Deux usages du LLM (`MarketPrompts`, niveau `MEDIUM`)
 Le LLM commente les faits calculés ; il ne note pas.
@@ -42,7 +52,8 @@ Cache vulgarisé : régénéré si âge > `tradeio.macro.brief-ttl` (4 h) **et**
 |---|---|---|
 | GET | `/api/macro/insight` | `{assessment, brief, admin}` |
 | GET | `/api/macro/reports` | rapports d'un an (avec cours BTC du jour) |
+| GET | `/api/macro/scores/macro` | jauge Macro jour par jour, un an |
 | POST | `/api/admin/macro/report` | ADMIN : rédige le rapport du jour |
 
 ## Écrans
-Page `/app/macro` : « Météo du marché » et « Rapports journaliers » (courbe de la note, détail par jour ; bouton de rédaction pour l'admin). Widgets d'accueil (catalogue seulement, hors modèles par défaut) : Météo du marché, À surveiller, Murs BTC, Dérivés BTC, Avis YouTube. Rendus partagés : `js/macro-core.js`.
+Page `/app/macro` : « Météo du marché » et « Rapports journaliers » (courbe de la note, détail par jour ; jauges Macro et Crypto sous la note, et leurs courbes ; bouton de rédaction pour l'admin). Widgets d'accueil (catalogue seulement, hors modèles par défaut) : Météo du marché, À surveiller, Murs BTC, Dérivés BTC, Avis YouTube. Rendus partagés : `js/macro-core.js`.
