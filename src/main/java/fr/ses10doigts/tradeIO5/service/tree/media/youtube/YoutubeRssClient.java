@@ -96,6 +96,9 @@ public class YoutubeRssClient extends AbstractExternalIndicator {
                 if (videoId == null || videoId.isBlank() || title == null || published == null) {
                     continue;
                 }
+                if (isShort(entry)) {
+                    continue;
+                }
 
                 try {
                     Instant publishedAt = OffsetDateTime.parse(published).toInstant();
@@ -110,6 +113,17 @@ public class YoutubeRssClient extends AbstractExternalIndicator {
         } catch (Exception e) {
             return List.of();
         }
+    }
+
+    /** Le flux distingue les Shorts par leur lien ({@code /shorts/<id>} au lieu de {@code /watch?v=}). */
+    private static boolean isShort(Element entry) {
+        NodeList links = entry.getElementsByTagNameNS("*", "link");
+        for (int i = 0; i < links.getLength(); i++) {
+            if (((Element) links.item(i)).getAttribute("href").contains("/shorts/")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static String firstChildText(Element parent, String localName) {

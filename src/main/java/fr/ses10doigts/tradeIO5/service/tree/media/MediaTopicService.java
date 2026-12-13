@@ -30,7 +30,7 @@ public class MediaTopicService {
 
     static final int MAX_TOPICS = 5;
     static final int BATCH = 30;
-    static final String RULES = "topics : " + MAX_TOPICS + " sujets au plus, 1 à 3 mots chacun (ex. \"Quantique\", \"Fed / taux\", "
+    static final String RULES = "topics : " + MAX_TOPICS + " sujets au plus, en français, 1 à 3 mots chacun (ex. \"Quantique\", \"Fed / taux\", "
             + "\"ETF\", \"Régulation\"). Pas un actif ni un sentiment. Réutilise un sujet déjà connu dès qu'il convient.";
     private static final String CALL_SITE = "media-watch:sujets";
 

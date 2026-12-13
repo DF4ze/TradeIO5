@@ -46,6 +46,11 @@ public class ContentSourceInitializer implements CommandLineRunner {
         seedIfAbsent("UC7qnB0XxzOEwWWn9Q6HPmCw", "JournalDuCoin", 0.6);
         seedIfAbsent("UC0DITweI6K01RpfrJDMQWFw", "MonsieurTK", 0.5);
 
+        // chaînes anglophones : transcript anglais, extraction rédigée en français
+        seedIfAbsent("UCRvqjQPSeaWn-uEx-w0XOIg", "Benjamin Cowen", 0.8);
+        seedIfAbsent("UCqK_GSMbpiV8spgD3ZGloSw", "Coin Bureau", 0.6);
+        seedIfAbsent("UCGy7SkBjcIAgTiwkXEtPnYg", "Andrei Jikh", 0.5);
+
         log.info("📺 Toutes les ContentSource de veille média sont initialisées.");
     }
 

@@ -33,6 +33,8 @@ public class TranscriptClaimExtractionService {
     private static final String CONSOLIDATION_CALL_SITE = "media-watch:consolidation";
 
     private static final String FORMAT = """
+            Rédige TOUS les textes (summary, excerpt, label, scenarios, topics) en français, même si la vidéo est dans une \
+            autre langue (l'extrait est alors traduit).
             Réponds en français, STRICTEMENT au format JSON :
             {
               "summary": "3 à 6 phrases : la thèse de l'auteur et ses arguments",

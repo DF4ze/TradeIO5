@@ -108,6 +108,17 @@ class YoutubeRssClientTest {
     }
 
     @Test
+    @DisplayName("parseFeed() écarte les Shorts (lien /shorts/)")
+    void parseFeed_skipsShorts() {
+        String feed = SAMPLE_FEED.replace("watch?v=ZZZZZZ99999", "shorts/ZZZZZZ99999");
+
+        List<YoutubeVideoRef> videos = YoutubeRssClient.parseFeed(feed);
+
+        assertEquals(1, videos.size());
+        assertEquals("ABCDEF12345", videos.getFirst().videoId());
+    }
+
+    @Test
     @DisplayName("fetchLatestVideos() lit correctement une réponse HTTP réelle (fixture servie en local)")
     void fetchLatestVideos_success() throws IOException {
         server = startServer(200, SAMPLE_FEED);
