@@ -1,5 +1,5 @@
 """
-Walk-forward de la composition Trend unifié (cf. docs/etudes/spec-composition-trend-unifie.md).
+Walk-forward de la composition Trend unifié (cf. docs/archive/etudes/spec-composition-trend-unifie.md).
 
 Entrée : target/trend-composition-walkforward/features-btc-d1.csv, produit par le runner Java
 TrendCompositionFeatureExportManualRunnerTest (briques de production, causales).

@@ -11,7 +11,7 @@ import java.util.List;
  * Calculateur de Trend unifié — Étape 8 de la roadmap Trend unifié (2026-09-24, cf.
  * {@code prompt supprimé (docs/prompts retiré le 2026-11-10)}) :
  * décision de Clem, après le walk-forward de l'Étape 7
- * ({@code docs/etudes/spec-composition-trend-unifie.md} §10), de porter la Trend entièrement par la
+ * ({@code docs/archive/etudes/spec-composition-trend-unifie.md} §10), de porter la Trend entièrement par la
  * régression linéaire multi-fenêtres à hystérésis (candidate REG_H), à l'échelle des mouvements de
  * quelques semaines (swing) — pour que le futur Rainbow DCA capte ces opportunités.
  * {@code SWING_STRUCTURE} et ADX sont <b>retirés</b> de cet axe par ce même lot ({@code SWING_STRUCTURE}

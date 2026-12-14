@@ -19,7 +19,7 @@ package fr.ses10doigts.tradeIO5.service.tree.trend;
  * </pre>
  * <p>
  * <b>Nouveaux défauts</b> (walk-forward BTC D1 2017-2026, cf.
- * {@code docs/etudes/spec-composition-trend-unifie.md} §10.1/10.3) : {@code slopeScaleFactor=400}
+ * {@code docs/archive/etudes/spec-composition-trend-unifie.md} §10.1/10.3) : {@code slopeScaleFactor=400}
  * (plateau de sensibilité mesuré entre 200 et l'infini, 400 pris au milieu plutôt qu'en butée de
  * grille), poids égaux entre les 3 fenêtres (les poids croissants 0.2/0.3/0.5 avec alignement actif
  * étaient systématiquement battus), alignement désactivé par défaut (le facteur d'alignement

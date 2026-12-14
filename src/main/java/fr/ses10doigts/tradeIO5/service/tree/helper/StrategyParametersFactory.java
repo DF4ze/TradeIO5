@@ -303,7 +303,7 @@ public class StrategyParametersFactory {
     /**
      * Valeurs par défaut alignées sur {@code RegressiveTrendStrategy.DEFAULT_*} — figées par le
      * walk-forward de l'Étape 8 de la roadmap Trend unifié (2026-09-24, cf.
-     * {@code docs/etudes/spec-composition-trend-unifie.md} §10.1/10.3), appliquées à cette Strategy
+     * {@code docs/archive/etudes/spec-composition-trend-unifie.md} §10.1/10.3), appliquées à cette Strategy
      * même si elle n'est branchée dans aucune Opinion par défaut (pas d'impact prod).
      */
     @AllArgsConstructor

@@ -1,8 +1,8 @@
 ---
 statut: gap
-sujet: Études à mener (frais des exchanges, cadre légal / tarification, mentions des API, veille YouTube)
-modifié_le: 2026-12-13
-empreinte: d2c1e8b8f6
+sujet: Études à mener (frais des exchanges, cadre légal / tarification, mentions des API, veille YouTube, tour du MCP)
+modifié_le: 2026-12-14
+empreinte: d626d4dcea
 ---
 # Études à mener
 
@@ -46,3 +46,10 @@ Constaté par Clem sur la carte YouTube de la page Macro :
 À examiner sur toute la chaîne : ingestion (RSS), transcription, extraction des avis (couverture), affichage (fenêtre 14 jours).
 
 Pistes OpenRouter : [étude](../etudes/etude-openrouter-features.md).
+
+## 5. Tour du MCP TradeIO pour un usage agentique
+
+But : que le MCP fournisse toutes les infos dont un agent a besoin pour travailler réellement sur les données de l'utilisateur.
+- Aujourd'hui ([tools](../api/mcp-tools.md)) : indicateurs, stratégies, opinions, calcul DCA, calendrier macro.
+- Non exposé : soldes / cash par wallet, patrimoine, liens actif × exchange, cibles et bandes d'exposition, taux de base, autonomie, décisions et ordres, frais par provider.
+- Cas d'usage de référence : « comment répartir mon cash entre mes plateformes ? » doit trouver réponse via le MCP seul.

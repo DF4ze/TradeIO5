@@ -1,8 +1,8 @@
 ---
 statut: charte
 sujet: Charte de conservation de la documentation
-modifié_le: 2026-11-23
-empreinte: 4b937e388d
+modifié_le: 2026-12-14
+empreinte: 09e7df08cf
 ---
 # Charte de conservation
 
@@ -30,4 +30,4 @@ Géré par script (`doc_police.py index`) : `modifié_le`, `empreinte` (ne pas �
 ## Police hebdomadaire
 Le `README.md` racine (vitrine du projet) est relu à chaque passage : ses affirmations (stack, périmètre, exécution des ordres, licence, démarrage) doivent rester conformes à `architecture/`, `decisions/` et au `pom.xml` ; il renvoie vers `docs/README.md` sans dupliquer. Tout écart => correction de la phrase fausse (cadrage minimal) ou proposition numérotée.
 
-Dry-run par défaut ; auto-corrections limitées (liens après déplacement, bandeau d'archive) commitées directement sur `master` (seul développeur) ; le reste = propositions numérotées. Ne crée pas de doc, ne réécrit pas le fond, ne supprime rien. Baseline : `.doc-police/baseline.json`.
+Les corrections (liens, archivage, scission, correction d'un fait périmé) sont appliquées directement sur `master` (seul développeur). **Exception : doc récente** (`modifié_le` < 7 j ou modification non commitée), possiblement en cours d'usage dans une autre conversation => ne pas la toucher (ni la réécrire, déplacer ou scinder), proposer. Aucune suppression de doc ; `vérifié_le` seulement après contrôle code ↔ doc ; baseline sur accord de Clem. Baseline : `.doc-police/baseline.json`.

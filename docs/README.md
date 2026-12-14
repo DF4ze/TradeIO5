@@ -1,8 +1,8 @@
 ---
 statut: index
 sujet: Table de routage de la documentation
-modifié_le: 2026-12-13
-empreinte: b27e2fb253
+modifié_le: 2026-12-14
+empreinte: eefbf5f252
 ---
 # TradeIO-5 — Documentation
 
@@ -44,6 +44,7 @@ Table de routage : ne lire que la ligne utile. Hiérarchie de confiance : `decis
 |---|---|
 | [`architecture/03-ownership-and-lifecycle.md`](architecture/03-ownership-and-lifecycle.md) | multi-user, credentials, cycle de vie |
 | [`architecture/04-market-data.md`](architecture/04-market-data.md) | candles, cache DB |
+| [`architecture/04a-rainbow-dca-atr.md`](architecture/04a-rainbow-dca-atr.md) | moteur Rainbow DCA ATR v3 (L1-L4) |
 | [`architecture/05-external-providers.md`](architecture/05-external-providers.md) | providers de données externes |
 | [`architecture/06-media-watch.md`](architecture/06-media-watch.md) | veille média YouTube |
 | [`architecture/07-security.md`](architecture/07-security.md) | auth, sécurité |
@@ -51,6 +52,7 @@ Table de routage : ne lire que la ligne utile. Hiérarchie de confiance : `decis
 | [`architecture/08a-rainbow-entites.md`](architecture/08a-rainbow-entites.md) | schéma d'entités Rainbow live |
 | [`architecture/08b-rainbow-bindings-expert.md`](architecture/08b-rainbow-bindings-expert.md) | liens (bindings), disponibilité, presets Expert |
 | [`architecture/08c-rainbow-chemin-achat-wallet.md`](architecture/08c-rainbow-chemin-achat-wallet.md) | dimensionnement réel, Fee Test, PathFinder, groupes d'actifs |
+| [`architecture/08g-actifs-dynamiques.md`](architecture/08g-actifs-dynamiques.md) | actifs dynamiques : éligibilité (volume 24 h), registre |
 | [`architecture/08d-rainbow-modulation.md`](architecture/08d-rainbow-modulation.md) | modulation : paramètres admin/user |
 | [`architecture/08f-rainbow-retour-bande.md`](architecture/08f-rainbow-retour-bande.md) | retour dans la bande : moteur, entités, API, écran |
 | [`architecture/08e-rainbow-switch.md`](architecture/08e-rainbow-switch.md) | options de switch Bull / Bear : vente totale, délai sans achat, rachat du cash |
@@ -62,6 +64,7 @@ Table de routage : ne lire que la ligne utile. Hiérarchie de confiance : `decis
 | [`architecture/17-lecture-marche.md`](architecture/17-lecture-marche.md) | lecture du marché : verdicts, note, rapport journalier, texte vulgarisé, widgets |
 | [`architecture/11-front-app.md`](architecture/11-front-app.md) | front `/app` : pages publiques, modes, code statique |
 | [`architecture/11a-front-pages.md`](architecture/11a-front-pages.md) | front `/app` : routes et contenu de chaque page |
+| [`architecture/11b-front-pages-reglages.md`](architecture/11b-front-pages-reglages.md) | front `/app` : macro, réglages, onboarding, exchanges, expert |
 | [`architecture/12-doctor.md`](architecture/12-doctor.md) | Docteur / alarmes |
 | [`architecture/16-notifications.md`](architecture/16-notifications.md) | notifications : modèle, transition, flux user / admin, On App, cloche |
 | [`architecture/16a-notifications-canaux-externes.md`](architecture/16a-notifications-canaux-externes.md) | notifications : canaux Telegram et Mail |
@@ -100,7 +103,7 @@ Table de routage : ne lire que la ligne utile. Hiérarchie de confiance : `decis
 | [`operations/scheduled-jobs.md`](operations/scheduled-jobs.md) | jobs planifiés |
 
 ## Reste à faire (known-gaps)
-[`rainbow-dca-chantiers-ouverts`](known-gaps/rainbow-dca-chantiers-ouverts.md) (objectif en cours : DCA intelligent) · [`front-gaps`](known-gaps/front-gaps.md) · [`doctor-diagnostic`](known-gaps/doctor-diagnostic.md) · [`notifications`](known-gaps/notifications.md) · [`nettoyages`](known-gaps/nettoyages.md) · [`code-level-inconsistencies`](known-gaps/code-level-inconsistencies.md) · [`etudes-a-mener`](known-gaps/etudes-a-mener.md) (frais exchanges, légal / tarification, mentions des API, veille YouTube)
+[`rainbow-dca-chantiers-ouverts`](known-gaps/rainbow-dca-chantiers-ouverts.md) (objectif en cours : DCA intelligent) · [`rainbow-dca-idees`](known-gaps/rainbow-dca-idees.md) · [`front-gaps`](known-gaps/front-gaps.md) · [`doctor-diagnostic`](known-gaps/doctor-diagnostic.md) · [`notifications`](known-gaps/notifications.md) · [`nettoyages`](known-gaps/nettoyages.md) · [`code-level-inconsistencies`](known-gaps/code-level-inconsistencies.md) · [`etudes-a-mener`](known-gaps/etudes-a-mener.md) (frais exchanges, légal / tarification, mentions des API, veille YouTube, tour du MCP)
 
 ## Interface, sécurité, mind-set
 | Doc | Lire si… |

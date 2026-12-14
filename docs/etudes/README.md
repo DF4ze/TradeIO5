@@ -1,8 +1,8 @@
 ---
 statut: index
 sujet: Index des études actives
-modifié_le: 2026-12-13
-empreinte: 413fd2db02
+modifié_le: 2026-12-14
+empreinte: 893c07feb6
 ---
 # Études (journal de conception daté)
 
@@ -25,7 +25,7 @@ empreinte: 413fd2db02
 | [`etude-espace-expert.md`](etude-espace-expert.md) | Étude — Espace Expert : ce qui reste ouvert |  |
 | [`etude-indicateur-trend-unifie.md`](etude-indicateur-trend-unifie.md) | Étude — Indicateur de Trend unifié (Régime + Force + Confiance + BOS) |  |
 | [`etude-liens-strategie-provider-actif.md`](etude-liens-strategie-provider-actif.md) | Étude — Liens stratégie / provider / actif (vocabulaire et modèle cible) |  |
-| [`etude-passerelle-actif-non-stable.md`](etude-passerelle-actif-non-stable.md) | Étude — Passerelle par actif non stable (PAXG sur Kraken), USDT exclu |  |
+| [`etude-passerelle-actif-non-stable.md`](../archive/etudes/etude-passerelle-actif-non-stable.md) | Étude — Passerelle par actif non stable (PAXG sur Kraken), USDT exclu |  |
 | [`etude-interpretation-marche.md`](../archive/etudes/etude-interpretation-marche.md) | Interprétation du marché (BTC + macro) : verdicts, note, points à surveiller, cache, widgets |  |
 | [`etude-macro-score-risque.md`](etude-macro-score-risque.md) | Macro : inventaire des sources, historique, score de risque V1 |  |
 | [`etude-optimisation-mode-autonome.md`](etude-optimisation-mode-autonome.md) | Étude — Optimiser TradeIO vers un mode Full Autonome (définition du bon paramétrage, rejeu intégral, méthode, agencement des briques) |  |
@@ -38,11 +38,11 @@ empreinte: 413fd2db02
 | [`etude-pistes-timing-sorties.md`](etude-pistes-timing-sorties.md) | Pistes de timing et de sorties après D0 : coupure du bag au switch Bull → Bear (E0 / E1) |  |
 | [`roadmap-moteur-optimisation.md`](roadmap-moteur-optimisation.md) | Roadmap — moteur d'optimisation / Full Autonome v1 (bilan des étapes, reste à faire) |  |
 | [`etude-provider-revolutx.md`](etude-provider-revolutx.md) | Étude — Provider Revolut X : clés générées par utilisateur, candles, exécution |  |
-| [`etude-source-candles-provider-du-lien.md`](etude-source-candles-provider-du-lien.md) | Étude — Source des candles du Rainbow live : provider du lien, sans fallback silencieux |  |
+| [`etude-source-candles-provider-du-lien.md`](../archive/etudes/etude-source-candles-provider-du-lien.md) | Étude — Source des candles du Rainbow live : provider du lien, sans fallback silencieux |  |
 | [`etude-trading-stablecoin-frais-btc-eth-paxg.md`](etude-trading-stablecoin-frais-btc-eth-paxg.md) | Etude trading stablecoin -> BTC / ETH / PAXG : frais, liquidite, API |  |
-| [`etude-ux-admin-execution.md`](etude-ux-admin-execution.md) | Étude — UX Admin d'exploitation (exécution réelle multi-exchange), pilotage du test Kraken |  |
+| [`etude-ux-admin-execution.md`](../archive/etudes/etude-ux-admin-execution.md) | Étude — UX Admin d'exploitation (exécution réelle multi-exchange), pilotage du test Kraken |  |
 | [`etude-wallet-reel-rainbow.md`](etude-wallet-reel-rainbow.md) | Étude — Vrai wallet (lecture seule) branché au Rainbow DCA ATR |  |
-| [`spec-composition-trend-unifie.md`](spec-composition-trend-unifie.md) | Spécification — Fonction de composition régime/régression du Trend unifié (+ protocole de walk-forward) |  |
+| [`spec-composition-trend-unifie.md`](../archive/etudes/spec-composition-trend-unifie.md) | Spécification — Fonction de composition régime/régression du Trend unifié (+ protocole de walk-forward) |  |
 | [`spec-rainbow-v1-trend-global-exposition-risque-macro.md`](spec-rainbow-v1-trend-global-exposition-risque-macro.md) | Spec V1 — DCA Rainbow : bande d'exposition, puissance et biais, embrayage risque macro |  |
 | [`spec-structure-regression-rainbow.md`](spec-structure-regression-rainbow.md) | Spec — Structure de marché, Canal de régression, Rainbow à mémoire |  |
 | [`etude-openrouter-features.md`](etude-openrouter-features.md) | Étude — Features OpenRouter (vidéo YouTube, structured outputs, Decisions) pour la veille média |  |

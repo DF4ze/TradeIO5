@@ -1,9 +1,14 @@
 ---
-statut: journal
-modifié_le: 2026-10-11
-empreinte: f994849100
+statut: archivé
+remplacé_par: docs/architecture/14b-ecrans-execution.md
+archivé_le: 2026-12-14
+raison: implémentée, état repris dans architecture/
+modifié_le: 2026-12-14
+empreinte: 6b0ffa8eac
 ---
 # Étude — UX Admin d'exploitation (exécution réelle multi-exchange), pilotage du test Kraken
+
+> ⚠ **ARCHIVÉ le 2026-12-14** — implémentée, état repris dans architecture/. Remplacé par `docs/architecture/14b-ecrans-execution.md`. Ne jamais lire comme référence de l'état courant.
 
 Rédigée le 2026-10-11, analyse seule (aucun code, aucun ordre, aucun appel authentifié). Sources : `docs/**` listés au prompt + code (`ExecutionAdminController`, `ExecutionPlanAdminController`, `MainController`, `adminPage.html`, `rainbow-live.js`, `ApiCredentialInitializer`, `TradeCredentialService`, `ExecutionGuard`, `SpotOrderPort`, `Kraken*`, `PathFinder`, `ExchangeInstrument`, `WebSecurityConfig`, `JwtUtils`). Ce que ne couvre pas cette étude : exactitude des paramètres Kraken (`AddOrder`, permissions de clé) — **à reconfirmer dans la doc officielle** avant le lot Kraken.
 
@@ -198,7 +203,7 @@ Remarque lot 7 : `PathFinder` suppose aujourd'hui que les nœuds intermédiaires
 - Credentials/Bindings : **le propriétaire saisit** ses clés, l'admin supervise (liste, désactivation, armement) — Q2 tranchée.
 - Kill switch : **réengagement automatique côté back** après `run`/`reconcile` — Q5 tranchée.
 - Testeur d'ordre : **`validate` seul** ; tout ordre réel passe par plan + Console — Q6 tranchée (le lot 5 devient « ordre réel Kraken via plan », sans bouton d'envoi dans le testeur).
-- Sécurité des endpoints (CSRF, inscription publique…) : **reportée à la phase d'audit** ([`../securite/remarques-audit.md`](../securite/remarques-audit.md)) ; aucun durcissement dans les lots.
+- Sécurité des endpoints (CSRF, inscription publique…) : **reportée à la phase d'audit** ([`../securite/remarques-audit.md`](../../securite/remarques-audit.md)) ; aucun durcissement dans les lots.
 
 - Admin = **tout compte du groupe Admin** (`ROLE_ADMIN`) ; durcissement (rôle dédié, séparation des pouvoirs) renvoyé à un point sécurité ultérieur.
 - **Smoke test réel** (remplace « valider une clé par lecture ») : achat réel du **montant minimal** pour confirmer un binding/une route. Aucun contournement des garde-fous : mêmes verrous qu'un ordre normal (LIVE, kill switch, double validation du 1er ordre, plafonds, `ExecutionGuard`). Bouton présent sur chaque route d'actif, wallet et user ; grisé/masqué dès que le test est concluant (§3.7).
@@ -209,7 +214,7 @@ Remarque lot 7 : `PathFinder` suppose aujourd'hui que les nœuds intermédiaires
 - Audit : journaliser les **actions mutantes** et les smoke tests, pas les lectures (défaut recommandé, non contesté).
 
 - **Smoke test non obligatoire**, mais **zéro passe-droit en test** : tests et smoke tests se déroulent comme en prod ; un verrou non levé (kill switch, LIVE, armement, double validation, plafond…) ⇒ résultat `FAILED_GUARD` (nouvelle classe : ni la clé ni la route ne sont marquées, le verrou concerné est affiché). Aucun mode « test » n'assouplit une règle.
-- Section **sécurité** ouverte : [`../securite/remarques-audit.md`](../securite/remarques-audit.md) (auth, journalisation Admin/User) ; la page Admin d'exécution y renvoie pour tout ce qui relève de l'audit.
+- Section **sécurité** ouverte : [`../securite/remarques-audit.md`](../../securite/remarques-audit.md) (auth, journalisation Admin/User) ; la page Admin d'exécution y renvoie pour tout ce qui relève de l'audit.
 
 ## 9. Questions encore ouvertes
 Aucune bloquante. Point sécurité (rôles admin) planifié plus tard.

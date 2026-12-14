@@ -8,7 +8,7 @@ import java.time.Instant;
  * {@code prompt supprimé (docs/prompts retiré le 2026-11-10)} §3).
  * Remplace l'ancien contrat porté par {@code SwingStructureRegime}/ADX (Étapes 1-7) : la Trend est
  * désormais entièrement portée par la régression linéaire multi-fenêtres à hystérésis (candidate
- * REG_H du walk-forward, cf. {@code docs/etudes/spec-composition-trend-unifie.md} §10).
+ * REG_H du walk-forward, cf. {@code docs/archive/etudes/spec-composition-trend-unifie.md} §10).
  *
  * @param regime          état discret de l'hystérésis sur la dernière bougie ({@link TrendRegime})
  * @param score           score de régression brut [-1,1] de la dernière bougie (cf.

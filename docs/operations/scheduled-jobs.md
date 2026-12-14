@@ -1,12 +1,12 @@
 ---
 statut: courant
-vérifié_le: 2026-10-10
-modifié_le: 2026-12-13
-empreinte: 889bb99a03
+vérifié_le: 2026-12-14
+modifié_le: 2026-12-14
+empreinte: b05f4d32ac
 ---
 # Jobs planifiés
 
-Vérifié le : 2026-10-10 (`service/scheduler/**`).
+Vérifié le : 2026-12-14 (`service/scheduler/**`).
 
 **Point le plus important de cette page : la moitié des jobs sont désactivés par défaut.** Ne jamais supposer qu'un comportement "devrait" se produire automatiquement sans vérifier la propriété de cron correspondante.
 
@@ -19,6 +19,12 @@ Vérifié le : 2026-10-10 (`service/scheduler/**`).
 | `MarketReportJob` | `tradeio.macro.report-cron` | `0 15 22 * * *` | **Oui** (LLM) | `POST /api/admin/macro/report` |
 | `EtfFlowHistorizationJob` | `tradeio.etf-flow.historization-cron` | `0 0 7 * * *` | **Oui** | — (pas d'endpoint dédié ; `POST /api/admin/etf-flow/backfill` couvre le backfill historique, pas ce rafraîchissement quotidien) |
 | `DailyRecapJob` | `tradeio.notifications.recap-cron` | `0 */15 * * * *` (zone `Europe/Paris`) | **Oui** (traite les users dont l'heure de récap est passée ; tracé `job_run`, attendu par le Docteur) | — |
+| `DoctorJob` | `tradeio.doctor.interval-ms` | 5 min (1ʳᵉ passe à 1 min) | **Oui** | — |
+| `UserNotificationJob` | `tradeio.notifications.interval-ms` | 5 min (1ʳᵉ passe à 90 s) | **Oui** | — |
+| `MailDeliveryJob` | `tradeio.notifications.mail.interval-ms` | 30 s | **Oui** (sans effet sans relais SMTP) | — |
+| `TelegramDeliveryJob` | `tradeio.notifications.telegram.interval-ms` | 30 s | **Oui** (sans effet sans bot) | — |
+| `ProviderPendingKeyPurgeJob` | `tradeio.keypair.purge-interval-ms` | 1 h | **Oui** | — |
+| `JobRunPurgeJob` | `tradeio.doctor.purge-cron` | `0 30 3 * * *` | **Oui** | — |
 | `DecisionScenarioSnapshotJob` | `tradeio.decision.snapshot-cron` | `-` (`CRON_DISABLED`) | **Non** | `POST /api/admin/decision/snapshot` |
 | `UserArchivalJob` | `tradeio.decision.archival-cron` | `-` (`CRON_DISABLED`) | **Non** | `POST /api/admin/decision/archive` |
 | `DecisionOrchestratorJob` | `tradeio.decision.orchestrator-cron` | `-` (`CRON_DISABLED`) | **Non** | `POST /api/admin/decision/orchestrate` |
@@ -46,7 +52,7 @@ Les autres jobs (veille média, historisation ETF flow, backup hebdo) gardent le
 
 `-` est la valeur spéciale Spring (`Scheduled.CRON_DISABLED`) qui désactive l'enregistrement de la tâche planifiée — vérifié empiriquement dans le projet (test dédié sur `DecisionScenarioSnapshotJob`), pas seulement supposé.
 
-**Conséquence directe pour un agent qui répond à "l'app génère-t-elle des décisions en continu ?"** : non, par défaut. Le pipeline complet (orchestration → photo → archivage) ne tourne qu'à la demande via les endpoints admin, tant que ces 3 crons restent désactivés. Seuls la veille média et l'historisation ETF flow tournent en continu par défaut.
+**Conséquence directe pour un agent qui répond à "l'app génère-t-elle des décisions en continu ?"** : non, par défaut. Le pipeline complet (orchestration → photo → archivage) ne tourne qu'à la demande via les endpoints admin, tant que ces 3 crons restent désactivés. Les jobs « Oui » du tableau tournent en continu par défaut.
 
 Pour activer les jobs désactivés (test en conditions réelles), décommenter dans le profil actif :
 

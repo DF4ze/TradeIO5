@@ -54,7 +54,7 @@ import lombok.extern.slf4j.Slf4j;
  * référence directement plutôt que de les recopier).
  * <p>
  * <b>Défauts calibrés par walk-forward</b> (BTC D1 2017-2026, cf.
- * {@code docs/etudes/spec-composition-trend-unifie.md} §10.1/10.3, appliqués à cette Strategy par
+ * {@code docs/archive/etudes/spec-composition-trend-unifie.md} §10.1/10.3, appliqués à cette Strategy par
  * l'Étape 8 même si elle n'est branchée dans aucune Opinion par défaut — pas d'impact prod) :
  * {@code slopeScaleFactor=400} (plateau de sensibilité mesuré entre 200 et l'infini), poids égaux
  * entre les 3 fenêtres (les poids croissants 0.2/0.3/0.5 étaient systématiquement battus),

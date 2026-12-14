@@ -1,12 +1,12 @@
 ---
 statut: courant
-vérifié_le: 2026-10-12
-modifié_le: 2026-12-07
-empreinte: 31a1b5e533
+vérifié_le: 2026-12-14
+modifié_le: 2026-12-14
+empreinte: b327eb573f
 ---
 # Plan d'ordres dry-run (lot B, étape b)
 
-Vérifié le : 2026-10-12 (`service/execution/**`, `model/entity/execution/**`, `repository/execution/**`, `service/scheduler/ExecutionPlanJob`, `controller/{ExecutionPlanAdminController,RainbowLiveExecutionPlanController}`, `rainbow-live.js`).
+Vérifié le : 2026-12-14 (`service/execution/**`, `model/entity/execution/**`, `repository/execution/**`, `service/scheduler/ExecutionPlanJob`, `controller/{ExecutionPlanAdminController,RainbowLiveExecutionPlanController}`, `rainbow-live.js`).
 
 **Le plan n'envoie rien.** Il calcule et enregistre ce qu'on achèterait / vendrait, par quel chemin et à quel coût ; les classes de `service.execution.plan` et le job de plan ne dépendent d'aucun port d'ordre. L'exécution réelle (re-devis, envoi, audit) est un composant séparé, verrouillé : [`14-execution-reelle.md`](14-execution-reelle.md). Chemin d'achat chiffré (catalogue, frais, carnet, `PathFinder`, Fee Test) : [`08-rainbow-live.md`](08-rainbow-live.md) §Chemin d'achat chiffré.
 
@@ -58,7 +58,7 @@ Pas de persistance, pas d'écriture, aucune dépendance à un port d'ordre ; lec
 
 ## Origine `RETURN` (retour dans la bande)
 
-`AssetInput.origin` (`PlanOrigin`, nul pour le DCA) vaut `RETURN` quand le journal du bloc live porte un retour appliqué (`SizingCore.returnAppliedIn`, [`08d`](08f-rainbow-retour-bande.md)) ; copié sur la ligne d'actif (`rainbow_live_order_plan_asset.origin`). Il n'entre dans `inputsHash` **que s'il est non nul** (hash inchangé sinon). Un ordre de retour ignore le carry entrant (la mise n'est pas grossie), ne reporte rien s'il est sous le minimum (reste `BELOW_MIN`, sans carry) et laisse le carry stocké du DCA inchangé : le reliquat est repris par le recalcul du lendemain.
+`AssetInput.origin` (`PlanOrigin`, nul pour le DCA) vaut `RETURN` quand le journal du bloc live porte un retour appliqué (`SizingCore.returnAppliedIn`, [`08f`](08f-rainbow-retour-bande.md)) ; copié sur la ligne d'actif (`rainbow_live_order_plan_asset.origin`). Il n'entre dans `inputsHash` **que s'il est non nul** (hash inchangé sinon). Un ordre de retour ignore le carry entrant (la mise n'est pas grossie), ne reporte rien s'il est sous le minimum (reste `BELOW_MIN`, sans carry) et laisse le carry stocké du DCA inchangé : le reliquat est repris par le recalcul du lendemain.
 
 ## Entités (`model/entity/execution`)
 

@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-11-07
-modifié_le: 2026-12-08
-empreinte: 9c21cda37f
+modifié_le: 2026-12-14
+empreinte: a3a9a2359b
 ---
 # Exécution réelle des ordres (back-end, page utilisateur, page Admin)
 
@@ -13,7 +13,7 @@ Vérifié le : 2026-11-07 (`service/execution/{exchange,run,credential}/**`, `se
 ## Verrous (tous requis pour qu'un ordre parte)
 
 1. `tradeio.execution.mode=LIVE` **et** `tradeio.execution.live-unlocked=true` (défaut `false`) **et** variable d'environnement `TRADEIO_MASTER_KEY` présente : sinon `ExecutionSettings` refuse `LIVE` au démarrage (`IllegalStateException`). `OFF` / `DRY_RUN` ⇒ l'exécuteur n'appelle jamais le port.
-2. Beans `OkxSpotOrderClient`, `KrakenSpotOrderClient` et `OneTradingSpotOrderClient` (implémenteurs de `SpotOrderPort`) conditionnés par `LiveExecutionCondition` (mode `LIVE` **et** déverrouillé) : absents sinon. `SpotOrderRouter` (`run`) route par exchange ; aucun port ⇒ `PORT_UNAVAILABLE` global, port manquant pour un exchange ⇒ seuls les actifs de cet exchange sont bloqués.
+2. Beans implémenteurs de `SpotOrderPort` (OKX, Kraken, One Trading, Bitvavo, Revolut X, Gate EU : [`14a`](14a-ports-exchanges.md)) conditionnés par `LiveExecutionCondition` (mode `LIVE` **et** déverrouillé) : absents sinon. `SpotOrderRouter` (`run`) route par exchange ; aucun port ⇒ `PORT_UNAVAILABLE` global, port manquant pour un exchange ⇒ seuls les actifs de cet exchange sont bloqués.
 3. **Kill switch** (`execution_control`, ligne unique, **engagé par défaut**, ligne absente ⇒ engagé) relu avant chaque étape. `PUT /api/admin/execution/kill-switch`.
 4. Binding : `executionEnabled` (propriétaire) **et** double validation du 1ᵉʳ ordre : `firstLiveApprovedAt` est posé **automatiquement à la 1ʳᵉ activation** de `executionEnabled` par le propriétaire (aucune attente de l'admin), puis `firstLiveConfirmedAt` par le propriétaire (confirmation refusée tant que l'exécution du lien n'est pas activée ; un lien activé avant l'armement automatique est armé à la confirmation) ; désactiver puis réactiver ne redemande rien ; un réarmement admin (`/bindings/{id}/arm`) remet la confirmation à zéro et force une nouvelle validation.
 5. `ExecutionGuard.requireExecutable(binding)` : `OK` (paire directe) ou `TRADABLE_VIA_INTERMEDIARY` (route à deux jambes, ex. `USDC>BTC>PAXG`) passent ; `NOT_TRADABLE_WITHOUT_FIAT` et statut absent sont refusés.
@@ -26,7 +26,7 @@ Vérifié le : 2026-11-07 (`service/execution/{exchange,run,credential}/**`, `se
 - `SecretCipher` : AES-256-GCM, IV aléatoire 12 octets, format `enc:v1:base64(iv‖chiffré+tag)`, AAD = nom du champ ; clé maître = env `TRADEIO_MASTER_KEY` (base64 de 32 octets), jamais en base. Clé invalide ⇒ échec au démarrage ; absente ⇒ chiffrement / déchiffrement impossibles, **aucun repli en clair**.
 - `TradeCredentialResolver` : seul lecteur ; renvoie une **copie détachée** déchiffrée (l'entité gérée reste chiffrée) ou `Optional.empty()` (absente, désactivée, clé manquante, valeur non chiffrée ou altérée).
 - Au démarrage, `ApiCredentialInitializer` crée (si absente) la clé TRADE de System depuis `tradeio.okx.trade.*` et `tradeio.kraken.trade.*` (chiffrée ; sans `TRADEIO_MASTER_KEY` : WARN, rien créé ; propriétés absentes : rien créé).
-- Création / rotation : `POST /api/credentials/trade` (propriétaire, sa propre clé, page `/admin` onglet Credentials) ou `POST /api/admin/execution/credentials` (ADMIN, pour un user), OKX ou KRAKEN (Kraken : pas de passphrase, ignorée), réponse sans secret, `toString` du corps masqué. Pour les exchanges à clé générée (Revolut X), l'onglet Credentials propose aussi un panneau « Génération de clé » (compte connecté, portée choisie) ; la saisie manuelle d'une paire existante reste possible. Activation / désactivation : `PUT /api/admin/credentials/{id}/enabled`.
+- Création / rotation : `POST /api/credentials/trade` (propriétaire, sa propre clé, page `/admin` onglet Credentials) ou `POST /api/admin/execution/credentials` (ADMIN, pour un user), exchange de `TradeCredentialService.TRADABLE_PROVIDERS` (les 6 ci-dessus ; passphrase : OKX seul ; One Trading : clé API seule), réponse sans secret, `toString` du corps masqué. Pour les exchanges à clé générée (Revolut X), l'onglet Credentials propose aussi un panneau « Génération de clé » (compte connecté, portée choisie) ; la saisie manuelle d'une paire existante reste possible. Activation / désactivation : `PUT /api/admin/credentials/{id}/enabled`.
 
 ## Détail par exchange et écrans
 

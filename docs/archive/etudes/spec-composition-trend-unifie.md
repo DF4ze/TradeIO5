@@ -1,11 +1,16 @@
 ---
-statut: journal
-modifié_le: 2026-10-04
-empreinte: 9429d22011
+statut: archivé
+remplacé_par: docs/architecture/09-trend.md
+archivé_le: 2026-12-14
+raison: implémentée, état repris dans architecture/
+modifié_le: 2026-12-14
+empreinte: 0f81a58854
 ---
 # Spécification — Fonction de composition régime/régression du Trend unifié (+ protocole de walk-forward)
 
-Statut : walk-forward exécuté le 2026-09-24 (résultats §10), **implémenté le 2026-09-24** (§11) — candidate retenue par Clem : régression à hystérésis (REG_H), à l'échelle swing. §1 à §9 ci-dessous documentent le raisonnement et la proposition de spécification (composition régime/régression) qui a précédé le walk-forward — non implémentée telle quelle, cf. §11 pour les écarts. Rédigée pour le lot prompt-implementation-trend-unifie-etape7-specification-composition-walkforward.md *(supprimé)* ; contexte dans [`etude-indicateur-trend-unifie.md`](etude-indicateur-trend-unifie.md) §8 et §9.
+> ⚠ **ARCHIVÉ le 2026-12-14** — implémentée, état repris dans architecture/. Remplacé par `docs/architecture/09-trend.md`. Ne jamais lire comme référence de l'état courant.
+
+Statut : walk-forward exécuté le 2026-09-24 (résultats §10), **implémenté le 2026-09-24** (§11) — candidate retenue par Clem : régression à hystérésis (REG_H), à l'échelle swing. §1 à §9 ci-dessous documentent le raisonnement et la proposition de spécification (composition régime/régression) qui a précédé le walk-forward — non implémentée telle quelle, cf. §11 pour les écarts. Rédigée pour le lot prompt-implementation-trend-unifie-etape7-specification-composition-walkforward.md *(supprimé)* ; contexte dans [`etude-indicateur-trend-unifie.md`](../../etudes/etude-indicateur-trend-unifie.md) §8 et §9.
 
 Briques composées : `SWING_STRUCTURE` (régime, `SwingStructureCalculator`), `RegressiveTrendStrategy` (score de régression 3 fenêtres, noté `reg` ∈ [-1,1]), ADX (`adxFactor`, noté `force` ∈ [0,1]).
 
@@ -232,4 +237,4 @@ Décision de Clem après visualisation des résultats du walk-forward (§10) : l
 - **Réglages de `RegressiveTrendScoreCalculator`** (mutualisés avec `RegressiveTrendStrategy`) : `slopeScaleFactor=400` (le walk-forward de calibration de la régression seule, en amont de ce tableau, a mesuré un plateau de sensibilité entre 200 et l'infini — 400 pris au milieu de ce plateau plutôt qu'en butée de grille, cf. §10.2 "biais connu de cette métrique" qui pousse la grille vers la saturation), poids égaux 1/3 entre les 3 fenêtres, alignement désactivé par défaut (systématiquement battu avec alignement actif dans les variantes testées).
 - **Contrat `TrendState` implémenté**, plus simple que la proposition du §6 : `regime` (`TrendRegime` UP/DOWN/RANGE — RANGE remplace `UNDEFINED`/repli, et n'est pas différencié haussier/baissier/volatil, points B/C de l'étude toujours ouverts, cf. point 4 ci-dessus), `score` (∈[-1,1]), `force = |score|`, `confidence = min(1, runLength/10)` (provisoire, non calibrée — le run-length/30 originel du §6 a changé de dénominateur mais reste de la même famille non calibrée), `bosJustOccurred`, `bosTimestamp`. Pas de `reversalCandidate` ni de `regressionScore` séparé (le score exposé EST déjà le score de régression brut, plus besoin de le dupliquer).
 - **Limite connue et acceptée, non corrigée dans ce lot** : aucune candidate testée (§10.3, §10.4) n'isole proprement un range étendu — la régression (brute, lissée ou à hystérésis) continue d'osciller pendant un range prolongé. Le scénario de non-régression obligatoire de l'implémentation documente cette instabilité (32 changements de régime sur 90 bougies de range synthétique) plutôt que de la masquer. Détection de range dédiée : hors périmètre, à rouvrir si besoin.
-- Code : [`architecture/09-trend.md`](../architecture/09-trend.md).
+- Code : [`architecture/09-trend.md`](../../architecture/09-trend.md).

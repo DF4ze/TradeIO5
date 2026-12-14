@@ -195,7 +195,7 @@ public class MarketDatasetEngine {
      * cette source est tentée en premier, sa ligne {@code asset_provider} est créée à la volée si absente (exchanges de
      * confiance seulement, cf. {@link ProviderSymbolMapper}) ; en cas d'échec, fallback sur les autres candidats AVEC un
      * WARN bruyant et {@link DailyDataset#substituted()} = {@code true} (le signal n'est plus celui de l'exchange d'exécution).
-     * Cf. docs/etudes/etude-source-candles-provider-du-lien.md.
+     * Cf. docs/archive/etudes/etude-source-candles-provider-du-lien.md.
      */
     public DailyDataset getDailyDatasetForAsset(String symbol, int lookBack, Instant endTime, MarketDataSource preferred) {
         List<AssetProvider> all = assetProviderRepository.findByAsset_SymbolOrderByPriorityAsc(symbol);

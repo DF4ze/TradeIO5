@@ -36,7 +36,7 @@ import lombok.extern.slf4j.Slf4j;
 
 /**
  * Runner manuel (DB dev réelle, LECTURE SEULE, aucun appel réseau) — lot d'exécution du walk-forward
- * de la composition Trend unifié (cf. {@code docs/etudes/spec-composition-trend-unifie.md}).
+ * de la composition Trend unifié (cf. {@code docs/archive/etudes/spec-composition-trend-unifie.md}).
  * <p>
  * N'évalue rien lui-même : exporte, bougie D1 par bougie D1, les briques de production brutes et
  * causales (jamais de donnée future) dans {@code target/trend-composition-walkforward/features-btc-d1.csv}.

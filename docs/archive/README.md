@@ -1,8 +1,8 @@
 ---
 statut: index
 sujet: Index des archives
-modifié_le: 2026-12-13
-empreinte: 7e6cee0713
+modifié_le: 2026-12-14
+empreinte: 46e8b6a13b
 ---
 # Archive
 
@@ -81,3 +81,7 @@ Documents conservés pour l'historique. **Jamais une référence de l'état cour
 | [`etudes/etude-notifications-matrice.md`](etudes/etude-notifications-matrice.md) | 2026-12-04 | Q1-Q7 tranchées (recos acceptées), implémentée | docs/decisions/notifications.md |
 | [`etudes/etude-accueil-widgets-dynamiques.md`](etudes/etude-accueil-widgets-dynamiques.md) | 2026-12-12 | Décisions reprises dans architecture/11a-front-pages.md et decisions/architecture-interface.md (accueil personnalisable livré) | — |
 | [`etudes/etude-interpretation-marche.md`](etudes/etude-interpretation-marche.md) | 2026-12-13 | reprise dans architecture/17 et decisions | docs/architecture/17-lecture-marche.md |
+| [`etudes/spec-composition-trend-unifie.md`](etudes/spec-composition-trend-unifie.md) | 2026-12-14 | implémentée, état repris dans architecture/ | docs/architecture/09-trend.md |
+| [`etudes/etude-source-candles-provider-du-lien.md`](etudes/etude-source-candles-provider-du-lien.md) | 2026-12-14 | implémentée, état repris dans architecture/ | docs/architecture/04-market-data.md |
+| [`etudes/etude-passerelle-actif-non-stable.md`](etudes/etude-passerelle-actif-non-stable.md) | 2026-12-14 | décision reprise (lots 1 et 2 codés) | docs/decisions/passerelle-actif-non-stable.md |
+| [`etudes/etude-ux-admin-execution.md`](etudes/etude-ux-admin-execution.md) | 2026-12-14 | implémentée, état repris dans architecture/ | docs/architecture/14b-ecrans-execution.md |

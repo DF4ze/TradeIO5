@@ -1,7 +1,7 @@
 ---
 statut: journal
-modifié_le: 2026-10-04
-empreinte: 5cb99ace6f
+modifié_le: 2026-12-14
+empreinte: 9fe53800c1
 ---
 # Étude — Indicateur de Trend unifié (Régime + Force + Confiance + BOS)
 
@@ -119,12 +119,12 @@ Conséquence empirique à garder en tête (mesurée sur BTC D1 2017-2026) : sans
 
 ### 9.1 Spécification de composition
 
-Candidates C1/C2/C3, rôle d'ADX, contrat `TrendState`, esquisse du protocole de walk-forward et questions ouvertes : [`spec-composition-trend-unifie.md`](spec-composition-trend-unifie.md). Proposition non retenue telle quelle par le walk-forward exécuté ensuite (cf. §10 ci-dessous).
+Candidates C1/C2/C3, rôle d'ADX, contrat `TrendState`, esquisse du protocole de walk-forward et questions ouvertes : [`spec-composition-trend-unifie.md`](../archive/etudes/spec-composition-trend-unifie.md). Proposition non retenue telle quelle par le walk-forward exécuté ensuite (cf. §10 ci-dessous).
 
 ## 10. Addendum 2026-09-24 — décision finale et implémentation (Étape 8)
 
-Le walk-forward exécuté pour trancher la spécification de composition (§9.1) a produit un résultat qui invalide la prémisse même de cette spécification : face à la tendance réelle, la régression multi-fenêtres seule domine chaque année testée, tout gate construit sur `SWING_STRUCTURE` dégrade le résultat, et ADX n'apporte rien (détail chiffré : [`spec-composition-trend-unifie.md`](spec-composition-trend-unifie.md) §10). Après visualisation interactive des candidates sur BTC D1, **Clem a tranché (2026-09-24) pour la solution la plus radicale plutôt qu'un compromis** : la Trend unifiée n'est plus composée de 3 briques (`SWING_STRUCTURE`, `LINEAR_REGRESSION`, ADX, cf. §8) mais **portée entièrement par la régression, avec une hystérésis sur l'état discret** (candidate REG_H, entrée ±1/6, sortie 0) plutôt qu'un lissage EMA.
+Le walk-forward exécuté pour trancher la spécification de composition (§9.1) a produit un résultat qui invalide la prémisse même de cette spécification : face à la tendance réelle, la régression multi-fenêtres seule domine chaque année testée, tout gate construit sur `SWING_STRUCTURE` dégrade le résultat, et ADX n'apporte rien (détail chiffré : [`spec-composition-trend-unifie.md`](../archive/etudes/spec-composition-trend-unifie.md) §10). Après visualisation interactive des candidates sur BTC D1, **Clem a tranché (2026-09-24) pour la solution la plus radicale plutôt qu'un compromis** : la Trend unifiée n'est plus composée de 3 briques (`SWING_STRUCTURE`, `LINEAR_REGRESSION`, ADX, cf. §8) mais **portée entièrement par la régression, avec une hystérésis sur l'état discret** (candidate REG_H, entrée ±1/6, sortie 0) plutôt qu'un lissage EMA.
 
 Conséquence directe sur le constat du §1 de cette étude : le titre historique ("Régime + Force + Confiance + BOS") reste correct comme axes de sortie, mais leur brique porteuse a changé — `SWING_STRUCTURE` ne joue plus aucun rôle dans `TrendAnalyzer`/`TrendConfirmationStrategy` (elle reste utilisée ailleurs, `SwingStructureIndicator`, hors périmètre de ce chantier). L'axe Régime gagne enfin un véritable état RANGE (`TrendRegime.RANGE`), sans classification fine haussier/baissier/volatil (points B/C du §5 : toujours ouverts, cf. limite documentée en §11 de la spec de composition).
 
-Implémentation, contrat `TrendState` final et écarts vs. la proposition du §9.1 : [`spec-composition-trend-unifie.md`](spec-composition-trend-unifie.md) §11. Prompt : prompt-implementation-trend-unifie-etape8-regression-hysteresis.md *(supprimé)*. Roadmap close (8 étapes, cf. prompt-implementation-trend-unifie-roadmap.md *(supprimé)*) ; prochain chantier (hors roadmap) : branchement du calculateur DCA Rainbow sur `TrendAnalyzer`.
+Implémentation, contrat `TrendState` final et écarts vs. la proposition du §9.1 : [`spec-composition-trend-unifie.md`](../archive/etudes/spec-composition-trend-unifie.md) §11. Prompt : prompt-implementation-trend-unifie-etape8-regression-hysteresis.md *(supprimé)*. Roadmap close (8 étapes, cf. prompt-implementation-trend-unifie-roadmap.md *(supprimé)*) ; prochain chantier (hors roadmap) : branchement du calculateur DCA Rainbow sur `TrendAnalyzer`.

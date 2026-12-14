@@ -1,12 +1,12 @@
 ---
 statut: courant
-vérifié_le: 2026-10-08
-modifié_le: 2026-10-13
-empreinte: 48a7b6c39a
+vérifié_le: 2026-12-14
+modifié_le: 2026-12-14
+empreinte: 7c45385c87
 ---
 # Trend unifié (`service/tree/trend`)
 
-Vérifié le : 2026-10-08 (`service/tree/trend/**`, `TrendConfirmationStrategy`, `RegressiveTrendStrategy`, `LinearRegressionIndicator`).
+Vérifié le : 2026-12-14 (`service/tree/trend/**`, `TrendConfirmationStrategy`, `RegressiveTrendStrategy`, `LinearRegressionIndicator`).
 
 ## Rôle
 
@@ -20,7 +20,7 @@ Point unique de vérité pour l'état de tendance d'un actif : `TrendRegime` = `
 
 Sortie `TrendState` : `regime`, `score`, `force` (= `|score|`), `confidence` (= `min(1, durée de l'état / 10)`, **provisoire, non calibrée, non utilisée** dans les scores), `bosJustOccurred`, `bosTimestamp`. Minimum 60 bougies (`MIN_CANDLES`). `analyzeTimeline` renvoie un état par bougie (bench, visualisation).
 
-Constantes par défaut : définies une seule fois dans `RegressiveTrendStrategy.DEFAULT_*` (réglages issus d'un walk-forward BTC D1 2017-2026, non recalibrés par actif). Détail du protocole et des résultats : [`etudes/spec-composition-trend-unifie.md`](../etudes/spec-composition-trend-unifie.md) §10.
+Constantes par défaut : définies une seule fois dans `RegressiveTrendStrategy.DEFAULT_*` (réglages issus d'un walk-forward BTC D1 2017-2026, non recalibrés par actif). Détail du protocole et des résultats : [`etudes/spec-composition-trend-unifie.md`](../archive/etudes/spec-composition-trend-unifie.md) §10.
 
 ## Trend Mix (`TrendMixCalculator`)
 

@@ -1,9 +1,14 @@
 ---
-statut: journal
-modifié_le: 2026-10-12
-empreinte: a194656cac
+statut: archivé
+remplacé_par: docs/decisions/passerelle-actif-non-stable.md
+archivé_le: 2026-12-14
+raison: décision reprise (lots 1 et 2 codés)
+modifié_le: 2026-12-14
+empreinte: 293a70395c
 ---
 # Étude — Passerelle par actif non stable (PAXG sur Kraken), USDT exclu
+
+> ⚠ **ARCHIVÉ le 2026-12-14** — décision reprise (lots 1 et 2 codés). Remplacé par `docs/decisions/passerelle-actif-non-stable.md`. Ne jamais lire comme référence de l'état courant.
 
 Date : 2026-10-12. Statut : analyse, aucun code, aucun ordre. Suite de `etude-chemin-achat-execution.md`. Prompt d'origine : `prompts/prompt-analyse-passerelle-actif-non-stable.md`.
 
