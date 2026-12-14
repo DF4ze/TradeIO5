@@ -107,11 +107,16 @@ public class YahooFinanceQuoteClient extends AbstractExternalIndicator implement
      */
     @Override
     public List<DailyPoint> fetchYear(ApiCredentialDTO credential, String symbol) {
+        return fetchRange(credential, symbol, "1y");
+    }
+
+    @Override
+    public List<DailyPoint> fetchRange(ApiCredentialDTO credential, String symbol, String range) {
         try {
             return parseHistory(getWebClient(credential).get()
                     .uri(uriBuilder -> uriBuilder.path("/v8/finance/chart/{symbol}")
                             .queryParam("interval", "1d")
-                            .queryParam("range", "1y")
+                            .queryParam("range", range)
                             .build(symbol))
                     .header(HttpHeaders.USER_AGENT, BROWSER_USER_AGENT)
                     .retrieve()

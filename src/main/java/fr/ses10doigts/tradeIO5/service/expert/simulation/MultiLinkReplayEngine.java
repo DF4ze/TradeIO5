@@ -79,7 +79,27 @@ public final class MultiLinkReplayEngine {
     public record Input(List<Link> links, double cash0, ModulationSettings settings, RainbowModulationControl limits,
                         Map<LocalDate, ModulationSettings> settingsByDay, Map<LocalDate, Pin> pinned,
                         Map<String, Double> frozenQty, Map<String, Map<LocalDate, Double>> frozenCloses, Costs costs,
-                        ModulationPolicy policy, AthCap athCap, SwitchCut cut, ReturnReplay returnReplay) {
+                        ModulationPolicy policy, AthCap athCap, SwitchCut cut, ReturnReplay returnReplay,
+                        Map<LocalDate, Double> macroScores) {
+
+        public Input {
+            macroScores = macroScores == null ? Map.of() : macroScores;
+        }
+
+        /** Sans score macro. */
+        public Input(List<Link> links, double cash0, ModulationSettings settings, RainbowModulationControl limits,
+                     Map<LocalDate, ModulationSettings> settingsByDay, Map<LocalDate, Pin> pinned,
+                     Map<String, Double> frozenQty, Map<String, Map<LocalDate, Double>> frozenCloses, Costs costs,
+                     ModulationPolicy policy, AthCap athCap, SwitchCut cut, ReturnReplay returnReplay) {
+            this(links, cash0, settings, limits, settingsByDay, pinned, frozenQty, frozenCloses, costs, policy, athCap, cut,
+                    returnReplay, Map.of());
+        }
+
+        /** Même demande avec le score macro jour par jour (jour absent = aucun effet). */
+        public Input withMacroScores(Map<LocalDate, Double> scores) {
+            return new Input(links, cash0, settings, limits, settingsByDay, pinned, frozenQty, frozenCloses, costs, policy,
+                    athCap, cut, returnReplay, scores);
+        }
 
         /** Sans demande de retour dans la bande. */
         public Input(List<Link> links, double cash0, ModulationSettings settings, RainbowModulationControl limits,
@@ -409,7 +429,8 @@ public final class MultiLinkReplayEngine {
                 double tradable = qty.getOrDefault(asset, 0.0) * link.slot().bagPercent() / 100.0;
                 double reservedBefore = ledger.reserved();
                 decisions.put(id, SizingCore.decide(asset, p.demand(), tradable, ledger,
-                        new LiveModulation(settings, in.limits(), exposure), returnOrders.get(id)));
+                        new LiveModulation(settings, in.limits(), exposure, in.macroScores().get(day), true),
+                        returnOrders.get(id)));
                 audit.put(id, new double[]{reservedBefore, tradable});
             }
             // wallet mis à jour une fois tous les liens du jour décidés

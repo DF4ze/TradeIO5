@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-11-07
-modifié_le: 2026-12-11
-empreinte: 34884ec9d9
+modifié_le: 2026-12-14
+empreinte: d4f5022f64
 ---
 # Rainbow live — Modulation (admin + utilisateur)
 
@@ -25,11 +25,28 @@ Suite de [`08-rainbow-live.md`](08-rainbow-live.md) (Rainbow DCA ATR live — Af
 ### Moteur de modulation (`SizingCore` / `LiveModulation`, par lien)
 - **Marge de régulation réglable par l'utilisateur** : `UserTradingSettings.regulationMarginPct` (% de la largeur de bande, [5, 50], nul = défaut admin `regulationMarginPct` ; `effectiveSettings` la clampe) ; réglée dans Réglages → Modulation ; `LiveModulation` l'utilise à la place du défaut admin.
 - **Calcul pur** `service/modulation/ExposureModulator` : marges de régulation `m % × (max − min)` à l'intérieur de chaque borne, `s` linéaire clampé puis `l = s²(3 − 2s)` ; achat × `(1 − l_haute)(1 + (G − 1)·l_basse)`, vente × `(1 + (G − 1)·l_haute)(1 − l_basse)` (`G = sellBoostMax`). Marge haute seulement si `max < 100`, basse seulement si `min > 0` : la bande neutre [0, 100] ne module rien. Plafond dur en USD : achat ≤ `max·V − P`, vente ≤ `P − min·V` (plancher 0).
-- **Chaîne** (`LiveModulation`) : quantité du signal × `puissance·(1 ± biais)` × facteur de bande ; le produit par côté est plafonné à `modulationProductMax` ; puis plafond dur, puis les plafonds existants (cash du `CashLedger`, position tradable). Montant final = ce que lit le plan d'ordres. `effetRisque` (macro) = 1, pas encore branché.
+- **Chaîne** (`LiveModulation`) : quantité du signal × `puissance·(1 ± biais)` × facteur macro (voir « Influence macro ») × facteur de bande ; le produit par côté est plafonné à `modulationProductMax` ; puis plafond dur, puis les plafonds existants (cash du `CashLedger`, position tradable). Montant final = ce que lit le plan d'ordres.
 - **Exposition** (`ExposureLedger`/`ExposureBook`, un par wallet et par passe) : `P` = Σ quantité × clôture D1 de la passe (demandes des Affectations, aucun appel exchange en plus), `V = P + cash USDC` constant ; achat accepté ⇒ `P +=`, vente ⇒ `P −=` pour le lien suivant ; rejeu du même jour : l'action d'origine met le ledger à jour. Prix manquant pour un actif détenu ou `V = 0` ⇒ exposition **inconnue** : pas de modulation de bande (puissance et biais restent appliqués), `exposureStatus = UNKNOWN` au journal.
 - **`BAND_LIMIT`** (`LiveBlockReason`) : le signal voulait une action mais la modulation l'a ramenée à 0 ⇒ `NONE` + `BAND_LIMIT`.
 - **Journal** : `RainbowLiveLiveBlock.modulation` (JSON, colonne `live_modulation`) : montants du signal, puissance, biais, facteurs de côté, bande, exposition avant/après, `l` haute/basse, facteurs de bande et produit, plafonds atteints, paramètres admin utilisés, montant final. Exposé en `modulation` dans le snapshot de `GET /api/rainbow-live/live-wallet`. Hors de `OrderPlanner.inputsHash` (qui ne lit que statut, action, montant, quantité, carry, cash) : le rejeu du même jour reste `unchanged`.
 - Réglages neutres (aucune ligne ou colonnes nulles) ⇒ montants identiques à ceux d'avant la modulation (test de non-régression).
+
+### Influence macro
+
+Effet de la [jauge Macro](17-lecture-marche.md#jauges-continues-marketgauges) (score `s` de −1 à +1) sur les quantités, tous actifs. Décision : [`../decisions/modulation-exposition-puissance.md`](../decisions/modulation-exposition-puissance.md). `k` = intensité, `MacroInfluence` = calcul pur :
+
+| Mode | Achat | Vente |
+|---|---|---|
+| `OFF` (défaut) | ×1 | ×1 |
+| `BRAKE` (A) | ×(1 − k·max(0,−s)) | ×1 |
+| `BRAKE_SELL` (B) | idem A | ×(1 + k·max(0,−s)) |
+| `SYMMETRIC` (C) | ×(1 + k·s) | ×(1 − k·s) |
+
+- **Réglage utilisateur** : `UserTradingSettings.macroMode|macroIntensity` (nuls = sans effet), intensité bornée par le plafond admin ; ne bascule pas le profil sur `CUSTOM`, journalisé dans l'historique de modulation. Sans rapport avec `riskCursor` ni les presets Rainbow.
+- **Interrupteur admin** (`rainbow_modulation_control.macro_state|macro_intensity_max`) : `OFF`, `OBSERVE` (défaut : facteurs journalisés, ordres inchangés), `ACTIVE` ; plafond d'intensité 0,5 par défaut.
+- **Score** (`MacroScoreService`) : historique 10 ans VIX, taux réel, DXY, Nasdaq, S&P 500 dans `macro_daily` (métriques `SRC_*`, rafraîchies au plus une fois par heure) ; taux réel décalé d'un jour (publication) ; VIX de plus de 5 jours ou source absente ⇒ pas de score, facteurs ×1.
+- Ni les ordres de switch ni le retour dans la bande ne sont modulés.
+- Journal (`live_modulation`, seulement si un mode est choisi) : `macroMode`, `macroIntensity`, `macroScore`, `macroBuy`, `macroSell`, `macroApplied` ; affiché par « Pourquoi ce montant ? ».
 
 ### Montant de base du lien
 
@@ -44,6 +61,8 @@ Suite de [`08-rainbow-live.md`](08-rainbow-live.md) (Rainbow DCA ATR live — Af
 - Tests : `RainbowLiveOnboardingServiceTest`.
 
 ### Écrans de modulation
+
+- **Influence macro** : Réglages stratégiques (Avancé), Simulateur (« Bande & modulation » + tableau des 4 variantes et courbe du score), admin onglet « Modulation » (état, plafond, profondeur d'historique, score du jour).
 
 - **Admin, onglet « Modulation »** (`fragments/admin/modulation.html`, `assets/js/admin/modulation.js`) : réglages globaux uniquement (« Actifs à valider » est dans l'onglet Actifs : [`11-front-app.md`](11-front-app.md), [`15m-pipeline-nouvel-actif.md`](15m-pipeline-nouvel-actif.md)) ; un champ numérique par paramètre global (défaut et bornes absolues affichés), « Enregistrer » et « Remettre les défauts » via `GET/PUT /api/admin/rainbow-modulation` ; refus serveur affiché dans le bandeau d'alerte. Chaque champ affiche son impact concret (effet, si on augmente, si on diminue, exemple chiffré, défaut et bornes) et un bandeau rappelle que ces réglages s'appliquent immédiatement à tous les utilisateurs, ordres réels compris (`autonomyDays` n'agit que sur la proposition de montant de base ; les 4 plafonds de drawdown n'agissent que sur le signalement du simulateur). Toute modification est journalisée (`AdminAction.MODULATION`, valeurs avant / après).
 - **Taux de base par actif** (table `asset_base_rate`, `V8` puis `V9` ; entité `AssetBaseRate`, 1 ligne par actif, 4 taux par jour / cash alloué au lien, bornes absolues [1e-5 ; 1e-2], ordre Prudent ≤ Équilibré ≤ Dynamique ≤ Full) : **source unique** lue via `AssetBaseRateService` (onboarding, validation des propositions de nouvel actif). Lecture : ligne de l'actif, sinon (BTC / ETH sans ligne) leur table de calage `ModulationDefaults.CALIBRATED_RATES`, sinon repli sur la ligne BTC signalé « non calibré ». Table de calage (valeurs initiales de `V9` et « défauts de l'actif ») : BTC 2,774e-4 / 4,736e-4 / 7,712e-4 / 1,423e-3, ETH 3,804e-4 / 6,349e-4 / 1,019e-3 / 1,533e-3, source [`../decisions/full-autonome-v1.md`](../decisions/full-autonome-v1.md). Aucun effet sur les ordres.

@@ -166,11 +166,53 @@
     return card;
   }
 
+  const MACRO_MODES = [{ value: 'OFF', label: 'Off' }, { value: 'BRAKE', label: 'A · Frein' }, { value: 'BRAKE_SELL', label: 'B · Frein + vente' }, { value: 'SYMMETRIC', label: 'C · Symétrique' }];
+  const macroLabel = (v) => (MACRO_MODES.find((x) => x.value === v) || MACRO_MODES[0]).label;
+  const MACRO_HELP = { OFF: 'La macro n\'agit pas sur les montants.', BRAKE: 'Macro défavorable : les achats sont réduits.',
+    BRAKE_SELL: 'Macro défavorable : les achats sont réduits et les ventes augmentées.', SYMMETRIC: 'Macro défavorable : achète moins, vend plus. Macro favorable : achète plus, vend moins.' };
+
+  /** Multiplicateurs du jour, même calcul que le serveur (MacroInfluence). */
+  function macroFactors(mode, k, s) {
+    if (mode === 'OFF' || !TIO.isNum(s)) return [1, 1];
+    const bad = Math.max(0, -s);
+    if (mode === 'BRAKE') return [1 - k * bad, 1];
+    if (mode === 'BRAKE_SELL') return [1 - k * bad, 1 + k * bad];
+    return [1 + k * s, 1 - k * s];
+  }
+
+  /** Influence de la jauge Macro : mode, intensité et effet du jour. */
+  function macroCard(state) {
+    const card = ui.widget('Influence macro', () => TIO.get(MOD + '/macro'), (m) => {
+      const cur = { mode: m.mode, intensity: m.intensity || m.intensityMax / 2 };
+      const out = h('span', { class: 'num' }), help = h('div', { class: 'note' }), today = h('div', { class: 'note' });
+      const paint = () => {
+        out.textContent = F.pct(cur.intensity * 100, 0);
+        help.textContent = MACRO_HELP[cur.mode];
+        const f = macroFactors(cur.mode, cur.intensity, m.score);
+        today.textContent = TIO.isNum(m.score) ? 'Score macro du jour ' + (m.score > 0 ? '+' : '') + F.num(m.score, 2) + ' → achat × ' + F.num(f[0], 2) + ' · vente × ' + F.num(f[1], 2) : 'Score macro indisponible aujourd\'hui : aucun effet.';
+      };
+      const seg = ui.segmented(MACRO_MODES, cur.mode, (v) => { cur.mode = v; paint(); }, 'Mode d\'influence macro');
+      const slider = ui.slider({ min: 0, max: m.intensityMax * 100, step: 5, value: cur.intensity * 100, label: 'Intensité', onInput: (v) => { cur.intensity = v / 100; paint(); } });
+      paint();
+      return [m.state === 'ACTIVE' ? null : h('div', { class: 'banner banner--warn', role: 'status' }, m.state === 'OFF' ? 'Coupée par l\'administrateur : aucun effet sur les ordres.' : 'En observation : l\'effet est calculé et journalisé, les ordres ne changent pas.'),
+        seg, h('div', { class: 'row row--between' }, h('span', { class: 'lbl muted' }, 'Intensité (max ' + F.pct(m.intensityMax * 100, 0) + ')'), out), slider.el, help, today,
+        h('div', { class: 'row' }, h('button', { class: 'btn btn--primary', type: 'button', onclick: async () => {
+          try {
+            await TIO.put(MOD + '/macro', { mode: cur.mode, intensity: cur.intensity });
+            TIO.toast('Influence macro enregistrée'); card.reload(); state.reloadHistory();
+          } catch (e) { fail(e); }
+        } }, 'Enregistrer'))];
+    }, { span: true });
+    return card;
+  }
+
   const changeParts = (b, a) => {
     const parts = [];
     if (b.exposureMin !== a.exposureMin || b.exposureMax !== a.exposureMax) parts.push('Bande ' + F.pct(b.exposureMin, 0) + ' – ' + F.pct(b.exposureMax, 0) + ' → ' + F.pct(a.exposureMin, 0) + ' – ' + F.pct(a.exposureMax, 0));
     if (b.power !== a.power) parts.push('Puissance ' + F.num(b.power, 2) + '× → ' + F.num(a.power, 2) + '×');
     if (b.bias !== a.bias) parts.push('Biais ' + F.num(b.bias, 2) + ' → ' + F.num(a.bias, 2));
+    const macroOf = (v) => (v.macroMode && v.macroMode !== 'OFF' ? macroLabel(v.macroMode) + ' ' + F.pct((v.macroIntensity || 0) * 100, 0) : 'Off');
+    if (macroOf(b) !== macroOf(a)) parts.push('Macro ' + macroOf(b) + ' → ' + macroOf(a));
     if (b.regulationMarginPct !== a.regulationMarginPct) parts.push('Marge ' + F.pct(b.regulationMarginPct, 0) + ' → ' + F.pct(a.regulationMarginPct, 0));
     return parts;
   };
@@ -238,7 +280,7 @@
       const profile = profileCard(state);
       const mod = advanced ? modulationCard(state) : null;
       const hist = advanced ? historyCard(state) : null;
-      return [profile, mod, returnCard(), assetsWidget(), advanced ? capsCard(state) : null, hist];
+      return [profile, mod, advanced ? macroCard(state) : null, returnCard(), assetsWidget(), advanced ? capsCard(state) : null, hist];
     });
     build();
     TIO.mount(root, ui.pageHeader('Réglages stratégiques', 'Comment TradeIO achète et vend pour vous.'), ui.demoBanner(), ui.settingsTabs('strategy'), holder);

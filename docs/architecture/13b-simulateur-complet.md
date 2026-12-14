@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-11-08
-modifié_le: 2026-12-12
-empreinte: 6fa7bd5398
+modifié_le: 2026-12-14
+empreinte: 93e0cf132e
 ---
 # Espace Expert : simulateur complet (rejeu multi-liens)
 
@@ -26,6 +26,9 @@ Front (`/app/expert/simulateur`, `page-expert-simulateur.js`, `expert-chart.js`)
 - après un jour sans run live d'un lien, son état moteur est ré-amorcé par rejeu de la fenêtre d'analyse, comme `loadOrBootstrap` ;
 - source des candles = celle du lien, sans fallback silencieux.
 Deux exécutions : wallet recalé sur les snapshots du jour (cash, quantité de chaque actif, cash déjà réservé par les liens servis avant) et wallet en continu. Rapport `ParityReport` (JSON + `toMarkdown()`) : verdict global et par lien, écarts classés par cause (config actuelle ≠ config du run, 23:55 vs clôture, jeu/régime, signal, cash commun `INSUFFICIENT_CASH`, exposition inconnue d'un côté, dimensionnement, jour manquant, inexpliqué). Acceptation : ≥ 95 % de jours identiques (même action, montant à 1 % près) par lien et global, écarts résiduels tous expliqués ; BTC accepté à 18/19 ([`../decisions/espace-expert.md`](../decisions/espace-expert.md)). Limite : config actuelle utilisée (l'état moteur d'avant la recréation des presets n'est pas reconstituable).
+
+## Influence macro (option du rejeu)
+`full.macroMode` / `full.macroIntensity` (absents = réglage de l'utilisateur), score reconstitué jour par jour ([`08d`](08d-rainbow-modulation.md#influence-macro)). Dès qu'un mode est actif, `fullResult.macro {intensity, scores[], variants[{mode, finalValue, maxDrawdownPct, avgExposurePct, boughtUsd, soldUsd, orders}]}` compare Off / A / B / C à la même intensité sur la même période. L'interrupteur admin n'agit pas sur le rejeu libre ; la parité relit le score et les facteurs appliqués dans le journal live. Optimiseur : sans macro.
 
 ## Jeu de réglages par lien (surcharge)
 `links[].trendPresetId / rainbowUpId / rainbowDownId` (facultatifs) remplacent, pour la seule simulation, le preset Trend / Rainbow UP / Rainbow DOWN de l'Affectation du lien : `FullSimulationService#effectiveAffectation` valide chaque preset (visible de l'utilisateur, même actif) et rejoue une copie **non persistée** de l'Affectation (nom « Sur mesure : … »), y compris pour l'historique requis. Absents = Affectation du lien. Front : un menu Trend / UP / DOWN par lien (défaut = Affectation), formulaire groupé par thème (Wallet & capital, Période & coûts, Bande & modulation, Liens & jeu de réglages).

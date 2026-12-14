@@ -47,7 +47,7 @@ class AdminModulationSecurityTest {
     static class Config {
         @Bean
         AdminModulationController controller() {
-            return new AdminModulationController(CONTROL, ADMIN, FACADE);
+            return new AdminModulationController(CONTROL, ADMIN, FACADE, mock(org.springframework.beans.factory.ObjectProvider.class));
         }
     }
 

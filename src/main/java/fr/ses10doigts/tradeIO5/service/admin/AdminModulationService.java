@@ -1,5 +1,7 @@
 package fr.ses10doigts.tradeIO5.service.admin;
 
+import fr.ses10doigts.tradeIO5.model.enumerate.MacroState;
+import java.math.BigDecimal;
 import fr.ses10doigts.tradeIO5.model.entity.admin.AdminAction;
 import fr.ses10doigts.tradeIO5.model.entity.admin.AdminActionOutcome;
 import fr.ses10doigts.tradeIO5.model.entity.modulation.RainbowModulationControl;
@@ -33,6 +35,20 @@ public class AdminModulationService {
         } catch (RuntimeException e) {
             journal.record(actor, AdminAction.MODULATION, TARGET,
                     AdminActionLogService.payload("error", e.getClass().getSimpleName()),
+                    e instanceof IllegalArgumentException ? AdminActionOutcome.REFUSED : AdminActionOutcome.ERROR);
+            throw e;
+        }
+    }
+
+    public RainbowModulationControl updateMacro(MacroState state, BigDecimal intensityMax, String actor) {
+        Map<String, Object> request = AdminActionLogService.payload("macroState", String.valueOf(state), "macroIntensityMax",
+                String.valueOf(intensityMax));
+        try {
+            RainbowModulationControl saved = control.updateMacro(state, intensityMax, actor);
+            journal.record(actor, AdminAction.MODULATION, TARGET, request, AdminActionOutcome.OK);
+            return saved;
+        } catch (RuntimeException e) {
+            journal.record(actor, AdminAction.MODULATION, TARGET, request,
                     e instanceof IllegalArgumentException ? AdminActionOutcome.REFUSED : AdminActionOutcome.ERROR);
             throw e;
         }

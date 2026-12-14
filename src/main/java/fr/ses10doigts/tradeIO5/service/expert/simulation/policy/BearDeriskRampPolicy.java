@@ -17,7 +17,7 @@ public record BearDeriskRampPolicy(double bearTarget, int rampDays) implements M
         }
         double progress = Math.min(1.0, (double) state.maxDaysInRegime(DayState.BEAR) / rampDays);
         double max = base.exposureMax() + (bearTarget - base.exposureMax()) * progress;
-        return new ModulationSettings(Math.min(base.exposureMin(), max), max, base.power(), base.bias(), base.regulationMarginPct());
+        return new ModulationSettings(Math.min(base.exposureMin(), max), max, base.power(), base.bias(), base.regulationMarginPct(), base.macro());
     }
 
     @Override

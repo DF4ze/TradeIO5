@@ -1,5 +1,6 @@
 package fr.ses10doigts.tradeIO5.service.modulation;
 
+import fr.ses10doigts.tradeIO5.model.enumerate.MacroState;
 import fr.ses10doigts.tradeIO5.model.entity.modulation.RainbowModulationControl;
 import fr.ses10doigts.tradeIO5.repository.modulation.RainbowModulationControlRepository;
 import fr.ses10doigts.tradeIO5.service.market.DomainClock;
@@ -92,6 +93,23 @@ public class RainbowModulationControlService {
         control.setUpdatedBy(by);
         RainbowModulationControl saved = repository.save(control);
         log.info("Marge k du calage des taux de base mise à jour par {} : {}", by, marginK.toPlainString());
+        return saved;
+    }
+
+    /** Interrupteur et plafond de l'influence macro (hors du jeu {@link Params}). */
+    @Transactional
+    public RainbowModulationControl updateMacro(MacroState state, BigDecimal intensityMax, String by) {
+        if (state == null || intensityMax == null || intensityMax.signum() < 0 || intensityMax.compareTo(BigDecimal.ONE) > 0) {
+            throw new IllegalArgumentException("Influence macro : état obligatoire et intensité maximale dans [0, 1]");
+        }
+        RainbowModulationControl control = repository.findById(RainbowModulationControl.SINGLETON_ID)
+                .orElseGet(() -> RainbowModulationControl.defaults(clock.now(), by));
+        control.setMacroState(state);
+        control.setMacroIntensityMax(intensityMax);
+        control.setUpdatedAt(clock.now());
+        control.setUpdatedBy(by);
+        RainbowModulationControl saved = repository.save(control);
+        log.info("Influence macro mise à jour par {} : {} max {}", by, state, intensityMax.toPlainString());
         return saved;
     }
 

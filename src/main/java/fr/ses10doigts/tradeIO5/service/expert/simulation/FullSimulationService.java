@@ -1,5 +1,9 @@
 package fr.ses10doigts.tradeIO5.service.expert.simulation;
 
+import fr.ses10doigts.tradeIO5.model.enumerate.MacroMode;
+import fr.ses10doigts.tradeIO5.service.modulation.MacroInfluence;
+import fr.ses10doigts.tradeIO5.service.macro.insight.MacroScoreService;
+import org.springframework.beans.factory.ObjectProvider;
 import fr.ses10doigts.tradeIO5.model.dto.expert.EpisodeDtos;
 import fr.ses10doigts.tradeIO5.model.dto.expert.ExpertSimulationDtos.ResultLineDto;
 import fr.ses10doigts.tradeIO5.model.dto.expert.FullSimulationDtos.DrawdownDto;
@@ -24,6 +28,8 @@ import fr.ses10doigts.tradeIO5.model.dto.expert.FullSimulationDtos.FullSeriesDto
 import fr.ses10doigts.tradeIO5.model.dto.expert.FullSimulationDtos.FullSimulationResultDto;
 import fr.ses10doigts.tradeIO5.model.dto.expert.FullSimulationDtos.LinkDefaultDto;
 import fr.ses10doigts.tradeIO5.model.dto.expert.FullSimulationDtos.LinkOverride;
+import fr.ses10doigts.tradeIO5.model.dto.expert.FullSimulationDtos.MacroResultDto;
+import fr.ses10doigts.tradeIO5.model.dto.expert.FullSimulationDtos.MacroVariantDto;
 import fr.ses10doigts.tradeIO5.model.dto.expert.FullSimulationDtos.ModulationDto;
 import fr.ses10doigts.tradeIO5.model.dto.expert.FullSimulationDtos.ModulationLimitsDto;
 import fr.ses10doigts.tradeIO5.model.dto.expert.FullSimulationDtos.PolicySpec;
@@ -122,6 +128,7 @@ public class FullSimulationService {
     private final RainbowPresetService rainbowPresets;
     private final TrendPresetRepository trendRepository;
     private final RainbowPresetRepository rainbowRepository;
+    private final ObjectProvider<MacroScoreService> macroScoreProvider;
 
     /** Lien retenu par la validation synchrone ; {@code baseAmount} / {@code bagPercent} nuls = ceux du lien. */
     public record PlannedLink(Long bindingId, String asset, MarketDataSource source, int requiredPoints, Double baseAmount,
@@ -162,7 +169,7 @@ public class FullSimulationService {
      * ({@link PolicyCompareService}). {@code metas} / {@code dsByLink} servent à l'assemblage du résultat complet.
      */
     public record Loaded(List<MultiLinkReplayEngine.Link> links, List<FullLinkMetaDto> metas, Map<Long, RainbowAtrDataset> dsByLink,
-                  double cash0, MultiLinkReplayEngine.Costs costs, List<String> warnings) {
+                  double cash0, MultiLinkReplayEngine.Costs costs, List<String> warnings, Map<LocalDate, Double> macroScores) {
     }
 
     /** Rappels du thread de calcul : changements d'état de la simulation et annulation. */
@@ -189,7 +196,8 @@ public class FullSimulationService {
         ModulationLimitsDto limitsDto = new ModulationLimitsDto(limits.getRegulationMarginPct().doubleValue(),
                 limits.getBiasMax().doubleValue(), limits.getPowerMin().doubleValue(), limits.getPowerMax().doubleValue(),
                 limits.getMinBandWidthPts().doubleValue());
-        ModulationDto modulation = new ModulationDto(m.exposureMin(), m.exposureMax(), m.power(), m.bias(), m.regulationMarginPct());
+        ModulationDto modulation = new ModulationDto(m.exposureMin(), m.exposureMax(), m.power(), m.bias(), m.regulationMarginPct(),
+                m.macro().mode().name(), m.macro().intensity());
         if (all.isEmpty()) {
             return new FullDefaultsDto(null, null, null, List.of(), null, List.of(), modulation, limitsDto,
                     to.minusMonths(ExpertSimulationSettings.DEFAULT_RANGE_MONTHS), to, true);
@@ -289,7 +297,8 @@ public class FullSimulationService {
                 req.exposureMax() != null ? req.exposureMax() : base.exposureMax(),
                 req.power() != null ? req.power() : base.power(),
                 req.bias() != null ? req.bias() : base.bias(),
-                req.regulationMarginPct() != null ? req.regulationMarginPct() : base.regulationMarginPct());
+                req.regulationMarginPct() != null ? req.regulationMarginPct() : base.regulationMarginPct(),
+                macroOf(req, base, errors));
         try {
             settingsService.validateModulation(settings.exposureMin(), settings.exposureMax(), settings.power(), settings.bias(),
                     settings.regulationMarginPct());
@@ -363,6 +372,27 @@ public class FullSimulationService {
         }
         return new Plan(walletId, from, to, req.cash0(), settings, req.withCosts() == null || req.withCosts(), planned, req.policy(), athCap,
                 returnReplay);
+    }
+
+    /** Influence macro demandée, sinon celle de l'utilisateur ; contrôlée contre le plafond admin. */
+    private MacroInfluence macroOf(FullRequest req, ModulationSettings base, Map<String, String> errors) {
+        if (req.macroMode() == null && req.macroIntensity() == null) {
+            return base.macro();
+        }
+        MacroMode mode = req.macroMode() == null ? base.macro().mode() : enumOf(MacroMode.class, req.macroMode(), "macroMode", errors);
+        double intensity = req.macroIntensity() == null ? base.macro().intensity() : req.macroIntensity();
+        if (mode == null) {
+            return MacroInfluence.OFF;
+        }
+        if (mode == MacroMode.OFF) {
+            return new MacroInfluence(mode, intensity);
+        }
+        try {
+            settingsService.validateMacro(mode, intensity);
+        } catch (IllegalArgumentException e) {
+            errors.put("macroIntensity", e.getMessage());
+        }
+        return new MacroInfluence(mode, intensity);
     }
 
     /**
@@ -465,7 +495,8 @@ public class FullSimulationService {
         EpisodeResultStore.Stored stored = episodeStore.put(user.getId(), episodeSeries, first, last, notes);
         EpisodeDtos.EpisodeReportDto episodes = FullReplayService.report(stored, first, last);
         FullMetaDto meta = new FullMetaDto(plan.walletId(), first, last, cash0, withCosts, new ModulationDto(plan.settings().exposureMin(),
-                plan.settings().exposureMax(), plan.settings().power(), plan.settings().bias(), plan.settings().regulationMarginPct()),
+                plan.settings().exposureMax(), plan.settings().power(), plan.settings().bias(), plan.settings().regulationMarginPct(), plan.settings().macro().mode().name(),
+                plan.settings().macro().intensity()),
                 metas, warnings, policy == null ? null : policy.label(), plan.athCap() == null ? null : plan.athCap().label(),
                 metas.stream().map(FullLinkMetaDto::foreignUntil).filter(java.util.Objects::nonNull).max(LocalDate::compareTo).orElse(null));
         FullSeriesDto series = series(result, links);
@@ -473,7 +504,13 @@ public class FullSimulationService {
         List<ResultLineDto> lines = ResultTable.build(result, drawdown, withCosts);
         meta.warnings().add("Drawdown mesuré sur la plage simulée (valeur totale du wallet, cash USDC inclus) ; plus haut initial = capital de "
                 + "départ ; signalement seul, aucun effet sur les ordres.");
-        return new FullSimulationResultDto(meta, series, assetCharts(result, links, dsByLink), lines, episodes, drawdown);
+        MacroResultDto macro = plan.settings().macro().active() ? macroResult(data, plan, result) : null;
+        if (macro != null) {
+            meta.warnings().add(data.macroScores().isEmpty()
+                    ? "Influence macro : aucun score disponible sur la plage, sans effet."
+                    : "Influence macro : score reconstitué jour par jour (taux réel décalé d'un jour) ; bornes de la jauge non calibrées.");
+        }
+        return new FullSimulationResultDto(meta, series, assetCharts(result, links, dsByLink), lines, episodes, drawdown, macro);
     }
 
     /** Un rejeu du wallet chargé avec la politique et le plafond de mise ATH donnés ({@code null} = réglages constants / aucun plafond). */
@@ -485,7 +522,53 @@ public class FullSimulationService {
     MultiLinkReplayEngine.Result run(Loaded data, ModulationSettings settings, ModulationPolicy policy, AthCap athCap,
                                      MultiLinkReplayEngine.ReturnReplay returnReplay) {
         return MultiLinkReplayEngine.run(new MultiLinkReplayEngine.Input(data.links(), data.cash0(), settings,
-                modulationControl.current(), Map.of(), Map.of(), Map.of(), Map.of(), data.costs(), policy, athCap, null, returnReplay));
+                modulationControl.current(), Map.of(), Map.of(), Map.of(), Map.of(), data.costs(), policy, athCap, null, returnReplay)
+                .withMacroScores(data.macroScores()));
+    }
+
+    /** Rejoue Off / A / B / C à la même intensité sur les données chargées ; {@code chosen} est le rejeu déjà calculé. */
+    private MacroResultDto macroResult(Loaded data, Plan plan, MultiLinkReplayEngine.Result chosen) {
+        ModulationSettings s = plan.settings();
+        double intensity = s.macro().intensity();
+        List<MacroVariantDto> variants = new ArrayList<>();
+        for (MacroMode mode : MacroMode.values()) {
+            MultiLinkReplayEngine.Result r = chosen;
+            if (mode != s.macro().mode()) {
+                ModulationSettings variant = new ModulationSettings(s.exposureMin(), s.exposureMax(), s.power(), s.bias(),
+                        s.regulationMarginPct(), new MacroInfluence(mode, intensity));
+                r = run(data, variant, plan.policy() == null ? null : ModulationPolicies.from(plan.policy()), plan.athCap(),
+                        plan.returnReplay());
+            }
+            variants.add(variantOf(mode, r));
+        }
+        List<Double> scores = chosen.walletDays().stream().map(w -> data.macroScores().get(w.day())).toList();
+        return new MacroResultDto(intensity, scores, variants);
+    }
+
+    private static MacroVariantDto variantOf(MacroMode mode, MultiLinkReplayEngine.Result r) {
+        List<LocalDate> days = r.walletDays().stream().map(MultiLinkReplayEngine.WalletDay::day).toList();
+        List<Double> totals = r.walletDays().stream().map(MultiLinkReplayEngine.WalletDay::totalValue).toList();
+        double exposure = r.walletDays().stream().filter(w -> w.totalValue() > 0)
+                .mapToDouble(w -> 100.0 * w.assetsValue() / w.totalValue()).average().orElse(0.0);
+        double bought = r.trades().stream().filter(x -> x.qtyDelta() > 0).mapToDouble(x -> -x.cashDelta()).sum();
+        double sold = r.trades().stream().filter(x -> x.qtyDelta() < 0).mapToDouble(MultiLinkReplayEngine.TradeDay::cashDelta).sum();
+        int orders = (int) r.trades().stream().filter(x -> x.qtyDelta() != 0).count();
+        return new MacroVariantDto(mode.name(), r.finalValue(), DrawdownMeter.measure(days, totals).maxPct(), exposure, bought, sold,
+                orders);
+    }
+
+    /** Score jour par jour sur la plage, seulement si l'influence macro est demandée ; source en panne => aucun effet. */
+    private Map<LocalDate, Double> macroScoresFor(Plan plan) {
+        MacroScoreService scores = macroScoreProvider.getIfAvailable();
+        if (scores == null || !plan.settings().macro().active()) {
+            return Map.of();
+        }
+        try {
+            return scores.scores(plan.from(), plan.to());
+        } catch (RuntimeException e) {
+            log.warn("Simulateur : score macro indisponible ({})", e.getClass().getSimpleName());
+            return Map.of();
+        }
     }
 
     /**
@@ -578,7 +661,7 @@ public class FullSimulationService {
         if (hooks.cancelled().getAsBoolean()) {
             return null;
         }
-        return new Loaded(links, metas, dsByLink, cash0, costs, warnings);
+        return new Loaded(links, metas, dsByLink, cash0, costs, warnings, macroScoresFor(plan));
     }
 
     /** Bloc drawdown : mesures stratégie / DCA fixe et verdict de la stratégie face aux plafonds admin des 4 profils. */

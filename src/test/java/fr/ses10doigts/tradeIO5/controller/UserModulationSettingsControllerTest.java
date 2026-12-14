@@ -42,7 +42,8 @@ class UserModulationSettingsControllerTest {
         IAuthenticationFacade facade = mock(IAuthenticationFacade.class);
         when(facade.getConnectedUser()).thenReturn(user);
         when(control.current()).thenReturn(RainbowModulationControl.defaults(Instant.EPOCH, null));
-        mockMvc = MockMvcBuilders.standaloneSetup(new UserModulationSettingsController(settings, modulation, control, facade)).build();
+        mockMvc = MockMvcBuilders.standaloneSetup(new UserModulationSettingsController(settings, modulation, control, facade,
+                mock(org.springframework.beans.factory.ObjectProvider.class))).build();
     }
 
     @Test

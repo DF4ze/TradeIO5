@@ -72,7 +72,9 @@ public class UserModulationHistory {
             @AttributeOverride(name = "exposureMax", column = @Column(name = "before_exposure_max")),
             @AttributeOverride(name = "power", column = @Column(name = "before_power")),
             @AttributeOverride(name = "bias", column = @Column(name = "before_bias")),
-            @AttributeOverride(name = "regulationMarginPct", column = @Column(name = "before_margin_pct"))})
+            @AttributeOverride(name = "regulationMarginPct", column = @Column(name = "before_margin_pct")),
+            @AttributeOverride(name = "macroMode", column = @Column(name = "before_macro_mode", length = 16)),
+            @AttributeOverride(name = "macroIntensity", column = @Column(name = "before_macro_intensity"))})
     private ModulationValues before;
 
     @Embedded
@@ -81,6 +83,8 @@ public class UserModulationHistory {
             @AttributeOverride(name = "exposureMax", column = @Column(name = "after_exposure_max")),
             @AttributeOverride(name = "power", column = @Column(name = "after_power")),
             @AttributeOverride(name = "bias", column = @Column(name = "after_bias")),
-            @AttributeOverride(name = "regulationMarginPct", column = @Column(name = "after_margin_pct"))})
+            @AttributeOverride(name = "regulationMarginPct", column = @Column(name = "after_margin_pct")),
+            @AttributeOverride(name = "macroMode", column = @Column(name = "after_macro_mode", length = 16)),
+            @AttributeOverride(name = "macroIntensity", column = @Column(name = "after_macro_intensity"))})
     private ModulationValues after;
 }

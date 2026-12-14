@@ -1,5 +1,8 @@
 package fr.ses10doigts.tradeIO5.model.entity.modulation;
 
+import fr.ses10doigts.tradeIO5.model.enumerate.MacroState;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import fr.ses10doigts.tradeIO5.model.entity.user.StartingProfile;
 import fr.ses10doigts.tradeIO5.service.modulation.ModulationDefaults;
 import jakarta.persistence.Column;
@@ -82,6 +85,15 @@ public class RainbowModulationControl {
     @Column(name = "base_rate_margin_k", nullable = false, precision = 10, scale = 4)
     private BigDecimal baseRateMarginK;
 
+    /** Interrupteur de l'influence macro en live (null => observation). */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "macro_state", length = 16)
+    private MacroState macroState;
+
+    /** Intensité macro maximale autorisée aux utilisateurs, 0..1 (null => défaut). */
+    @Column(name = "macro_intensity_max", precision = 10, scale = 4)
+    private BigDecimal macroIntensityMax;
+
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
@@ -115,6 +127,14 @@ public class RainbowModulationControl {
         caps.put(StartingProfile.DYNAMIC, drawdownCapDynamicPct);
         caps.put(StartingProfile.FULL, drawdownCapFullPct);
         return caps;
+    }
+
+    public MacroState effectiveMacroState() {
+        return macroState == null ? MacroState.OBSERVE : macroState;
+    }
+
+    public double macroIntensityCap() {
+        return macroIntensityMax == null ? ModulationDefaults.MACRO_INTENSITY_MAX_DEFAULT : macroIntensityMax.doubleValue();
     }
 
     private static BigDecimal def(String name) {

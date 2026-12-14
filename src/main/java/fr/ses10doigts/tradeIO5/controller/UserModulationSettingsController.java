@@ -1,5 +1,11 @@
 package fr.ses10doigts.tradeIO5.controller;
 
+import fr.ses10doigts.tradeIO5.model.enumerate.MacroMode;
+import fr.ses10doigts.tradeIO5.model.enumerate.MacroState;
+import fr.ses10doigts.tradeIO5.service.macro.insight.MacroScoreService;
+import org.springframework.beans.factory.ObjectProvider;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import fr.ses10doigts.tradeIO5.model.entity.modulation.RainbowModulationControl;
 import fr.ses10doigts.tradeIO5.model.entity.user.ModulationChangeSource;
 import fr.ses10doigts.tradeIO5.model.entity.user.ModulationValues;
@@ -39,6 +45,7 @@ public class UserModulationSettingsController {
     private final UserModulationService modulationService;
     private final RainbowModulationControlService controlService;
     private final IAuthenticationFacade authenticationFacade;
+    private final ObjectProvider<MacroScoreService> macroScores;
 
     /** Corps du PUT : bande, puissance et biais obligatoires ; {@code regulationMarginPct} facultatif (absent = inchangé). */
     public record ModulationSettingsRequest(Double exposureMin, Double exposureMax, Double power, Double bias, Double regulationMarginPct) {
@@ -89,6 +96,33 @@ public class UserModulationSettingsController {
         UserModulationService.Result saved = modulationService.update(user, request.exposureMin(), request.exposureMax(), request.power(),
                 request.bias(), request.regulationMarginPct());
         return new ModulationSettingsDto(saved.settings(), LimitsDto.of(controlService.current()), saved.profile());
+    }
+
+    /** Influence macro : choix de l'utilisateur, interrupteur et plafond admin, score du jour (nul si indisponible). */
+    public record MacroDto(MacroMode mode, double intensity, MacroState state, double intensityMax, Double score) {
+    }
+
+    public record MacroRequest(MacroMode mode, Double intensity) {
+    }
+
+    @GetMapping("/macro")
+    public MacroDto macro() {
+        return macroDto(settingsService.getModulationSettings(authenticationFacade.getConnectedUser()));
+    }
+
+    @PutMapping("/macro")
+    public MacroDto putMacro(@RequestBody MacroRequest request) {
+        if (request.mode() == null || request.intensity() == null) {
+            throw new IllegalArgumentException("mode et intensity sont obligatoires");
+        }
+        return macroDto(modulationService.updateMacro(authenticationFacade.getConnectedUser(), request.mode(), request.intensity()));
+    }
+
+    private MacroDto macroDto(ModulationSettings settings) {
+        RainbowModulationControl control = controlService.current();
+        MacroScoreService scores = macroScores.getIfAvailable();
+        return new MacroDto(settings.macro().mode(), settings.macro().intensity(), control.effectiveMacroState(),
+                control.macroIntensityCap(), scores == null ? null : scores.scoreFor(LocalDate.now(ZoneOffset.UTC)));
     }
 
     /** Historique des changements de modulation (profil choisi ou paramètre modifié), du plus récent au plus ancien. */

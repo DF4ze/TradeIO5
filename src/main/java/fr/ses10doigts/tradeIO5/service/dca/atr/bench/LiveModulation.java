@@ -1,5 +1,6 @@
 package fr.ses10doigts.tradeIO5.service.dca.atr.bench;
 
+import fr.ses10doigts.tradeIO5.service.modulation.MacroInfluence;
 import fr.ses10doigts.tradeIO5.model.entity.modulation.RainbowModulationControl;
 import fr.ses10doigts.tradeIO5.service.UserTradingSettingsService.ModulationSettings;
 import fr.ses10doigts.tradeIO5.service.modulation.ExposureModulator;
@@ -30,7 +31,21 @@ public final class LiveModulation {
     private final RainbowModulationControl limits;
     private final ExposureLedger exposure;
 
+    private final Double macroScore;
+    private final boolean macroApplied;
+
     public LiveModulation(ModulationSettings settings, RainbowModulationControl limits, ExposureLedger exposure) {
+        this(settings, limits, exposure, null, false);
+    }
+
+    /**
+     * @param macroScore   score macro du jour (-1..+1), nul si indisponible (aucun effet)
+     * @param macroApplied faux = observation : les facteurs sont journalisés mais n'agissent pas
+     */
+    public LiveModulation(ModulationSettings settings, RainbowModulationControl limits, ExposureLedger exposure,
+                          Double macroScore, boolean macroApplied) {
+        this.macroScore = macroScore;
+        this.macroApplied = macroApplied;
         this.settings = settings;
         this.limits = limits;
         this.exposure = exposure;
@@ -62,8 +77,10 @@ public final class LiveModulation {
         Band band = new Band(settings.exposureMin(), settings.exposureMax(), marginPct,
                 limits.getSellBoostMax().doubleValue());
         Factors factors = known ? ExposureModulator.factors(exposure.exposurePct(), band) : new Factors(1.0, 1.0, 0.0, 0.0);
-        double sideBuy = settings.power() * (1.0 + settings.bias());
-        double sideSell = settings.power() * (1.0 - settings.bias());
+        MacroInfluence.Factors macro = settings.macro().factors(macroScore);
+        boolean applyMacro = macroApplied && macroScore != null;
+        double sideBuy = settings.power() * (1.0 + settings.bias()) * (applyMacro ? macro.buy() : 1.0);
+        double sideSell = settings.power() * (1.0 - settings.bias()) * (applyMacro ? macro.sell() : 1.0);
         double productMax = limits.getModulationProductMax().doubleValue();
         double productBuy = Math.min(sideBuy * factors.buyFactor(), productMax);
         double productSell = Math.min(sideSell * factors.sellFactor(), productMax);
@@ -82,6 +99,16 @@ public final class LiveModulation {
         journal.put("signalSellQty", round(signalSellQty));
         journal.put("power", round(settings.power()));
         journal.put("bias", round(settings.bias()));
+        if (settings.macro().active()) {
+            journal.put("macroMode", settings.macro().mode().name());
+            journal.put("macroIntensity", round(settings.macro().intensity()));
+            if (macroScore != null) {
+                journal.put("macroScore", round(macroScore));
+            }
+            journal.put("macroBuy", round(macro.buy()));
+            journal.put("macroSell", round(macro.sell()));
+            journal.put("macroApplied", applyMacro);
+        }
         journal.put("sideBuy", round(sideBuy));
         journal.put("sideSell", round(sideSell));
         journal.put("bandMin", round(settings.exposureMin()));

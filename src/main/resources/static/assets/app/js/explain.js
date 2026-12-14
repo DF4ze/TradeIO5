@@ -10,6 +10,14 @@
   const switchTitle = (m) => m.switch === 'FULL_EXIT' ? 'Switch Bull → Bear : vente de tout le bag' : 'Switch Bear → Bull : rachat d\'une part du cash';
   const switchText = (m) => !TIO.isNum(m.finalAmountUsd) ? 'Bloqué par le plafond de bande' : F.usd(m.finalAmountUsd);
 
+  const MACRO = { BRAKE: 'A · frein', BRAKE_SELL: 'B · frein + vente', SYMMETRIC: 'C · symétrique' };
+  /** Ligne « macro » du journal : mode, score, multiplicateur du côté concerné ; en observation, rien n'est appliqué. */
+  function macroLine(m, sell) {
+    if (!m.macroMode) return null;
+    const hint = (MACRO[m.macroMode] || m.macroMode) + ' · ' + (TIO.isNum(m.macroScore) ? 'score ' + (m.macroScore > 0 ? '+' : '') + F.num(m.macroScore, 2) : 'score indisponible') + (m.macroApplied ? '' : ' · observation : non appliqué');
+    return calc('Influence macro', '× ' + F.num(sell ? m.macroSell : m.macroBuy, 2), hint);
+  }
+
   /** Frise Signal → Modulation → Plafonds → Plan → Exécution → Résultat pour une décision (et le plan du même jour). */
   function pipeline(sym, d, plan) {
     const m = TIO.parseMod(d.modulation);
@@ -23,7 +31,7 @@
     const sSignal = sw ? stage('Signal', switchTitle(m), 'ok') : m ? stage('Signal', buy ? 'Achat de base ' + F.usd(m.signalBuyUsd) : sell ? 'Vente ' + F.qty(m.signalSellQty) + ' ' + sym : 'Aucun signal aujourd\'hui', buy || sell ? 'ok' : '') : stage('Signal', F.dash, 'unknown');
     const sMod = sw ? stage('Modulation', 'Non appliquée à un ordre de switch') : m ? (m.exposureStatus === 'UNKNOWN'
       ? stage('Modulation', 'Exposition inconnue : bande ignorée · × ' + F.num(m.sideBuy, 2) + ' = ' + F.usd(m.modulatedBuyUsd), 'warn')
-      : stage('Modulation', '× ' + F.num(m.sideBuy, 2) + ' (puissance) × ' + F.num(m.bandBuy, 2) + ' (bande) = ' + F.usd(m.modulatedBuyUsd) + (m.productCapped ? ' · produit plafonné' : ''), 'ok')) : stage('Modulation', F.dash, 'unknown');
+      : stage('Modulation', '× ' + F.num(m.sideBuy, 2) + (m.macroApplied ? ' (puissance, biais, macro) × ' : ' (puissance) × ') + F.num(m.bandBuy, 2) + ' (bande) = ' + F.usd(m.modulatedBuyUsd) + (m.productCapped ? ' · produit plafonné' : ''), 'ok')) : stage('Modulation', F.dash, 'unknown');
     let capText = 'Aucun plafond atteint', capKind = 'ok';
     if (d.blockReason) { capText = TIO.blockLabel(d.blockReason); capKind = TIO.statusKind(d.blockReason) === 'unknown' ? 'warn' : TIO.statusKind(d.blockReason); }
     else if (sw && !TIO.isNum(m.finalAmountUsd)) { capText = 'Plafond de bande atteint'; capKind = 'warn'; }
@@ -86,7 +94,8 @@
     if (TIO.modeAtLeast('advanced') && m.signalBuyUsd > 0) {
       out.push(h('div', { class: 'stack' },
         calc('Signal du jour', F.usd(m.signalBuyUsd)),
-        calc('× Puissance et biais', F.num(m.sideBuy, 2), 'puissance ' + F.num(m.power, 2) + ' · biais ' + F.num(m.bias, 2)),
+        calc(m.macroApplied ? '× Puissance, biais et macro' : '× Puissance et biais', F.num(m.sideBuy, 2), 'puissance ' + F.num(m.power, 2) + ' · biais ' + F.num(m.bias, 2)),
+        macroLine(m, false),
         calc('× Facteur de bande', F.num(m.bandBuy, 2), m.exposureStatus === 'UNKNOWN' ? 'exposition inconnue : bande ignorée' : 'exposition ' + (where ? where + ' ' : 'de l\'exchange ') + F.pct(m.exposureBefore, 0) + ' · bande ' + F.pct(m.bandMin, 0) + ' – ' + F.pct(m.bandMax, 0)),
         calc('= Montant modulé', F.usd(m.modulatedBuyUsd), m.productCapped ? 'produit plafonné à ' + F.num(m.productMax, 1) + '×' : null),
         calc('Après plafonds', F.usd(final), m.hardCap ? 'plafond de bande atteint' : 'cash, position, plafonds'),

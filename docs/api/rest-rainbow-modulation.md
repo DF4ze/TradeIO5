@@ -2,8 +2,8 @@
 statut: courant
 sujet: Endpoints REST : limites, modulation, taux de base, actifs admin, optimiseur, retour dans la bande
 vérifié_le: 2026-11-07
-modifié_le: 2026-12-07
-empreinte: 50f53b1d16
+modifié_le: 2026-12-14
+empreinte: 4396fc78cf
 ---
 # Endpoints REST — Modulation, limites, taux de base, nouveaux actifs, retour dans la bande
 
@@ -20,6 +20,8 @@ Les réglages module les quantités des achats/ventes du Rainbow (cf. [`../archi
 | GET / PUT | `/api/admin/return-limits` | ADMIN | `{enabled, maxOrderUsd, maxDayUsd, minLinkValueUsd}` : interrupteur du retour dans la bande (défaut coupé), plafonds dédiés par ordre / par jour et seuil des petits montants (valeur tradable minimale d'un lien, USD, ≥ 0, 0 = aucun filtre ; champ absent au PUT ⇒ inchangé) ; PUT validé (jour ≥ ordre, 400 sinon), journal `LIMITS` cible `execution-return-limits` |
 | GET | `/api/admin/rainbow-modulation` | ADMIN | `{parameters{<nom>{value, defaultValue, min, max}}, updatedAt, updatedBy}` (12 paramètres dont les 4 plafonds de drawdown `drawdownCap{Prudent,Balanced,Dynamic,Full}Pct`, bornes absolues incluses) |
 | PUT | `/api/admin/rainbow-modulation` | ADMIN | Corps = jeu complet `{regulationMarginPct, sellBoostMax, biasMax, powerMin, powerMax, minBandWidthPts, modulationProductMax, autonomyDays, drawdownCapPrudentPct, drawdownCapBalancedPct, drawdownCapDynamicPct, drawdownCapFullPct}` (plafonds en % négatifs, ordre Prudent ≤ Équilibré ≤ Dynamique ≤ Full en amplitude) ⇒ même forme que le GET ; hors bornes ou `powerMin ≤ 1 ≤ powerMax` violé ⇒ 400 `{error}` ; journal `MODULATION` |
+| GET / PUT | `/api/admin/rainbow-modulation/macro` | ADMIN | `{state OFF\|OBSERVE\|ACTIVE, intensityMax, historyFrom, todayScore}` ; PUT `{state, intensityMax}` (0 à 1) ; journal `MODULATION` ([`08d`](../architecture/08d-rainbow-modulation.md#influence-macro)) |
+| GET / PUT | `/api/user/modulation-settings/macro` | authentifié | `{mode OFF\|BRAKE\|BRAKE_SELL\|SYMMETRIC, intensity, state, intensityMax, score}` ; PUT `{mode, intensity}`, intensité au-delà du plafond admin ⇒ 400 |
 | GET | `/api/admin/base-rates` | ADMIN | `{rateMin, rateMax, marginK{value, defaultValue, min, max}, assets[{asset, prudent, balanced, dynamic, full, calibre, dedicated, fallbackAsset}]}` : taux par jour / cash alloué au lien (le front affiche $ pour 1 000 $ = taux × 1 000) ; `calibre` faux = repli BTC « non calibré » (`fallbackAsset` = `BTC`) ; `dedicated` = ligne propre en base |
 | PUT | `/api/admin/base-rates/{asset}` | ADMIN | Corps `{prudent, balanced, dynamic, full}` ⇒ crée / remplace la ligne de l'actif, renvoie l'actif ; taux < 1e-5 ou > 1e-2, ou non croissants Prudent → Full ⇒ 400 `{error}` ; journal `MODULATION` |
 | POST | `/api/admin/base-rates/{asset}/defaults` | ADMIN | BTC / ETH : table de calage réécrite ; autre actif : ligne dédiée supprimée (retour au repli BTC) ; journal `MODULATION` |

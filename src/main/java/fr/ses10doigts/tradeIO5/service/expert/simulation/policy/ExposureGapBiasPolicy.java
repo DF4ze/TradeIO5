@@ -15,7 +15,7 @@ public record ExposureGapBiasPolicy(double gain, double biasMax) implements Modu
         }
         double target = (base.exposureMin() + base.exposureMax()) / 2.0;
         double bias = Math.clamp(gain * (target - state.exposurePct()) / 100.0, -biasMax, biasMax);
-        return new ModulationSettings(base.exposureMin(), base.exposureMax(), base.power(), bias, base.regulationMarginPct());
+        return new ModulationSettings(base.exposureMin(), base.exposureMax(), base.power(), bias, base.regulationMarginPct(), base.macro());
     }
 
     @Override

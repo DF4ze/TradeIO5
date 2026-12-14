@@ -2,12 +2,12 @@
 statut: courant
 sujet: Lecture du marché (BTC + macro) : règles, note, rapport journalier, texte vulgarisé, widgets
 vérifié_le: 2026-12-13
-modifié_le: 2026-12-13
-empreinte: b21dd79b98
+modifié_le: 2026-12-14
+empreinte: 0dbc9f09b3
 ---
 # Lecture du marché
 
-Vérifié le : 2026-12-13 (`service/macro/insight/`, `MarketInsightController`, `MarketReportJob`, `V41__lecture_marche.sql`, `V42__jauges_marche.sql`). Information seule : aucun effet sur les ordres ni sur `riskCursor`. Décision : [`../decisions/architecture-interface.md`](../decisions/architecture-interface.md).
+Vérifié le : 2026-12-13 (`service/macro/insight/`, `MarketInsightController`, `MarketReportJob`, `V41__lecture_marche.sql`, `V42__jauges_marche.sql`). La lecture et le rapport sont informatifs ; seule la jauge Macro peut moduler les quantités du Rainbow ([`08d`](08d-rainbow-modulation.md#influence-macro), jamais via `riskCursor`). Décision : [`../decisions/architecture-interface.md`](../decisions/architecture-interface.md).
 
 ## Règles (`MarketInsightRules`, sans LLM)
 Verdict de bloc -1 / 0 / +1, calculé à chaque lecture. Note = Σ(verdict × poids) / Σ(poids disponibles) ; |note| < 0,2 => neutre. Source en panne => bloc hors note.
@@ -31,7 +31,7 @@ Deux valeurs de -1 (défavorable au BTC) à +1, sans LLM, distinctes de la note.
 | Macro (poids égaux) | VIX 17 → 25 ; taux réel Δ30 j -0,25 → +0,25 pt ; DXY Δ30 j -2 → +2 % ; Nasdaq Δ30 j +6 → -6 % ; S&P 500 Δ30 j +4 → -4 % |
 | Crypto / BTC | dérivés (25), moyenne de : funding -0,02 → 0,04 %, long/short 0,9 → 2, Open Interest Δ7 j ≥ 20 % à funding > 0,01 % => -1 (jamais positif) ; stablecoins (25) Δ7 j +1 → -1 % ; Fear & Greed (20, contrarien) 15 → 85 ; murs (15) déséquilibre +0,5 → -0,5 ; avis YouTube (15) score moyen |
 
-Historique : **Macro** rejouée sur un an à la demande (`macroHistory`, sans stockage, sans regard vers le futur) ; **Crypto** relevée avec le rapport journalier (murs et avis non rejouables). Les deux sont archivées dans `market_report`. Non raccordées au Rainbow ([chantier §4](../known-gaps/rainbow-dca-chantiers-ouverts.md)).
+Historique : **Macro** rejouée sur un an à la demande (`macroHistory`, sans stockage, sans regard vers le futur) ; **Crypto** relevée avec le rapport journalier (murs et avis non rejouables). Les deux sont archivées dans `market_report`. La Crypto n'est pas raccordée au Rainbow ; la Macro l'est via son historique long (`MacroScoreService`).
 
 ## Deux usages du LLM (`MarketPrompts`, niveau `MEDIUM`)
 Le LLM commente les faits calculés ; il ne note pas.

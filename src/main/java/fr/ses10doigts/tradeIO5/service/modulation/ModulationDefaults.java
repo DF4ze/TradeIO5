@@ -111,6 +111,8 @@ public final class ModulationDefaults {
     public static final double NEUTRAL_EXPOSURE_MAX = 100d;
     public static final double NEUTRAL_POWER = 1d;
     public static final double NEUTRAL_BIAS = 0d;
+    /** Plafond par défaut de l'intensité de l'influence macro (réglable par l'admin). */
+    public static final double MACRO_INTENSITY_MAX_DEFAULT = 0.5d;
 
     /** Conversion pourcentage / fraction, mutualisée (bande, marge, retour dans la bande). */
     public static final double PERCENT = 100d;

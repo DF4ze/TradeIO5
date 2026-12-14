@@ -1,5 +1,10 @@
 package fr.ses10doigts.tradeIO5.controller;
 
+import fr.ses10doigts.tradeIO5.model.enumerate.MacroState;
+import fr.ses10doigts.tradeIO5.service.macro.insight.MacroScoreService;
+import org.springframework.beans.factory.ObjectProvider;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import fr.ses10doigts.tradeIO5.model.entity.modulation.RainbowModulationControl;
 import fr.ses10doigts.tradeIO5.security.service.IAuthenticationFacade;
 import fr.ses10doigts.tradeIO5.service.admin.AdminModulationService;
@@ -34,6 +39,7 @@ public class AdminModulationController {
     private final RainbowModulationControlService controlService;
     private final AdminModulationService adminService;
     private final IAuthenticationFacade authenticationFacade;
+    private final ObjectProvider<MacroScoreService> macroScores;
 
     /** Un paramètre : valeur courante, défaut et bornes absolues (incluses). */
     public record ParameterDto(Number value, BigDecimal defaultValue, BigDecimal min, BigDecimal max) {
@@ -71,6 +77,30 @@ public class AdminModulationController {
     @PutMapping
     public ModulationControlDto put(@RequestBody Params request) {
         return ModulationControlDto.of(adminService.update(request, authenticationFacade.getConnectedUser().getUsername()));
+    }
+
+    /** Influence macro : interrupteur, plafond d'intensité, profondeur d'historique et score du jour. */
+    public record MacroDto(MacroState state, double intensityMax, LocalDate historyFrom, Double todayScore) {
+    }
+
+    public record MacroRequest(MacroState state, BigDecimal intensityMax) {
+    }
+
+    @GetMapping("/macro")
+    public MacroDto macro() {
+        return macroDto(controlService.current());
+    }
+
+    @PutMapping("/macro")
+    public MacroDto putMacro(@RequestBody MacroRequest request) {
+        return macroDto(adminService.updateMacro(request.state(), request.intensityMax(),
+                authenticationFacade.getConnectedUser().getUsername()));
+    }
+
+    private MacroDto macroDto(RainbowModulationControl control) {
+        MacroScoreService scores = macroScores.getIfAvailable();
+        return new MacroDto(control.effectiveMacroState(), control.macroIntensityCap(), scores == null ? null : scores.historyFrom(),
+                scores == null ? null : scores.scoreFor(LocalDate.now(ZoneOffset.UTC)));
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

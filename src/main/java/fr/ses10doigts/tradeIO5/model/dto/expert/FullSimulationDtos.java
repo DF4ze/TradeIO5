@@ -40,7 +40,16 @@ public final class FullSimulationDtos {
      */
     public record FullRequest(Long walletId, LocalDate from, LocalDate to, Double cash0, Double exposureMin, Double exposureMax,
                               Double power, Double bias, Double regulationMarginPct, Boolean withCosts, List<LinkOverride> links,
-                              PolicySpec policy, AthCapSpec athCap, ReturnSpec returnRequest) {
+                              PolicySpec policy, AthCapSpec athCap, ReturnSpec returnRequest, String macroMode,
+                              Double macroIntensity) {
+
+        /** Sans surcharge d'influence macro : réglage de l'utilisateur. */
+        public FullRequest(Long walletId, LocalDate from, LocalDate to, Double cash0, Double exposureMin, Double exposureMax,
+                           Double power, Double bias, Double regulationMarginPct, Boolean withCosts, List<LinkOverride> links,
+                           PolicySpec policy, AthCapSpec athCap, ReturnSpec returnRequest) {
+            this(walletId, from, to, cash0, exposureMin, exposureMax, power, bias, regulationMarginPct, withCosts, links, policy,
+                    athCap, returnRequest, null, null);
+        }
 
         /** Sans demande de retour dans la bande. */
         public FullRequest(Long walletId, LocalDate from, LocalDate to, Double cash0, Double exposureMin, Double exposureMax,
@@ -125,7 +134,17 @@ public final class FullSimulationDtos {
                                  Long rainbowDownId) {
     }
 
-    public record ModulationDto(double exposureMin, double exposureMax, double power, double bias, Double regulationMarginPct) {
+    public record ModulationDto(double exposureMin, double exposureMax, double power, double bias, Double regulationMarginPct,
+                                String macroMode, double macroIntensity) {
+    }
+
+    /** Résultat d'une variante d'influence macro sur les mêmes données. {@code avgExposurePct} : moyenne des fins de journée. */
+    public record MacroVariantDto(String mode, double finalValue, double maxDrawdownPct, double avgExposurePct, double boughtUsd,
+                                  double soldUsd, int orders) {
+    }
+
+    /** Score macro aligné sur les jours de la série (nul = indisponible) et comparaison des quatre variantes. */
+    public record MacroResultDto(double intensity, List<Double> scores, List<MacroVariantDto> variants) {
     }
 
     public record ModulationLimitsDto(double regulationMarginPct, double biasMax, double powerMin, double powerMax,
@@ -205,6 +224,13 @@ public final class FullSimulationDtos {
     }
 
     public record FullSimulationResultDto(FullMetaDto meta, FullSeriesDto series, List<FullAssetChartDto> assets,
-                                          List<ResultLineDto> lines, EpisodeReportDto episodes, DrawdownDto drawdown) {
+                                          List<ResultLineDto> lines, EpisodeReportDto episodes, DrawdownDto drawdown,
+                                          MacroResultDto macro) {
+
+        /** Sans influence macro. */
+        public FullSimulationResultDto(FullMetaDto meta, FullSeriesDto series, List<FullAssetChartDto> assets,
+                                       List<ResultLineDto> lines, EpisodeReportDto episodes, DrawdownDto drawdown) {
+            this(meta, series, assets, lines, episodes, drawdown, null);
+        }
     }
 }

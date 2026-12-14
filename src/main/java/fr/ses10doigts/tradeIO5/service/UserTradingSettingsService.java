@@ -1,5 +1,7 @@
 package fr.ses10doigts.tradeIO5.service;
 
+import fr.ses10doigts.tradeIO5.model.enumerate.MacroMode;
+import fr.ses10doigts.tradeIO5.service.modulation.MacroInfluence;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
@@ -30,7 +32,16 @@ public class UserTradingSettingsService {
      * Réglages de modulation d'un utilisateur : exposition min/max en %, puissance (×), biais signé, marge de régulation en %
      * de la largeur de bande ({@code null} = défaut admin).
      */
-    public record ModulationSettings(double exposureMin, double exposureMax, double power, double bias, Double regulationMarginPct) {
+    public record ModulationSettings(double exposureMin, double exposureMax, double power, double bias, Double regulationMarginPct,
+                                     MacroInfluence macro) {
+
+        public ModulationSettings {
+            macro = macro == null ? MacroInfluence.OFF : macro;
+        }
+
+        public ModulationSettings(double exposureMin, double exposureMax, double power, double bias, Double regulationMarginPct) {
+            this(exposureMin, exposureMax, power, bias, regulationMarginPct, MacroInfluence.OFF);
+        }
 
         public ModulationSettings(double exposureMin, double exposureMax, double power, double bias) {
             this(exposureMin, exposureMax, power, bias, null);
@@ -107,7 +118,31 @@ public class UserTradingSettingsService {
             settings.setRegulationMarginPct(regulationMarginPct);
         }
         userTradingSettingsRepository.save(settings);
-        return new ModulationSettings(exposureMin, exposureMax, power, bias, settings.getRegulationMarginPct());
+        return new ModulationSettings(exposureMin, exposureMax, power, bias, settings.getRegulationMarginPct(), macroOf(settings));
+    }
+
+    /** Influence macro (mode + intensité 0..1, plafonnée par l'admin) ; {@link IllegalArgumentException} si hors bornes. */
+    public ModulationSettings setMacro(User user, MacroMode mode, double intensity) {
+        validateMacro(mode, intensity);
+        UserTradingSettings settings = userTradingSettingsRepository.findByUser(user)
+                .orElseGet(() -> UserTradingSettings.builder().user(user).riskCursor(DEFAULT_RISK_CURSOR).build());
+        settings.setMacroMode(mode);
+        settings.setMacroIntensity(intensity);
+        userTradingSettingsRepository.save(settings);
+        return storedOrNeutral(settings);
+    }
+
+    /** Contrôle d'une influence macro contre le plafond admin, sans rien écrire. */
+    public void validateMacro(MacroMode mode, double intensity) {
+        double max = modulationControl.current().macroIntensityCap();
+        if (mode == null || !Double.isFinite(intensity) || intensity < 0 || intensity > max + 1e-9) {
+            throw new IllegalArgumentException("Influence macro : mode obligatoire et intensité dans [0, " + max + "] requise, reçu "
+                    + intensity);
+        }
+    }
+
+    private static MacroInfluence macroOf(UserTradingSettings s) {
+        return new MacroInfluence(s.getMacroMode(), s.getMacroIntensity() == null ? 0.0 : s.getMacroIntensity());
     }
 
     /**
@@ -138,7 +173,8 @@ public class UserTradingSettingsService {
         double biasMax = limits.getBiasMax().doubleValue();
         return new ModulationSettings(min, max,
                 Math.clamp(stored.power(), limits.getPowerMin().doubleValue(), limits.getPowerMax().doubleValue()),
-                Math.clamp(stored.bias(), -biasMax, biasMax), stored.regulationMarginPct() == null ? null : clampMargin(stored.regulationMarginPct()));
+                Math.clamp(stored.bias(), -biasMax, biasMax), stored.regulationMarginPct() == null ? null : clampMargin(stored.regulationMarginPct()),
+                stored.macro().capped(limits.macroIntensityCap()));
     }
 
     private static double clampMargin(double marginPct) {
@@ -166,7 +202,7 @@ public class UserTradingSettingsService {
                 s.getExposureMin() == null ? ModulationDefaults.NEUTRAL_EXPOSURE_MIN : s.getExposureMin(),
                 s.getExposureMax() == null ? ModulationDefaults.NEUTRAL_EXPOSURE_MAX : s.getExposureMax(),
                 s.getPower() == null ? ModulationDefaults.NEUTRAL_POWER : s.getPower(),
-                s.getBias() == null ? ModulationDefaults.NEUTRAL_BIAS : s.getBias(), s.getRegulationMarginPct());
+                s.getBias() == null ? ModulationDefaults.NEUTRAL_BIAS : s.getBias(), s.getRegulationMarginPct(), macroOf(s));
     }
 
     private static void validate(RainbowModulationControl limits, double exposureMin, double exposureMax, double power,

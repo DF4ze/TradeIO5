@@ -6,7 +6,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** Les cinq réglages de modulation d'un utilisateur à un instant donné (instantané d'historique). */
+/** Les réglages de modulation d'un utilisateur à un instant donné (instantané d'historique). */
 @Embeddable
 @Getter
 @Setter
@@ -20,4 +20,6 @@ public class ModulationValues {
     private Double bias;
     /** Marge de régulation effective (% de la largeur de bande) au moment du changement. */
     private Double regulationMarginPct;
+    private String macroMode;
+    private Double macroIntensity;
 }

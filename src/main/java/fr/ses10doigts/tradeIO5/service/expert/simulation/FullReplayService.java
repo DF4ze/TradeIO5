@@ -1,5 +1,7 @@
 package fr.ses10doigts.tradeIO5.service.expert.simulation;
 
+import fr.ses10doigts.tradeIO5.model.enumerate.MacroMode;
+import fr.ses10doigts.tradeIO5.service.modulation.MacroInfluence;
 import fr.ses10doigts.tradeIO5.model.dto.expert.EpisodeDtos;
 import fr.ses10doigts.tradeIO5.model.dto.market.MarketData;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.AssetAffectation;
@@ -131,7 +133,7 @@ public class FullReplayService {
     private record Setup(Request req, List<String> notes, List<LinkData> links, LocalDate from, LocalDate to,
                          ModulationSettings settings, boolean overridden, RainbowModulationControl limits, Long walletId,
                          LocalDate firstDay, LocalDate lastDay, double cash0, Map<LocalDate, ModulationSettings> settingsByDay,
-                         List<MultiLinkReplayEngine.Link> engineLinks, int bindingCount) {
+                         List<MultiLinkReplayEngine.Link> engineLinks, int bindingCount, Map<LocalDate, Double> macroScores) {
     }
 
     private Setup setup(User user, Request request) {
@@ -187,7 +189,7 @@ public class FullReplayService {
         List<MultiLinkReplayEngine.Link> engineLinks = links.stream()
                 .map(l -> new MultiLinkReplayEngine.Link(l.slot(), l.signal(), l.qty0())).toList();
         return new Setup(req, notes, links, from, to, settings, overridden, limits, walletId, firstDay, lastDay, cash0,
-                settingsByDay, engineLinks, bindings.size());
+                settingsByDay, engineLinks, bindings.size(), recordedMacroScores(allRuns));
     }
 
     @Transactional(readOnly = true)
@@ -210,9 +212,11 @@ public class FullReplayService {
         List<MultiLinkReplayEngine.Link> engineLinks = su.engineLinks();
         int bindingCount = su.bindingCount();
         MultiLinkReplayEngine.Result free = MultiLinkReplayEngine.run(new MultiLinkReplayEngine.Input(engineLinks, cash0, settings,
-                limits, settingsByDay, Map.of(), Map.of(), Map.of(), null, null, null, null, req.returnReplay()));
+                limits, settingsByDay, Map.of(), Map.of(), Map.of(), null, null, null, null, req.returnReplay())
+                .withMacroScores(su.macroScores()));
         MultiLinkReplayEngine.Result pinnedResult = MultiLinkReplayEngine.run(new MultiLinkReplayEngine.Input(engineLinks, cash0,
-                settings, limits, settingsByDay, pinned, Map.of(), Map.of(), null, null, null, null, req.returnReplay()));
+                settings, limits, settingsByDay, pinned, Map.of(), Map.of(), null, null, null, null, req.returnReplay())
+                .withMacroScores(su.macroScores()));
 
         Map<String, Integer> causes = new LinkedHashMap<>();
         List<ParityReport.Row> rows = new ArrayList<>();
@@ -253,7 +257,8 @@ public class FullReplayService {
         log.info("Parité rejeu wallet={} ({} lien(s)) : {}/{} jours-liens identiques (décision), {} inexpliqués", walletId,
                 links.size(), totalPinned.matching(), totalPinned.compared(), totalPinned.unexplained());
         ParityReport.CostReport costReport = req.withCosts()
-                ? costReport(user, links, engineLinks, cash0, settings, limits, settingsByDay, pinned, notes, req.returnReplay()) : null;
+                ? costReport(user, links, engineLinks, cash0, settings, limits, settingsByDay, pinned, notes, req.returnReplay(),
+                        su.macroScores()) : null;
         return new ParityReport(walletId, firstDay, lastDay, cash0, totalPinned, totalFree, pinnedResult.finalValue(),
                 pinnedResult.fixedFinalValue(), ACCEPTANCE_PCT, accepted, reports, rows, causes, notes, costReport);
     }
@@ -270,12 +275,14 @@ public class FullReplayService {
                                                double cash0, ModulationSettings settings, RainbowModulationControl limits,
                                                Map<LocalDate, ModulationSettings> settingsByDay,
                                                Map<LocalDate, MultiLinkReplayEngine.Pin> pinned, List<String> notes,
-                                               MultiLinkReplayEngine.ReturnReplay returnReplay) {
+                                               MultiLinkReplayEngine.ReturnReplay returnReplay,
+                                               Map<LocalDate, Double> macroScores) {
         try {
             ReplayCostsFactory.Built built = buildCosts(links);
             OrderReplay.Schedule schedule = built.schedule();
             MultiLinkReplayEngine.Result costed = MultiLinkReplayEngine.run(new MultiLinkReplayEngine.Input(engineLinks, cash0,
-                    settings, limits, settingsByDay, pinned, Map.of(), Map.of(), built.costs(), null, null, null, returnReplay));
+                    settings, limits, settingsByDay, pinned, Map.of(), Map.of(), built.costs(), null, null, null, returnReplay)
+                    .withMacroScores(macroScores));
             List<ParityReport.Row> rows = new ArrayList<>();
             int plans = 0;
             int outcomeOk = 0;
@@ -342,7 +349,7 @@ public class FullReplayService {
         }
         MultiLinkReplayEngine.Result result = MultiLinkReplayEngine.run(new MultiLinkReplayEngine.Input(su.engineLinks(), su.cash0(),
                 su.settings(), su.limits(), su.settingsByDay(), Map.of(), Map.of(), Map.of(), costs, null, null, null,
-                su.req().returnReplay()));
+                su.req().returnReplay()).withMacroScores(su.macroScores()));
         notes.add("Rejeu libre (wallet simulé en continu) " + (costs == null ? "sans" : "avec") + " frais ; PnL au prix moyen pondéré, "
                 + "position d'ouverture valorisée au cours du 1er jour de la plage ; actifs détenus sans lien exclus.");
         List<EpisodeTimeline.AssetSeries> series = EpisodeSeries.build(result, su.engineLinks());
@@ -468,6 +475,35 @@ public class FullReplayService {
         return pins;
     }
 
+    /** Influence macro réellement appliquée d'après le journal (observation ou absente => aucune). */
+    private static MacroInfluence macroOf(com.fasterxml.jackson.databind.JsonNode n) {
+        if (!n.path("macroApplied").asBoolean(false) || !n.hasNonNull("macroMode") || !n.hasNonNull("macroIntensity")) {
+            return MacroInfluence.OFF;
+        }
+        return new MacroInfluence(MacroMode.valueOf(n.get("macroMode").asText()), n.get("macroIntensity").asDouble());
+    }
+
+    /** Score macro appliqué jour par jour, lu dans le journal du bloc live. */
+    private static Map<LocalDate, Double> recordedMacroScores(List<RainbowLiveBindingRun> runs) {
+        com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        Map<LocalDate, Double> scores = new HashMap<>();
+        for (RainbowLiveBindingRun run : runs) {
+            String json = run.getLive().getModulation();
+            if (json == null) {
+                continue;
+            }
+            try {
+                com.fasterxml.jackson.databind.JsonNode n = mapper.readTree(json);
+                if (n.path("macroApplied").asBoolean(false) && n.hasNonNull("macroScore")) {
+                    scores.put(run.getDay(), n.get("macroScore").asDouble());
+                }
+            } catch (java.io.IOException e) {
+                log.warn("Parité : journal de modulation illisible le {} : {}", run.getDay(), e.getMessage());
+            }
+        }
+        return scores;
+    }
+
     /** Réglages de modulation par jour d'après le journal du bloc live ; jours sans journal : dernier connu (le 1er connu avant). */
     private static Map<LocalDate, ModulationSettings> recordedSettings(List<RainbowLiveBindingRun> runs, ModulationSettings fallback) {
         com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
@@ -482,7 +518,7 @@ public class FullReplayService {
                 if (n.hasNonNull("bandMin") && n.hasNonNull("bandMax") && n.hasNonNull("power") && n.hasNonNull("bias")) {
                     parsed.put(run.getDay(), new ModulationSettings(n.get("bandMin").asDouble(), n.get("bandMax").asDouble(),
                             n.get("power").asDouble(), n.get("bias").asDouble(),
-                            n.hasNonNull("marginPct") ? n.get("marginPct").asDouble() : fallback.regulationMarginPct()));
+                            n.hasNonNull("marginPct") ? n.get("marginPct").asDouble() : fallback.regulationMarginPct(), macroOf(n)));
                 }
             } catch (java.io.IOException e) {
                 log.warn("Parité : journal de modulation illisible le {} : {}", run.getDay(), e.getMessage());

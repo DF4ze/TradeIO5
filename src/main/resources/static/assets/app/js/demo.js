@@ -292,6 +292,7 @@
       if (p === '/api/user/ui-prefs/home.layout') { if (!homeLayout) throw new TIO.ApiError(404, 'Aucune préférence'); return { key: 'home.layout', value: homeLayout }; }
       if (p === '/api/user/notifications/preferences') return notificationMatrix();
       if (p === '/api/user/modulation-settings') return modulation;
+      if (p === '/api/user/modulation-settings/macro') return { mode: 'OFF', intensity: 0, state: 'OBSERVE', intensityMax: 0.5, score: -0.4 };
       if (p === '/api/user/modulation-settings/history') return [
         { at: new Date(Date.now() - 2 * 86400000).toISOString(), source: 'MANUAL', profileBefore: 'BALANCED', profileAfter: 'CUSTOM',
           before: { exposureMin: 30, exposureMax: 70, power: 1, bias: 0, regulationMarginPct: 25 }, after: { exposureMin: 20, exposureMax: 80, power: 1.2, bias: 0, regulationMarginPct: 25 } },

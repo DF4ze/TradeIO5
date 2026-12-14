@@ -1,5 +1,6 @@
 package fr.ses10doigts.tradeIO5.service;
 
+import fr.ses10doigts.tradeIO5.model.enumerate.MacroMode;
 import fr.ses10doigts.tradeIO5.model.entity.user.ModulationChangeSource;
 import fr.ses10doigts.tradeIO5.model.entity.user.ModulationValues;
 import fr.ses10doigts.tradeIO5.model.entity.user.StartingProfile;
@@ -58,6 +59,18 @@ public class UserModulationService {
         return new Result(StartingProfile.CUSTOM, saved);
     }
 
+    /** Influence macro : historisée, mais indépendante du profil (qui ne décrit que la bande d'exposition). */
+    @Transactional
+    public ModulationSettings updateMacro(User user, MacroMode mode, double intensity) {
+        ModulationSettings before = tradingSettings.getModulationSettings(user);
+        ModulationSettings saved = tradingSettings.setMacro(user, mode, intensity);
+        if (!before.macro().equals(saved.macro())) {
+            StartingProfile profile = profileOf(user);
+            record(user, ModulationChangeSource.MANUAL, profile, profile, before, saved);
+        }
+        return saved;
+    }
+
     /** Choix d'un profil : pose sa bande (puissance, biais et marge conservés). {@code CUSTOM} ne se choisit pas. */
     @Transactional
     public Result applyProfile(User user, StartingProfile profile) {
@@ -104,7 +117,8 @@ public class UserModulationService {
     }
 
     private ModulationValues values(ModulationSettings s) {
-        return new ModulationValues(s.exposureMin(), s.exposureMax(), s.power(), s.bias(), margin(s));
+        return new ModulationValues(s.exposureMin(), s.exposureMax(), s.power(), s.bias(), margin(s), s.macro().mode().name(),
+                s.macro().intensity());
     }
 
     private void record(User user, ModulationChangeSource source, StartingProfile profileBefore, StartingProfile profileAfter,

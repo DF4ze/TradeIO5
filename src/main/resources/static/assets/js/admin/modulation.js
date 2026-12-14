@@ -93,8 +93,31 @@
     byId('adm-mod-meta').textContent = dto.updatedBy ? 'Dernière modification : ' + core.fmtDate(dto.updatedAt) + ' par ' + dto.updatedBy : '';
   }
 
+  /* Influence de la jauge Macro : hors du jeu de paramètres ci-dessus, son propre enregistrement. */
+  function renderMacro(dto) {
+    let box = byId('adm-macro');
+    if (!box) {
+      box = el('div', { id: 'adm-macro', class: 'mt-4' });
+      byId('adm-mod-form').after(box);
+    }
+    const state = el('select', { class: 'form-select', id: 'adm-macro-state' },
+      el('option', { value: 'OFF', text: 'Coupée' }), el('option', { value: 'OBSERVE', text: 'Observation (journalisée, sans effet)' }),
+      el('option', { value: 'ACTIVE', text: 'Active (modifie les ordres réels)' }));
+    state.value = dto.state;
+    const max = el('input', { type: 'number', class: 'form-control', id: 'adm-macro-max', min: 0, max: 1, step: 0.05, value: dto.intensityMax });
+    const save = el('button', { type: 'button', class: 'btn btn-primary mt-2', text: 'Enregistrer l\'influence macro' });
+    save.addEventListener('click', () => run(save, async () => renderMacro(await api('PUT', '/api/admin/rainbow-modulation/macro',
+      { state: state.value, intensityMax: Number(max.value) }))));
+    box.replaceChildren(el('h5', { text: 'Influence macro' }),
+      el('label', { class: 'form-label', for: 'adm-macro-state', text: 'État' }), state,
+      el('label', { class: 'form-label mt-2', for: 'adm-macro-max', text: 'Intensité maximale des utilisateurs (0 à 1)' }), max,
+      el('p', { class: 'adm-mod-range', text: 'Historique depuis ' + (dto.historyFrom || '—') + ' · score du jour ' + (dto.todayScore === null ? 'indisponible' : dto.todayScore) }),
+      save);
+  }
+
   async function load() {
     render(await api('GET', '/api/admin/rainbow-modulation'));
+    renderMacro(await api('GET', '/api/admin/rainbow-modulation/macro'));
   }
 
   function body(useDefaults) {

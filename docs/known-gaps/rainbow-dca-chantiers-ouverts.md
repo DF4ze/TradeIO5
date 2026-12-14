@@ -2,7 +2,7 @@
 statut: gap
 vérifié_le: 2026-12-14
 modifié_le: 2026-12-14
-empreinte: 203ce8528c
+empreinte: 1f704d24aa
 ---
 # Rainbow DCA ATR — chantiers ouverts
 
@@ -21,7 +21,7 @@ Vérifié le : 2026-12-14 (contrôle ciblé code + décisions de Clem). Objectif
 | Candles du signal par lien (D1 natif 720 j, source = exchange du wallet) | fait et en prod (colonnes `live_candle_source` dans `V1__init.sql`, `ONE_TRADING` ajouté par V25) — [`08`](../architecture/08-rainbow-live.md). Reste : affichage page, ATH Trend Mix sur la source du lien — §8bis, [étude](../archive/etudes/etude-source-candles-provider-du-lien.md) |
 | Recréation d'une base (Flyway + initializers) | fait : `V1__init.sql` généré, Flyway actif (baseline V1), défauts créés par les initializers (presets système de base) — [`operations/flyway.md`](../operations/flyway.md). données historiques (`candle`, `etf_flow_snapshot`) sauvegardées chaque semaine et rechargées au démarrage. **Ouvert** : sauvegarde récurrente de la branche décisionnelle (branche en pause) |
 | Bande d'exposition, puissance, biais, onboarding | fait : modulation par lien, Réglages stratégiques, « Ajouter un actif », retour dans la bande (éteint par défaut) — [`08d`](../architecture/08d-rainbow-modulation.md), [`08f`](../architecture/08f-rainbow-retour-bande.md), cf. §3 |
-| Risque macro (`riskCursor`) | non fait — spec V1 §3 |
+| Influence macro | codée, en observation par défaut — §4 |
 | Wallet réel (lecture seule) branché au preset live | fait : connecteurs, bindings, moteur sur vrai cash, page ; lecture OKX et Kraken vérifiée en réel (Home affiche PAXG Kraken) ; reste la bascule preset / `bagPercent` et les cas BLOCKED / UNAVAILABLE en conditions réelles, cf. §5 ; `WalletSnapshot` (branche décisionnelle) non branché — [`decision-to-order-gap.md`](decision-to-order-gap.md) |
 | Exécution d'ordres réels | partiel : exécuteur, audit, kill switch, plafonds faits ; 1ᵉʳ ordre réel OKX (BTC-USDC) et vente via le testeur d'ordre validés, 1ᵉʳ achat réel PAXG sur Kraken (USDC → BTC → PAXG) exécuté depuis la Console, **en prod : mode `LIVE` déverrouillé, crons plan 23:58 / exécution 23:59 UTC actifs, DCA réel quotidien en cours depuis plus d'un mois** (ordres `FILLED` chaque jour dans le journal VPS) — [`../operations/scheduled-jobs.md`](../operations/scheduled-jobs.md), cf. §5c |
 
@@ -41,12 +41,9 @@ Implémenté (back et écrans). Design : l'utilisateur fixe une **bande** `[min,
 
 ## 4. Indicateurs macro et risque macro (à traiter prochainement)
 
-Priorité (Clem, 2026-12-12) : à gérer assez prochainement — implémentation et raccordement des indicateurs macro.
-
-- Existant : indicateurs / opinions macro dans la branche décisionnelle (DXY, SP500, NASDAQ, ETF flow…), calendrier macro (MCP + modulation de confidence), non raccordés au Rainbow ([`05-external-providers.md`](../architecture/05-external-providers.md)).
-- Jauges Macro et Crypto/BTC (-1 → +1) calculées et archivées, en observation ([`17`](../architecture/17-lecture-marche.md#jauges-continues-marketgauges)).
-- À faire : compléter les indicateurs manquants (ETF flow, calendrier), choisir la ou les jauges et le sens de l'effet (frein à l'achat seul ou aussi vente), raccordement au Rainbow via `riskCursor` (0-10, persisté, orphelin) ; émetteur `MACRO_EVENT` ([notifications](notifications.md)). Design : [spec V1 §3](../etudes/spec-rainbow-v1-trend-global-exposition-risque-macro.md).
-- Inventaire des sources, historique disponible et périmètre V1 : [étude macro](../etudes/etude-macro-score-risque.md).
+- Fait : jauge Macro raccordée au Rainbow et au simulateur ([`08d`](../architecture/08d-rainbow-modulation.md#influence-macro)).
+- À faire : mesurer Off / A / B / C à exposition égale avant de passer en `ACTIVE` ; calibrer les bornes de la jauge ; alarme Docteur si le score est indisponible ; juger la lecture sur PAXG (pensée pour le BTC) ; ETF flow et calendrier dans la jauge ; émetteur `MACRO_EVENT` ([notifications](notifications.md)). `riskCursor` reste orphelin.
+- Inventaire des sources, historique disponible et périmètre V1 : [étude macro](../etudes/etude-macro-score-risque.md) ; [impacts du raccordement](../etudes/etude-raccordement-macro-rainbow.md).
 
 ## 5. Wallet réel et exécution
 

@@ -9,4 +9,9 @@ import java.util.List;
 public interface YahooFinanceHistoryProvider {
 
     List<DailyPoint> fetchYear(ApiCredentialDTO credential, String symbol);
+
+    /** Idem sur une plage Yahoo ({@code 1y}, {@code 10y}...). */
+    default List<DailyPoint> fetchRange(ApiCredentialDTO credential, String symbol, String range) {
+        return fetchYear(credential, symbol);
+    }
 }

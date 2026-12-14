@@ -8,7 +8,7 @@
 
   TIO.start(function (root) {
     if (TIO.demo) { TIO.mount(root, ui.pageHeader('Espace Expert'), ui.empty('Pas de démo', "L'Espace Expert n'a pas de mode démo.")); return; }
-    const st = { def: null, walletId: null, cash: '', min: '', max: '', power: '', bias: '', margin: '', costs: true, presets: {}, links: {}, range: { mode: '24m', from: null, to: null }, res: null, lastKey: null, job: null, rangeSeq: 0, rangeTimer: null, rangeBusy: false, rangePending: null };
+    const st = { def: null, walletId: null, cash: '', min: '', max: '', power: '', bias: '', margin: '', macroMode: '', macroPct: '', costs: true, presets: {}, links: {}, range: { mode: '24m', from: null, to: null }, res: null, lastKey: null, job: null, rangeSeq: 0, rangeTimer: null, rangeBusy: false, rangePending: null };
     const formBox = h('div', { class: 'stack' }), statusBox = h('div', { class: 'stack' }), resBox = h('div', { class: 'stack' }), rangeBox = h('div');
     const tableBox = h('div', { class: 'stack' });
     const assetBar = h('div', { class: 'row' }), rbBox = h('div', { class: 'xchart' }), paramBox = h('div', { class: 'stack' });
@@ -24,6 +24,7 @@
       const rp = X.rangeParams(st.range);
       const full = { walletId: st.walletId, from: rp.from, to: rp.to, cash0: num(st.cash), exposureMin: num(st.min), exposureMax: num(st.max), power: num(st.power),
         bias: num(st.bias), regulationMarginPct: num(st.margin), withCosts: st.costs,
+        macroMode: st.macroMode || null, macroIntensity: num(st.macroPct) === null ? null : num(st.macroPct) / 100,
         links: Object.keys(st.links).map((id) => ({ bindingId: Number(id), enabled: st.links[id].enabled, baseAmount: num(st.links[id].baseAmount), bagPercent: num(st.links[id].bagPercent),
           trendPresetId: pid(st.links[id], 'trend'), rainbowUpId: pid(st.links[id], 'up'), rainbowDownId: pid(st.links[id], 'down') })) };
       return { type: 'FULL', full };
@@ -58,6 +59,9 @@
         i.addEventListener('change', () => { s[key] = i.value; touch(); });
         return i;
       };
+      const macro = h('select', { 'aria-label': 'Influence macro' }, [['', 'Mon réglage'], ['OFF', 'Off'], ['BRAKE', 'A · Frein achat'], ['BRAKE_SELL', 'B · Frein + vente'], ['SYMMETRIC', 'C · Symétrique']].map((o) => h('option', { value: o[0] }, o[1])));
+      macro.value = st.macroMode;
+      macro.addEventListener('change', () => { st.macroMode = macro.value; touch(); });
       const links = d.links.map((l) => {
         const s = st.links[l.bindingId];
         const on = h('input', { type: 'checkbox', checked: s.enabled, disabled: !l.usable });
@@ -83,6 +87,8 @@
           field('Puissance', 'power', String(m.power), lim ? 'Entre ' + lim.powerMin + ' et ' + lim.powerMax : null, 'Multiplicateur global des quantités demandées par le Rainbow (1 = neutre). Au-dessus de 1 : achats et ventes amplifiés ; en dessous : réduits. Borné par les limites admin.'),
           field('Biais', 'bias', String(m.bias), lim ? '± ' + lim.biasMax : null, "Penche vers l'achat (+) ou la vente (−) : achats × (1 + biais), ventes × (1 − biais). 0 = neutre. Borné par les limites admin."),
           field('Marge de régulation (%)', 'margin', m.regulationMarginPct === null || m.regulationMarginPct === undefined ? String(lim ? lim.regulationMarginPct : '') : String(m.regulationMarginPct), null, "Zone de transition à l'intérieur de chaque borne, en % de la largeur de la bande. La modulation y monte progressivement ; hors zone, quantités du signal inchangées. Vide = défaut admin."),
+          ui.field(ui.labelTip('Influence macro', 'Effet de la jauge Macro sur les quantités. Dès qu\'un mode est actif, le résultat compare Off, A, B et C à la même intensité.'), macro, m.macroMode && m.macroMode !== 'OFF' ? 'Mon réglage : ' + m.macroMode : 'Mon réglage : Off'),
+          field('Intensité macro (%)', 'macroPct', String(Math.round((m.macroIntensity || 0) * 100)), 'Ex. 50'),
         )),
         h('fieldset', { class: 'xgroup' }, h('legend', null, 'Liens & jeu de réglages'),
         h('div', { class: 'scroll-x' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, [['Actif'], ['Lien', 'Affectation jouée par le lien et source des bougies.'], ['Prio', "Priorité du lien : les liens du wallet sont servis par priorité croissante (1 d'abord) et se partagent le cash et l'exposition."], ['Trend', "Preset Trend joué par ce lien dans la simulation (définit le régime UP/DOWN). Par défaut : celui de l'Affectation du lien."], ['Rainbow UP', "Jeu Rainbow joué en régime UP (haussier). Par défaut : celui de l'Affectation du lien."], ['Rainbow DOWN', "Jeu Rainbow joué en régime DOWN (baissier). Par défaut : celui de l'Affectation du lien."], ['Montant de base', "Montant d'achat de référence du lien, en USDC. Vide = montant du preset Rainbow. Met les achats à l'échelle ; les ventes n'en dépendent pas."], ['Bag %', 'Part de la position réelle que TradeIO peut gérer (0–100 %). Les ventes sont plafonnées à cette part.'], ['']].map((t) => h('th', null, t[1] ? ui.labelTip(t[0], t[1]) : t[0])))), h('tbody', null, links)))));
@@ -99,7 +105,7 @@
       st.job = X.simulate(b, {
         onProgress: (t, pct) => TIO.mount(prog, t + ' ' + pct + ' %', ui.bar(pct)),
         onDone: (res) => { st.job = null; setIdle(); TIO.mount(statusBox); st.res = res; st.lastKey = k; stale.hidden = true; btn.textContent = 'Relancer'; showResult(res);
-          X.memory.set('FULL', st.walletId, '', { range: st.range, cash: st.cash, min: st.min, max: st.max, power: st.power, bias: st.bias, margin: st.margin, costs: st.costs, links: st.links }); },
+          X.memory.set('FULL', st.walletId, '', { range: st.range, cash: st.cash, min: st.min, max: st.max, power: st.power, bias: st.bias, margin: st.margin, macroMode: st.macroMode, macroPct: st.macroPct, costs: st.costs, links: st.links }); },
         onError: (e) => { st.job = null; setIdle(); TIO.mount(statusBox, h('div', { class: 'banner banner--down', role: 'alert' }, X.errorText(e))); },
       });
     }
@@ -131,7 +137,8 @@
         h('div', { class: 'small muted' }, F.dayLong(m.from) + ' → ' + F.dayLong(m.to) + ' · capital ' + F.usd(m.cash0, 0) + ' · ' + m.links.map((l) => l.asset + ' (' + l.usedSource + ', ' + l.candles + ' bougies)').join(' · ')),
         res.drawdown ? h('div', { class: 'row' }, ddChip) : null,
         warnPanel(m.warnings || []),
-        recapTable(res));
+        recapTable(res),
+        macroBlock(res));
       showAssets(res);
       renderParams(res);
       const paintVerdict = () => {
@@ -170,6 +177,29 @@
       return h('div', { class: 'scroll-x' }, h('table', { class: 'tbl xrecap' },
         h('thead', null, h('tr', null, h('th', null, ''), assets.map((a) => h('th', { class: 'num' }, a)), h('th', { class: 'num xrecap__total' }, 'Total'))),
         h('tbody', null, trs)));
+    }
+
+    // ------------------------------------------------------------ influence macro : quatre variantes et courbe du score
+    const VARIANTS = { OFF: 'Off', BRAKE: 'A · Frein', BRAKE_SELL: 'B · Frein + vente', SYMMETRIC: 'C · Symétrique' };
+    function scoreCurve(scores) {
+      const pts = scores.map((v, i) => (v === null || v === undefined ? null : (i / Math.max(1, scores.length - 1) * 600).toFixed(1) + ',' + (40 - v * 36).toFixed(1))).filter(Boolean);
+      const NS = 'http://www.w3.org/2000/svg';
+      const el = (tag, a) => { const n = document.createElementNS(NS, tag); Object.keys(a).forEach((k) => n.setAttribute(k, a[k])); return n; };
+      const svg = el('svg', { viewBox: '0 0 600 80', width: '100%', height: '80', preserveAspectRatio: 'none', role: 'img', 'aria-label': 'Score macro sur la plage' });
+      svg.append(el('line', { x1: 0, x2: 600, y1: 40, y2: 40, stroke: 'currentColor', 'stroke-opacity': '0.3', 'stroke-dasharray': '4 4' }),
+        el('polyline', { points: pts.join(' '), fill: 'none', stroke: 'currentColor', 'stroke-width': '1.2', 'vector-effect': 'non-scaling-stroke' }));
+      return svg;
+    }
+    function macroBlock(res) {
+      const mc = res.macro;
+      if (!mc) return null;
+      return h('div', { class: 'stack' }, h('h4', null, 'Influence macro · intensité ' + F.pct(mc.intensity * 100, 0)),
+        h('div', { class: 'scroll-x' }, h('table', { class: 'tbl' },
+          h('thead', null, h('tr', null, ['Variante', 'Valeur finale', 'Drawdown max', 'Exposition moyenne', 'Acheté', 'Vendu', 'Ordres'].map((t) => h('th', null, t)))),
+          h('tbody', null, mc.variants.map((v) => h('tr', { class: v.mode === res.meta.modulation.macroMode ? 'is-hl' : '' }, h('td', null, VARIANTS[v.mode]), h('td', { class: 'num' }, F.usd(v.finalValue, 0)),
+            h('td', { class: 'num' }, F.pct(v.maxDrawdownPct, 1)), h('td', { class: 'num' }, F.pct(v.avgExposurePct, 1)), h('td', { class: 'num' }, F.usd(v.boughtUsd, 0)), h('td', { class: 'num' }, F.usd(v.soldUsd, 0)), h('td', { class: 'num' }, v.orders)))))),
+        h('div', { class: 'small muted' }, 'Un frein baisse l\'exposition : comparer les drawdowns à exposition moyenne proche. Score macro (−1 bas, +1 haut) :'),
+        scoreCurve(mc.scores));
     }
 
     // ------------------------------------------------------------ graphique Rainbow de l'actif (même composant que l'onglet Rainbow)
@@ -309,7 +339,7 @@
             deftrend: dt, defup: du, defdown: dd,
             trend: old && has('trend', l.asset, old.trend) ? old.trend : dt, up: old && has('rainbow', l.asset, old.up) ? old.up : du, down: old && has('rainbow', l.asset, old.down) ? old.down : dd };
         });
-        if (mem) { st.range = mem.range || st.range; ['cash', 'min', 'max', 'power', 'bias', 'margin'].forEach((k) => { st[k] = mem[k] || ''; }); st.costs = mem.costs !== false; btn.textContent = 'Relancer'; }
+        if (mem) { st.range = mem.range || st.range; ['cash', 'min', 'max', 'power', 'bias', 'margin', 'macroMode', 'macroPct'].forEach((k) => { st[k] = mem[k] || ''; }); st.costs = mem.costs !== false; btn.textContent = 'Relancer'; }
         else { st.costs = d.withCosts; btn.textContent = 'Simuler'; }
         renderForm();
         TIO.mount(rangeBox, X.rangeControl(st.range, touch));

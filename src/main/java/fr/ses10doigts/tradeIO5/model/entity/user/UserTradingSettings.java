@@ -1,5 +1,6 @@
 package fr.ses10doigts.tradeIO5.model.entity.user;
 
+import fr.ses10doigts.tradeIO5.model.enumerate.MacroMode;
 import fr.ses10doigts.tradeIO5.security.model.User;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -59,6 +60,15 @@ public class UserTradingSettings {
     /** Marge de régulation choisie par l'utilisateur, en % de la largeur de bande ; nulle = défaut admin. */
     @Column(name = "regulation_margin_pct")
     private Double regulationMarginPct;
+
+    /** Effet de la jauge Macro sur les montants (null => aucun). */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "macro_mode", length = 16)
+    private MacroMode macroMode;
+
+    /** Intensité de l'influence macro, 0..1. */
+    @Column(name = "macro_intensity")
+    private Double macroIntensity;
 
     /** Profil de départ choisi à l'onboarding (null => aucun) ; il a posé la bande d'exposition de départ. */
     @Enumerated(EnumType.STRING)
