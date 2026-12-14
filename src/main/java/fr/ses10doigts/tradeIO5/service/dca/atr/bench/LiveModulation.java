@@ -79,8 +79,8 @@ public final class LiveModulation {
         Factors factors = known ? ExposureModulator.factors(exposure.exposurePct(), band) : new Factors(1.0, 1.0, 0.0, 0.0);
         MacroInfluence.Factors macro = settings.macro().factors(macroScore);
         boolean applyMacro = macroApplied && macroScore != null;
-        double sideBuy = settings.power() * (1.0 + settings.bias()) * (applyMacro ? macro.buy() : 1.0);
-        double sideSell = settings.power() * (1.0 - settings.bias()) * (applyMacro ? macro.sell() : 1.0);
+        double sideBuy = settings.power() * (1.0 + settings.bias()) * (applyMacro ? macro.buyFactor() : 1.0);
+        double sideSell = settings.power() * (1.0 - settings.bias()) * (applyMacro ? macro.sellFactor() : 1.0);
         double productMax = limits.getModulationProductMax().doubleValue();
         double productBuy = Math.min(sideBuy * factors.buyFactor(), productMax);
         double productSell = Math.min(sideSell * factors.sellFactor(), productMax);
@@ -105,8 +105,8 @@ public final class LiveModulation {
             if (macroScore != null) {
                 journal.put("macroScore", round(macroScore));
             }
-            journal.put("macroBuy", round(macro.buy()));
-            journal.put("macroSell", round(macro.sell()));
+            journal.put("macroBuy", round(macro.buyFactor()));
+            journal.put("macroSell", round(macro.sellFactor()));
             journal.put("macroApplied", applyMacro);
         }
         journal.put("sideBuy", round(sideBuy));

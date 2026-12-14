@@ -14,7 +14,7 @@ public record MacroInfluence(MacroMode mode, double intensity) {
     }
 
     /** Multiplicateurs appliqués au côté achat et au côté vente. */
-    public record Factors(double buy, double sell) {
+    public record Factors(double buyFactor, double sellFactor) {
     }
 
     public boolean active() {

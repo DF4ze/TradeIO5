@@ -19,8 +19,8 @@ class MacroInfluenceTest {
 
     private static void check(MacroMode mode, Double score, double buy, double sell) {
         MacroInfluence.Factors f = new MacroInfluence(mode, 0.5).factors(score);
-        assertEquals(buy, f.buy(), EPS);
-        assertEquals(sell, f.sell(), EPS);
+        assertEquals(buy, f.buyFactor(), EPS);
+        assertEquals(sell, f.sellFactor(), EPS);
     }
 
     @Test
