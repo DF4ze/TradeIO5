@@ -1,5 +1,6 @@
 package fr.ses10doigts.tradeIO5.service.connector.apiclient;
 
+import fr.ses10doigts.tradeIO5.service.connector.balance.DustFilter;
 import com.sun.net.httpserver.HttpServer;
 import fr.ses10doigts.tradeIO5.model.dto.execution.BookResult;
 import fr.ses10doigts.tradeIO5.model.dto.execution.FeeRate;
@@ -136,7 +137,7 @@ class GateEuReadersTest {
         assertThrows(InstrumentLookupException.class, () -> new GateEuInstrumentListClient().fetchAll(provider(false)));
         assertThrows(InstrumentLookupException.class, () -> new GateEuOrderBookClient().fetchBook(provider(false), "BTC-EUR", 5));
         ApiCredential disabled = ApiCredential.builder().apiKey("k").secretKey("s").webProvider(provider(false)).build();
-        assertThrows(BalanceUnavailableException.class, () -> new GateEuBalanceReader(clock).fetchAvailableBalances(disabled));
+        assertThrows(BalanceUnavailableException.class, () -> new GateEuBalanceReader(clock, DustFilter.NONE).fetchAvailableBalances(disabled));
         assertTrue(received.isEmpty());
     }
 
@@ -171,11 +172,11 @@ class GateEuReadersTest {
     @DisplayName("soldes : available par devise, soldes nuls absents ; 401 => clé refusée")
     void balances() {
         routes.put("/api/v4/spot/accounts", "[{\"currency\":\"btc\",\"available\":\"0.5\",\"locked\":\"0\"},{\"currency\":\"EUR\",\"available\":\"0\"}]");
-        Map<String, BigDecimal> balances = new GateEuBalanceReader(clock).fetchAvailableBalances(cred());
+        Map<String, BigDecimal> balances = new GateEuBalanceReader(clock, DustFilter.NONE).fetchAvailableBalances(cred());
         assertEquals(1, balances.size());
         assertEquals(0, new BigDecimal("0.5").compareTo(balances.get("BTC")));
         status = 401;
-        assertThrows(CredentialRejectedException.class, () -> new GateEuBalanceReader(clock).fetchAvailableBalances(cred()));
+        assertThrows(CredentialRejectedException.class, () -> new GateEuBalanceReader(clock, DustFilter.NONE).fetchAvailableBalances(cred()));
     }
 
     @Test

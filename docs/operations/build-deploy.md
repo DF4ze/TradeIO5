@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-11-25
-modifié_le: 2026-12-04
-empreinte: 60413ba117
+modifié_le: 2026-12-14
+empreinte: 37676b01f2
 ---
 # Gateway d'abord : build, tests, recette, déploiement, VPS
 

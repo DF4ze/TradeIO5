@@ -1,5 +1,6 @@
 package fr.ses10doigts.tradeIO5.service.connector.apiclient;
 
+import fr.ses10doigts.tradeIO5.service.connector.balance.DustFilter;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpServer;
 import fr.ses10doigts.tradeIO5.model.entity.exchange.ApiCredential;
@@ -63,7 +64,7 @@ class KrakenBalanceReaderTest {
             exchange.close();
         });
         server.start();
-        client = new KrakenApiClient(new FixedDomainClock(Instant.parse("2026-10-09T20:00:00Z")));
+        client = new KrakenApiClient(new FixedDomainClock(Instant.parse("2026-10-09T20:00:00Z")), DustFilter.NONE);
     }
 
     @AfterEach

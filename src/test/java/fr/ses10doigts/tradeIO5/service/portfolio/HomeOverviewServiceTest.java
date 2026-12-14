@@ -71,7 +71,8 @@ class HomeOverviewServiceTest {
         when(okx.getAvailableBalances(any())).thenReturn(Map.of("BTC", new BigDecimal("0.5"), "USDT", new BigDecimal("500")));
         when(engine.getDailyDatasetForAsset(eq("BTC"), anyInt(), any(), any())).thenReturn(daily("BTC", 100.0));
         when(transactionRepository.findByWalletOrderByTimestampAsc(any())).thenReturn(List.of());
-        service = new HomeOverviewService(walletRepository, transactionRepository, List.of(kraken, okx), groups, engine,
+        service = new HomeOverviewService(walletRepository, transactionRepository, List.of(kraken, okx),
+                new UsdValuationService(groups, engine, new FixedDomainClock(AT)),
                 new FixedDomainClock(AT));
     }
 

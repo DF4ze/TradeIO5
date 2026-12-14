@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class BalanceCacheManagerTest {
 
     private final FixedDomainClock clock = new FixedDomainClock(Instant.parse("2026-10-09T20:00:00Z"));
-    private final BalanceCacheManager cacheManager = new BalanceCacheManager(clock);
+    private final BalanceCacheManager cacheManager = new BalanceCacheManager(clock, DustFilter.NONE);
     private final AtomicInteger callCount = new AtomicInteger();
     private final Function<ApiCredential, Map<String, BigDecimal>> fetcher = credential -> {
         callCount.incrementAndGet();

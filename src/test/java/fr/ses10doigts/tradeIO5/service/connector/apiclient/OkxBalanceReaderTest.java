@@ -1,5 +1,6 @@
 package fr.ses10doigts.tradeIO5.service.connector.apiclient;
 
+import fr.ses10doigts.tradeIO5.service.connector.balance.DustFilter;
 import com.sun.net.httpserver.HttpServer;
 import fr.ses10doigts.tradeIO5.model.entity.exchange.ApiCredential;
 import fr.ses10doigts.tradeIO5.model.entity.exchange.WebProvider;
@@ -69,7 +70,7 @@ class OkxBalanceReaderTest {
             exchange.close();
         });
         server.start();
-        reader = new OkxBalanceReader(clock);
+        reader = new OkxBalanceReader(clock, DustFilter.NONE);
     }
 
     @AfterEach

@@ -8,6 +8,7 @@ import fr.ses10doigts.tradeIO5.model.entity.exchange.ApiCredential;
 import fr.ses10doigts.tradeIO5.model.enumerate.WebProviderCode;
 import fr.ses10doigts.tradeIO5.model.enumerate.TradeSide;
 import fr.ses10doigts.tradeIO5.service.connector.balance.BalanceCacheManager;
+import fr.ses10doigts.tradeIO5.service.connector.balance.DustFilter;
 import fr.ses10doigts.tradeIO5.service.connector.balance.BalanceUnavailableException;
 import fr.ses10doigts.tradeIO5.service.connector.balance.ReadOnlyBalanceReader;
 import fr.ses10doigts.tradeIO5.service.market.DomainClock;
@@ -35,8 +36,8 @@ public class BinanceApiClient implements ProviderApiClient, ReadOnlyBalanceReade
 
 	private final BalanceCacheManager balanceCacheManager;
 
-	public BinanceApiClient(DomainClock clock) {
-		this.balanceCacheManager = new BalanceCacheManager(clock);
+	public BinanceApiClient(DomainClock clock, DustFilter dustFilter) {
+		this.balanceCacheManager = new BalanceCacheManager(clock, dustFilter);
 	}
 
     @Override

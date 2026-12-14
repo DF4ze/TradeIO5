@@ -1,5 +1,6 @@
 package fr.ses10doigts.tradeIO5.service.connector.apiclient;
 
+import fr.ses10doigts.tradeIO5.service.connector.balance.DustFilter;
 import com.sun.net.httpserver.HttpServer;
 import fr.ses10doigts.tradeIO5.model.entity.exchange.ApiCredential;
 import fr.ses10doigts.tradeIO5.model.entity.exchange.WebProvider;
@@ -23,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 @DisplayName("BinanceApiClient - lecture des soldes disponibles (free)")
 class BinanceBalanceReaderTest {
 
-    private final BinanceApiClient client = new BinanceApiClient(new FixedDomainClock(Instant.parse("2026-10-09T20:00:00Z")));
+    private final BinanceApiClient client = new BinanceApiClient(new FixedDomainClock(Instant.parse("2026-10-09T20:00:00Z")), DustFilter.NONE);
 
     @Test
     @DisplayName("parseFreeBalances : solde 'free' > 0 uniquement")

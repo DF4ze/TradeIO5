@@ -1,6 +1,5 @@
 package fr.ses10doigts.tradeIO5.service.portfolio;
 
-import fr.ses10doigts.tradeIO5.model.dto.market.MarketData;
 import fr.ses10doigts.tradeIO5.model.dto.portfolio.AssetPerformanceDto;
 import fr.ses10doigts.tradeIO5.model.dto.portfolio.HoldingsDto;
 import fr.ses10doigts.tradeIO5.model.dto.portfolio.PnlSummaryDto;
@@ -8,7 +7,6 @@ import fr.ses10doigts.tradeIO5.model.dto.portfolio.PortfolioHistoryDto;
 import fr.ses10doigts.tradeIO5.model.dto.portfolio.PortfolioPointDto;
 import fr.ses10doigts.tradeIO5.model.dto.portfolio.PortfolioSummaryDto;
 import fr.ses10doigts.tradeIO5.model.dto.portfolio.TradeLineDto;
-import fr.ses10doigts.tradeIO5.model.entity.currency.AssetGroup;
 import fr.ses10doigts.tradeIO5.model.entity.currency.Transaction;
 import fr.ses10doigts.tradeIO5.model.entity.currency.Wallet;
 import fr.ses10doigts.tradeIO5.model.enumerate.TradeOrigin;
@@ -18,11 +16,8 @@ import fr.ses10doigts.tradeIO5.repository.TransactionRepository;
 import fr.ses10doigts.tradeIO5.repository.WalletRepository;
 import fr.ses10doigts.tradeIO5.security.model.User;
 import fr.ses10doigts.tradeIO5.service.connector.balance.ReadOnlyBalanceReader;
-import fr.ses10doigts.tradeIO5.service.currency.AssetGroupService;
 import fr.ses10doigts.tradeIO5.service.market.DomainClock;
-import fr.ses10doigts.tradeIO5.service.market.dataset.DailyDataset;
 import fr.ses10doigts.tradeIO5.service.dca.atr.bench.LiveCandleSource;
-import fr.ses10doigts.tradeIO5.service.market.dataset.MarketDatasetEngine;
 import fr.ses10doigts.tradeIO5.model.enumerate.market.MarketDataSource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -30,8 +25,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.math.BigDecimal;
-import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -46,7 +39,6 @@ import java.util.Map;
 import java.util.NavigableMap;
 import java.util.Set;
 import java.util.TreeMap;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -61,38 +53,22 @@ import java.util.stream.Collectors;
 public class HomeOverviewService {
 
     private static final double EPSILON = 1e-12;
-    private static final int D1_LOOKBACK = 720;
     private static final int MAX_TRADES = 300;
-    private static final Duration PRICE_TTL = Duration.ofMinutes(10);
-    private static final Duration PRICE_FAIL_TTL = Duration.ofMinutes(1);
-    /** Devise fiat rencontrée dans l'historique (cotation ou frais) : cours lu sur cette paire, jamais un nœud d'exécution. */
-    private static final String EUR = "EUR";
-    private static final String EUR_PRICE_PAIR = "EURUSDC";
-    /** Stablecoins valorisés au nominal (1 USD), en plus des membres du groupe USD. */
-    private static final Set<String> STABLES = PnlLedger.STABLES;
-
-    private record PriceEntry(Instant at, NavigableMap<LocalDate, Double> closes) {
-    }
-
     private record WalletRead(Wallet wallet, Map<String, Double> quantities) {
     }
 
     private final WalletRepository walletRepository;
     private final TransactionRepository transactionRepository;
     private final Map<WebProviderCode, ReadOnlyBalanceReader> readers;
-    private final AssetGroupService groupService;
-    private final MarketDatasetEngine datasetEngine;
+    private final UsdValuationService valuation;
     private final DomainClock clock;
-    private final Map<String, PriceEntry> priceCache = new ConcurrentHashMap<>();
 
     public HomeOverviewService(WalletRepository walletRepository, TransactionRepository transactionRepository,
-                               List<ReadOnlyBalanceReader> readers, AssetGroupService groupService,
-                               MarketDatasetEngine datasetEngine, DomainClock clock) {
+                               List<ReadOnlyBalanceReader> readers, UsdValuationService valuation, DomainClock clock) {
         this.walletRepository = walletRepository;
         this.transactionRepository = transactionRepository;
         this.readers = readers.stream().collect(Collectors.toMap(ReadOnlyBalanceReader::getProviderCode, Function.identity()));
-        this.groupService = groupService;
-        this.datasetEngine = datasetEngine;
+        this.valuation = valuation;
         this.clock = clock;
     }
 
@@ -102,7 +78,7 @@ public class HomeOverviewService {
         List<Wallet> scope = scope(user, walletId);
         List<HoldingsDto.Unavailable> unavailable = new ArrayList<>();
         List<WalletRead> reads = read(scope, unavailable);
-        Set<String> stables = stableSymbols();
+        Set<String> stables = valuation.stableSymbols();
 
         Map<String, double[]> qty = new LinkedHashMap<>();
         Map<String, List<HoldingsDto.Part>> parts = new HashMap<>();
@@ -113,7 +89,7 @@ public class HomeOverviewService {
             for (Map.Entry<String, Double> e : r.quantities().entrySet()) {
                 String symbol = e.getKey();
                 if (!prices.containsKey(symbol)) {
-                    prices.put(symbol, stables.contains(symbol) ? Double.valueOf(1.0) : latestPrice(symbol, sources.get(symbol)));
+                    prices.put(symbol, stables.contains(symbol) ? Double.valueOf(1.0) : valuation.latestPrice(symbol, sources.get(symbol)));
                 }
                 Double price = prices.get(symbol);
                 qty.computeIfAbsent(symbol, k -> new double[1])[0] += e.getValue();
@@ -210,7 +186,7 @@ public class HomeOverviewService {
 
     private Computation compute(User user, Long walletId) {
         HoldingsDto holdings = holdings(user, walletId);
-        Set<String> stables = stableSymbols();
+        Set<String> stables = valuation.stableSymbols();
         Map<String, List<PnlLedger.Fill>> fills = new HashMap<>();   // "walletId|symbole" -> trades en dollars
         Map<String, Double> invested = new HashMap<>();              // symbole -> achats − ventes
         Map<String, NavigableMap<LocalDate, Double>> closesBy = new HashMap<>();
@@ -307,7 +283,7 @@ public class HomeOverviewService {
         if (stables.contains(sym)) {
             return 1.0;
         }
-        var close = closesBy.computeIfAbsent(sym, q -> closes(q, source == null ? Set.of() : Set.of(source))).floorEntry(day);
+        var close = closesBy.computeIfAbsent(sym, q -> valuation.closes(q, source == null ? Set.of() : Set.of(source))).floorEntry(day);
         return close == null ? null : close.getValue();
     }
 
@@ -318,7 +294,7 @@ public class HomeOverviewService {
         List<Wallet> scope = scope(user, walletId);
         LocalDate today = clock.now().atOffset(ZoneOffset.UTC).toLocalDate();
         List<WalletRead> reads = read(scope, new ArrayList<>());
-        Set<String> stables = stableSymbols();
+        Set<String> stables = valuation.stableSymbols();
 
         Map<String, Double> qty = new HashMap<>();
         reads.forEach(r -> r.quantities().forEach((s, q) -> qty.merge(s, q, Double::sum)));
@@ -326,7 +302,7 @@ public class HomeOverviewService {
         scope.forEach(w -> trades.addAll(transactionRepository.findByWalletOrderByTimestampAsc(w)));
         trades.sort(Comparator.comparing(Transaction::getTimestamp));
 
-        LocalDate floor = today.minusDays(D1_LOOKBACK - 1L);
+        LocalDate floor = today.minusDays(UsdValuationService.D1_LOOKBACK - 1L);
         LocalDate from = period.from(today);
         if (period == PortfolioPeriod.ALL) {
             from = trades.isEmpty() ? today.minusDays(29) : trades.getFirst().getTimestamp().toLocalDate();
@@ -339,7 +315,7 @@ public class HomeOverviewService {
         trades.stream().map(Transaction::getAsset).forEach(symbols::add);
         Map<String, Set<MarketDataSource>> sources = sourcesOf(reads, trades);
         Map<String, NavigableMap<LocalDate, Double>> closes = new HashMap<>();
-        symbols.stream().filter(s -> !stables.contains(s)).forEach(s -> closes.put(s, closes(s, sources.get(s))));
+        symbols.stream().filter(s -> !stables.contains(s)).forEach(s -> closes.put(s, valuation.closes(s, sources.get(s))));
 
         double quoteAdj = 0;   // stable ajouté/retiré par les trades annulés (valeur nominale)
         List<PortfolioPointDto> series = new ArrayList<>();
@@ -409,7 +385,7 @@ public class HomeOverviewService {
     @Transactional(readOnly = true)
     public List<TradeLineDto> transactions(User user, Long walletId) {
         List<TradeLineDto> out = new ArrayList<>();
-        Set<String> stables = stableSymbols();
+        Set<String> stables = valuation.stableSymbols();
         Map<String, NavigableMap<LocalDate, Double>> closesBy = new HashMap<>();
         for (Wallet w : scope(user, walletId)) {
             MarketDataSource source = LiveCandleSource.of(w);
@@ -497,12 +473,6 @@ public class HomeOverviewService {
         return out;
     }
 
-    private Set<String> stableSymbols() {
-        Set<String> s = new HashSet<>(STABLES);
-        s.addAll(groupService.members(AssetGroup.USD));
-        return s;
-    }
-
     private static String exchange(Wallet w) {
         return w.getWebProviderCode() == null ? null : w.getWebProviderCode().name();
     }
@@ -523,50 +493,5 @@ public class HomeOverviewService {
             }
         }
         return out;
-    }
-
-    private Double latestPrice(String symbol, Set<MarketDataSource> sources) {
-        var last = closes(symbol, sources).lastEntry();
-        return last == null ? null : last.getValue();
-    }
-
-    /** Clôtures D1 d'un actif (cache mémoire 10 min ; un échec n'est retenu qu'1 min). */
-    private NavigableMap<LocalDate, Double> closes(String symbol, Set<MarketDataSource> sources) {
-        Instant now = clock.now();
-        PriceEntry cached = priceCache.get(symbol);
-        if (cached != null && Duration.between(cached.at(), now).compareTo(cached.closes().isEmpty() ? PRICE_FAIL_TTL : PRICE_TTL) <= 0) {
-            return cached.closes();
-        }
-        NavigableMap<LocalDate, Double> map = new TreeMap<>();
-        DailyDataset daily = null;
-        try {
-            daily = EUR.equals(symbol)
-                    ? datasetEngine.getDailyDatasetOnPair(symbol, MarketDataSource.BINANCE, EUR_PRICE_PAIR, D1_LOOKBACK, now)
-                    : datasetEngine.getDailyDatasetForAsset(symbol, D1_LOOKBACK, now, null);
-        } catch (RuntimeException e) {
-            log.debug("Accueil : {} non configuré ({}), repli sur l'exchange où il est détenu", symbol, e.getMessage());
-        }
-        // repli : l'actif lu sur un exchange se valorise chez ce même exchange (sans créer de configuration)
-        for (MarketDataSource source : daily == null && sources != null ? sources : Set.<MarketDataSource>of()) {
-            try {
-                daily = datasetEngine.getDailyDatasetOnSource(symbol, source, D1_LOOKBACK, now);
-                break;
-            } catch (RuntimeException e) {
-                log.warn("Accueil : cours D1 indisponibles pour {} sur {} : {}", symbol, source, e.getMessage());
-            }
-        }
-        if (daily != null && daily.dataset() != null && daily.dataset().getMarketDatas() != null) {
-            for (MarketData c : daily.dataset().getMarketDatas()) {
-                BigDecimal close = c.getClose();
-                if (close != null && close.signum() > 0) {
-                    map.put(c.getTimestamp().atOffset(ZoneOffset.UTC).toLocalDate(), close.doubleValue());
-                }
-            }
-        }
-        if (map.isEmpty()) {
-            log.warn("Accueil : cours D1 indisponibles pour {}", symbol);
-        }
-        priceCache.put(symbol, new PriceEntry(now, map));
-        return map;
     }
 }

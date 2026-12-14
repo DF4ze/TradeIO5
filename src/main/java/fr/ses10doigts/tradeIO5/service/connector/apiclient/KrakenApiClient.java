@@ -7,6 +7,7 @@ import fr.ses10doigts.tradeIO5.model.entity.exchange.ApiCredential;
 import fr.ses10doigts.tradeIO5.model.enumerate.TradeSide;
 import fr.ses10doigts.tradeIO5.model.enumerate.WebProviderCode;
 import fr.ses10doigts.tradeIO5.service.connector.balance.BalanceCacheManager;
+import fr.ses10doigts.tradeIO5.service.connector.balance.DustFilter;
 import fr.ses10doigts.tradeIO5.service.connector.balance.BalanceUnavailableException;
 import fr.ses10doigts.tradeIO5.service.connector.balance.CredentialRejectedException;
 import fr.ses10doigts.tradeIO5.service.connector.balance.ReadOnlyBalanceReader;
@@ -34,9 +35,9 @@ public class KrakenApiClient implements ProviderApiClient, ReadOnlyBalanceReader
 
     private static Map<String, WebClient> webClients = new HashMap<>();
 
-    public KrakenApiClient(DomainClock clock) {
+    public KrakenApiClient(DomainClock clock, DustFilter dustFilter) {
         this.clock = clock;
-        this.balanceCacheManager = new BalanceCacheManager(clock);
+        this.balanceCacheManager = new BalanceCacheManager(clock, dustFilter);
     }
 
     private WebClient getClient(ApiCredential credential){

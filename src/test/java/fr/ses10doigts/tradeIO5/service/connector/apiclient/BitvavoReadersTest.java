@@ -1,5 +1,6 @@
 package fr.ses10doigts.tradeIO5.service.connector.apiclient;
 
+import fr.ses10doigts.tradeIO5.service.connector.balance.DustFilter;
 import com.sun.net.httpserver.HttpServer;
 import fr.ses10doigts.tradeIO5.model.dto.execution.BookResult;
 import fr.ses10doigts.tradeIO5.model.dto.execution.FeeRate;
@@ -103,8 +104,8 @@ class BitvavoReadersTest {
     void incomplete() {
         ApiCredential noSecret = ApiCredential.builder().apiKey(KEY).webProvider(provider(true)).build();
         ApiCredential disabled = ApiCredential.builder().apiKey(KEY).secretKey(SECRET).webProvider(provider(false)).build();
-        assertThrows(BalanceUnavailableException.class, () -> new BitvavoBalanceReader(clock).fetchAvailableBalances(noSecret));
-        assertThrows(BalanceUnavailableException.class, () -> new BitvavoBalanceReader(clock).fetchAvailableBalances(disabled));
+        assertThrows(BalanceUnavailableException.class, () -> new BitvavoBalanceReader(clock, DustFilter.NONE).fetchAvailableBalances(noSecret));
+        assertThrows(BalanceUnavailableException.class, () -> new BitvavoBalanceReader(clock, DustFilter.NONE).fetchAvailableBalances(disabled));
         assertThrows(InstrumentLookupException.class, () -> new BitvavoInstrumentListClient().fetchAll(provider(false)));
         assertThrows(InstrumentLookupException.class, () -> new BitvavoOrderBookClient().fetchBook(provider(false), "BTC-EUR", 5));
         assertTrue(received.isEmpty());
@@ -167,7 +168,7 @@ class BitvavoReadersTest {
     @DisplayName("soldes : available > 0 par symbole ; 403 => clé refusée ; erreur HTTP => indisponible")
     void balances() {
         routes.put("/v2/balance", "[{\"symbol\":\"btc\",\"available\":\"0.5\",\"inOrder\":\"0.1\"},{\"symbol\":\"EUR\",\"available\":\"0\",\"inOrder\":\"0\"}]");
-        Map<String, BigDecimal> balances = new BitvavoBalanceReader(clock).fetchAvailableBalances(cred());
+        Map<String, BigDecimal> balances = new BitvavoBalanceReader(clock, DustFilter.NONE).fetchAvailableBalances(cred());
         assertEquals(1, balances.size());
         assertEquals(0, new BigDecimal("0.5").compareTo(balances.get("BTC")));
         assertThrows(CredentialRejectedException.class,

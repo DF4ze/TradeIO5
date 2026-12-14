@@ -1,5 +1,6 @@
 package fr.ses10doigts.tradeIO5.service.connector.apiclient;
 
+import fr.ses10doigts.tradeIO5.service.connector.balance.DustFilter;
 import com.sun.net.httpserver.HttpServer;
 import fr.ses10doigts.tradeIO5.model.dto.execution.BookResult;
 import fr.ses10doigts.tradeIO5.model.dto.execution.FeeRate;
@@ -124,7 +125,7 @@ class RevolutXReadersTest {
     void disabledProviderDoesNothing() {
         assertThrows(InstrumentLookupException.class, () -> new RevolutXInstrumentListClient().fetchAll(provider(false)));
         assertThrows(InstrumentLookupException.class, () -> new RevolutXOrderBookClient().fetchBook(provider(false), "BTC-USD", 5));
-        assertThrows(BalanceUnavailableException.class, () -> new RevolutXBalanceReader(clock).fetchAvailableBalances(cred(false)));
+        assertThrows(BalanceUnavailableException.class, () -> new RevolutXBalanceReader(clock, DustFilter.NONE).fetchAvailableBalances(cred(false)));
         assertTrue(received.isEmpty());
     }
 
@@ -146,7 +147,7 @@ class RevolutXReadersTest {
     void balances() throws Exception {
         routes.put("/api/1.0/balances", "[{\"currency\":\"btc\",\"available\":\"0.5\",\"reserved\":\"0\",\"total\":\"0.5\"},"
                 + "{\"currency\":\"USD\",\"available\":\"0\",\"reserved\":\"1\",\"total\":\"1\"}]");
-        Map<String, BigDecimal> balances = new RevolutXBalanceReader(clock).fetchAvailableBalances(cred(true));
+        Map<String, BigDecimal> balances = new RevolutXBalanceReader(clock, DustFilter.NONE).fetchAvailableBalances(cred(true));
         assertEquals(1, balances.size());
         assertEquals(0, new BigDecimal("0.5").compareTo(balances.get("BTC")));
         Received r = received.getFirst();
@@ -154,14 +155,14 @@ class RevolutXReadersTest {
         assertEquals("/api/1.0/balances", r.path());
         assertTrue(signatureValid(r, ""));
         status = 401;
-        assertThrows(CredentialRejectedException.class, () -> new RevolutXBalanceReader(clock).fetchAvailableBalances(cred(true)));
+        assertThrows(CredentialRejectedException.class, () -> new RevolutXBalanceReader(clock, DustFilter.NONE).fetchAvailableBalances(cred(true)));
     }
 
     @Test
     @DisplayName("clé privée illisible : CredentialRejectedException, aucun appel")
     void badPrivateKey() {
         ApiCredential bad = ApiCredential.builder().apiKey("k").secretKey("pas une clé").webProvider(provider(true)).build();
-        assertThrows(CredentialRejectedException.class, () -> new RevolutXBalanceReader(clock).fetchAvailableBalances(bad));
+        assertThrows(CredentialRejectedException.class, () -> new RevolutXBalanceReader(clock, DustFilter.NONE).fetchAvailableBalances(bad));
         assertTrue(received.isEmpty());
     }
 

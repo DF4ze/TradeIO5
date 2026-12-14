@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-10-27
-modifié_le: 2026-12-13
-empreinte: e6f75808f4
+modifié_le: 2026-12-14
+empreinte: e51093251c
 ---
 # Providers de données externes
 
@@ -85,4 +85,10 @@ Vérifié le : 2026-11-04 (`GateEuRequests`, `GateEu*` sous `service/connector/a
 - Frais : `GET /wallet/fee?currency_pair=` (`maker_fee` / `taker_fee` en fraction ⇒ ×100) ; cache 24 h par `TradingFeeService`.
 - Remplissages : `GET /spot/my_trades` (fenêtres de 30 jours, depuis 2024-01-01 par défaut, pages de 1000, plafond d'appels).
 - Bougies : `GateEuMarketDataApiClient` ([`04-market-data.md`](04-market-data.md)).
+
+## Soldes : filtre des poussières
+
+- Tous les lecteurs de soldes passent par `BalanceCacheManager` (`getAvailableBalances` / `getAllBalances`), qui applique `DustFilter` après la lecture : solde valant **< 1 $** (`UsdDustFilter.THRESHOLD_USD`) sur un exchange => ramené à **zéro** (clé conservée : une lecture de seules poussières n'est pas « vide »). Un nouveau provider en hérite : le filtre est exigé par le constructeur de `BalanceCacheManager`, et `BalanceReaderDustFilterTest` échoue si un lecteur n'utilise pas ce cache.
+- Valorisation : `UsdValuationService` (stables au nominal, sinon dernière clôture D1), partagée avec l'accueil. **Sans cours, le solde est conservé.**
+- Portée : affichage, instantanés de patrimoine et moteur (Rainbow, devis de chemin) voient zéro. `fetchAvailableBalances` (test des clés) reste brut. La synchro des trades garde les actifs à zéro.
 

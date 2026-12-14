@@ -155,11 +155,10 @@ public class TransactionService {
 			// Retrieve pairs from a Balance account
 			Map<String, BigDecimal> allBalances = apiClientService.getAllBalances(wallet);
 			Set<String> pairs = new HashSet<>();
-			for (Map.Entry<String, BigDecimal> bal : allBalances.entrySet()) {
-				if (bal.getValue().compareTo(BigDecimal.ZERO) != 0) {
-					pairs.add(bal.getKey() + "USDC");
-					// pairs.add(bal.getKey() + "USDT");
-				}
+			// poussières comprises (ramenées à zéro) : leurs trades passés doivent rester synchronisés
+			for (String asset : allBalances.keySet()) {
+				pairs.add(asset + "USDC");
+				// pairs.add(asset + "USDT");
 			}
 
 			Optional<LocalDateTime> lastSync = repository.findLastTransactionDateByUserAndWebProvider(credential.getUser(), credential.getWebProvider());

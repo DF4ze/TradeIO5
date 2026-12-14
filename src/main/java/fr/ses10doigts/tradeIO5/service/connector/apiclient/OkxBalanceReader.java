@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import fr.ses10doigts.tradeIO5.model.entity.exchange.ApiCredential;
 import fr.ses10doigts.tradeIO5.model.enumerate.WebProviderCode;
 import fr.ses10doigts.tradeIO5.service.connector.balance.BalanceCacheManager;
+import fr.ses10doigts.tradeIO5.service.connector.balance.DustFilter;
 import fr.ses10doigts.tradeIO5.service.connector.balance.BalanceUnavailableException;
 import fr.ses10doigts.tradeIO5.service.connector.balance.ReadOnlyBalanceReader;
 import fr.ses10doigts.tradeIO5.service.market.DomainClock;
@@ -31,9 +32,9 @@ public class OkxBalanceReader implements ReadOnlyBalanceReader {
     private final DomainClock clock;
     private final BalanceCacheManager balanceCacheManager;
 
-    public OkxBalanceReader(DomainClock clock) {
+    public OkxBalanceReader(DomainClock clock, DustFilter dustFilter) {
         this.clock = clock;
-        this.balanceCacheManager = new BalanceCacheManager(clock);
+        this.balanceCacheManager = new BalanceCacheManager(clock, dustFilter);
     }
 
     @Override

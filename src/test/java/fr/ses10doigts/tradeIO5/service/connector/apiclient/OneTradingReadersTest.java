@@ -1,5 +1,6 @@
 package fr.ses10doigts.tradeIO5.service.connector.apiclient;
 
+import fr.ses10doigts.tradeIO5.service.connector.balance.DustFilter;
 import com.sun.net.httpserver.HttpServer;
 import fr.ses10doigts.tradeIO5.model.dto.execution.BookResult;
 import fr.ses10doigts.tradeIO5.model.dto.execution.FeeRate;
@@ -103,7 +104,7 @@ class OneTradingReadersTest {
         assertThrows(InstrumentLookupException.class, () -> new OneTradingInstrumentListClient().fetchAll(provider(false)));
         assertThrows(InstrumentLookupException.class, () -> new OneTradingOrderBookClient().fetchBook(provider(false), "BTC-USDC", 5));
         ApiCredential disabled = ApiCredential.builder().apiKey("k").webProvider(provider(false)).build();
-        assertThrows(BalanceUnavailableException.class, () -> new OneTradingBalanceReader(clock).fetchAvailableBalances(disabled));
+        assertThrows(BalanceUnavailableException.class, () -> new OneTradingBalanceReader(clock, DustFilter.NONE).fetchAvailableBalances(disabled));
         assertTrue(received.isEmpty());
     }
 
@@ -144,7 +145,7 @@ class OneTradingReadersTest {
         routes.put("/fast/v1/account/balances", """
                 {"account_id":"a","balances":[{"currency_code":"btc","available":"0.5","locked":"0.1"},
                  {"currency_code":"EUR","available":"0","locked":"0"}]}""");
-        Map<String, BigDecimal> balances = new OneTradingBalanceReader(clock).fetchAvailableBalances(cred());
+        Map<String, BigDecimal> balances = new OneTradingBalanceReader(clock, DustFilter.NONE).fetchAvailableBalances(cred());
         assertEquals(1, balances.size());
         assertEquals(0, new BigDecimal("0.5").compareTo(balances.get("BTC")));
         assertEquals("Bearer ot-key", received.getFirst().auth());

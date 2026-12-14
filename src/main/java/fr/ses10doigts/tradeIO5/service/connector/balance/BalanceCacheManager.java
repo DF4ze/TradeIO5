@@ -25,6 +25,7 @@ public class BalanceCacheManager {
     }
 
     private final DomainClock clock;
+    private final DustFilter dustFilter;
 
     private final Map<String, CacheEntry> cacheMap = new ConcurrentHashMap<>();
     /** Un verrou par credential : des lectures concurrentes sont sérialisées (Kraken refuse des nonces arrivés dans le désordre). */
@@ -43,7 +44,7 @@ public class BalanceCacheManager {
                 return entry.balances();
             }
 
-            Map<String, BigDecimal> fresh = fetcher.apply(credential);
+            Map<String, BigDecimal> fresh = dustFilter.apply(fetcher.apply(credential), credential);
             cacheMap.put(key, new CacheEntry(fresh, now));
             return fresh;
         }

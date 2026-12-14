@@ -1,7 +1,7 @@
 ---
 statut: courant
-modifié_le: 2026-12-13
-empreinte: 977a694dc7
+modifié_le: 2026-12-14
+empreinte: e6cf2de0e7
 ---
 # Docteur — diagnostic et alarmes (Admin)
 

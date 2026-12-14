@@ -10,7 +10,8 @@ import java.util.Map;
  * Lecture seule des soldes d'un exchange. Aucune opération d'ordre dans ce contrat (cf. test d'architecture
  * {@code ConnectorNoOrderMethodTest}).
  * <p>
- * Contrat : soldes <b>disponibles</b> par symbole standard (BTC, ETH, USDC...), soldes nuls absents. Toute panne lève
+ * Contrat : soldes <b>disponibles</b> par symbole standard (BTC, ETH, USDC...), soldes nuls absents à la lecture directe ; la lecture avec cache ramène en plus à zéro les
+ * poussières ({@link DustFilter}). Toute panne lève
  * {@link BalanceUnavailableException} ; une map vide signifie uniquement « aucun solde ».
  */
 public interface ReadOnlyBalanceReader {
