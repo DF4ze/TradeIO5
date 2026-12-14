@@ -105,6 +105,17 @@ class OneTradingSpotOrderClientTest {
     }
 
     @Test
+    @DisplayName("submit : amount et price sans zéros de fin (échelle 18 de la base)")
+    void submitBodyWithoutTrailingZeros() throws Exception {
+        response.set("{\"order_id\":\"ord-1\"}");
+        client.submit(cred(), new OrderRequest("BTC-USDC", StepSide.SELL, StepOrderType.LIMIT_IOC,
+                new BigDecimal("0.000230000000000000"), new BigDecimal("47362.970000000000000000"), "tio1abc"));
+        JsonNode body = MAPPER.readTree(received.getFirst().body());
+        assertEquals("0.00023", body.path("amount").asText());
+        assertEquals("47362.97", body.path("price").asText());
+    }
+
+    @Test
     @DisplayName("submit : 401/403 clé refusée, 409 doublon, 422 rejet, 500/429 issue inconnue, corps illisible inconnu")
     void submitErrors() {
         status.set(401);

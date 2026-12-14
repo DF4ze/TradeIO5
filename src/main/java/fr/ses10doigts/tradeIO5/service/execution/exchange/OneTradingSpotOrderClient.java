@@ -171,8 +171,8 @@ public class OneTradingSpotOrderClient implements SpotOrderPort {
         payload.put("instrument_code", OneTradingRequests.nativeCode(request.instId()));
         payload.put("type", "LIMIT");
         payload.put("side", request.side() == StepSide.BUY ? "BUY" : "SELL");
-        payload.put("amount", request.sz().toPlainString());
-        payload.put("price", request.px().toPlainString());
+        payload.put("amount", plain(request.sz()));
+        payload.put("price", plain(request.px()));
         payload.put("client_id", clientId(request.clOrdId()));
         payload.put("time_in_force", "IMMEDIATE_OR_CANCELLED");
         try {
@@ -180,6 +180,11 @@ public class OneTradingSpotOrderClient implements SpotOrderPort {
         } catch (JsonProcessingException e) {
             throw new IllegalStateException("Corps d'ordre non sérialisable", e);
         }
+    }
+
+    /** One Trading compte les zéros de fin dans la précision et rejette l'ordre ({@code Invalid amount precision}). */
+    private static String plain(BigDecimal value) {
+        return value.stripTrailingZeros().toPlainString();
     }
 
     private Reply call(HttpMethod method, ApiCredential credential, String path, String body, String what) {
