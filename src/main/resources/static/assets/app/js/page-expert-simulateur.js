@@ -61,7 +61,16 @@
       };
       const macro = h('select', { 'aria-label': 'Influence macro' }, [['', 'Mon réglage'], ['OFF', 'Off'], ['BRAKE', 'A · Frein achat'], ['BRAKE_SELL', 'B · Frein + vente'], ['SYMMETRIC', 'C · Symétrique']].map((o) => h('option', { value: o[0] }, o[1])));
       macro.value = st.macroMode;
-      macro.addEventListener('change', () => { st.macroMode = macro.value; touch(); });
+      // L'intensité n'agit qu'avec un mode A/B/C : champ grisé sinon, pré-rempli à 50 % si rien n'est réglé.
+      const pct = h('input', { type: 'number', min: 0, max: 100, step: 5, placeholder: String(Math.round((m.macroIntensity || 0) * 100)), value: st.macroPct, 'aria-label': 'Intensité macro (%)' });
+      pct.addEventListener('input', () => { st.macroPct = pct.value; touch(); });
+      const syncMacro = () => { pct.disabled = (st.macroMode || m.macroMode || 'OFF') === 'OFF'; };
+      macro.addEventListener('change', () => {
+        st.macroMode = macro.value; syncMacro();
+        if (!pct.disabled && !st.macroPct && !m.macroIntensity) { st.macroPct = pct.value = '50'; }
+        touch();
+      });
+      syncMacro();
       const links = d.links.map((l) => {
         const s = st.links[l.bindingId];
         const on = h('input', { type: 'checkbox', checked: s.enabled, disabled: !l.usable });
@@ -88,7 +97,7 @@
           field('Biais', 'bias', String(m.bias), lim ? '± ' + lim.biasMax : null, "Penche vers l'achat (+) ou la vente (−) : achats × (1 + biais), ventes × (1 − biais). 0 = neutre. Borné par les limites admin."),
           field('Marge de régulation (%)', 'margin', m.regulationMarginPct === null || m.regulationMarginPct === undefined ? String(lim ? lim.regulationMarginPct : '') : String(m.regulationMarginPct), null, "Zone de transition à l'intérieur de chaque borne, en % de la largeur de la bande. La modulation y monte progressivement ; hors zone, quantités du signal inchangées. Vide = défaut admin."),
           ui.field(ui.labelTip('Influence macro', 'Effet de la jauge Macro sur les quantités. Dès qu\'un mode est actif, le résultat compare Off, A, B et C à la même intensité.'), macro, m.macroMode && m.macroMode !== 'OFF' ? 'Mon réglage : ' + m.macroMode : 'Mon réglage : Off'),
-          field('Intensité macro (%)', 'macroPct', String(Math.round((m.macroIntensity || 0) * 100)), 'Ex. 50'),
+          ui.field('Intensité macro (%)', pct, 'Active avec A, B ou C · plafond admin 50 % par défaut'),
         )),
         h('fieldset', { class: 'xgroup' }, h('legend', null, 'Liens & jeu de réglages'),
         h('div', { class: 'scroll-x' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, [['Actif'], ['Lien', 'Affectation jouée par le lien et source des bougies.'], ['Prio', "Priorité du lien : les liens du wallet sont servis par priorité croissante (1 d'abord) et se partagent le cash et l'exposition."], ['Trend', "Preset Trend joué par ce lien dans la simulation (définit le régime UP/DOWN). Par défaut : celui de l'Affectation du lien."], ['Rainbow UP', "Jeu Rainbow joué en régime UP (haussier). Par défaut : celui de l'Affectation du lien."], ['Rainbow DOWN', "Jeu Rainbow joué en régime DOWN (baissier). Par défaut : celui de l'Affectation du lien."], ['Montant de base', "Montant d'achat de référence du lien, en USDC. Vide = montant du preset Rainbow. Met les achats à l'échelle ; les ventes n'en dépendent pas."], ['Bag %', 'Part de la position réelle que TradeIO peut gérer (0–100 %). Les ventes sont plafonnées à cette part.'], ['']].map((t) => h('th', null, t[1] ? ui.labelTip(t[0], t[1]) : t[0])))), h('tbody', null, links)))));
