@@ -248,7 +248,12 @@ public class MarketDatasetEngine {
      * déduite par {@link ProviderSymbolMapper} ; source non gérée ⇒ {@link NoProviderAvailableException}.
      */
     public DailyDataset getDailyDatasetOnSource(String symbol, MarketDataSource source, int lookBack, Instant endTime) {
-        String providerSymbol = source == null ? null : pairOf(symbol, source);
+        return getDailyDatasetOnPair(symbol, source, source == null ? null : pairOf(symbol, source), lookBack, endTime);
+    }
+
+    /** Comme {@link #getDailyDatasetOnSource}, paire imposée par l'appelant (ex. {@code EURUSDC}). */
+    public DailyDataset getDailyDatasetOnPair(String symbol, MarketDataSource source, String providerSymbol, int lookBack,
+                                              Instant endTime) {
         MarketDataApiClient client = source == null ? null : webClientsBySource.get(source);
         if (providerSymbol == null || client == null) {
             throw new NoProviderAvailableException(symbol, null);

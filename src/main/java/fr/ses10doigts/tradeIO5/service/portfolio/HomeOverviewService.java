@@ -65,6 +65,9 @@ public class HomeOverviewService {
     private static final int MAX_TRADES = 300;
     private static final Duration PRICE_TTL = Duration.ofMinutes(10);
     private static final Duration PRICE_FAIL_TTL = Duration.ofMinutes(1);
+    /** Devise fiat rencontrée dans l'historique (cotation ou frais) : cours lu sur cette paire, jamais un nœud d'exécution. */
+    private static final String EUR = "EUR";
+    private static final String EUR_PRICE_PAIR = "EURUSDC";
     /** Stablecoins valorisés au nominal (1 USD), en plus des membres du groupe USD. */
     private static final Set<String> STABLES = PnlLedger.STABLES;
 
@@ -537,7 +540,9 @@ public class HomeOverviewService {
         NavigableMap<LocalDate, Double> map = new TreeMap<>();
         DailyDataset daily = null;
         try {
-            daily = datasetEngine.getDailyDatasetForAsset(symbol, D1_LOOKBACK, now, null);
+            daily = EUR.equals(symbol)
+                    ? datasetEngine.getDailyDatasetOnPair(symbol, MarketDataSource.BINANCE, EUR_PRICE_PAIR, D1_LOOKBACK, now)
+                    : datasetEngine.getDailyDatasetForAsset(symbol, D1_LOOKBACK, now, null);
         } catch (RuntimeException e) {
             log.debug("Accueil : {} non configuré ({}), repli sur l'exchange où il est détenu", symbol, e.getMessage());
         }

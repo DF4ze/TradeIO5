@@ -54,6 +54,7 @@ public class TranscriptExtractionService {
     }
 
     public static final String INVALID_RESPONSE_ERROR = "llm_response_invalid";
+    private static final int ERROR_REASON_MAX = 255;
 
     /** @return bilan pour le journal des jobs : vidéo ou résumé global en échec (LLM indisponible compris) = erreur. */
     public JobOutcome processPendingVideos() {
@@ -83,18 +84,18 @@ public class TranscriptExtractionService {
                             video.getVideoId(), e.getMessage());
                     continue;
                 }
-                video.setStatus(VideoContentStatus.ERROR);
-                video.setErrorReason(describeError(e));
-                videoContentRepository.save(video);
                 log.error("TranscriptExtractionService: requête refusée pour la vidéo '{}' ({})",
                         video.getTitle(), video.getVideoId(), e);
-            } catch (Exception e) {
-                errors++;
                 video.setStatus(VideoContentStatus.ERROR);
                 video.setErrorReason(describeError(e));
                 videoContentRepository.save(video);
+            } catch (Exception e) {
+                errors++;
                 log.error("TranscriptExtractionService: échec de traitement de la vidéo '{}' ({})",
                         video.getTitle(), video.getVideoId(), e);
+                video.setStatus(VideoContentStatus.ERROR);
+                video.setErrorReason(describeError(e));
+                videoContentRepository.save(video);
             }
         }
 
@@ -200,10 +201,11 @@ public class TranscriptExtractionService {
      * autre erreur de traitement.
      */
     private String describeError(Exception e) {
-        if (e instanceof LlmResponseParsingException) {
-            return INVALID_RESPONSE_ERROR + ": " + e.getMessage();
-        }
-        return "processing_error (" + e.getClass().getSimpleName() + ")"
-                + (e.getMessage() != null ? ": " + e.getMessage() : "");
+        String error = e instanceof LlmResponseParsingException
+                ? INVALID_RESPONSE_ERROR + ": " + e.getMessage()
+                : "processing_error (" + e.getClass().getSimpleName() + ")"
+                        + (e.getMessage() != null ? ": " + e.getMessage() : "");
+        // colonne error_reason : varchar(255), un message plus long ferait échouer le save et tout le run
+        return error.length() <= ERROR_REASON_MAX ? error : error.substring(0, ERROR_REASON_MAX);
     }
 }

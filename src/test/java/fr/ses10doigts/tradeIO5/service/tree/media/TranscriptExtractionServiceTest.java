@@ -150,6 +150,18 @@ class TranscriptExtractionServiceTest {
         verify(videoContentRepository, never()).save(video);
     }
 
+    @Test
+    @DisplayName("Message d'erreur très long -> tronqué à 255 (colonne error_reason), le run continue")
+    void processPendingVideos_truncatesLongErrorReason() {
+        VideoContentEntity video = videoPending("V5");
+        when(videoContentRepository.findByStatusAndPublishedAtAfter(eq(VideoContentStatus.PENDING), any())).thenReturn(List.of(video));
+        when(claimExtractionService.extractClaims(eq(video), any())).thenThrow(new RuntimeException("x".repeat(1000)));
+
+        service.processPendingVideos();
+
+        assertEquals(255, video.getErrorReason().length());
+    }
+
     private static ExtractionResult result(ExtractedClaim... claims) {
         return new ExtractionResult("résumé", List.of(claims), List.of(), List.of(), List.of());
     }

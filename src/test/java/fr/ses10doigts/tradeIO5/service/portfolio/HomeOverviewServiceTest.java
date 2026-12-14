@@ -222,4 +222,17 @@ class HomeOverviewServiceTest {
         var perf = service.assetPerformance(user, 1L);
         assertEquals(8000.0, perf.getFirst().avgBuyPrice(), 1e-9);   // 80 BTC x 100 $ (cours BTC du jour de l'achat)
     }
+
+    @Test
+    @DisplayName("Frais en EUR (achat d'USDC en euros) : convertis au cours EURUSDC, sans provider configuré pour EUR")
+    void eurFeeConvertedWithEurUsdc() {
+        when(engine.getDailyDatasetOnPair(eq("EUR"), eq(MarketDataSource.BINANCE), eq("EURUSDC"), anyInt(), any()))
+                .thenReturn(daily("EURUSDC", 1.1));
+        when(transactionRepository.findByWalletOrderByTimestampAsc(w1)).thenReturn(List.of(Transaction.builder()
+                .asset("USDC").quoteCurrency("EUR").side(TradeSide.BUY).quantity(new BigDecimal("100")).price(new BigDecimal("0.9"))
+                .fee(new BigDecimal("2")).feeCurrency("EUR")
+                .timestamp(LocalDateTime.of(TODAY.minusDays(2), java.time.LocalTime.NOON)).wallet(w1).build()));
+        var trades = service.transactions(user, 1L);
+        assertEquals(2.2, trades.getFirst().feeUsd(), 1e-9);
+    }
 }
