@@ -63,7 +63,7 @@ public class KeyRejectionCheck implements DoctorCheck {
 
     @Override
     public String label() {
-        return "Clés d'exchange à paire générée refusées (révoquées, IP, droits)";
+        return "Validité des clés Revolut X (révocation, IP, droits)";
     }
 
     @Override

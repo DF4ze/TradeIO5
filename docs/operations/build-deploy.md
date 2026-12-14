@@ -17,7 +17,7 @@ empreinte: 60413ba117
 | Lire/écrire fichiers du projet | `device_bash` sur les dossiers connectés |
 | Fichiers hors workspace (`D:\Installs\…`) | `readLocalFile` / `listLocalDir` |
 | Commande locale hors playbook | `execLocalCommand` en dernier recours (approbation Clem) ; si elle revient, la mettre dans le playbook |
-| Base locale | `queryLocalDb` |
+| Base locale / prod (lecture seule) | `queryDb` (`target` = `local` / `vps`) |
 
 Ne pas refaire à la main ce qu'une opération fait déjà (build, envoi, recette, déploiement, contrôles).
 

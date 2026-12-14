@@ -18,9 +18,33 @@
     tab.textContent = n;
   }
 
+  /** Contrôles à un sujet par clé, affichés en une seule brique : checkId → nom de l'unité comptée. */
+  const AGGREGATED = { KEY_REJECTED: 'clés acceptées' };
+  const RANK = ['OK', 'INFO', 'UNKNOWN', 'WARN', 'CRIT'];
+
+  /** Une brique par contrôle agrégé : pire statut, compteur, puis le détail des seuls sujets hors OK. */
+  function aggregate(results) {
+    const groups = new Map();
+    const rows = [];
+    results.forEach((r) => {
+      if (!AGGREGATED[r.checkId]) { rows.push(r); return; }
+      if (!groups.has(r.checkId)) { groups.set(r.checkId, []); rows.push(r.checkId); }
+      groups.get(r.checkId).push(r);
+    });
+    return rows.map((row) => {
+      if (typeof row !== 'string') { return row; }
+      const all = groups.get(row);
+      const bad = all.filter((r) => r.status !== 'OK');
+      const worst = all.reduce((w, r) => (RANK.indexOf(r.status) > RANK.indexOf(w) ? r.status : w), 'OK');
+      const count = (all.length - bad.length) + '/' + all.length + ' ' + AGGREGATED[row];
+      return { family: all[0].family, label: all[0].label, status: worst,
+        message: [count, ...bad.map((r) => r.subject + ' : ' + r.message)].join(' · ') };
+    });
+  }
+
   function renderChecks(box, results, emptyText) {
     const families = new Map();
-    (results || []).forEach((r) => {
+    aggregate(results || []).forEach((r) => {
       if (!families.has(r.family)) { families.set(r.family, []); }
       families.get(r.family).push(r);
     });
