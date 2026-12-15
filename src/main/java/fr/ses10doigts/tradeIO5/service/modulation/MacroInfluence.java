@@ -36,6 +36,7 @@ public record MacroInfluence(MacroMode mode, double intensity) {
             case BRAKE -> new Factors(1.0 - intensity * adverse, 1.0);
             case BRAKE_SELL -> new Factors(1.0 - intensity * adverse, 1.0 + intensity * adverse);
             case SYMMETRIC -> new Factors(1.0 + intensity * s, 1.0 - intensity * s);
+            case CONTRARIAN -> new Factors(1.0 - intensity * s, 1.0 + intensity * s);
             case OFF -> new Factors(1.0, 1.0);
         };
     }

@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-11-07
-modifié_le: 2026-12-14
-empreinte: d4f5022f64
+modifié_le: 2026-12-15
+empreinte: f5086af1e1
 ---
 # Rainbow live — Modulation (admin + utilisateur)
 
@@ -41,6 +41,7 @@ Effet de la [jauge Macro](17-lecture-marche.md#jauges-continues-marketgauges) (s
 | `BRAKE` (A) | ×(1 − k·max(0,−s)) | ×1 |
 | `BRAKE_SELL` (B) | idem A | ×(1 + k·max(0,−s)) |
 | `SYMMETRIC` (C) | ×(1 + k·s) | ×(1 − k·s) |
+| `CONTRARIAN` (D, test, simulateur seul) | ×(1 − k·s) | ×(1 + k·s) |
 
 - **Réglage utilisateur** : `UserTradingSettings.macroMode|macroIntensity` (nuls = sans effet), intensité bornée par le plafond admin ; ne bascule pas le profil sur `CUSTOM`, journalisé dans l'historique de modulation. Sans rapport avec `riskCursor` ni les presets Rainbow.
 - **Interrupteur admin** (`rainbow_modulation_control.macro_state|macro_intensity_max`) : `OFF`, `OBSERVE` (défaut : facteurs journalisés, ordres inchangés), `ACTIVE` ; plafond d'intensité 0,5 par défaut.

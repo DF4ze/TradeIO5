@@ -59,7 +59,7 @@
         i.addEventListener('change', () => { s[key] = i.value; touch(); });
         return i;
       };
-      const macro = h('select', { 'aria-label': 'Influence macro' }, [['', 'Mon réglage'], ['OFF', 'Off'], ['BRAKE', 'A · Frein achat'], ['BRAKE_SELL', 'B · Frein + vente'], ['SYMMETRIC', 'C · Symétrique']].map((o) => h('option', { value: o[0] }, o[1])));
+      const macro = h('select', { 'aria-label': 'Influence macro' }, [['', 'Mon réglage'], ['OFF', 'Off'], ['BRAKE', 'A · Frein achat'], ['BRAKE_SELL', 'B · Frein + vente'], ['SYMMETRIC', 'C · Symétrique'], ['CONTRARIAN', 'D · Contrarien (test)']].map((o) => h('option', { value: o[0] }, o[1])));
       macro.value = st.macroMode;
       // L'intensité n'agit qu'avec un mode A/B/C : champ grisé sinon, pré-rempli à 50 % si rien n'est réglé.
       const pct = h('input', { type: 'number', min: 0, max: 100, step: 5, placeholder: String(Math.round((m.macroIntensity || 0) * 100)), value: st.macroPct, 'aria-label': 'Intensité macro (%)' });
@@ -188,17 +188,8 @@
         h('tbody', null, trs)));
     }
 
-    // ------------------------------------------------------------ influence macro : quatre variantes et courbe du score
-    const VARIANTS = { OFF: 'Off', BRAKE: 'A · Frein', BRAKE_SELL: 'B · Frein + vente', SYMMETRIC: 'C · Symétrique' };
-    function scoreCurve(scores) {
-      const pts = scores.map((v, i) => (v === null || v === undefined ? null : (i / Math.max(1, scores.length - 1) * 600).toFixed(1) + ',' + (40 - v * 36).toFixed(1))).filter(Boolean);
-      const NS = 'http://www.w3.org/2000/svg';
-      const el = (tag, a) => { const n = document.createElementNS(NS, tag); Object.keys(a).forEach((k) => n.setAttribute(k, a[k])); return n; };
-      const svg = el('svg', { viewBox: '0 0 600 80', width: '100%', height: '80', preserveAspectRatio: 'none', role: 'img', 'aria-label': 'Score macro sur la plage' });
-      svg.append(el('line', { x1: 0, x2: 600, y1: 40, y2: 40, stroke: 'currentColor', 'stroke-opacity': '0.3', 'stroke-dasharray': '4 4' }),
-        el('polyline', { points: pts.join(' '), fill: 'none', stroke: 'currentColor', 'stroke-width': '1.2', 'vector-effect': 'non-scaling-stroke' }));
-      return svg;
-    }
+    // ------------------------------------------------------------ influence macro : quatre variantes (la courbe du score est un panneau de expert-chart.js)
+    const VARIANTS = { OFF: 'Off', BRAKE: 'A · Frein', BRAKE_SELL: 'B · Frein + vente', SYMMETRIC: 'C · Symétrique', CONTRARIAN: 'D · Contrarien (test)' };
     function macroBlock(res) {
       const mc = res.macro;
       if (!mc) return null;
@@ -207,8 +198,7 @@
           h('thead', null, h('tr', null, ['Variante', 'Valeur finale', 'Drawdown max', 'Exposition moyenne', 'Acheté', 'Vendu', 'Ordres'].map((t) => h('th', null, t)))),
           h('tbody', null, mc.variants.map((v) => h('tr', { class: v.mode === res.meta.modulation.macroMode ? 'is-hl' : '' }, h('td', null, VARIANTS[v.mode]), h('td', { class: 'num' }, F.usd(v.finalValue, 0)),
             h('td', { class: 'num' }, F.pct(v.maxDrawdownPct, 1)), h('td', { class: 'num' }, F.pct(v.avgExposurePct, 1)), h('td', { class: 'num' }, F.usd(v.boughtUsd, 0)), h('td', { class: 'num' }, F.usd(v.soldUsd, 0)), h('td', { class: 'num' }, v.orders)))))),
-        h('div', { class: 'small muted' }, 'Un frein baisse l\'exposition : comparer les drawdowns à exposition moyenne proche. Score macro (−1 bas, +1 haut) :'),
-        scoreCurve(mc.scores));
+        h('div', { class: 'small muted' }, 'Un frein baisse l\'exposition : comparer les drawdowns à exposition moyenne proche. Courbe du score : panneau « Score macro » des graphiques.'));
     }
 
     // ------------------------------------------------------------ graphique Rainbow de l'actif (même composant que l'onglet Rainbow)

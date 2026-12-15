@@ -34,6 +34,8 @@ class MacroInfluenceTest {
         check(MacroMode.SYMMETRIC, -0.6, 0.7, 1.3);
         check(MacroMode.SYMMETRIC, 0.6, 1.3, 0.7);
         check(MacroMode.SYMMETRIC, null, 1, 1);
+        check(MacroMode.CONTRARIAN, -0.6, 1.3, 0.7);
+        check(MacroMode.CONTRARIAN, 0.6, 0.7, 1.3);
     }
 
     @Test

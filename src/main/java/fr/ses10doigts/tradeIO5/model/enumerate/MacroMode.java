@@ -9,5 +9,7 @@ public enum MacroMode {
     /** B : macro défavorable => achat freiné et vente accentuée. */
     BRAKE_SELL,
     /** C : agit dans les deux sens (macro favorable => achat accentué, vente freinée). */
-    SYMMETRIC
+    SYMMETRIC,
+    /** D (test) : inverse de C — macro défavorable => achat accentué, vente freinée ; macro favorable => l'inverse. */
+    CONTRARIAN
 }

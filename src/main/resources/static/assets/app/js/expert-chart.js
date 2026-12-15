@@ -8,7 +8,7 @@
   const ZONES = ['Extrême bas', 'X2', 'X1', 'X0,5', "Pas d'achat", 'Extrême haut'];
   const TRENDS = ['—', 'UP', 'DOWN'];
   const STATES = ['—', 'UP', 'DOWN', 'RANGE'];
-  const DEFAULTS = { bands: true, markers: true, phases: true, fixed: true, ath: true, bagQty: true, reserve: true, pru: true, panels: { bag: true, pnl: true, expo: true, wallet: true, dd: true, epi: true, score: true, sub: true, raw: true, sma: true }, ols: true };
+  const DEFAULTS = { bands: true, markers: true, phases: true, fixed: true, ath: true, bagQty: true, reserve: true, pru: true, panels: { bag: true, pnl: true, expo: true, wallet: true, dd: true, macro: true, epi: true, score: true, sub: true, raw: true, sma: true }, ols: true };
 
   const PROFILE_LABELS = { PRUDENT: 'Prudent', BALANCED: 'Équilibré', DYNAMIC: 'Dynamique', FULL: 'Full' };
   const SIDE_MIN = 72; // largeur minimale commune des échelles de prix (px)
@@ -278,7 +278,10 @@
       smaT = track('smaT', 'Régime SMA (prix vs SMA ± k × ATR)'), bag = panel('bag', 'Taille du bag : quantité et réserve moon (axe droit) · valeur $ et coût de revient $ (axe gauche) : valeur au-dessus du coût = gain latent', 150),
       pnl = panel('pnl', 'PnL ($ à gauche, % du capital à droite)', 170), expo = panel('expo', 'Exposition ($ à gauche, % du capital à droite)', 160),
       wal = panel('wallet', 'Wallet stratégie vs DCA fixe (USDC)', 200), ddp = panel('dd', 'Drawdown (%) · signalement seul, aucun effet sur les ordres', 140),
+      mac = panel('macro', 'Score macro [−1 défavorable ; +1 favorable]', 120),
       epi = track('epi', 'Épisodes (couleur = PnL · survol = détail de la zone)');
+    mac.series.hist = mac.chart.addHistogramSeries({ priceLineVisible: false, lastValueVisible: false, priceFormat: { type: 'price', precision: 2, minMove: 0.01 },
+      autoscaleInfoProvider: () => ({ priceRange: { minValue: -1, maxValue: 1 } }) });
     (function scoreInfo() {
       const ttl = score.box.querySelector('.xc-title'), txt = h('span', { class: 'xc-ttext' }, ttl.textContent), inf = TIO.ui.info();
       inf.set([
@@ -501,6 +504,7 @@
         sw('Courbe DCA fixe (budget égal)', () => state.fixed, (v) => { state.fixed = v; }, 'rb'),
         sw('Afficher', () => state.panels.pnl, (v) => { state.panels.pnl = v; }, 'rb'));
       place(expo, sw('Afficher', () => state.panels.expo, (v) => { state.panels.expo = v; }, 'wallet'));
+      place(mac, sw('Afficher', () => state.panels.macro, (v) => { state.panels.macro = v; }, 'sim'));
       place(epi, sw('Afficher', () => state.panels.epi, (v) => { state.panels.epi = v; }, 'sim'));
       place(wal, sw('Afficher', () => state.panels.wallet, (v) => { state.panels.wallet = v; }, 'sim'));
       place(ddp, profSel, ddInfo, sw('Afficher', () => state.panels.dd, (v) => { state.panels.dd = v; }, 'sim'));
@@ -581,6 +585,7 @@
       const show = (pn, avail, on) => { pn.box.hidden = !avail; pn.box.classList.toggle('xc-off', !on); };
       show(bag, hasRb, P.bag); show(pnl, hasRb, P.pnl); show(expo, hasWallet, P.expo);
       show(wal, !!walletX, P.wallet); show(ddp, !!(walletX && walletX.drawdown), P.dd); show(epi, !!walletX && epiList.length > 0, P.epi);
+      show(mac, !!(walletX && walletX.macro), P.macro);
       show(score, hasTb, P.score); show(rawT, hasTb, P.raw); show(smaT, hasTb, P.sma);
       regT.box.hidden = !(hasTb && (P.score || P.raw));
       score.series.sub.forEach((q) => q.applyOptions({ visible: hasTb && P.sub }));
@@ -644,6 +649,8 @@
           row('Réalisé', h('span', { class: TIO.sign(cl('realized')) }, F.num(cl('realized'), 0))), row('Potentiel', h('span', { class: TIO.sign(cl('potential')) }, F.num(cl('potential'), 0))),
           row('Total', h('span', { class: TIO.sign(cl('total')) }, F.num(cl('total'), 0))), row('DCA fixe, budget égal (gain)', h('span', { class: TIO.sign(cl('fixedGainEq')) }, F.num(cl('fixedGainEq'), 0))));
       }
+      const ms = walletX && walletX.macro ? walletX.macro.get(d[i]) : undefined;
+      if (ms !== undefined && ms !== null) rows.push(row('Score macro', (ms > 0 ? '+' : '') + F.num(ms, 2)));
       TIO.mount(detail, h('div', { class: 'small muted' }, 'Détail du jour (survol ou clic)'), h('div', { class: 'scroll-x' }, h('table', { class: 'tbl' }, h('tbody', null, rows))));
     }
 
@@ -736,8 +743,10 @@
     function setWallet(res) {
       if (!data || !res || !res.series) { walletX = null; apply(); return; }
       const idx = new Map(res.series.d.map((t, i) => [String(t).slice(0, 10), i]));
-      walletX = { idx, drawdown: res.drawdown || null };
+      const scores = res.macro && res.macro.scores;
+      walletX = { idx, drawdown: res.drawdown || null, macro: scores ? new Map(res.series.d.map((t, i) => [String(t).slice(0, 10), scores[i]])) : null };
       const pick = (arr) => data.d.map((t) => { const i = idx.get(t), v = i === undefined ? null : arr[i]; return v === null || v === undefined ? { time: t } : { time: t, value: Number(v) }; });
+      mac.series.hist.setData(scores ? pick(scores).map((p) => (p.value === undefined ? p : Object.assign(p, { color: p.value >= 0 ? rgba(C.up, 0.85) : rgba(C.down, 0.85) }))) : []);
       wal.series.strategy.setData(pick(res.series.wallet)); wal.series.fixed.setData(pick(res.series.fixed));
       const dd = res.drawdown;
       if (dd) {
