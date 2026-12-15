@@ -554,7 +554,7 @@ public class FullSimulationService {
         double sold = r.trades().stream().filter(x -> x.qtyDelta() < 0).mapToDouble(MultiLinkReplayEngine.TradeDay::cashDelta).sum();
         int orders = (int) r.trades().stream().filter(x -> x.qtyDelta() != 0).count();
         return new MacroVariantDto(mode.name(), r.finalValue(), DrawdownMeter.measure(days, totals).maxPct(), exposure, bought, sold,
-                orders);
+                orders, totals.stream().map(v -> Math.round(v * 100.0) / 100.0).toList());
     }
 
     /** Score jour par jour sur la plage, seulement si l'influence macro est demandée ; source en panne => aucun effet. */

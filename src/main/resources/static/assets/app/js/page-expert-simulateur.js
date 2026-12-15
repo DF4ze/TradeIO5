@@ -59,7 +59,7 @@
         i.addEventListener('change', () => { s[key] = i.value; touch(); });
         return i;
       };
-      const macro = h('select', { 'aria-label': 'Influence macro' }, [['', 'Mon réglage'], ['OFF', 'Off'], ['BRAKE', 'A · Frein achat'], ['BRAKE_SELL', 'B · Frein + vente'], ['SYMMETRIC', 'C · Symétrique'], ['CONTRARIAN', 'D · Contrarien (test)']].map((o) => h('option', { value: o[0] }, o[1])));
+      const macro = h('select', { 'aria-label': 'Influence macro' }, [['', 'Mon réglage'], ['OFF', 'Off'], ['BRAKE', 'A · Frein achat'], ['BRAKE_SELL', 'B · Frein + vente'], ['SYMMETRIC', 'C · Symétrique'], ['CONTRARIAN', 'D · Contrarien (test)'], ['CEILING', 'E · Plafond d\'expo (test)'], ['CEILING_SELL', 'F · Plafond + vente du surplus (test)'], ['CEILING_SMOOTH', 'G · E lissé 10 j (test)'], ['CEILING_SELL_SMOOTH', 'H · F lissé 10 j (test)']].map((o) => h('option', { value: o[0] }, o[1])));
       macro.value = st.macroMode;
       // L'intensité n'agit qu'avec un mode A/B/C : champ grisé sinon, pré-rempli à 50 % si rien n'est réglé.
       const pct = h('input', { type: 'number', min: 0, max: 100, step: 5, placeholder: String(Math.round((m.macroIntensity || 0) * 100)), value: st.macroPct, 'aria-label': 'Intensité macro (%)' });
@@ -96,7 +96,7 @@
           field('Puissance', 'power', String(m.power), lim ? 'Entre ' + lim.powerMin + ' et ' + lim.powerMax : null, 'Multiplicateur global des quantités demandées par le Rainbow (1 = neutre). Au-dessus de 1 : achats et ventes amplifiés ; en dessous : réduits. Borné par les limites admin.'),
           field('Biais', 'bias', String(m.bias), lim ? '± ' + lim.biasMax : null, "Penche vers l'achat (+) ou la vente (−) : achats × (1 + biais), ventes × (1 − biais). 0 = neutre. Borné par les limites admin."),
           field('Marge de régulation (%)', 'margin', m.regulationMarginPct === null || m.regulationMarginPct === undefined ? String(lim ? lim.regulationMarginPct : '') : String(m.regulationMarginPct), null, "Zone de transition à l'intérieur de chaque borne, en % de la largeur de la bande. La modulation y monte progressivement ; hors zone, quantités du signal inchangées. Vide = défaut admin."),
-          ui.field(ui.labelTip('Influence macro', 'Effet de la jauge Macro sur les quantités. Dès qu\'un mode est actif, le résultat compare Off, A, B et C à la même intensité.'), macro, m.macroMode && m.macroMode !== 'OFF' ? 'Mon réglage : ' + m.macroMode : 'Mon réglage : Off'),
+          ui.field(ui.labelTip('Influence macro', 'Effet de la jauge Macro sur les quantités. Dès qu\'un mode est actif, le résultat compare Off et toutes les variantes (A à H, D à H = tests) à la même intensité.'), macro, m.macroMode && m.macroMode !== 'OFF' ? 'Mon réglage : ' + m.macroMode : 'Mon réglage : Off'),
           ui.field('Intensité macro (%)', pct, 'Active avec A, B ou C · plafond admin 50 % par défaut'),
         )),
         h('fieldset', { class: 'xgroup' }, h('legend', null, 'Liens & jeu de réglages'),
@@ -188,8 +188,8 @@
         h('tbody', null, trs)));
     }
 
-    // ------------------------------------------------------------ influence macro : quatre variantes (la courbe du score est un panneau de expert-chart.js)
-    const VARIANTS = { OFF: 'Off', BRAKE: 'A · Frein', BRAKE_SELL: 'B · Frein + vente', SYMMETRIC: 'C · Symétrique', CONTRARIAN: 'D · Contrarien (test)' };
+    // ------------------------------------------------------------ influence macro : variantes (la courbe du score est un panneau de expert-chart.js)
+    const VARIANTS = { OFF: 'Off', BRAKE: 'A · Frein', BRAKE_SELL: 'B · Frein + vente', SYMMETRIC: 'C · Symétrique', CONTRARIAN: 'D · Contrarien (test)', CEILING: 'E · Plafond d\'expo (test)', CEILING_SELL: 'F · Plafond + vente du surplus (test)', CEILING_SMOOTH: 'G · E lissé 10 j (test)', CEILING_SELL_SMOOTH: 'H · F lissé 10 j (test)' };
     function macroBlock(res) {
       const mc = res.macro;
       if (!mc) return null;

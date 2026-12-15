@@ -4,6 +4,7 @@ import fr.ses10doigts.tradeIO5.model.entity.dca.bench.LiveBlockReason;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.PortfolioStatus;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.RainbowLiveAction;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.ReturnDirection;
+import fr.ses10doigts.tradeIO5.model.enumerate.MacroMode;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.ReturnMode;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.ReturnStatus;
 import fr.ses10doigts.tradeIO5.model.entity.modulation.RainbowModulationControl;
@@ -383,6 +384,16 @@ public final class MultiLinkReplayEngine {
                 settings = UserTradingSettingsService.clamp(in.policy().settingsFor(state, settings), in.limits());
                 policyDays.add(new PolicyDay(day, settings, state.exposurePct(), state.drawdownPct()));
             }
+            Double dayScore = settings.macro().ceilingMode() && settings.macro().mode().smoothed()
+                    ? smoothedScore(in.macroScores(), day) : in.macroScores().get(day);
+            boolean ceiling = settings.macro().ceilingMode() && dayScore != null;
+            double ceilingMax = settings.exposureMax();
+            if (ceiling) {
+                ceilingMax = settings.macro().ceilingPct(settings.exposureMin(), settings.exposureMax(), dayScore,
+                        ModulationDefaults.EXPOSURE_CEILING_PCT);
+                settings = new ModulationSettings(settings.exposureMin(), ceilingMax, settings.power(), settings.bias(),
+                        settings.regulationMarginPct(), settings.macro());
+            }
             double cashBefore = cash;
             Map<String, Double> qtyBefore = new HashMap<>(qty);
 
@@ -404,6 +415,9 @@ public final class MultiLinkReplayEngine {
                         returnStatus = outcome.status();
                     }
                 }
+            }
+            if (ceiling && settings.macro().mode().sellsSurplus() && returnOrders.isEmpty() && !prepared.isEmpty()) {
+                returnOrders = ceilingSellOrders(ceilingMax, links, prepared, qty, positions, closes, cash);
             }
             CashLedger ledger = null;
             ExposureLedger exposure = null;
@@ -610,6 +624,58 @@ public final class MultiLinkReplayEngine {
         double bandPct = replay.direction() == ReturnDirection.SELL ? replay.bandMax() : replay.bandMin();
         return new ReturnCore.Request(replay.direction(), ReturnMode.LIMIT_PRICE, replay.bandMin(), replay.bandMax(),
                 ReturnCore.limitLegs(replay.direction(), bandPct, replay.limitPct(), holdings, cash, other));
+    }
+
+    /** Moyenne des scores disponibles sur les {@link MacroMode#SMOOTH_DAYS} derniers jours (jour inclus) ; aucun score ⇒ {@code null}. */
+    private static Double smoothedScore(Map<LocalDate, Double> scores, LocalDate day) {
+        double sum = 0.0;
+        int n = 0;
+        for (int i = 0; i < MacroMode.SMOOTH_DAYS; i++) {
+            Double s = scores.get(day.minusDays(i));
+            if (s != null) {
+                sum += s;
+                n++;
+            }
+        }
+        return n == 0 ? null : sum / n;
+    }
+
+    /**
+     * Vente immédiate du surplus d'exposition au-dessus du plafond macro du jour (modes E/F de test), répartie au prorata de la valeur
+     * tradable des liens ; aucun ordre si l'exposition est connue et sous le plafond.
+     */
+    private static Map<Long, ReturnCore.LinkOrder> ceilingSellOrders(double ceilingPct, List<Link> links,
+                                                                       Map<Long, LinkSignalReplay.Prepared> prepared,
+                                                                       Map<String, Double> qty, Map<String, Double> positions,
+                                                                       Map<String, Double> closes, double cash) {
+        ExposureLedger ledger = ExposureLedger.of(new PortfolioReading(cash, positions, null, PortfolioStatus.OK, 0L), closes);
+        if (!ledger.isKnown()) {
+            return Map.of();
+        }
+        double surplus = ReturnCore.bandGapUsd(ReturnDirection.SELL, 0.0, ceilingPct, ledger.assetsValue(), ledger.totalValue());
+        if (surplus <= EPSILON) {
+            return Map.of();
+        }
+        Map<Long, Double> weights = new LinkedHashMap<>();
+        for (Link link : links) {
+            Long id = link.slot().bindingId();
+            String asset = link.slot().assetSymbol();
+            if (prepared.get(id) != null) {
+                weights.put(id, qty.getOrDefault(asset, 0.0) * link.slot().bagPercent() / ModulationDefaults.PERCENT * closes.get(asset));
+            }
+        }
+        ReturnCore.Split<Long> split = ReturnCore.split(surplus, weights, true, 0.0, Double.MAX_VALUE);
+        Map<String, Object> info = new LinkedHashMap<>();
+        info.put("mode", "MACRO_CEILING");
+        info.put("ceilingPct", ceilingPct);
+        info.put("surplusUsd", surplus);
+        Map<Long, ReturnCore.LinkOrder> orders = new HashMap<>();
+        split.shares().forEach((id, usd) -> {
+            if (usd > EPSILON) {
+                orders.put(id, new ReturnCore.LinkOrder(ReturnDirection.SELL, usd, info));
+            }
+        });
+        return orders;
     }
 
     /** Résultat du jour : {@code DONE} (exposition revenue dans la bande), {@code CANCELLED} (aucun lien éligible) ou {@code ACTIVE}. */

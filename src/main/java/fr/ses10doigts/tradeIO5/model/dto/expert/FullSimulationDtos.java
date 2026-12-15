@@ -138,9 +138,9 @@ public final class FullSimulationDtos {
                                 String macroMode, double macroIntensity) {
     }
 
-    /** Résultat d'une variante d'influence macro sur les mêmes données. {@code avgExposurePct} : moyenne des fins de journée. */
+    /** Résultat d'une variante d'influence macro sur les mêmes données. {@code avgExposurePct} : moyenne des fins de journée ; {@code values} : valeur du wallet jour par jour (mesure par phase). */
     public record MacroVariantDto(String mode, double finalValue, double maxDrawdownPct, double avgExposurePct, double boughtUsd,
-                                  double soldUsd, int orders) {
+                                  double soldUsd, int orders, List<Double> values) {
     }
 
     /** Score macro aligné sur les jours de la série (nul = indisponible) et comparaison des quatre variantes. */

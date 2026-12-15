@@ -21,6 +21,20 @@ public record MacroInfluence(MacroMode mode, double intensity) {
         return mode != MacroMode.OFF && intensity > 0;
     }
 
+    /** Modes qui agissent sur le plafond d'exposition (E à H) et non sur les montants. */
+    public boolean ceilingMode() {
+        return active() && mode.ceiling();
+    }
+
+    /** Plafond d'exposition du jour (%) : {@code max × (1 + k·s)} borné à [min, plafond absolu] ; score nul ⇒ {@code max}. */
+    public double ceilingPct(double userMin, double userMax, Double score, double absoluteMax) {
+        if (!ceilingMode() || score == null) {
+            return userMax;
+        }
+        double s = Math.max(-1.0, Math.min(1.0, score));
+        return Math.max(userMin, Math.min(absoluteMax, userMax * (1.0 + intensity * s)));
+    }
+
     public MacroInfluence capped(double max) {
         return new MacroInfluence(mode, Math.max(0.0, Math.min(intensity, max)));
     }
@@ -36,6 +50,7 @@ public record MacroInfluence(MacroMode mode, double intensity) {
             case BRAKE -> new Factors(1.0 - intensity * adverse, 1.0);
             case BRAKE_SELL -> new Factors(1.0 - intensity * adverse, 1.0 + intensity * adverse);
             case SYMMETRIC -> new Factors(1.0 + intensity * s, 1.0 - intensity * s);
+            case CEILING, CEILING_SELL, CEILING_SMOOTH, CEILING_SELL_SMOOTH -> new Factors(1.0, 1.0);
             case CONTRARIAN -> new Factors(1.0 - intensity * s, 1.0 + intensity * s);
             case OFF -> new Factors(1.0, 1.0);
         };

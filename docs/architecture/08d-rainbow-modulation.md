@@ -2,7 +2,7 @@
 statut: courant
 vérifié_le: 2026-11-07
 modifié_le: 2026-12-15
-empreinte: f5086af1e1
+empreinte: 585246d4b0
 ---
 # Rainbow live — Modulation (admin + utilisateur)
 
@@ -42,6 +42,9 @@ Effet de la [jauge Macro](17-lecture-marche.md#jauges-continues-marketgauges) (s
 | `BRAKE_SELL` (B) | idem A | ×(1 + k·max(0,−s)) |
 | `SYMMETRIC` (C) | ×(1 + k·s) | ×(1 − k·s) |
 | `CONTRARIAN` (D, test, simulateur seul) | ×(1 − k·s) | ×(1 + k·s) |
+| `CEILING` (E, test, simulateur seul) | ×1 | ×1 — l'exposition max du jour vaut `max·(1 + k·s)` borné à [min ; 100] ; surplus laissé aux ventes Rainbow |
+| `CEILING_SELL` (F, test, simulateur seul) | idem E | idem E, et vente immédiate du surplus d'exposition au-dessus du plafond (ordre de type retour, prorata des liens) |
+| `CEILING_SMOOTH` / `CEILING_SELL_SMOOTH` (G / H, test) | idem E / F | score lissé (moyenne des 10 derniers jours) avant le calcul du plafond |
 
 - **Réglage utilisateur** : `UserTradingSettings.macroMode|macroIntensity` (nuls = sans effet), intensité bornée par le plafond admin ; ne bascule pas le profil sur `CUSTOM`, journalisé dans l'historique de modulation. Sans rapport avec `riskCursor` ni les presets Rainbow.
 - **Interrupteur admin** (`rainbow_modulation_control.macro_state|macro_intensity_max`) : `OFF`, `OBSERVE` (défaut : facteurs journalisés, ordres inchangés), `ACTIVE` ; plafond d'intensité 0,5 par défaut.
@@ -63,7 +66,7 @@ Effet de la [jauge Macro](17-lecture-marche.md#jauges-continues-marketgauges) (s
 
 ### Écrans de modulation
 
-- **Influence macro** : Réglages stratégiques (Avancé), Simulateur (« Bande & modulation » + tableau des 4 variantes et courbe du score), admin onglet « Modulation » (état, plafond, profondeur d'historique, score du jour).
+- **Influence macro** : Réglages stratégiques (Avancé), Simulateur (« Bande & modulation » + tableau des variantes Off + A à H et panneau « Score macro » des graphiques ; chaque variante porte sa courbe de valeur du wallet, mesure par phase : [bench](../etudes/etude-bench-macro-plafond.md)), admin onglet « Modulation » (état, plafond, profondeur d'historique, score du jour).
 
 - **Admin, onglet « Modulation »** (`fragments/admin/modulation.html`, `assets/js/admin/modulation.js`) : réglages globaux uniquement (« Actifs à valider » est dans l'onglet Actifs : [`11-front-app.md`](11-front-app.md), [`15m-pipeline-nouvel-actif.md`](15m-pipeline-nouvel-actif.md)) ; un champ numérique par paramètre global (défaut et bornes absolues affichés), « Enregistrer » et « Remettre les défauts » via `GET/PUT /api/admin/rainbow-modulation` ; refus serveur affiché dans le bandeau d'alerte. Chaque champ affiche son impact concret (effet, si on augmente, si on diminue, exemple chiffré, défaut et bornes) et un bandeau rappelle que ces réglages s'appliquent immédiatement à tous les utilisateurs, ordres réels compris (`autonomyDays` n'agit que sur la proposition de montant de base ; les 4 plafonds de drawdown n'agissent que sur le signalement du simulateur). Toute modification est journalisée (`AdminAction.MODULATION`, valeurs avant / après).
 - **Taux de base par actif** (table `asset_base_rate`, `V8` puis `V9` ; entité `AssetBaseRate`, 1 ligne par actif, 4 taux par jour / cash alloué au lien, bornes absolues [1e-5 ; 1e-2], ordre Prudent ≤ Équilibré ≤ Dynamique ≤ Full) : **source unique** lue via `AssetBaseRateService` (onboarding, validation des propositions de nouvel actif). Lecture : ligne de l'actif, sinon (BTC / ETH sans ligne) leur table de calage `ModulationDefaults.CALIBRATED_RATES`, sinon repli sur la ligne BTC signalé « non calibré ». Table de calage (valeurs initiales de `V9` et « défauts de l'actif ») : BTC 2,774e-4 / 4,736e-4 / 7,712e-4 / 1,423e-3, ETH 3,804e-4 / 6,349e-4 / 1,019e-3 / 1,533e-3, source [`../decisions/full-autonome-v1.md`](../decisions/full-autonome-v1.md). Aucun effet sur les ordres.

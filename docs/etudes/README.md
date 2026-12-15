@@ -1,8 +1,8 @@
 ---
 statut: index
 sujet: Index des études actives
-modifié_le: 2026-12-14
-empreinte: 893c07feb6
+modifié_le: 2026-12-15
+empreinte: d701f17d38
 ---
 # Études (journal de conception daté)
 
@@ -28,6 +28,7 @@ empreinte: 893c07feb6
 | [`etude-passerelle-actif-non-stable.md`](../archive/etudes/etude-passerelle-actif-non-stable.md) | Étude — Passerelle par actif non stable (PAXG sur Kraken), USDT exclu |  |
 | [`etude-interpretation-marche.md`](../archive/etudes/etude-interpretation-marche.md) | Interprétation du marché (BTC + macro) : verdicts, note, points à surveiller, cache, widgets |  |
 | [`etude-macro-score-risque.md`](etude-macro-score-risque.md) | Macro : inventaire des sources, historique, score de risque V1 |  |
+| [`etude-bench-macro-plafond.md`](etude-bench-macro-plafond.md) | Macro : bench par phases bull/bear (prorata des montants vs plafond d'exposition, vente du surplus) |  |
 | [`etude-optimisation-mode-autonome.md`](etude-optimisation-mode-autonome.md) | Étude — Optimiser TradeIO vers un mode Full Autonome (définition du bon paramétrage, rejeu intégral, méthode, agencement des briques) |  |
 | [`etude-protocole-calibrage-couches.md`](etude-protocole-calibrage-couches.md) | Étude — Protocole de calibrage Rainbow, attribution des pertes, couches de pilotage, gestion du risque |  |
 | [`etude-retour-dans-la-bande.md`](etude-retour-dans-la-bande.md) | Étude — Retour dans la bande d'exposition (mécanismes A et C, plan par lots) |  |

@@ -34,6 +34,13 @@ class MacroInfluenceTest {
         check(MacroMode.SYMMETRIC, -0.6, 0.7, 1.3);
         check(MacroMode.SYMMETRIC, 0.6, 1.3, 0.7);
         check(MacroMode.SYMMETRIC, null, 1, 1);
+        check(MacroMode.CEILING, -0.6, 1, 1);
+        check(MacroMode.CEILING_SELL_SMOOTH, -0.6, 1, 1);
+        org.junit.jupiter.api.Assertions.assertTrue(MacroMode.CEILING_SMOOTH.smoothed() && !MacroMode.CEILING_SMOOTH.sellsSurplus());
+        org.junit.jupiter.api.Assertions.assertTrue(MacroMode.CEILING_SELL_SMOOTH.smoothed() && MacroMode.CEILING_SELL_SMOOTH.sellsSurplus());
+        org.junit.jupiter.api.Assertions.assertEquals(70.0, new MacroInfluence(MacroMode.CEILING_SELL, 0.5).ceilingPct(0, 100, -0.6, 100), 1e-9);
+        org.junit.jupiter.api.Assertions.assertEquals(100.0, new MacroInfluence(MacroMode.CEILING, 0.5).ceilingPct(0, 100, 0.6, 100), 1e-9);
+        org.junit.jupiter.api.Assertions.assertEquals(78.0, new MacroInfluence(MacroMode.CEILING, 0.5).ceilingPct(0, 60, 0.6, 100), 1e-9);
         check(MacroMode.CONTRARIAN, -0.6, 1.3, 0.7);
         check(MacroMode.CONTRARIAN, 0.6, 0.7, 1.3);
     }
