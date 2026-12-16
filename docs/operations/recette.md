@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-11-11
-modifié_le: 2026-12-12
-empreinte: f5029490f4
+modifié_le: 2026-12-16
+empreinte: 7a4e0f5037
 ---
 # Recette et déploiement prod
 
@@ -26,7 +26,7 @@ Toute migration Flyway (et tout changement de schéma) est répétée sur une **
 2. **Copie** : `mysqldump --single-transaction` de la prod (lecture seule) → `~/backups/prod-pour-recette-*.sql.gz` ; recréation de `tradeio5_recette` ; restauration ; `clean-recette.sql` ; comptage des lignes par table.
 3. **Démarrage** du jar (`--spring.profiles.active=recette`, lié à 127.0.0.1, `-Xmx768m`, clé agent éphémère aléatoire).
 4. **Flyway** : journal, `flyway_schema_history` (aucune migration en échec), version avant/après.
-5. **Smoke tests** avec la clé agent (`X-Api-Key`) : `/`, `/login`, `/app` (302), refus sans clé, Docteur (`GET`, `POST /run`, `/alarms`), `/api/admin/decision/scenarios`, `/api/admin/assets` (+ `/blocklist`, `/settings`). `/api/rainbow-live/assets/eligible` n'est pas couvert : il exige une session utilisateur en base (la clé agent n'en est pas une). Étendre la liste dans `recette.sh` quand un lot ajoute un endpoint critique.
+5. **Smoke tests** avec la clé agent (`X-Api-Key`) : `/`, `/login`, `/app` (302), refus sans clé, `/mcp` (401 sans token et avec la seule clé agent), Docteur (`GET`, `POST /run`, `/alarms`), `/api/admin/decision/scenarios`, `/api/admin/assets` (+ `/blocklist`, `/settings`). `/api/rainbow-live/assets/eligible` n'est pas couvert : il exige une session utilisateur en base (la clé agent n'en est pas une). Étendre la liste dans `recette.sh` quand un lot ajoute un endpoint critique.
 6. **Journal et base** : ERROR hors motifs autorisés, `Caused by`, WARN fréquents, comparaison des comptages avant/après (une table qui perd des lignes ou disparaît = KO à justifier, hors `expected-drops.txt`).
 7. Arrêt de la recette, rapport, tampon `recette-ok-<sha256>.stamp` si aucun KO.
 

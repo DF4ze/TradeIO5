@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-11-07
-modifié_le: 2026-12-13
-empreinte: e2a6e87fb4
+modifié_le: 2026-12-16
+empreinte: 0726dfc424
 ---
 # Endpoints REST
 
@@ -107,6 +107,9 @@ Tous ces endpoints partagent le préfixe `/api/admin/decision`. Introduits progr
 | POST | `/api/user/mail/verification` | authentifié | Renvoie son lien de vérification → même corps que le GET ; 409 rien à vérifier ou envoi non configuré, 429 temporisation ([`07-security.md`](../architecture/07-security.md#adresse-e-mail-et-vérification)), 502 erreur technique d'envoi ; corps d'erreur `{error}` |
 | POST | `/api/user/password` | authentifié | `{currentPassword, newPassword, confirmation}` → 204, nouveau cookie, autres sessions invalidées ; 400 `{error}` |
 | POST | `/api/user/password/reset-link` | authentifié | Envoie un lien de réinitialisation à l'adresse du compte → 204 ; 409 indisponible ou adresse inutilisable, 429 temporisation, 502 erreur d'envoi |
+| GET | `/api/user/mcp-tokens` | authentifié | Ses tokens MCP actifs : `[{id, name, prefix, createdAt, lastUsedAt}]` |
+| POST | `/api/user/mcp-tokens` | authentifié | `{name}` → 201 `{info, token}` (**seule** réponse avec le token) ; 400 nom invalide, 409 plafond de 10 |
+| DELETE | `/api/user/mcp-tokens/{id}` | authentifié | Révoque → 204 ; 404 inconnu ou d'un autre utilisateur |
 | POST | `/api/user/mail/test` | authentifié, **profil `dev` seulement** | Envoie un mail de test à l'adresse effective (404 hors dev, 409 SMTP non configuré ou adresse non vérifiée, 502 relais refuse) |
 | GET / POST | `/api/auth/mail/unsubscribe?u=&t=&s=` | **public** (signature HMAC dans `s`) | GET : page de confirmation ; POST : décoche la case e-mail de l'événement `t` du user `u` (page de résultat ; lien invalide ⇒ page d'erreur, rien n'est modifié). Cible du `List-Unsubscribe` one-click |
 | GET/PUT | `/api/user/risk-cursor` | authentifié | Curseur de risque continu (0-10) de l'utilisateur connecté |

@@ -1,19 +1,27 @@
 ---
 statut: courant
 vérifié_le: 2026-11-07
-modifié_le: 2026-12-12
-empreinte: 5c3b221844
+modifié_le: 2026-12-16
+empreinte: 8191d1e21b
 ---
 # Sécurité
 
 Vérifié le : 2026-11-07 (`service/expert/ExpertAccessGuard`, `security/WebSecurityConfig`, `security/apikey/ApiKeyAuthFilter`, `security/jwt/*`, controllers, `service/connector/**`, `model/entity/exchange/ApiCredential`).
 
-## Deux mécanismes d'authentification, cumulables
+## Deux mécanismes d'authentification web, cumulables
 
 1. **Cookie JWT** (`security/jwt/AuthTokenFilter` + `JwtUtils`) — utilisateur interactif, posé à `POST /api/auth/signinForm`, vérifié sur les requêtes suivantes.
 2. **Clé API statique** (`security/apikey/ApiKeyAuthFilter`, header `X-Api-Key`) — pensé pour un agent machine-à-machine sans session interactive (ajouté le 2026-09-03). **Désactivé par défaut** : `tradeio.security.agent-api-key` vide/absent ⇒ le filtre ne fait rien. Un client authentifié par ce biais reçoit **uniquement** `ROLE_API_AGENT`, jamais `ROLE_ADMIN` — volontairement, pour ne pas exposer les endpoints de déclenchement (`orchestrate`/`snapshot`/`archive`) derrière une simple clé statique dans un header. Comparaison en temps constant (`MessageDigest.isEqual`). N'écrase jamais une authentification déjà présente dans le contexte (ex. cookie JWT valide prioritaire).
 
 `ROLE_API_AGENT` donne accès uniquement aux deux endpoints de **lecture** (`GET /api/admin/decision/scenarios`, `/decisions`, via `@PreAuthorize("hasAnyRole('ADMIN','API_AGENT')")` posé à la méthode). Tous les autres endpoints admin restent `ROLE_ADMIN` strict.
+
+## MCP : tokens par utilisateur
+
+`security/mcp/McpSecurityConfig` : chaîne dédiée à `/mcp/**` (`@Order(1)`), autorité unique `MCP_ACCESS` (jamais les rôles web), 401 + `WWW-Authenticate: Bearer` sinon. Ni cookie JWT ni `X-Api-Key` n'y donnent accès (`AuthTokenFilter` et `ApiKeyAuthFilter` s'écartent de `/mcp`) ; hors `/mcp` le token n'est lu par personne.
+
+- **Token** (`McpTokenService`, table `mcp_token`) : `tio_mcp_` + 32 octets aléatoires ; **seul le SHA-256 est stocké**, préfixe d'affichage, rendu une seule fois à la création, jamais journalisé. Pas d'expiration : révocation manuelle. 10 actifs au plus par utilisateur.
+- Relu à chaque requête avec son utilisateur : révocation et désactivation du compte immédiates ; suppression du compte ⇒ tokens supprimés (`ON DELETE CASCADE`). « Dernier usage » écrit au plus toutes les `tradeio.mcp.last-used-throttle-minutes` (défaut 15).
+- API `/api/user/mcp-tokens` : ses propres tokens seulement (autre utilisateur ⇒ 404).
 
 ## Le filtre au niveau `SecurityFilterChain` est permissif — la vraie protection est au niveau méthode
 

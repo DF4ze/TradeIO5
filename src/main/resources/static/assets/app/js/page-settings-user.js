@@ -5,6 +5,7 @@
   const MODES = [{ value: 'SIMPLE', label: 'Simple' }, { value: 'ADVANCED', label: 'Avancé' }, { value: 'EXPERT', label: 'Expert' }];
   const PREFS_URL = '/api/user/notifications/preferences';
   const fail = (e) => TIO.toast(e.message, true);
+  const TOKENS_URL = '/api/user/mcp-tokens';
 
   function displayCard(state, rebuild) {
     const link = h('p', { class: 'note' });
@@ -208,11 +209,62 @@
     return ui.card('Mot de passe', form, h('div', { class: 'note' }, PASSWORD_MIN + ' caractères minimum. Vos autres sessions seront déconnectées.'));
   }
 
+  /** Carte « Accès agents » : tokens MCP (un par agent). Le token n'est affiché qu'à sa création. */
+  function agentsCard() {
+    const url = g.location.origin + '/mcp';
+    const list = h('div', { class: 'stack' });
+    const reveal = h('div', { class: 'stack' });
+    const day = (d) => new Date(d).toLocaleDateString('fr-FR');
+    const copy = async (text, done) => {
+      try { await g.navigator.clipboard.writeText(text); TIO.toast(done); } catch (e) { TIO.toast('Copie impossible : sélectionnez le texte', true); }
+    };
+    const revokeButton = (t) => {
+      const btn = h('button', { class: 'btn', type: 'button' }, 'Révoquer');
+      let armed = false;
+      btn.addEventListener('click', async () => {
+        if (!armed) { armed = true; btn.textContent = 'Confirmer la révocation'; btn.classList.add('btn--danger'); return; }
+        try { await TIO.api('DELETE', TOKENS_URL + '/' + t.id); TIO.toast('Accès révoqué'); TIO.clear(reveal); await refresh(); } catch (e) { fail(e); }
+      });
+      return btn;
+    };
+    const refresh = async () => {
+      try {
+        const tokens = await TIO.get(TOKENS_URL);
+        TIO.mount(list, tokens.length
+          ? tokens.map((t) => ui.setting(t.name, t.prefix + '… · créé le ' + day(t.createdAt) + ' · ' + (t.lastUsedAt ? 'utilisé le ' + day(t.lastUsedAt) : 'jamais utilisé'), revokeButton(t)))
+          : h('div', { class: 'note' }, 'Aucun accès.'));
+      } catch (e) { fail(e); }
+    };
+    const block = (label, value, rows, done) => {
+      const area = h('textarea', { class: 'input', readonly: true, rows: String(rows), spellcheck: 'false' });
+      area.value = value;
+      return [ui.field(label, area), h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onclick: () => copy(value, done) }, 'Copier'))];
+    };
+    const name = h('input', { type: 'text', maxlength: '60', required: true, placeholder: 'ex. Claude sur mon PC' });
+    const submit = h('button', { class: 'btn btn--primary', type: 'submit' }, 'Créer un accès');
+    const form = h('form', { class: 'stack' }, ui.field('Nom de l\'agent', name), h('div', { class: 'row' }, submit));
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      submit.disabled = true;
+      try {
+        const created = await TIO.post(TOKENS_URL, { name: name.value });
+        const config = JSON.stringify({ mcpServers: { tradeio: { type: 'http', url, headers: { Authorization: 'Bearer ' + created.token } } } }, null, 2);
+        TIO.mount(reveal, h('div', { class: 'note', role: 'status' }, 'Copiez le token maintenant : il ne sera plus jamais affiché.'),
+          block('Token', created.token, 2, 'Token copié'), block('Exemple de configuration du client', config, 11, 'Configuration copiée'));
+        form.reset();
+        await refresh();
+      } catch (e) { fail(e); }
+      submit.disabled = false;
+    });
+    refresh();
+    return ui.card('Accès agents', h('div', { class: 'note' }, 'Permet à un agent (MCP) de se connecter à ' + url + ' avec votre compte, en lecture seule.'), list, form, reveal);
+  }
+
   TIO.start(function (root) {
     const holder = h('div', { class: 'grid grid--2' });
     const build = () => ui.load(holder, () => Promise.all([TIO.get('/api/user/preferences'), TIO.demo ? null : TIO.get('/api/user/telegram').catch(() => null), TIO.demo ? null : TIO.get('/api/user/mail').catch(() => null), TIO.demo ? null : TIO.get('/api/user/notifications/settings').catch(() => null), TIO.demo ? [] : TIO.get('/api/user/notifications/settings/time-zones').catch(() => []), TIO.get(PREFS_URL)]), ([prefs, tg, mail, recap, zones, matrix]) => {
       const state = { prefs };
-      return [displayCard(state, build), accountCard(), TIO.demo ? null : passwordCard(), mail ? mailCard(mail) : null, tg ? telegramCard(tg) : null, matrixBlock(matrix), recap ? recapCard(recap, zones) : null].filter(Boolean);
+      return [displayCard(state, build), accountCard(), TIO.demo ? null : passwordCard(), TIO.demo ? null : agentsCard(), mail ? mailCard(mail) : null, tg ? telegramCard(tg) : null, matrixBlock(matrix), recap ? recapCard(recap, zones) : null].filter(Boolean);
     });
     build();
     TIO.mount(root, ui.pageHeader('Réglages utilisateur', 'Votre compte et votre affichage.'), ui.demoBanner(), ui.settingsTabs('user'), holder);

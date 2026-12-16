@@ -13,6 +13,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import fr.ses10doigts.tradeIO5.security.mcp.McpSecurityConfig;
 import fr.ses10doigts.tradeIO5.security.repository.UserRepository;
 import fr.ses10doigts.tradeIO5.security.service.UserDetailsServiceImpl;
 import fr.ses10doigts.tradeIO5.security.service.impl.UserDetailsImpl;
@@ -40,6 +41,12 @@ public class AuthTokenFilter extends OncePerRequestFilter {
     @Value("${tradeio.auth.jwt-renew-threshold-hours:12}")
     private long jwtRenewThresholdHours;
 
+
+    /** {@code /mcp} a sa propre authentification : un cookie ne doit ni l'ouvrir ni remplacer l'identité du token. */
+    @Override
+    protected boolean shouldNotFilter(@NonNull HttpServletRequest request) {
+	return McpSecurityConfig.MCP_PATHS.matches(request);
+    }
 
     @Override
     protected void doFilterInternal(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response,

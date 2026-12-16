@@ -10,6 +10,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import fr.ses10doigts.tradeIO5.security.mcp.McpSecurityConfig;
+
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -56,6 +58,12 @@ public class ApiKeyAuthFilter extends OncePerRequestFilter {
 
     @Value("${spring.profiles.active:}")
     private String activeProfiles;
+
+    /** {@code /mcp} a sa propre authentification (bean => aussi enregistré au niveau servlet). */
+    @Override
+    protected boolean shouldNotFilter(@NonNull HttpServletRequest request) {
+        return McpSecurityConfig.MCP_PATHS.matches(request);
+    }
 
     @Override
     protected void doFilterInternal(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response,

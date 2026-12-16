@@ -134,6 +134,8 @@ if [ "$STARTED" -eq 1 ]; then
   expect 200 "GET /api/admin/doctor (clé agent)" -H "$H" "$B/api/admin/doctor"
   expect 200 "POST /api/admin/doctor/run (lecture seule)" -X POST -H "$H" "$B/api/admin/doctor/run"
   expect 200 "GET /api/admin/doctor/alarms"  -H "$H" "$B/api/admin/doctor/alarms"
+  expect 401 "POST /mcp sans token (accès refusé)" -X POST "$B/mcp"
+  expect 401 "POST /mcp avec la clé agent seule" -X POST -H "$H" "$B/mcp"
   expect 200 "GET /api/admin/decision/scenarios" -H "$H" "$B/api/admin/decision/scenarios"
   expect 200 "GET /api/admin/assets (actifs dynamiques)" -H "$H" "$B/api/admin/assets"
   expect 200 "GET /api/admin/assets/blocklist" -H "$H" "$B/api/admin/assets/blocklist"

@@ -2,7 +2,7 @@
 statut: gap
 sujet: Études à mener (frais des exchanges, cadre légal / tarification, mentions des API, veille YouTube, tour du MCP)
 modifié_le: 2026-12-16
-empreinte: a0c7e5b240
+empreinte: 87defe7526
 ---
 # Études à mener
 
@@ -54,5 +54,5 @@ But : que le MCP fournisse toutes les infos dont un agent a besoin pour travaill
 - Non exposé : soldes / cash par wallet, patrimoine, liens actif × exchange, cibles et bandes d'exposition, taux de base, autonomie, décisions et ordres, frais par provider.
 - Cas d'usage de référence : « comment répartir mon cash entre mes plateformes ? » doit trouver réponse via le MCP seul.
 - Cadrage (Clem) : utilisateurs aussi concernés ; lecture seule, définitivement ; compatible avec tout type d'agent ; v1 = agents locaux uniquement (tunnel SSH).
-- Prérequis : authentification du MCP (aujourd'hui ouvert, `/**` en `permitAll`) avec token par utilisateur.
+- Authentification du MCP par token utilisateur : en place ([sécurité](../architecture/07-security.md#mcp-tokens-par-utilisateur)) ; reste l'exposition des données utilisateur ([roadmap](../etudes/etude-mcp-agentique.md)).
 - TODO (après v1) : réfléchir à une ouverture sur Internet (tunnel SSH trop contraignant) => HTTPS public, OAuth pour les agents cloud ; à confronter à la décision [accès des amis](../decisions/acces-amis-tunnel-ssh.md).

@@ -2,7 +2,7 @@
 statut: courant
 vérifié_le: 2026-12-02
 modifié_le: 2026-12-16
-empreinte: 512830fe33
+empreinte: eeeb5063d3
 ---
 # Tools MCP exposés
 
@@ -12,9 +12,11 @@ Serveur MCP **Streamable HTTP** (`spring-ai-starter-mcp-server-webmvc`, Spring A
 
 ## Connexion et identité
 
-- Client : transport `http`, URL `http://<hôte>:<port>/mcp`.
-- `/mcp` est **sans authentification** : aucun tool n'expose de donnée utilisateur ([cadrage](../known-gaps/etudes-a-mener.md)).
-- L'identité posée par un filtre HTTP est lisible via `SecurityContextHolder` dans le thread qui exécute le tool, requête par requête, sans fuite entre clients parallèles (`fr.ses10doigts.mcpprobe.McpIdentityPropagationTest`). C'est le mécanisme à utiliser pour les tools liés à un utilisateur.
+- Client : transport `http`, URL `http://<hôte>:<port>/mcp` (prod via tunnel SSH : `http://127.0.0.1:9003/mcp`), en-tête `Authorization: Bearer tio_mcp_…`. Agents locaux uniquement.
+- **Token** : un par agent, créé / révoqué par l'utilisateur dans Réglages utilisateur, carte « Accès agents » (affiché une seule fois). Sans token valide ⇒ 401 ; détail : [`../architecture/07-security.md`](../architecture/07-security.md#mcp-tokens-par-utilisateur).
+- Exemple de configuration : `{"mcpServers":{"tradeio":{"type":"http","url":"http://127.0.0.1:9003/mcp","headers":{"Authorization":"Bearer tio_mcp_…"}}}}`.
+- Aucun tool n'expose aujourd'hui de donnée utilisateur ([cadrage](../known-gaps/etudes-a-mener.md)).
+- Dans un tool, l'utilisateur appelant est le `McpPrincipal` de `SecurityContextHolder` (thread d'exécution, requête par requête) : seule source du `userId`, jamais un paramètre de tool.
 
 ## Tools
 

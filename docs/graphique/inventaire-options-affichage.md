@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-11-06
-modifié_le: 2026-12-11
-empreinte: 7b0145e27d
+modifié_le: 2026-12-16
+empreinte: 2498f3fc87
 ---
 # Inventaire GUI — actions utilisateur et informations affichées
 
@@ -28,6 +28,7 @@ Tout est scopé à l'utilisateur connecté (JWT cookie) ; ressource d'un autre u
 | Confirmer son adresse e-mail | `GET/POST /verify-email?token=` | public, bouton de confirmation ; adresse et état affichés en lecture seule dans Réglages utilisateur ; « Renvoyer le lien » si non vérifiée (heure du prochain envoi si temporisé) |
 | Mot de passe oublié | `GET/POST /forgot-password`, `GET/POST /reset-password?token=` | public, lien sur la connexion ; saisie de l'adresse, réponse neutre |
 | Changer son mot de passe | `POST /api/user/password`, `POST /api/user/password/reset-link` | carte « Mot de passe » de Réglages utilisateur : actuel + nouveau + confirmation, ou lien par e-mail |
+| Accès agents (MCP) | `GET/POST /api/user/mcp-tokens`, `DELETE /api/user/mcp-tokens/{id}` | carte « Accès agents » de Réglages utilisateur : créer (nom), lister, révoquer (deux clics), copier token et configuration à la création ; absente en démo |
 | Curseur de risque (0–10) | `GET/PUT /api/user/risk-cursor` | continu ; **non branché** à la modulation Rainbow |
 | Saisir sa clé d'échange de lecture (soldes) | `POST /api/credentials/read` | `{provider OKX\|KRAKEN, apiKey, secretKey, passphrase (OKX), enabled?}` ; chiffrée, réponse sans secret ; crée ou rattache le wallet ; 409 sans clé maître serveur ; droit requis : lecture seule |
 | Saisir sa clé d'échange TRADE | `POST /api/credentials/trade` | `{provider OKX\|KRAKEN, apiKey, secretKey, passphrase (OKX), enabled?}` ; réponse sans secret ; 409 sans clé maître serveur ; droits requis : créer/annuler des ordres, jamais retrait, restriction IP |
