@@ -48,7 +48,7 @@ Effet de la [jauge Macro](17-lecture-marche.md#jauges-continues-marketgauges) (s
 
 - **Réglage utilisateur** : `UserTradingSettings.macroMode|macroIntensity` (nuls = sans effet), intensité bornée par le plafond admin ; ne bascule pas le profil sur `CUSTOM`, journalisé dans l'historique de modulation. Sans rapport avec `riskCursor` ni les presets Rainbow.
 - **Interrupteur admin** (`rainbow_modulation_control.macro_state|macro_intensity_max`) : `OFF`, `OBSERVE` (défaut : facteurs journalisés, ordres inchangés), `ACTIVE` ; plafond d'intensité 0,5 par défaut.
-- **Score** (`MacroScoreService`) : historique 10 ans VIX, taux réel, DXY, Nasdaq, S&P 500 dans `macro_daily` (métriques `SRC_*`, rafraîchies au plus une fois par heure) ; taux réel décalé d'un jour (publication) ; VIX de plus de 5 jours ou source absente ⇒ pas de score, facteurs ×1.
+- **Score** (`MacroScoreService`) : historique 10 ans VIX, taux réel, DXY, Nasdaq, S&P 500 dans `macro_daily` (métriques `SRC_*`, rafraîchies au plus une fois par heure) ; taux réel décalé d'un jour (publication) ; un indicateur compte s'il a une cotation de 5 jours au plus (7 pour le taux réel) et assez d'historique ; VIX à jour et au moins 4 indicateurs sur 5 exigés, sinon pas de score, facteurs ×1 ; le journal porte `macroInputs` (indicateurs utilisables et dates).
 - Ni les ordres de switch ni le retour dans la bande ne sont modulés.
 - Journal (`live_modulation`, seulement si un mode est choisi) : `macroMode`, `macroIntensity`, `macroScore`, `macroBuy`, `macroSell`, `macroApplied` ; affiché par « Pourquoi ce montant ? ».
 

@@ -7,6 +7,7 @@ import fr.ses10doigts.tradeIO5.service.modulation.ExposureModulator;
 import fr.ses10doigts.tradeIO5.service.modulation.ExposureModulator.Band;
 import fr.ses10doigts.tradeIO5.service.modulation.ExposureModulator.Factors;
 
+import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -33,6 +34,7 @@ public final class LiveModulation {
 
     private final Double macroScore;
     private final boolean macroApplied;
+    private final Map<String, LocalDate> macroInputs;
 
     public LiveModulation(ModulationSettings settings, RainbowModulationControl limits, ExposureLedger exposure) {
         this(settings, limits, exposure, null, false);
@@ -44,6 +46,13 @@ public final class LiveModulation {
      */
     public LiveModulation(ModulationSettings settings, RainbowModulationControl limits, ExposureLedger exposure,
                           Double macroScore, boolean macroApplied) {
+        this(settings, limits, exposure, macroScore, macroApplied, Map.of());
+    }
+
+    /** @param macroInputs date de cotation de chaque indicateur macro utilisable (journal) */
+    public LiveModulation(ModulationSettings settings, RainbowModulationControl limits, ExposureLedger exposure,
+                          Double macroScore, boolean macroApplied, Map<String, LocalDate> macroInputs) {
+        this.macroInputs = macroInputs;
         this.macroScore = macroScore;
         this.macroApplied = macroApplied;
         this.settings = settings;
@@ -104,6 +113,11 @@ public final class LiveModulation {
             journal.put("macroIntensity", round(settings.macro().intensity()));
             if (macroScore != null) {
                 journal.put("macroScore", round(macroScore));
+            }
+            if (!macroInputs.isEmpty()) {
+                Map<String, String> dates = new LinkedHashMap<>();
+                macroInputs.forEach((code, day) -> dates.put(code, day.toString()));
+                journal.put("macroInputs", dates);
             }
             journal.put("macroBuy", round(macro.buyFactor()));
             journal.put("macroSell", round(macro.sellFactor()));

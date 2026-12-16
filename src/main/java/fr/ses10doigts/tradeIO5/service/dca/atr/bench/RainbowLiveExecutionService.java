@@ -81,6 +81,7 @@ public class RainbowLiveExecutionService {
     private final UserTradingSettingsService userSettingsService;
     private final RainbowModulationControlService modulationControl;
     private final ObjectProvider<MacroScoreService> macroScores;
+    private static final MacroScoreService.Reading NO_MACRO = new MacroScoreService.Reading(null, Map.of());
     private final PortfolioSnapshotService snapshotService;
     /** Retour dans la bande : bean facultatif (absent ⇒ passe strictement inchangée). */
     private final ObjectProvider<ReturnLiveService> returnLive;
@@ -399,7 +400,7 @@ public class RainbowLiveExecutionService {
         boolean macroWanted = macroState != MacroState.OFF && userSettings.macro().active();
         ModulationPass modulation = new ModulationPass(userSettings, limits,
                 closesOf(affectationById, demands), new ExposureBook(), new HashMap<>(),
-                live == null ? null : live.begin(user.getId()), slots, macroWanted ? macroScoreOf(ctx.day()) : null,
+                live == null ? null : live.begin(user.getId()), slots, macroWanted ? macroReadingOf(ctx.day()) : NO_MACRO,
                 macroState == MacroState.ACTIVE);
         for (LiveSlot slot : slots) {
             try {
@@ -601,7 +602,7 @@ public class RainbowLiveExecutionService {
         RainbowLiveLiveBlock block = new RainbowLiveLiveBlock();
         ExposureLedger exposure = modulation.book().ledgerFor(slot.walletId(), reading, modulation.closes());
         LiveModulation linkModulation = new LiveModulation(modulation.settings(), modulation.limits(), exposure,
-                modulation.macroScore(), modulation.macroApplied());
+                modulation.macro().score(), modulation.macroApplied(), modulation.macro().inputs());
         ReturnCore.LinkOrder returnOrder = modulation.returns() == null ? null
                 : modulation.returns().orderFor(slot.bindingId(), slot.walletId(), day, modulation.settings().exposureMin(),
                 modulation.settings().exposureMax(), LiveModulation.marginPct(modulation.settings(), modulation.limits()), reading,
@@ -627,23 +628,24 @@ public class RainbowLiveExecutionService {
 
     /** Modulation d'un utilisateur pour la passe : réglages effectifs, paramètres admin, clôtures et expositions par wallet. */
     /** Score macro de la passe ; une source en panne ne bloque pas les ordres (aucun effet, signalé au journal). */
-    private Double macroScoreOf(LocalDate day) {
+    private MacroScoreService.Reading macroReadingOf(LocalDate day) {
         MacroScoreService scores = macroScores.getIfAvailable();
         try {
-            Double score = scores == null ? null : scores.scoreFor(day);
-            if (score == null) {
-                log.warn("Influence macro : score indisponible le {}, montants inchangés", day);
+            MacroScoreService.Reading reading = scores == null ? NO_MACRO : scores.readingFor(day);
+            if (reading.score() == null) {
+                log.warn("Influence macro : score indisponible le {} (indicateurs à jour : {}), montants inchangés",
+                        day, reading.inputs());
             }
-            return score;
+            return reading;
         } catch (RuntimeException e) {
             log.warn("Influence macro : score illisible le {} ({}), montants inchangés", day, e.getClass().getSimpleName());
-            return null;
+            return NO_MACRO;
         }
     }
 
     private record ModulationPass(ModulationSettings settings, RainbowModulationControl limits, Map<String, Double> closes,
                                   ExposureBook book, Map<Long, PortfolioReading> readings, ReturnLiveService.Pass returns,
-                                  List<LiveSlot> slots, Double macroScore, boolean macroApplied) {
+                                  List<LiveSlot> slots, MacroScoreService.Reading macro, boolean macroApplied) {
     }
 
     /** Ledger du pool (créé à la première lecture {@code OK} du wallet) ; {@code null} si la lecture n'est pas exploitable. */

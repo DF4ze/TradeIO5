@@ -41,6 +41,10 @@ public class MacroScoreService {
     private static final int WINDOW_DAYS = 90;
     /** Au-delà, les cotations sont jugées périmées : pas de score. */
     static final int STALE_DAYS = 5;
+    /** FRED publie avec retard : un jour de décalage et les fériés s'ajoutent au week-end. */
+    static final int REAL_YIELD_STALE_DAYS = 7;
+    /** Indicateurs à jour exigés (VIX compris) : en dessous, la moyenne des seuls présents n'est pas représentative. */
+    static final int MIN_INDICATORS = 4;
     private static final String REAL_YIELD_SERIES = "DFII10";
     private static final List<IndicatorType> SERIES = List.of(IndicatorType.VIX, IndicatorType.REAL_YIELD, IndicatorType.DXY,
             IndicatorType.NASDAQ, IndicatorType.SP500);
@@ -53,13 +57,17 @@ public class MacroScoreService {
     private final MacroDailyRepository repository;
     private Instant refreshedAt;
 
+    /** Score d'un jour (nul si trop peu d'indicateurs à jour) et date de la cotation de chaque indicateur utilisable. */
+    public record Reading(Double score, Map<String, LocalDate> inputs) {
+    }
+
     /** Score des jours {@code from..to} (week-ends compris, sur les dernières cotations) ; un jour sans donnée fraîche est absent. */
     public Map<LocalDate, Double> scores(LocalDate from, LocalDate to) {
         refresh();
         Map<IndicatorType, TreeMap<LocalDate, Double>> series = load(from.minusDays(WINDOW_DAYS));
         Map<LocalDate, Double> out = new LinkedHashMap<>();
         for (LocalDate day = from; !day.isAfter(to); day = day.plusDays(1)) {
-            Double score = score(series, day);
+            Double score = reading(series, day).score();
             if (score != null) {
                 out.put(day, score);
             }
@@ -69,7 +77,13 @@ public class MacroScoreService {
 
     /** Score du jour donné ; nul si les données manquent ou sont périmées. */
     public Double scoreFor(LocalDate day) {
-        return scores(day, day).get(day);
+        return readingFor(day).score();
+    }
+
+    /** Score du jour donné avec les indicateurs qui le composent (journal d'exécution). */
+    public Reading readingFor(LocalDate day) {
+        refresh();
+        return reading(load(day.minusDays(WINDOW_DAYS)), day);
     }
 
     /** Premier jour disposant d'une cotation VIX en base (profondeur de l'historique) ; nul si vide. */
@@ -79,20 +93,32 @@ public class MacroScoreService {
         return vix.isEmpty() ? null : vix.firstKey();
     }
 
-    static Double score(Map<IndicatorType, TreeMap<LocalDate, Double>> series, LocalDate day) {
-        TreeMap<LocalDate, Double> vix = series.get(IndicatorType.VIX);
-        LocalDate latest = vix == null ? null : vix.floorKey(day);
-        if (latest == null || latest.isBefore(day.minusDays(STALE_DAYS))) {
-            return null;
-        }
-        List<MacroHistoryService.Series> known = new ArrayList<>();
+    static Reading reading(Map<IndicatorType, TreeMap<LocalDate, Double>> series, LocalDate day) {
+        List<MacroHistoryService.Series> fresh = new ArrayList<>();
+        Map<String, LocalDate> inputs = new LinkedHashMap<>();
         series.forEach((type, points) -> {
-            LocalDate until = type == IndicatorType.REAL_YIELD ? day.minusDays(1) : day;
-            known.add(new MacroHistoryService.Series(type.name(), points.subMap(day.minusDays(WINDOW_DAYS), true, until, true)
-                    .entrySet().stream().map(e -> new DailyPoint(e.getKey(), e.getValue())).toList()));
+            boolean realYield = type == IndicatorType.REAL_YIELD;
+            LocalDate until = realYield ? day.minusDays(1) : day;
+            LocalDate latest = points.floorKey(until);
+            if (latest == null || latest.isBefore(day.minusDays(realYield ? REAL_YIELD_STALE_DAYS : STALE_DAYS))) {
+                return;
+            }
+            MacroHistoryService.Series known = new MacroHistoryService.Series(type.name(),
+                    points.subMap(day.minusDays(WINDOW_DAYS), true, until, true)
+                            .entrySet().stream().map(e -> new DailyPoint(e.getKey(), e.getValue())).toList());
+            // un historique trop court pour la variation sur 30 jours ne compte pas
+            if (gauge(List.of(known)) != null) {
+                fresh.add(known);
+                inputs.put(type.name(), latest);
+            }
         });
+        boolean enough = inputs.containsKey(IndicatorType.VIX.name()) && inputs.size() >= MIN_INDICATORS;
+        return new Reading(enough ? gauge(fresh) : null, inputs);
+    }
+
+    private static Double gauge(List<MacroHistoryService.Series> series) {
         return MarketGauges.macro(new MarketInsightRules.Inputs(Instant.EPOCH, null,
-                new MacroHistoryService.History(Instant.EPOCH, known), null, null, null)).value();
+                new MacroHistoryService.History(Instant.EPOCH, series), null, null, null)).value();
     }
 
     private Map<IndicatorType, TreeMap<LocalDate, Double>> load(LocalDate after) {
