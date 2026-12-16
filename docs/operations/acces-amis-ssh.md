@@ -1,8 +1,8 @@
 ---
 statut: courant
 sujet: accès des amis via tunnel SSH, prérequis VPS et test réel
-modifié_le: 2026-12-12
-empreinte: 0962f1795a
+modifié_le: 2026-12-16
+empreinte: f5625a18a6
 ---
 # Accès des amis : prérequis VPS et test réel
 
@@ -29,7 +29,7 @@ Risque assumé : une compromission de l'app permet de créer des comptes tunnel 
 3. « Coller la clé » : statut `ACTIVE` ; `tradeio-user list` sur le VPS montre `tio_<login>  never`.
 4. Lancer l'icône TradeIO : tunnel + `http://127.0.0.1:9003/` ; connexion avec le mot de passe généré.
 5. « Désactiver » : le tunnel est refusé, `list` montre une date d'expiration passée ; « Activer » : rétabli.
-6. « Réconcilier avec le VPS » : aucun écart. « Supprimer » : `list` ne contient plus le compte.
+6. « Réconcilier avec le VPS » : aucun écart. « Retirer » : `list` ne contient plus le compte, l'utilisateur est désactivé.
 7. Panne simulée (retirer la règle sudoers) : un `Désactiver` donne le statut `ERROR` + message ; après correction, « Réessayer ».
 
 Changer le port de TradeIO impose de mettre à jour `PermitOpen` (sshd), `TARGET` dans `tradeio-user` et `tradeio.ssh.remote`.

@@ -2,7 +2,7 @@
 statut: courant
 vérifié_le: 2026-11-07
 modifié_le: 2026-12-16
-empreinte: 0726dfc424
+empreinte: 98c65d9f7d
 ---
 # Endpoints REST
 
@@ -52,7 +52,7 @@ Erreurs au format `{"error": "..."}` (400, 404, 409, 502). Cf. [`../architecture
 | POST | `/api/admin/users/{id}/ssh-key` | `{publicKey}` : crée le compte VPS (`ssh-ed25519`) |
 | POST | `/api/admin/users/{id}/ssh/sync` | « Réessayer » : aligne le VPS sur l'état applicatif |
 | PUT | `/api/admin/users/{id}/enabled` | `{enabled}` : (dés)active l'utilisateur et son accès VPS |
-| DELETE | `/api/admin/users/{id}` | Supprime l'accès VPS puis l'utilisateur |
+| DELETE | `/api/admin/users/{id}` | Retrait : supprime le compte VPS puis désactive l'utilisateur (données conservées) |
 | GET | `/api/admin/users/ssh/reconcile` | Écarts app / VPS (orphelins, manquants, divergences, clés en attente) |
 | GET | `/api/admin/users/{id}/ssh/client-conf` | `tradeio.conf` prérempli (texte) |
 | GET | `/api/admin/users/{id}/ssh/client-package` | Zip : scripts de `tradeio.ssh.client-dir` + `tradeio.conf` du compte |

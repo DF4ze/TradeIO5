@@ -184,18 +184,21 @@ class SshAccessServiceTest {
     }
 
     @Test
-    void suppressionCoupeLeVpsPuisSupprimeEtEchecBloque() {
+    void retraitSupprimeLeVpsEtDesactiveSansSupprimerEtEchecBloque() {
         Long id = create("alice", true);
         service.registerKey("admin", id, KEY);
         service.delete("admin", id);
         assertTrue(provisioner.list().isEmpty());
-        verify(users).delete(any(User.class));
+        verify(users, never()).delete(any(User.class));
+        assertFalse(db.get(id).isEnabled());
+        assertEquals(SshAccessStatus.NONE, db.get(id).getSshStatus());
 
         Long id2 = create("bob", true);
         service.registerKey("admin", id2, KEY);
         doThrow(new SshProvisioningException(SshProvisioningException.Kind.INFRA, "timeout")).when(provisionerSpy).del("bob");
         assertThrows(ResponseStatusException.class, () -> service.delete("admin", id2));
         assertEquals(SshAccessStatus.ERROR, db.get(id2).getSshStatus());
+        assertTrue(db.get(id2).isEnabled());
     }
 
     @Test

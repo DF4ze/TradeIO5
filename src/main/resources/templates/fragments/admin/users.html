@@ -1,6 +1,6 @@
 <div th:fragment="users" class="tab-pane fade" id="adm-pane-users" role="tabpanel">
 	<h5>Utilisateurs et accès VPS (tunnel SSH)</h5>
-	<p class="text-muted small">Crée un compte TradeIO (rôle utilisateur, mot de passe généré, affiché une seule fois) et, en option, l'accès VPS de l'ami : compte Linux sans aucun droit, tunnel vers l'application uniquement. Désactiver ou supprimer l'utilisateur coupe aussi son accès VPS. Sans le provisioning SSH activé sur le serveur, l'accès VPS est simulé (dev).</p>
+	<p class="text-muted small">Crée un compte TradeIO (rôle utilisateur, mot de passe généré, affiché une seule fois) et, en option, l'accès VPS de l'ami : compte Linux sans aucun droit, tunnel vers l'application uniquement. Désactiver coupe aussi son accès VPS ; « Retirer » supprime le compte VPS et désactive l'utilisateur, sans effacer ses données. Sans le provisioning SSH activé sur le serveur, l'accès VPS est simulé (dev).</p>
 
 	<form id="adm-usr-form" class="row g-2 align-items-end mb-3" novalidate>
 		<div class="col-12 col-md-4">

@@ -2,7 +2,7 @@
 statut: gap
 sujet: Études à mener (frais des exchanges, cadre légal / tarification, mentions des API, veille YouTube, tour du MCP)
 modifié_le: 2026-12-16
-empreinte: 149e2a833a
+empreinte: 1c758b5fcd
 ---
 # Études à mener
 
@@ -55,3 +55,7 @@ But : que le MCP fournisse toutes les infos dont un agent a besoin pour travaill
 - Cadrage (Clem) : utilisateurs aussi concernés ; lecture seule, définitivement ; compatible avec tout type d'agent ; v1 = agents locaux uniquement (tunnel SSH).
 - Authentification du MCP par token utilisateur : en place ([sécurité](../architecture/07-security.md#mcp-tokens-par-utilisateur)) ; lots 0 à 3 codés ([roadmap](../etudes/etude-mcp-agentique.md), [tests à jouer et reliquats](mcp-reliquats.md)).
 - TODO (après v1) : réfléchir à une ouverture sur Internet (tunnel SSH trop contraignant) => HTTPS public, OAuth pour les agents cloud ; à confronter à la décision [accès des amis](../decisions/acces-amis-tunnel-ssh.md).
+
+## 6. Traces des inscriptions : obligations légales
+
+TODO. Faut-il (ou a-t-on le droit de) conserver la trace des inscriptions et des comptes retirés : durée de conservation, droit à l'effacement (RGPD), obligations fiscales sur les transactions et ordres. État actuel : [aucune suppression](../decisions/acces-amis-tunnel-ssh.md).

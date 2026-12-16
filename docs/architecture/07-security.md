@@ -2,7 +2,7 @@
 statut: courant
 vérifié_le: 2026-11-07
 modifié_le: 2026-12-16
-empreinte: 8191d1e21b
+empreinte: 83f8ce0a33
 ---
 # Sécurité
 
@@ -20,7 +20,7 @@ Vérifié le : 2026-11-07 (`service/expert/ExpertAccessGuard`, `security/WebSecu
 `security/mcp/McpSecurityConfig` : chaîne dédiée à `/mcp/**` (`@Order(1)`), autorité unique `MCP_ACCESS` (jamais les rôles web), 401 + `WWW-Authenticate: Bearer` sinon. Ni cookie JWT ni `X-Api-Key` n'y donnent accès (`AuthTokenFilter` et `ApiKeyAuthFilter` s'écartent de `/mcp`) ; hors `/mcp` le token n'est lu par personne.
 
 - **Token** (`McpTokenService`, table `mcp_token`) : `tio_mcp_` + 32 octets aléatoires ; **seul le SHA-256 est stocké**, préfixe d'affichage, rendu une seule fois à la création, jamais journalisé. Pas d'expiration : révocation manuelle. 10 actifs au plus par utilisateur.
-- Relu à chaque requête avec son utilisateur : révocation et désactivation du compte immédiates ; suppression du compte ⇒ tokens supprimés (`ON DELETE CASCADE`). « Dernier usage » écrit au plus toutes les `tradeio.mcp.last-used-throttle-minutes` (défaut 15).
+- Relu à chaque requête avec son utilisateur : révocation et désactivation du compte immédiates. « Dernier usage » écrit au plus toutes les `tradeio.mcp.last-used-throttle-minutes` (défaut 15).
 - API `/api/user/mcp-tokens` : ses propres tokens seulement (autre utilisateur ⇒ 404).
 
 ## Le filtre au niveau `SecurityFilterChain` est permissif — la vraie protection est au niveau méthode

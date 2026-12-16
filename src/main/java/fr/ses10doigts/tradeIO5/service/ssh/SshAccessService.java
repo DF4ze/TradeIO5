@@ -33,7 +33,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Cycle de vie utilisateur TradeIO + accès VPS (tunnel). Ordre : création = app puis VPS ; coupure (disable/delete) = VPS
+ * Cycle de vie utilisateur TradeIO + accès VPS (tunnel). Ordre : création = app puis VPS ; coupure (disable/retrait) = VPS
  * d'abord. Échec VPS => statut ERROR + message, état applicatif cohérent ; {@link #sync} = « réessayer ».
  * Aucun secret journalisé (le mot de passe généré n'est renvoyé qu'une fois à l'appelant).
  */
@@ -207,7 +207,10 @@ public class SshAccessService {
         return toAccess(u);
     }
 
-    /** Suppression : {@code del} VPS d'abord (compte inconnu = OK), puis suppression applicative. Échec VPS => rien n'est supprimé. */
+    /**
+     * Retrait : {@code del} VPS d'abord (compte inconnu = OK), puis désactivation applicative. Aucune donnée applicative n'est supprimée.
+     * Échec VPS => le compte reste actif, statut ERROR.
+     */
     public void delete(String actor, Long userId) {
         User u = require(userId);
         guardSelf(actor, u);
@@ -219,7 +222,8 @@ public class SshAccessService {
                 throw toHttp(e);
             }
         }
-        userRepository.delete(u);
+        u.setEnabled(false);
+        setStatus(u, SshAccessStatus.NONE, null);
         audit(actor, u.getUsername(), AdminActionOutcome.OK, "event", "DELETE");
     }
 

@@ -152,12 +152,15 @@
         await api('PUT', BASE + '/' + u.id + '/enabled', { enabled: !u.enabled });
         await load();
       });
-      add('Supprimer', 'danger', async () => {
-        const ok = await core.askConfirm('Supprimer ' + u.username,
-          ['Supprime le compte TradeIO et ses données, et le compte VPS (tio_' + u.username.toLowerCase() + ') s\'il existe.', 'Irréversible.'],
-          u.username, 'Supprimer');
-        if (ok) { await api('DELETE', BASE + '/' + u.id); await load(); }
-      });
+      if (u.enabled || u.sshStatus !== 'NONE') {
+        add('Retirer', 'danger', async () => {
+          const ok = await core.askConfirm('Retirer ' + u.username,
+            ['Supprime le compte VPS (tio_' + u.username.toLowerCase() + ') s\'il existe et désactive le compte TradeIO.',
+              'Les données sont conservées ; pour revenir : Activer, puis redonner l\'accès VPS.'],
+            u.username, 'Retirer');
+          if (ok) { await api('DELETE', BASE + '/' + u.id); await load(); }
+        });
+      }
     }
     return box;
   }

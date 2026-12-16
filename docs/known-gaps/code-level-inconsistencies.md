@@ -2,7 +2,7 @@
 statut: gap
 vérifié_le: 2026-12-02
 modifié_le: 2026-12-16
-empreinte: 70c2048e1b
+empreinte: 978c665eb6
 ---
 # Incohérences et points d'attention vérifiés dans le code
 
@@ -11,10 +11,6 @@ Vérifié le : 2026-12-02. Liste de faits ponctuels, confirmés en lisant le cod
 ## Sécurité — chaîne de filtres permissive
 
 `WebSecurityConfig` : `.requestMatchers("/**").permitAll()` rend `.anyRequest().authenticated()` sans effet pratique. La protection réelle vient de `@PreAuthorize` par méthode/classe. Détail : [`architecture/07-security.md`](../architecture/07-security.md).
-
-## Suppression d'un user avec préférences d'interface
-
-`user_ui_pref` (`V36`) référence `users` sans `ON DELETE CASCADE` ; `SshAccessService.delete` appelle `userRepository.delete` sans purger ces lignes => la suppression d'un user ayant des préférences devrait violer la FK (lu dans le code, non testé).
 
 ## `OpinionScope.EXTERNAL` — deux implémentations concurrentes
 
