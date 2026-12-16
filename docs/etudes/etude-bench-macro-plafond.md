@@ -2,7 +2,7 @@
 statut: journal
 sujet: Bench de l'influence macro par phases bull/bear (plafond d'exposition vs prorata des montants)
 modifié_le: 2026-12-15
-empreinte: d0b815ea2b
+empreinte: 64e6c2077a
 ---
 # Étude — Bench macro : prorata, plafond, vente du surplus
 
@@ -46,5 +46,33 @@ Le score macro (−1..+1) améliore-t-il le Rainbow ? D'abord en modulant les **
 - **D (contrarien)** : mauvais partout, abandonné comme piste.
 - Avec expo max = 100, le plafond ne peut que baisser : E perd sur 2025-2026 (−10 %). L'intérêt de « macro + ⇒ expo + » suppose un expo max sous 100.
 
+## Autres actifs (un actif seul, 2022-01 → 2026-12, intensité 50 %)
+Valeur finale Off / C / E / F / G / H selon l'expo max. Exposition moyenne d'un actif seul : 16 à 20 % (le plafond ne mord que s'il est bas ; à 80 % de SOL et XRP, E à H = Off). TAO : historique insuffisant pour la plage (1 443 points requis), non testé.
+| Actif | Expo max | Off | C | E | F | G | H |
+|---|---|---|---|---|---|---|---|
+| SOL (−69 % sur la période) | 30 | 3 775 | 3 868 | 3 935 | 3 656 | 3 979 | 3 619 |
+| SOL | 40 | 4 208 | 4 478 | 4 125 | 3 976 | 4 138 | 3 898 |
+| SOL | 50 | 4 681 | 5 248 | 4 242 | 4 300 | 4 265 | 4 178 |
+| SOL | 60 | 4 950 | 5 401 | 4 527 | 4 596 | 4 477 | 4 477 |
+| XRP (−12 %) | 30 | 3 685 | 3 578 | 3 533 | 3 450 | 3 693 | 3 637 |
+| XRP | 40 | 4 049 | 4 090 | 4 106 | 3 966 | 4 297 | 4 241 |
+| XRP | 50 | 4 375 | 4 629 | 4 660 | 4 562 | 4 689 | 4 687 |
+| XRP | 60 | 4 925 | 4 961 | 4 765 | 4 753 | 4 791 | 4 784 |
+
+- Le gain de E ne se généralise pas : SOL perd 2 à 9 % dès expo max 40 (le plafond bas bloque des achats sur des rebonds), XRP gagne 1 à 7 % à 40-50 % puis perd à 60 %. Seul BTC + ETH ensemble donne un gain net à tous les expo max.
+- C (symétrique) fait mieux que E sur SOL (+6 à +12 % à 40-50 %, drawdown bear −30 % contre −41 %).
+- Le lissage 10 j (G) est ici meilleur que E sur XRP (+6 % à 40 %) et neutre sur SOL.
+- Conclusion provisoire : l'effet du score macro dépend de l'actif ; E seul n'est pas une règle universelle.
+- **Ces résultats sont approximatifs** : SOL, XRP (et TAO) rejouent des jeux Rainbow/Trend prévus pour BTC (« BTC Perso Bull/Bear », « Trend de base »), non paramétrés pour ces actifs. Mesurer un effet macro sur un Rainbow mal réglé ne donne qu'un ordre de grandeur : on ne tire pas de verdict par actif tant que le Rainbow de l'actif n'est pas réglé à la main (position de Clem, 2026-12-15).
+
+## Reste à faire avant de retester d'autres actifs
+1. **Paramétrer le Rainbow à la main, actif par actif** (SOL, XRP, TAO, puis les autres) : jeux Bull/Bear et Trend propres à l'actif (aujourd'hui repris de BTC), montant de base, bag %. Le résultat des tests macro n'a de valeur que sur un Rainbow réglé.
+2. Fixer d'abord le Off de chaque actif (valeur finale, drawdown, exposition moyenne) comme référence, puis seulement rejouer A à H.
+3. TAO : attendre ou charger assez d'historique (1 443 points requis sur la plage testée).
+4. Mesurer à exposition moyenne comparable (un plafond bas réduit l'exposition : comparer les drawdowns à exposition proche).
+5. Phases bull/bear moins en retard que le régime Trend (ex. écart au plus haut, pente d'une moyenne longue), avec assez de phases par type.
+6. Tester le lissage (fenêtre 5/10/20 j) et une hystérésis sur la vente du surplus avant d'envisager du live.
+7. Reproduire sur plusieurs actifs réglés : si un mode tient, passage en observation live puis choix d'activation par Clem.
+
 ## Suite possible (non décidée)
-Valider E sur d'autres actifs (SOL, TAO, XRP) ; tester d'autres lissages ou une hystérésis pour F ; définition de phases moins en retard que le régime Trend ; si E tient : mode live en observation, puis choix d'activation par Clem.
+Tester TAO quand l'historique le permet ; tester d'autres lissages ou une hystérésis pour F ; définition de phases moins en retard que le régime Trend ; si un mode tient sur plusieurs actifs : mode live en observation, puis choix d'activation par Clem.

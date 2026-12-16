@@ -1,8 +1,8 @@
 ---
 statut: gap
 vérifié_le: 2026-12-14
-modifié_le: 2026-12-14
-empreinte: 1f704d24aa
+modifié_le: 2026-12-15
+empreinte: 4153fcaeb9
 ---
 # Rainbow DCA ATR — chantiers ouverts
 
@@ -43,6 +43,7 @@ Implémenté (back et écrans). Design : l'utilisateur fixe une **bande** `[min,
 
 - Fait : jauge Macro raccordée au Rainbow et au simulateur ([`08d`](../architecture/08d-rainbow-modulation.md#influence-macro)).
 - À faire : mesurer Off / A / B / C à exposition égale avant de passer en `ACTIVE` ; calibrer les bornes de la jauge ; alarme Docteur si le score est indisponible ; juger la lecture sur PAXG (pensée pour le BTC) ; ETF flow et calendrier dans la jauge ; émetteur `MACRO_EVENT` ([notifications](notifications.md)). `riskCursor` reste orphelin.
+- Mesure macro par phases bull/bear, modes plafond d'exposition (E à H) : [bench](../etudes/etude-bench-macro-plafond.md) ; reste à faire : régler le Rainbow à la main sur chaque actif avant de retester l'effet macro sur SOL/XRP/TAO.
 - Inventaire des sources, historique disponible et périmètre V1 : [étude macro](../etudes/etude-macro-score-risque.md) ; [impacts du raccordement](../etudes/etude-raccordement-macro-rainbow.md).
 
 ## 5. Wallet réel et exécution
