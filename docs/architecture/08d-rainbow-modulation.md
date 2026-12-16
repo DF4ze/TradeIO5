@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-11-07
-modifié_le: 2026-12-15
-empreinte: 585246d4b0
+modifié_le: 2026-12-16
+empreinte: d1177dc9c8
 ---
 # Rainbow live — Modulation (admin + utilisateur)
 

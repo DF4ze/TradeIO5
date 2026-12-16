@@ -27,6 +27,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -384,19 +385,41 @@ public class HomeOverviewService {
 
     @Transactional(readOnly = true)
     public List<TradeLineDto> transactions(User user, Long walletId) {
-        List<TradeLineDto> out = new ArrayList<>();
+        return lines(history(scope(user, walletId)).limit(MAX_TRADES).toList());
+    }
+
+    /** Page de trades ({@code page} à partir de 0), {@code total} = trades du filtre, {@code lastTradeAt} = plus récent connu. */
+    public record TradePage(List<TradeLineDto> items, long total, LocalDateTime lastTradeAt) {
+    }
+
+    /** Idem {@link #transactions}, filtré par actif et jours inclus, paginé sans plafond. */
+    @Transactional(readOnly = true)
+    public TradePage transactionsPage(User user, Long walletId, String assetSymbol, LocalDate from, LocalDate to, int page, int size) {
+        List<Transaction> all = history(scope(user, walletId)).toList();
+        List<Transaction> matching = all.stream()
+                .filter(t -> assetSymbol == null || assetSymbol.equals(assetOf(t)))
+                .filter(t -> !t.getTimestamp().toLocalDate().isBefore(from) && !t.getTimestamp().toLocalDate().isAfter(to))
+                .toList();
+        return new TradePage(lines(matching.stream().skip((long) page * size).limit(size).toList()), matching.size(),
+                all.isEmpty() ? null : all.getFirst().getTimestamp());
+    }
+
+    /** Trades des wallets, du plus récent au plus ancien (ordre stable : l'id départage deux trades simultanés). */
+    private java.util.stream.Stream<Transaction> history(List<Wallet> wallets) {
+        return wallets.stream().flatMap(w -> transactionRepository.findByWalletOrderByTimestampAsc(w).stream())
+                .sorted(Comparator.comparing(Transaction::getTimestamp).thenComparing(Transaction::getId).reversed());
+    }
+
+    private List<TradeLineDto> lines(List<Transaction> trades) {
         Set<String> stables = valuation.stableSymbols();
         Map<String, NavigableMap<LocalDate, Double>> closesBy = new HashMap<>();
-        for (Wallet w : scope(user, walletId)) {
-            MarketDataSource source = LiveCandleSource.of(w);
-            for (Transaction t : transactionRepository.findByWalletOrderByTimestampAsc(w)) {
-                out.add(new TradeLineDto(t.getId(), t.getTimestamp(), t.getSide().name(), assetOf(t), t.getQuantity(), t.getPrice(),
-                        t.getQuantity().multiply(t.getPrice()), t.getFee(), t.getFeeCurrency(), feeUsd(t, source, stables, closesBy),
-                        w.getId(), w.getName(), exchange(w), t.getQuoteCurrency(), originOf(t).name()));
-            }
-        }
-        out.sort(Comparator.comparing(TradeLineDto::timestamp).reversed());
-        return out.size() > MAX_TRADES ? out.subList(0, MAX_TRADES) : out;
+        return trades.stream().map(t -> {
+            Wallet w = t.getWallet();
+            return new TradeLineDto(t.getId(), t.getTimestamp(), t.getSide().name(), assetOf(t), t.getQuantity(), t.getPrice(),
+                    t.getQuantity().multiply(t.getPrice()), t.getFee(), t.getFeeCurrency(),
+                    feeUsd(t, LiveCandleSource.of(w), stables, closesBy), w.getId(), w.getName(), exchange(w), t.getQuoteCurrency(),
+                    originOf(t).name());
+        }).toList();
     }
 
     /** Frais d'un trade en dollars : stable = 1, devise de cotation ou actif du trade ⇒ converti à leur cours, autre ⇒ cours D1 du jour ; nul si sans frais ou cours inconnu. */

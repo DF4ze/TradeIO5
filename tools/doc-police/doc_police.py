@@ -19,7 +19,8 @@ def load_cfg():
         CFG.update(json.load(open(p, encoding="utf-8")))
 
 def rd(p):
-    return open(os.path.join(ROOT, p), encoding="utf-8", newline="").read()
+    # CRLF (copie de travail Windows) normalisé : sinon l'en-tête n'est pas reconnu et un second est ajouté
+    return open(os.path.join(ROOT, p), encoding="utf-8", newline="").read().replace("\r\n", "\n")
 
 def wr(p, s):
     full = os.path.join(ROOT, p)

@@ -62,77 +62,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
-/** Tools « cash » sur l'application réelle (vrai serveur MCP, vraie base), exchanges simulés. */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = {"spring.ai.mcp.server.protocol=STREAMABLE", "spring.ai.mcp.server.type=SYNC",
-                "spring.ai.mcp.server.annotation-scanner.enabled=false"})
-@Import(McpPortfolioToolsTest.Fixtures.class)
-class McpPortfolioToolsTest {
-
-    @TestConfiguration
-    @Import(ExpertFixtures.class)
-    static class Fixtures {
-    }
-
-    @LocalServerPort private int port;
-    @Autowired private McpTokenService tokens;
-    @Autowired private UserRepository users;
-    @Autowired private WalletRepository wallets;
-    @Autowired private ProviderRepository providers;
-    @Autowired private RainbowLiveBindingRepository bindings;
-    @Autowired private ExpertFixtures fixtures;
-    @Autowired private JdbcTemplate jdbc;
-    @Autowired private jakarta.persistence.EntityManagerFactory emf;
-
-    @MockitoSpyBean private OkxBalanceReader balances;
-    @MockitoSpyBean private OkxTradingFeeProvider fees;
-    @MockitoSpyBean private OkxOrderBookClient books;
-    @MockitoSpyBean private InstrumentCatalog catalog;
-    @MockitoSpyBean private AssetEligibilityService eligibility;
-
-    private final ObjectMapper json = new ObjectMapper();
-    private User alice;
-    private User bob;
-    private Wallet aliceWallet;
-    private Wallet aliceBroken;
-    private Wallet bobWallet;
-
-    @BeforeEach
-    void setUp() {
-        WebProvider okx = providers.findByCode(WebProviderCode.OKX).orElseGet(() -> providers.save(
-                WebProvider.builder().code(WebProviderCode.OKX).name("OKX").apiBaseUrl("https://okx.test").build()));
-        alice = user();
-        bob = user();
-        aliceWallet = wallet(alice, okx, "alice-okx", "KEY-alice");
-        aliceBroken = wallet(user(), okx, "tmp", "KEY-broken");   // credential d'un autre compte : unicité (user, provider, portée)
-        aliceBroken.setUser(alice);
-        aliceBroken = wallets.save(aliceBroken);
-        bobWallet = wallet(bob, okx, "bob-okx", "KEY-bob");
-
-        doAnswer(call -> {
-            ApiCredential credential = call.getArgument(0);
-            if (credential.getApiKey().equals("KEY-broken")) {
-                throw new CredentialRejectedException("refus SECRET KEY-broken");
-            }
-            return Map.of("USDC", new BigDecimal(credential.getApiKey().equals("KEY-bob") ? "999" : "150.555"));
-        }).when(balances).getAvailableBalances(any());
-        doReturn(new FeeRate(new BigDecimal("0.08"), new BigDecimal("0.10"))).when(fees).getFeeRate(any(), anyString());
-        doReturn(new BookResult(new OrderBookSnapshot(
-                List.of(new OrderBookSnapshot.OrderBookLevel(new BigDecimal("99990"), BigDecimal.TEN)),
-                List.of(new OrderBookSnapshot.OrderBookLevel(new BigDecimal("100010"), BigDecimal.TEN))), PathEstimation.BOOK))
-                .when(books).fetchBook(any(), anyString(), anyInt());
-        List<InstrumentInfo> live = List.of(new InstrumentInfo("BTC-USDC", "BTC", "USDC",
-                new BigDecimal("0.00001"), new BigDecimal("0.00000001"), new BigDecimal("0.1")));
-        doReturn(live).when(catalog).liveInstruments(any());
-        doReturn(live).when(catalog).storedLiveInstruments(any());
-        doReturn(new AssetEligibilityService.Result("BTC", WebProviderCode.OKX, true, null, null, false, 2000))
-                .when(eligibility).check(anyString(), any());
-
-        RainbowAtrConfig config = RainbowLiveDefaultPresets.configFor("BTC");
-        bindings.save(RainbowLiveBinding.builder().user(alice).assetSymbol("BTC")
-                .affectation(fixtures.affectation(alice, "BTC", "live", config.toTuning(), config.toGlobals()))
-                .wallet(aliceWallet).bagPercent(100).priority(0).baseAmount(25.0).build());
-    }
+/** Tools « cash ». */
+class McpPortfolioToolsTest extends McpToolsTestBase {
 
     @Test
     void holdingsShowOnlyOwnWalletsAndListUnreadableOnes() {
@@ -202,34 +133,6 @@ class McpPortfolioToolsTest {
         }
     }
 
-    @Test
-    void noToolWritesBusinessData() {
-        try (McpSyncClient a = client(alice)) {
-            Map<String, Long> before = rowCounts();
-            List<Map<String, Object>> linkBefore = jdbc.queryForList("select * from " + table(RainbowLiveBinding.class));
-            call(a, "get_holdings", Map.of());
-            call(a, "get_links", Map.of());
-            call(a, "get_fees", Map.of("assetSymbol", "BTC"));
-            assertEquals(before, rowCounts());
-            assertEquals(linkBefore, jdbc.queryForList("select * from " + table(RainbowLiveBinding.class)));
-        }
-    }
-
-    /** Lignes par table métier (hors caches de soldes, frais, bougies). */
-    private Map<String, Long> rowCounts() {
-        Map<String, Long> counts = new LinkedHashMap<>();
-        jdbc.queryForList("select table_name from information_schema.tables where table_schema = 'PUBLIC' order by 1", String.class)
-                .stream().filter(t -> !t.matches("(?i).*(cache|candle|market_data|exchange_instrument|mcp_token).*"))
-                .forEach(t -> counts.put(t, jdbc.queryForObject("select count(*) from \"" + t + "\"", Long.class)));
-        return counts;
-    }
-
-    private String table(Class<?> entity) {
-        return ((org.hibernate.persister.entity.AbstractEntityPersister) emf
-                .unwrap(org.hibernate.engine.spi.SessionFactoryImplementor.class)
-                .getMappingMetamodel().getEntityDescriptor(entity)).getTableName();
-    }
-
     private static JsonNode byId(JsonNode out, Long walletId) {
         for (JsonNode wallet : out.get("wallets")) {
             if (wallet.get("walletId").asLong() == walletId) {
@@ -237,42 +140,5 @@ class McpPortfolioToolsTest {
             }
         }
         throw new AssertionError("wallet absent : " + walletId);
-    }
-
-    private JsonNode call(McpSyncClient client, String tool, Map<String, Object> args) {
-        McpSchema.CallToolResult result = client.callTool(new McpSchema.CallToolRequest(tool, args));
-        String text = ((McpSchema.TextContent) result.content().getFirst()).text();
-        try {
-            JsonNode node = json.readTree(text);
-            return node.isTextual() ? json.readTree(node.asText()) : node;
-        } catch (Exception e) {
-            throw new AssertionError(text, e);
-        }
-    }
-
-    private User user() {
-        String name = "u" + UUID.randomUUID().toString().substring(0, 8);
-        return users.save(User.builder().username(name).email(name + "@example.org").password("x")
-                .enabled(true).roles(new java.util.HashSet<>()).build());
-    }
-
-    private Wallet wallet(User user, WebProvider okx, String name, String key) {
-        ApiCredential credential = fixturesCredential(user, okx, key);
-        return wallets.save(Wallet.builder().name(name).source(WalletSource.EXCHANGE).webProviderCode(WebProviderCode.OKX)
-                .webProvider(okx).credential(credential).user(user).build());
-    }
-
-    @Autowired private fr.ses10doigts.tradeIO5.repository.ApiCredentialRepository credentials;
-
-    private ApiCredential fixturesCredential(User user, WebProvider okx, String key) {
-        return credentials.save(ApiCredential.builder().user(user).webProvider(okx).apiKey(key).secretKey("s").enabled(true).build());
-    }
-
-    private McpSyncClient client(User user) {
-        String token = tokens.create(user, "agent").token();
-        McpSyncClient client = McpClient.sync(HttpClientStreamableHttpTransport.builder("http://localhost:" + port)
-                .endpoint("/mcp").customizeRequest(r -> r.header("Authorization", "Bearer " + token)).build()).build();
-        client.initialize();
-        return client;
     }
 }

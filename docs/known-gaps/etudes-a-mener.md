@@ -2,7 +2,7 @@
 statut: gap
 sujet: Études à mener (frais des exchanges, cadre légal / tarification, mentions des API, veille YouTube, tour du MCP)
 modifié_le: 2026-12-16
-empreinte: 3681bcb039
+empreinte: 149e2a833a
 ---
 # Études à mener
 
@@ -50,8 +50,8 @@ Pistes OpenRouter : [étude](../etudes/etude-openrouter-features.md).
 ## 5. Tour du MCP TradeIO pour un usage agentique
 
 But : que le MCP fournisse toutes les infos dont un agent a besoin pour travailler réellement sur les données de l'utilisateur.
-- Aujourd'hui ([tools](../api/mcp-tools.md)) : marché (indicateurs, stratégies, opinions, DCA, calendrier macro) et cash de l'utilisateur (soldes, autonomie, liens, frais par plateforme).
-- Non exposé : cibles et bandes d'exposition, taux de base, décisions et ordres, PnL, transactions.
+- Aujourd'hui ([tools](../api/mcp-tools.md)) : marché (indicateurs, stratégies, opinions, DCA, calendrier macro) et données de l'utilisateur (soldes, liens, frais, exposition, décisions, PnL, transactions).
+- Non exposé : détail des ordres (étapes, prix d'exécution), historique de patrimoine.
 - Cadrage (Clem) : utilisateurs aussi concernés ; lecture seule, définitivement ; compatible avec tout type d'agent ; v1 = agents locaux uniquement (tunnel SSH).
-- Authentification du MCP par token utilisateur : en place ([sécurité](../architecture/07-security.md#mcp-tokens-par-utilisateur)) ; reste l'exposition des données de suivi ([roadmap](../etudes/etude-mcp-agentique.md), [tests à jouer et reliquats](mcp-reliquats.md)).
+- Authentification du MCP par token utilisateur : en place ([sécurité](../architecture/07-security.md#mcp-tokens-par-utilisateur)) ; lots 0 à 3 codés ([roadmap](../etudes/etude-mcp-agentique.md), [tests à jouer et reliquats](mcp-reliquats.md)).
 - TODO (après v1) : réfléchir à une ouverture sur Internet (tunnel SSH trop contraignant) => HTTPS public, OAuth pour les agents cloud ; à confronter à la décision [accès des amis](../decisions/acces-amis-tunnel-ssh.md).

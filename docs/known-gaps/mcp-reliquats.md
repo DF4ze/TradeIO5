@@ -2,7 +2,7 @@
 statut: gap
 sujet: MCP agentique, tests à jouer et reliquats
 modifié_le: 2026-12-16
-empreinte: d830c22b96
+empreinte: 0fefc551a7
 ---
 # MCP agentique : reliquats
 
@@ -16,24 +16,17 @@ Exposé aujourd'hui : [`../api/mcp-tools.md`](../api/mcp-tools.md). Lots et suit
 4. Demander à l'agent : « comment répartir mon cash entre mes plateformes ? » => soldes, liens et coût par plateforme obtenus par le MCP seul.
 5. Comparer `get_holdings` à l'accueil (cash, total, autonomie) et `get_fees` au devis de l'appli sur un lien.
 6. Vérifier : aucun wallet en erreur de chargement (données MySQL réelles), `get_fees` répété => réponse rejouée, puis refus au-delà du budget.
+7. Demander : « pourquoi ce montant aujourd'hui, et où en est mon PnL ? » => réponse par le MCP seul ; aucun « Erreur interne » (chargements paresseux) sur `get_exposure`, `get_decisions`, `get_pnl`, `get_transactions`.
+8. Comparer `get_pnl` à l'accueil et `get_decisions` au Journal.
 
-Les tests automatiques (`McpPortfolioToolsTest`) simulent les exchanges : aucun appel réel n'a encore été joué.
+Les tests automatiques (`McpPortfolioToolsTest`, `McpTrackingToolsTest`) simulent les exchanges : aucun appel réel n'a encore été joué.
 
 ## Déploiement
 
-Lots 0 à 2 non déployés. `V44__token_mcp` => recette obligatoire ([recette](../operations/recette.md)), suite complète avant la prod.
+Lots 0 à 3 non déployés. `V44__token_mcp` => recette obligatoire ([recette](../operations/recette.md)), suite complète avant la prod.
 
-## Reliquats pour le lot 3
-
-- Sortir l'identification de l'appelant et la gestion d'erreur de `PortfolioMcpTools` dans une base commune.
-- `get_pnl` lit les soldes live => le faire passer par `McpCallGuard`.
-- `get_transactions` : le service plafonne à 300 lignes sans pagination.
-
-## Limites connues (lot 2)
+## Limites connues
 
 - `McpCallGuard` borne par utilisateur, en mémoire ; pas de plafond global tous utilisateurs.
 - `autonomyDays` suit le calcul de l'appli : liens désactivés compris ; avec un wallet illisible, l'autonomie globale est sous-estimée (sa dépense compte, pas son cash).
-
-## Outil doc
-
-- `doc_police.py index` ajoute un second en-tête à `architecture/08d-rainbow-modulation.md` au lieu de mettre à jour l'existant : cause à corriger.
+- Date du dernier import des trades non stockée : `get_transactions` ne donne que le dernier trade connu (l'ajouter demande une modif DB).

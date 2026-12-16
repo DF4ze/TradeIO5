@@ -1,7 +1,5 @@
 package fr.ses10doigts.tradeIO5.service.mcp;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import fr.ses10doigts.tradeIO5.model.dto.execution.PathLeg;
 import fr.ses10doigts.tradeIO5.model.dto.execution.PathQuote;
 import fr.ses10doigts.tradeIO5.model.dto.execution.PathStatus;
@@ -9,7 +7,6 @@ import fr.ses10doigts.tradeIO5.model.dto.portfolio.AutonomyDto;
 import fr.ses10doigts.tradeIO5.model.dto.portfolio.HoldingsDto;
 import fr.ses10doigts.tradeIO5.model.entity.currency.Wallet;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.RainbowLiveBinding;
-import fr.ses10doigts.tradeIO5.security.mcp.McpPrincipal;
 import fr.ses10doigts.tradeIO5.security.model.User;
 import fr.ses10doigts.tradeIO5.security.repository.UserRepository;
 import fr.ses10doigts.tradeIO5.service.connector.balance.BalanceUnavailableException;
@@ -24,14 +21,10 @@ import fr.ses10doigts.tradeIO5.service.market.eligibility.AssetEligibilityDefaul
 import fr.ses10doigts.tradeIO5.service.market.eligibility.AssetEligibilityService;
 import fr.ses10doigts.tradeIO5.service.portfolio.HomeOverviewService;
 import fr.ses10doigts.tradeIO5.service.portfolio.PortfolioQueryService;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.math.MathContext;
@@ -40,7 +33,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Supplier;
 
 /**
  * Tools MCP « cash » de l'utilisateur du token : {@code get_holdings}, {@code get_links}, {@code get_fees}. Lecture seule
@@ -48,14 +40,12 @@ import java.util.function.Supplier;
  */
 @Slf4j
 @Component
-@RequiredArgsConstructor
-public class PortfolioMcpTools {
+public class PortfolioMcpTools extends McpUserTools {
 
     /** Montant servant à résoudre la route quand ni l'appelant ni un lien n'en donne : seuls les taux sont alors rendus. */
     private static final BigDecimal ROUTE_PROBE_USD = BigDecimal.valueOf(100);
     private static final double EPSILON = 1e-12;
 
-    private final UserRepository users;
     private final HomeOverviewService homeService;
     private final PortfolioQueryService queryService;
     private final RainbowLiveBindingService bindingService;
@@ -64,7 +54,21 @@ public class PortfolioMcpTools {
     private final AssetEligibilityService eligibility;
     private final TradingFeeService feeService;
     private final McpCallGuard guard;
-    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    public PortfolioMcpTools(UserRepository users, HomeOverviewService homeService, PortfolioQueryService queryService,
+                             RainbowLiveBindingService bindingService, LinkStateService linkStates,
+                             BindingPathQuoteService pathQuoteService, AssetEligibilityService eligibility,
+                             TradingFeeService feeService, McpCallGuard guard) {
+        super(users);
+        this.homeService = homeService;
+        this.queryService = queryService;
+        this.bindingService = bindingService;
+        this.linkStates = linkStates;
+        this.pathQuoteService = pathQuoteService;
+        this.eligibility = eligibility;
+        this.feeService = feeService;
+        this.guard = guard;
+    }
 
     @Tool(name = "get_holdings", description = "Soldes de l'utilisateur, par wallet d'exchange, en USD. cashUsd = stablecoins "
             + "disponibles (cash pour acheter) ; assets = actifs détenus hors cash, valorisés au dernier cours journalier. "
@@ -289,49 +293,7 @@ public class PortfolioMcpTools {
         }
     }
 
-    private static BigDecimal usd(Double value) {
-        return value == null ? null : BigDecimal.valueOf(value).setScale(2, RoundingMode.HALF_UP);
-    }
-
     private static String exchange(Wallet w) {
         return w.getWebProviderCode() == null ? null : w.getWebProviderCode().name();
-    }
-
-    private User currentUser() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || !(auth.getPrincipal() instanceof McpPrincipal principal)) {
-            throw new McpToolException("Appel non authentifié");
-        }
-        return users.findById(principal.userId()).orElseThrow(() -> new McpToolException("Appel non authentifié"));
-    }
-
-    private String toJson(Map<String, Object> map) {
-        try {
-            return objectMapper.writeValueAsString(map);
-        } catch (JsonProcessingException e) {
-            throw new IllegalStateException("Unable to serialize MCP tool result", e);
-        }
-    }
-
-    /** Comme les autres tools, aucune exception ne sort ; mais ni pile ni message interne (données utilisateur). */
-    private String toJsonOrError(String toolName, Supplier<String> supplier) {
-        try {
-            return supplier.get();
-        } catch (McpToolException | IllegalArgumentException e) {
-            return error(toolName, e.getMessage());
-        } catch (ResponseStatusException e) {
-            return error(toolName, e.getReason());
-        } catch (Exception e) {
-            log.error("❌ Tool MCP '{}' a échoué", toolName, e);
-            return error(toolName, "Erreur interne");
-        }
-    }
-
-    private String error(String toolName, String message) {
-        Map<String, Object> error = new LinkedHashMap<>();
-        error.put("error", true);
-        error.put("tool", toolName);
-        error.put("message", message);
-        return toJson(error);
     }
 }
