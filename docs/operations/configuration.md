@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-12-03
-modifié_le: 2026-12-13
-empreinte: 4cca8983fd
+modifié_le: 2026-12-16
+empreinte: 2d7b0b1548
 ---
 # Configuration
 
@@ -12,7 +12,7 @@ Vérifié le : 2026-10-03 (`configuration/**`, `RainbowLiveDefaultPresets`).
 
 | Classe | Rôle |
 |---|---|
-| `McpServerConfig` | Enregistre les 3 groupes de tools MCP (voir [`api/mcp-tools.md`](../api/mcp-tools.md)) |
+| `McpServerConfig` | Enregistre les 4 groupes de tools MCP (voir [`api/mcp-tools.md`](../api/mcp-tools.md)) |
 | `LlmConfig` + `properties/LlmProperties` | Client LLM au format OpenAI (Chat Completions), pointé sur OpenRouter. Tarification par modèle optionnelle (`pricing`), utilisée uniquement en lecture pour calculer un coût a posteriori à partir de tokens déjà loggés — volontairement pas stockée en base (les tarifs changent sans devoir invalider l'historique) |
 | `MarketDataCachingConfig` | Enveloppe Binance/Kraken/OKX dans un cache DB (voir [`architecture/04-market-data.md`](../architecture/04-market-data.md)) |
 | `EtfFlowCachingConfig` | Enveloppe SoSoValue dans un cache DB, `@Primary` nécessaire (2 candidats `EtfFlowProvider` : SoSoValue + Farside pour le backfill) — voir [`architecture/05-external-providers.md`](../architecture/05-external-providers.md) |

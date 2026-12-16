@@ -2,7 +2,7 @@
 statut: gap
 sujet: Études à mener (frais des exchanges, cadre légal / tarification, mentions des API, veille YouTube, tour du MCP)
 modifié_le: 2026-12-16
-empreinte: 87defe7526
+empreinte: 3681bcb039
 ---
 # Études à mener
 
@@ -50,9 +50,8 @@ Pistes OpenRouter : [étude](../etudes/etude-openrouter-features.md).
 ## 5. Tour du MCP TradeIO pour un usage agentique
 
 But : que le MCP fournisse toutes les infos dont un agent a besoin pour travailler réellement sur les données de l'utilisateur.
-- Aujourd'hui ([tools](../api/mcp-tools.md)) : indicateurs, stratégies, opinions, calcul DCA, calendrier macro.
-- Non exposé : soldes / cash par wallet, patrimoine, liens actif × exchange, cibles et bandes d'exposition, taux de base, autonomie, décisions et ordres, frais par provider.
-- Cas d'usage de référence : « comment répartir mon cash entre mes plateformes ? » doit trouver réponse via le MCP seul.
+- Aujourd'hui ([tools](../api/mcp-tools.md)) : marché (indicateurs, stratégies, opinions, DCA, calendrier macro) et cash de l'utilisateur (soldes, autonomie, liens, frais par plateforme).
+- Non exposé : cibles et bandes d'exposition, taux de base, décisions et ordres, PnL, transactions.
 - Cadrage (Clem) : utilisateurs aussi concernés ; lecture seule, définitivement ; compatible avec tout type d'agent ; v1 = agents locaux uniquement (tunnel SSH).
-- Authentification du MCP par token utilisateur : en place ([sécurité](../architecture/07-security.md#mcp-tokens-par-utilisateur)) ; reste l'exposition des données utilisateur ([roadmap](../etudes/etude-mcp-agentique.md)).
+- Authentification du MCP par token utilisateur : en place ([sécurité](../architecture/07-security.md#mcp-tokens-par-utilisateur)) ; reste l'exposition des données de suivi ([roadmap](../etudes/etude-mcp-agentique.md), [tests à jouer et reliquats](mcp-reliquats.md)).
 - TODO (après v1) : réfléchir à une ouverture sur Internet (tunnel SSH trop contraignant) => HTTPS public, OAuth pour les agents cloud ; à confronter à la décision [accès des amis](../decisions/acces-amis-tunnel-ssh.md).

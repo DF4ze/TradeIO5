@@ -2,7 +2,7 @@
 statut: courant
 vérifié_le: 2026-12-02
 modifié_le: 2026-12-16
-empreinte: b3a311ace0
+empreinte: b8f05dfc4b
 ---
 # Vue d'ensemble
 
@@ -42,7 +42,7 @@ Organisation réelle du code :
 | Indicateurs externes | `service/tree/indicator/external/**` | Wrappers par provider (Coinalyze, Twelve Data, Yahoo Finance, CoinStats, DefiLlama, SoSoValue, Finnhub, ForexFactory) |
 | Veille média | `service/tree/media/**` | Pipeline YouTube RSS → transcript → classification/extraction LLM |
 | Moteur `tree` (métier) | `service/tree/{indicator,strategy,opinion,scenario,decision,event}/**` | Pipeline Indicator→Strategy→Opinion→Scenario→Decision, `EventBus`/`EventStore` |
-| Exposition | `controller/**` (web + REST admin), `service/tree/api/mcp/**`, `service/dca/DcaMcpTools`, `service/tree/macro/MacroCalendarMcpTools` | Endpoints REST/Thymeleaf + tools MCP |
+| Exposition | `controller/**` (web + REST admin), `service/tree/api/mcp/**`, `service/dca/DcaMcpTools`, `service/tree/macro/MacroCalendarMcpTools`, `service/mcp/**` (données utilisateur) | Endpoints REST/Thymeleaf + tools MCP |
 | Orchestration temporelle | `service/scheduler/**` | Jobs `@Scheduled` (tous désactivables individuellement par propriété) |
 | Sécurité | `security/**` | JWT cookie (utilisateur interactif) + clé API statique (agent machine-à-machine), voir [`architecture/07-security.md`](07-security.md) |
 | Configuration | `configuration/**` | Beans de cache (candles, ETF flow), MCP server, client LLM, initializers de démarrage |

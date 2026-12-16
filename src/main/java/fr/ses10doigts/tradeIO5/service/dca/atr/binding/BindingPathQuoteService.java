@@ -88,7 +88,7 @@ public class BindingPathQuoteService {
             throw new IllegalArgumentException("amount doit être strictement positif");
         }
         RainbowLiveBinding binding = bindingService.get(user, bindingId);
-        return quote(binding.getWallet(), binding.getAssetSymbol(), amount, "binding=" + bindingId, binding.getPreferredRoute());
+        return quote(binding.getWallet(), binding.getAssetSymbol(), amount, "binding=" + bindingId, binding.getPreferredRoute(), false);
     }
 
     /**
@@ -102,7 +102,18 @@ public class BindingPathQuoteService {
         if (assetSymbol == null || assetSymbol.isBlank()) {
             throw new IllegalArgumentException("asset est requis");
         }
-        return quote(bindingService.walletOf(user, walletId), assetSymbol, amount, "wallet=" + walletId, null);
+        return quote(bindingService.walletOf(user, walletId), assetSymbol, amount, "wallet=" + walletId, null, false);
+    }
+
+    /**
+     * Comme {@link #quoteWallet}, mais en supposant {@code amount} disponible en {@link ExecutionDefaults#CASH_STABLE} : aucun
+     * solde lu, et un wallet sans cash reste chiffrable (comparaison des plateformes).
+     */
+    public Result quoteAssumingCash(User user, Long walletId, String assetSymbol, BigDecimal amount, String preferredRoute) {
+        if (amount == null || amount.signum() <= 0) {
+            throw new IllegalArgumentException("amount doit être strictement positif");
+        }
+        return quote(bindingService.walletOf(user, walletId), assetSymbol, amount, "wallet=" + walletId, preferredRoute, true);
     }
 
     /**
@@ -126,7 +137,8 @@ public class BindingPathQuoteService {
                 new HashSet<>(groupService.members(AssetGroup.USD)), assetSymbol, ExecutionDefaults.MAX_PATH_DEPTH, ExecutionDefaults.displayOnlyIntermediaries());
     }
 
-    private Result quote(Wallet wallet, String assetSymbol, BigDecimal amount, String origin, String preferredRoute) {
+    private Result quote(Wallet wallet, String assetSymbol, BigDecimal amount, String origin, String preferredRoute,
+                         boolean assumeCash) {
         ApiCredential credential = wallet.getCredential();
         WebProviderCode provider = wallet.getWebProviderCode();
         if (!wallet.isEnabled() || credential == null || !credential.isEnabled()) {
@@ -138,7 +150,8 @@ public class BindingPathQuoteService {
         }
 
         List<String> stables = groupService.members(AssetGroup.USD);
-        Map<String, BigDecimal> balances = reader.getAvailableBalances(credential);
+        Map<String, BigDecimal> balances = assumeCash ? Map.of(ExecutionDefaults.CASH_STABLE, amount)
+                : reader.getAvailableBalances(credential);
         Map<String, BigDecimal> sources = new HashMap<>();
         stables.forEach(s -> sources.put(s, balances.getOrDefault(s, BigDecimal.ZERO)));
         List<InstrumentInfo> instruments = catalog.liveInstruments(credential.getWebProvider());

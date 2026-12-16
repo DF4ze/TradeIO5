@@ -178,9 +178,14 @@ public class PortfolioQueryService {
                 continue;
             }
             var config = configResolver.config(b.getAffectation());
-            double base = b.getBaseAmount() != null ? b.getBaseAmount() : config.getBaseAmount();
-            dailySpend += base * RainbowLiveOnboardingService.averageMultiplier(config);
+            dailySpend += baseAmountOf(b) * RainbowLiveOnboardingService.averageMultiplier(config);
         }
         return dailySpend;
+    }
+
+    /** Montant de base effectif d'un lien : le sien, sinon celui de son preset. */
+    public double baseAmountOf(RainbowLiveBinding binding) {
+        return binding.getBaseAmount() != null ? binding.getBaseAmount()
+                : configResolver.config(binding.getAffectation()).getBaseAmount();
     }
 }

@@ -2,11 +2,11 @@
 statut: courant
 vérifié_le: 2026-12-02
 modifié_le: 2026-12-16
-empreinte: eeeb5063d3
+empreinte: a5e7915313
 ---
 # Tools MCP exposés
 
-Vérifié le : 2026-12-16 (`configuration/McpServerConfig`, `service/tree/api/mcp/TreeAnalysisMcpTools`, `service/dca/DcaMcpTools`, `service/tree/macro/MacroCalendarMcpTools`).
+Vérifié le : 2026-12-16 (`configuration/McpServerConfig`, `service/tree/api/mcp/TreeAnalysisMcpTools`, `service/dca/DcaMcpTools`, `service/tree/macro/MacroCalendarMcpTools`, `service/mcp/PortfolioMcpTools`).
 
 Serveur MCP **Streamable HTTP** (`spring-ai-starter-mcp-server-webmvc`, Spring AI 1.1.x), type `SYNC`, endpoint `/mcp` (pas de SSE).
 
@@ -15,12 +15,26 @@ Serveur MCP **Streamable HTTP** (`spring-ai-starter-mcp-server-webmvc`, Spring A
 - Client : transport `http`, URL `http://<hôte>:<port>/mcp` (prod via tunnel SSH : `http://127.0.0.1:9003/mcp`), en-tête `Authorization: Bearer tio_mcp_…`. Agents locaux uniquement.
 - **Token** : un par agent, créé / révoqué par l'utilisateur dans Réglages utilisateur, carte « Accès agents » (affiché une seule fois). Sans token valide ⇒ 401 ; détail : [`../architecture/07-security.md`](../architecture/07-security.md#mcp-tokens-par-utilisateur).
 - Exemple de configuration : `{"mcpServers":{"tradeio":{"type":"http","url":"http://127.0.0.1:9003/mcp","headers":{"Authorization":"Bearer tio_mcp_…"}}}}`.
-- Aucun tool n'expose aujourd'hui de donnée utilisateur ([cadrage](../known-gaps/etudes-a-mener.md)).
+- Données utilisateur : les 3 tools cash seulement, toujours ceux du propriétaire du token ([reste à exposer](../known-gaps/etudes-a-mener.md)).
 - Dans un tool, l'utilisateur appelant est le `McpPrincipal` de `SecurityContextHolder` (thread d'exécution, requête par requête) : seule source du `userId`, jamais un paramètre de tool.
 
 ## Tools
 
-Trois groupes de tools, chacun enregistré via son propre `ToolCallbackProvider` dans `McpServerConfig` :
+Quatre groupes de tools, chacun enregistré via son propre `ToolCallbackProvider` dans `McpServerConfig` :
+
+## PortfolioMcpTools (cash de l'utilisateur)
+
+Montants en USD. Lecture seule : aucun ordre, aucune synchronisation, aucun lien modifié (seules écritures : caches). Erreurs : JSON `{error, tool, message}`, sans pile ni message interne ; wallet d'autrui = wallet inconnu.
+
+| Tool | Réponse |
+|---|---|
+| `get_holdings(walletId?)` | `readAt`, totaux (`cashUsd` = stablecoins, `assetsUsd`, `totalUsd`, `dailySpendUsd`, `autonomyDays`), mêmes champs par wallet avec ses `assets`, `unreadable` (wallet + raison, hors totaux) |
+| `get_links(assetSymbol?)` | liens non archivés : actif, wallet, `bagPercent`, `priority`, `baseAmountUsd` effectif, `executionMode`, `suspended` / `blockReason`, `route` |
+| `get_fees(assetSymbol, amountUsd?)` | par wallet activé, lié ou non : `eligible`, `route`, jambes (`makerPct`, `takerPct`, `feeReadAt`, `stale`), `costPct` / `costUsd` (taker + spread + slippage), `unavailable` + raison |
+
+- `get_fees` suppose l'USDC déjà sur le wallet (aucun solde lu, un wallet sans cash reste chiffré). Sans `amountUsd` : montant de base du lien, sinon taux seuls (route résolue sur 100 USD).
+- Protection des exchanges (`McpCallGuard`, `get_holdings` et `get_fees`) : réponse rejouée 60 s, au plus 10 calculs par utilisateur et par minute.
+- Appels exchange d'un `get_fees`, par wallet : carnet public par jambe de chaque route candidate (non caché) ; frais du compte (cache 24 h, échec non caché) ; catalogue et historique D1 de l'éligibilité (caches existants).
 
 ## TreeAnalysisMcpTools
 

@@ -41,7 +41,7 @@ public class TradingFeeService {
     }
 
     /** Frais lus et indicateur de péremption (valeur de plus de 24 h acceptée faute de récupération). */
-    public record Lookup(FeeRate rate, boolean stale) {
+    public record Lookup(FeeRate rate, boolean stale, Instant fetchedAt) {
     }
 
     private final Map<WebProviderCode, TradingFeeProvider> fetchers;
@@ -126,26 +126,26 @@ public class TradingFeeService {
         Instant now = clock.now();
         Entry cached = fresh(key, credId, instKey, now);
         if (cached != null) {
-            return new Lookup(cached.rate(), false);
+            return new Lookup(cached.rate(), false, cached.fetchedAt());
         }
         synchronized (locks.computeIfAbsent(key, k -> new Object())) {
             Entry again = fresh(key, credId, instKey, clock.now());
             if (again != null) {
-                return new Lookup(again.rate(), false);
+                return new Lookup(again.rate(), false, again.fetchedAt());
             }
             try {
                 FeeRate rate = fetcher.getFeeRate(credential, instId);
                 Entry entry = new Entry(rate, clock.now());
                 memory.put(key, entry);
                 persist(credId, instKey, entry);
-                return new Lookup(rate, false);
+                return new Lookup(rate, false, entry.fetchedAt());
             } catch (BalanceUnavailableException e) {
                 Entry stale = lenient && !(e instanceof fr.ses10doigts.tradeIO5.service.connector.balance.CredentialRejectedException)
                         ? memory.get(key) : null;
                 if (stale != null) {
                     log.warn("⚠️ [FRAIS] {} {} indisponibles ({}) : valeur du {} utilisée (périmée)", provider, instKey, e.getMessage(),
                             stale.fetchedAt());
-                    return new Lookup(stale.rate(), true);
+                    return new Lookup(stale.rate(), true, stale.fetchedAt());
                 }
                 throw e;
             }
