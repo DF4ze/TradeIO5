@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-12-14
-modifié_le: 2026-12-14
-empreinte: b05f4d32ac
+modifié_le: 2026-12-16
+empreinte: 045c00cf99
 ---
 # Jobs planifiés
 
@@ -28,7 +28,7 @@ Vérifié le : 2026-12-14 (`service/scheduler/**`).
 | `DecisionScenarioSnapshotJob` | `tradeio.decision.snapshot-cron` | `-` (`CRON_DISABLED`) | **Non** | `POST /api/admin/decision/snapshot` |
 | `UserArchivalJob` | `tradeio.decision.archival-cron` | `-` (`CRON_DISABLED`) | **Non** | `POST /api/admin/decision/archive` |
 | `DecisionOrchestratorJob` | `tradeio.decision.orchestrator-cron` | `-` (`CRON_DISABLED`) | **Non** | `POST /api/admin/decision/orchestrate` |
-| `RainbowLivePass2355Job` | `tradeio.rainbow-live.pass-2355-cron` | `-` (`CRON_DISABLED`) | **Non** (cible `0 55 23 * * *`, **UTC**, bougie D1 ouverte du jour ; le run suivant rafraîchit J-1) | `POST /api/admin/rainbow-live/run[?day=YYYY-MM-DD]` |
+| `RainbowLivePass2355Job` | `tradeio.rainbow-live.pass-2355-cron` | `-` (`CRON_DISABLED`) | **Non** (cible `0 55 23 * * *`, **UTC**, bougie D1 ouverte du jour ; le run suivant rafraîchit J-1 ; puis évalue l'alerte [cash bas](../architecture/16-notifications.md#cash-bas)) | `POST /api/admin/rainbow-live/run[?day=YYYY-MM-DD]` |
 | `ExecutionJob` | `tradeio.execution.run-cron` | `-` (`CRON_DISABLED`) | **Non** (UTC ; exécute les plans du run 23:55 ; sans effet hors mode `LIVE` déverrouillé, kill switch respecté ; cf. [`architecture/14-execution-reelle.md`](../architecture/14-execution-reelle.md)) | `POST /api/admin/execution/run?planId=` |
 | `ExecutionPlanJob` | `tradeio.execution.plan-cron` | `-` (`CRON_DISABLED`) | **Non** (cible `0 58 23 * * *`, **UTC**, juste après le run 23:55 ; plan dry-run, rien n'est envoyé) | `POST /api/admin/execution/plan` |
 

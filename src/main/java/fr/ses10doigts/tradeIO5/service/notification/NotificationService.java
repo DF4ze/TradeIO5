@@ -107,7 +107,9 @@ public class NotificationService {
         Instant now = clock.now();
         for (Notification open : notifications.findByUserAndFlowAndClearedAtIsNull(user, NotificationFlow.USER)) {
             // Le récap quotidien n'est pas une condition dérivée : il est remplacé par le suivant (DailyRecapService), jamais clos par l'alignement.
-            if (open.getType() == NotificationType.DAILY_RECAP || keys.contains(open.getDedupKey())) {
+            // CASH_LOW : évalué une fois par jour par CashAlertService, qui seul la clôt.
+            if (open.getType() == NotificationType.DAILY_RECAP || open.getType() == NotificationType.CASH_LOW
+                    || keys.contains(open.getDedupKey())) {
                 continue;
             }
             if (NotificationCatalog.of(open.getType(), open.getSeverity()).oneShot() && !outdated(open, keys, now)) {
@@ -117,6 +119,28 @@ public class NotificationService {
             notifications.save(open);
             log.info("Notification {} clôturée pour {} (condition disparue) {}", open.getType(), user.getUsername(), open.getDedupKey());
         }
+    }
+
+    /** Notifications USER ouvertes d'un type (pour les conditions pilotées hors alignement). */
+    @Transactional(readOnly = true)
+    public List<Notification> openOf(User user, NotificationType type) {
+        return notifications.findByUserAndFlowAndClearedAtIsNull(user, NotificationFlow.USER).stream()
+                .filter(n -> n.getType() == type).toList();
+    }
+
+    /** Clôt une notification dont la condition a disparu. */
+    @Transactional
+    public void clear(Notification open) {
+        close(open, clock.now());
+        notifications.save(open);
+    }
+
+    /** Met à jour en silence (aucune nouvelle remise) la cible et le texte d'une notification ouverte. */
+    @Transactional
+    public void amend(Notification open, String dedupKey, String message) {
+        open.setDedupKey(dedupKey);
+        open.setMessage(cut(message));
+        notifications.save(open);
     }
 
     /** Événement ponctuel périmé, ou remplacé par un autre de la même cible (clé identique hors dernier segment). */

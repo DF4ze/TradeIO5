@@ -31,6 +31,7 @@ public enum NotificationCatalog {
     LINK_SUSPENDED(NotificationFlow.USER, Theme.LINKS, Level.IMPORTANT, "Lien suspendu", "Paire retirée, exchange déconnecté ou actif en liste noire."),
     BUY_BLOCKED(NotificationFlow.USER, Theme.LINKS, Level.IMPORTANT, "Achat bloqué : cash insuffisant", null),
     NOT_TRADABLE(NotificationFlow.USER, Theme.LINKS, Level.IMPORTANT, "Actif non tradable", "Aucun chemin sans monnaie fiat sur cet exchange."),
+    CASH_LOW(NotificationFlow.USER, Theme.LINKS, Level.IMPORTANT, "Cash bas", "Autonomie d'achat sous votre seuil ; rappel tous les 7 jours."),
     BAND_LIMIT(NotificationFlow.USER, Theme.LINKS, Level.INFO, "Borne d'exposition atteinte", "Un ordre a été ramené à zéro par votre bande d'exposition."),
     REGIME_SWITCH(NotificationFlow.USER, Theme.STRATEGY, Level.IMPORTANT, "Changement de régime Bull / Bear", "La stratégie change de jeu de réglages."),
     CARRY(NotificationFlow.USER, Theme.STRATEGY, Level.INFO, "Achat reporté (carry)", "Un achat sous le minimum du provider est reporté au jour suivant."),

@@ -11,6 +11,8 @@ public enum NotificationType {
     CARRY,
     /** Retour dans la bande terminé (exposition revenue dans la bande) ; annulé automatiquement (bande modifiée) ; signal du jour opposé à un retour appliqué. */
     RETURN_DONE, RETURN_CANCELLED, RETURN_SIGNAL_OPPOSITE,
+    /** Autonomie de cash sous le seuil du user, tous wallets regroupés ; évalué une fois par jour ({@code CashAlertService}). */
+    CASH_LOW,
     /** Récap quotidien des événements du jour (flux USER, INFO) ; ni alerte ni type coupable : voir {@code DailyRecapService}. */
     DAILY_RECAP,
     /** Alarme SYSTEM du Docteur (WARN / CRIT), flux ADMIN. */

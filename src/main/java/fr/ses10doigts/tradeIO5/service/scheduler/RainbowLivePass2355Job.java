@@ -26,10 +26,17 @@ public class RainbowLivePass2355Job {
     private final RainbowLiveExecutionService executionService;
     private final DomainClock clock;
     private final JobRunRecorder recorder;
+    private final fr.ses10doigts.tradeIO5.service.notification.CashAlertService cashAlerts;
 
     @Scheduled(cron = RainbowLiveDefaultPresets.PASS_2355_CRON, zone = RainbowLiveDefaultPresets.SCHEDULER_ZONE)
     public void run() {
         log.info("RainbowLivePass2355Job : {}", recorder.run(DoctorDefaults.JOB_RAINBOW_PASS, JobTrigger.CRON,
                 () -> executionService.runPass(clock.now()), RainbowLiveExecutionService.PassSummary::errors));
+        // Après la passe : le cash vient d'être lu (instantanés du jour). Un échec n'affecte pas la passe.
+        try {
+            cashAlerts.evaluateAll(RainbowLiveExecutionService.dayFor(clock.now()));
+        } catch (RuntimeException e) {
+            log.warn("Alerte cash bas non évaluée : {}", e.toString());
+        }
     }
 }

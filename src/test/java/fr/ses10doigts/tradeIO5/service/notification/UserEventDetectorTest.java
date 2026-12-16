@@ -103,7 +103,8 @@ class UserEventDetectorTest {
                 continue;
             }
             Notification n = Notification.builder().flow(NotificationFlow.USER).type(type).severity(NotificationSeverity.INFO)
-                    .dedupKey("K").assetSymbol("BTC").message("solde 1234,56 USDC").build();
+                    .dedupKey("K").assetSymbol("BTC")
+                    .message(type == NotificationType.CASH_LOW ? "w 3 j\nw : 1234 USDC" : "solde 1234,56 USDC").build();
             assertFalse(NotificationTexts.body(n).contains("1234"), type.name());
         }
     }

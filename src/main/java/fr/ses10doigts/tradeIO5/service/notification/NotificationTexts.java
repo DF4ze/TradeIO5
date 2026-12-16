@@ -17,6 +17,7 @@ public final class NotificationTexts {
     /** Libellé court d'un type (« achat du jour bloqué »). */
     public static String label(NotificationType type) {
         return switch (type) {
+            case CASH_LOW -> "cash bas";
             case BUY_BLOCKED -> "achat du jour bloqué";
             case DATA_UNAVAILABLE -> "données indisponibles";
             case NOT_TRADABLE -> "actif non tradable";
@@ -51,6 +52,10 @@ public final class NotificationTexts {
         if (n.getType() == NotificationType.DAILY_RECAP) {
             // Sans montant ni solde par construction (DailyRecapService : comptes et actifs seulement) : seul cas où le message libre sort de l'app.
             return n.getMessage() == null || n.getMessage().isBlank() ? label(n.getType()) : n.getMessage();
+        }
+        if (n.getType() == NotificationType.CASH_LOW && n.getMessage() != null) {
+            // 1re ligne sans montant par construction (CashAlertService) : wallets et jours ; le détail reste dans l'app.
+            return n.getMessage().lines().findFirst().orElse(label(n.getType()));
         }
         return label(n.getType()) + asset;
     }

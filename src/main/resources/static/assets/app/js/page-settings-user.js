@@ -150,6 +150,14 @@
     return sel;
   }
 
+  function daysSelect(value, onChange) {
+    const list = [3, 5, 7, 10, 14, 21, 30];
+    if (!list.includes(value)) list.push(value);
+    const sel = h('select', { class: 'input', 'aria-label': 'Seuil d\'alerte cash' }, list.sort((a, b) => a - b).map((d) => h('option', { value: String(d), selected: d === value }, d + ' jours')));
+    sel.addEventListener('change', () => onChange(Number(sel.value)));
+    return sel;
+  }
+
   function zoneSelect(value, zones, onChange) {
     const list = zones.includes(value) ? zones : [value].concat(zones);
     const sel = h('select', { class: 'input', 'aria-label': 'Fuseau horaire' }, list.map((z) => h('option', { value: z, selected: z === value }, z.replace(/_/g, ' '))));
@@ -168,6 +176,7 @@
       h('div', { class: 'note' }, 'Le récap regroupe les événements de la colonne Récap, sans montant. Ses canaux : ligne « Récap quotidien » du tableau.'),
       ui.setting('Heures calmes : début', 'Telegram et e-mail différés pendant la plage, puis regroupés en un message par canal ; l\'application est inchangée.', timeSelect(s.quietStartMin, 30, true, 'Début des heures calmes', (v) => save({ quietStartMin: v, quietEndMin: v == null ? null : (s.quietEndMin == null ? 420 : s.quietEndMin) }))),
       ui.setting('Heures calmes : fin', null, timeSelect(s.quietEndMin, 30, true, 'Fin des heures calmes', (v) => save({ quietEndMin: v, quietStartMin: v == null ? null : (s.quietStartMin == null ? 1320 : s.quietStartMin) }))),
+      ui.setting('Alerte cash bas', 'Prévenir quand un wallet ne couvre plus ce nombre de jours d\'achats.', daysSelect(s.cashAlertDays, (v) => save({ cashAlertDays: v }))),
       h('div', { class: 'note' }, 'Les alarmes système critiques (administrateurs) ne sont jamais différées.'));
   }
 

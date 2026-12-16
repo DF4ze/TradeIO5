@@ -2,7 +2,7 @@
 statut: courant
 vérifié_le: 2026-11-11
 modifié_le: 2026-12-16
-empreinte: 876670ffe4
+empreinte: 6d013ab618
 ---
 # Flyway et défauts d'initialisation
 
@@ -103,6 +103,8 @@ Initializers existants : `AssetInitializer` (1), `AssetGroupInitializer` (2, gro
 - Branche décisionnelle (`decision_snapshots`, `scenario_snapshots`, `events`) : en pause ; un mécanisme de sauvegarde récurrente reste à définir si elle reprend.
 
 `V37__indicateurs_macro.sql` : ajoute `VIX` et `REAL_YIELD` à l'enum `indicator_parameter_set.indicator_code`, et `FRED` aux enums de provider (`provider.code`, `wallet.web_provider_code`, `exchange_instrument.provider`). Idempotente. Détail : [`../architecture/05-external-providers.md`](../architecture/05-external-providers.md).
+
+`V45__alerte_cash_bas.sql` : valeur `CASH_LOW` de l'enum `notification.type`, colonne `user_trading_settings.cash_alert_days`. Idempotente. Détail : [`../architecture/16-notifications.md`](../architecture/16-notifications.md#cash-bas).
 
 `V44__token_mcp.sql` : crée `mcp_token` (hash unique, FK `users` en `ON DELETE CASCADE`). Idempotente (`CREATE TABLE IF NOT EXISTS`). Détail : [`../architecture/07-security.md`](../architecture/07-security.md#mcp-tokens-par-utilisateur).
 

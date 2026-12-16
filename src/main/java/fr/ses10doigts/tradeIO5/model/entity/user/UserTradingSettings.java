@@ -98,6 +98,10 @@ public class UserTradingSettings {
     @jakarta.persistence.Column(length = 64)
     private String timeZone;
 
+    /** Seuil (jours d'autonomie) de l'alerte cash bas ; nul = défaut. */
+    @Column(name = "cash_alert_days")
+    private Integer cashAlertDays;
+
     /** Jalon du dernier récap traité (début de la fenêtre du suivant) ; nul = jamais. */
     private java.time.Instant lastRecapAt;
 

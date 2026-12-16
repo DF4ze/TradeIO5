@@ -2,8 +2,8 @@
 statut: decision
 sujet: notifications
 cree_le: 2026-12-02
-modifié_le: 2026-12-06
-empreinte: 97d85b5c06
+modifié_le: 2026-12-16
+empreinte: 1881aab2eb
 ---
 # notifications
 
@@ -23,6 +23,7 @@ empreinte: 97d85b5c06
 - **Fuseau par user** (défaut Europe/Paris), rangé avec les réglages de notification, pour les heures calmes et le récap.
 - **Carry** : un achat reporté sous le minimum du provider est notifié une fois par lien (pas de relance tant que le report dure, clôture quand l'achat passe) ; lignes en simulation ignorées ; événement informatif, sans montant hors de l'app.
 - **Digest au réveil** : les remises différées sont regroupées en un message par canal (Telegram : un par bot ; Mail : un seul, flux user et admin réunis) ; une seule en attente = envoi tel quel ; éligibilité revérifiée au réveil.
+- **Cash bas** : seuil en jours d'autonomie (défaut 7, réglable par user) ; évalué **une fois par jour** après la passe (pas de cron 5 min) ; un seul message regroupant les wallets concernés ; rappel tous les **7 jours** tant que ça dure ; un wallet neuf pas encore crédité est alerté aussi. Important : App + Telegram + Récap.
 - GUI : **cloche** (badge non-lus) dans l'en-tête ; **menu sur le pseudo** (Réglages utilisateur, Notifications, Déconnexion) ; préférences dans Réglages utilisateur, présentées en **tableau** événements × canaux (comme le tableau des défauts ci-dessous).
 - **Telegram** : deux bots, un **système** (flux admin) et un **user** (événements du compte).
 - Découpage : **A** socle + On App + GUI + séparation user/admin ; **B** Telegram ; **C** Mail ; **D** récap quotidien, heures calmes, seuil de persistance (faits).
@@ -38,7 +39,7 @@ Défauts (source dans le code : `NotificationCatalog`) :
 | Événements | App | Telegram | E-mail | Récap |
 |---|---|---|---|---|
 | clé rejetée, plan bloqué / échoué, issue d'ordre inconnue | 🔒 | ✔ | ✔ | ✔ |
-| plan partiel / expiré, lien suspendu, achat bloqué, non tradable, transit, switch de régime | ✔ | ✔ | · | ✔ |
+| plan partiel / expiré, lien suspendu, cash bas, achat bloqué, non tradable, transit, switch de régime | ✔ | ✔ | · | ✔ |
 | données indisponibles, borne d'exposition, ordre limité, achat reporté (carry) | ✔ | · | · | ✔ |
 | ordres exécutés | — | — | — | ✔ |
 | récap quotidien | ✔ | ✔ | ✔ | — |

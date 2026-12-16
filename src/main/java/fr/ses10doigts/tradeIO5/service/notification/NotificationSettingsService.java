@@ -31,7 +31,11 @@ import java.util.Optional;
 public class NotificationSettingsService {
 
     /** Vue des réglages (valeurs effectives : les défauts sont déjà appliqués, sauf la plage calme où {@code null} = aucune). */
-    public record Settings(int recapMinute, Integer quietStartMin, Integer quietEndMin, String timeZone) {
+    public record Settings(int recapMinute, Integer quietStartMin, Integer quietEndMin, String timeZone, Integer cashAlertDays) {
+        /** Sans seuil cash : {@code update} conserve la valeur enregistrée. */
+        public Settings(int recapMinute, Integer quietStartMin, Integer quietEndMin, String timeZone) {
+            this(recapMinute, quietStartMin, quietEndMin, timeZone, null);
+        }
     }
 
     private final UserTradingSettingsRepository repository;
@@ -39,7 +43,7 @@ public class NotificationSettingsService {
     @Transactional(readOnly = true)
     public Settings get(User user) {
         return repository.findByUser(user).map(NotificationSettingsService::view).orElseGet(() -> new Settings(NotificationDefaults.DEFAULT_RECAP_MINUTE, null, null,
-                NotificationDefaults.DEFAULT_ZONE_ID));
+                NotificationDefaults.DEFAULT_ZONE_ID, NotificationDefaults.CASH_ALERT_DAYS));
     }
 
     /**
@@ -58,11 +62,18 @@ public class NotificationSettingsService {
         if (!keepZone && !isSelectableZone(in.timeZone())) {
             throw new IllegalArgumentException("fuseau horaire inconnu");
         }
+        Integer days = in.cashAlertDays();
+        if (days != null && (days < 1 || days > NotificationDefaults.CASH_ALERT_DAYS_MAX)) {
+            throw new IllegalArgumentException("seuil d'alerte cash : 1 à " + NotificationDefaults.CASH_ALERT_DAYS_MAX + " jours");
+        }
         UserTradingSettings s = repository.findByUser(user).orElseGet(() -> UserTradingSettings.builder().user(user)
                 .riskCursor(UserTradingSettingsService.DEFAULT_RISK_CURSOR).build());
         s.setRecapMinute(in.recapMinute());
         s.setQuietStartMin(noQuiet ? null : in.quietStartMin());
         s.setQuietEndMin(noQuiet ? null : in.quietEndMin());
+        if (days != null) {
+            s.setCashAlertDays(days);
+        }
         if (!keepZone) {
             s.setTimeZone(in.timeZone());
         }
@@ -121,7 +132,7 @@ public class NotificationSettingsService {
 
     private static Settings view(UserTradingSettings s) {
         return new Settings(s.getRecapMinute() == null ? NotificationDefaults.DEFAULT_RECAP_MINUTE : s.getRecapMinute(), s.getQuietStartMin(), s.getQuietEndMin(),
-                effectiveZone(s.getTimeZone()));
+                effectiveZone(s.getTimeZone()), s.getCashAlertDays() == null ? NotificationDefaults.CASH_ALERT_DAYS : s.getCashAlertDays());
     }
 
     private static void checkMinute(Integer minute, boolean step) {

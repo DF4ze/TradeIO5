@@ -182,6 +182,14 @@ class NotificationServiceTest {
         assertTrue(service.list(alice, false, 0, 20).items().getFirst().active());
     }
 
+    @Test
+    void syncKeepsCashLowOpen() {
+        service.publish(alice, new NotificationEvent(NotificationFlow.USER, NotificationType.CASH_LOW, NotificationSeverity.WARNING, "CASH_LOW:1",
+                "Cash bas", null));
+        service.syncUserFlow(alice, List.of());
+        assertTrue(service.list(alice, false, 0, 20).items().getFirst().active());
+    }
+
     private void off(User who, NotificationCatalog event, PreferenceChannel... channels) {
         preferences.update(who, java.util.Arrays.stream(channels)
                 .map(c -> new NotificationPreferenceService.Change(event.name(), c, false)).toList());

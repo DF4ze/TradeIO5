@@ -1,8 +1,8 @@
 ---
 statut: gap
 vérifié_le: 2026-12-02
-modifié_le: 2026-12-04
-empreinte: 63a35ad93c
+modifié_le: 2026-12-16
+empreinte: ef1aa24446
 ---
 # Notifications — reste à faire
 
@@ -11,7 +11,6 @@ Décisions : [`decisions/notifications.md`](../decisions/notifications.md). Éta
 ## TODO
 - [ ] **Anonymisation des données prod → dev** : traitée avec la sauvegarde segmentée, voir [`securite/remarques-audit.md`](../securite/remarques-audit.md).
 - [ ] **Évènements macro** : `MACRO_EVENT` est déclaré au catalogue (`available=false`) ; émetteur à écrire quand les indicateurs macro (calendrier, fenêtres de risque) seront en place.
-- [ ] **Cash / autonomie bas** (préventif) : aucune autonomie calculée en live ni seuil.
 - [ ] **Canal perdu** (bot bloqué => Telegram délié) : source présente (`TelegramDeliveryService`), pas d'événement.
 - [ ] **Affectation système modifiée par l'admin** : aucun événement émis.
 - [ ] **Sécurité du compte** (mot de passe changé, connexion) : aucun événement émis.
