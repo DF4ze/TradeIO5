@@ -23,6 +23,8 @@ Les tests automatiques (`McpPortfolioToolsTest`, `McpTrackingToolsTest`) simulen
 
 ## Déploiement
 
+**TODO (Clem)** : jouer le test MCP local ci-dessus avant la prod.
+
 Lots 0 à 3 non déployés. `V44__token_mcp` => recette obligatoire ([recette](../operations/recette.md)), suite complète avant la prod.
 
 ## Limites connues
