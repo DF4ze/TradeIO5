@@ -15,9 +15,8 @@
 	<description>TradeIO5</description>
 	<properties>
 		<java.version>21</java.version>
-		<!-- Dernière version stable de la branche 1.0.x de Spring AI compatible avec
-		     spring-boot-starter-parent 3.3.4 (la branche 1.1.x exige Spring Boot 3.5+). -->
-		<spring-ai.version>1.0.9</spring-ai.version>
+		<!-- Branche 1.1.x : exige Spring Boot 3.5+ (2.x exige Boot 4). -->
+		<spring-ai.version>1.1.8</spring-ai.version>
 	</properties>
 	<dependencyManagement>
 		<dependencies>
@@ -152,7 +151,7 @@
 			<version>1.17.2</version>
 		</dependency>
 
-		<!-- Serveur MCP exposant Indicator/Strategy/Opinion comme tools (transport HTTP/SSE via Spring MVC,
+		<!-- Serveur MCP exposant Indicator/Strategy/Opinion comme tools (transport Streamable HTTP via Spring MVC,
 		     cohérent avec spring-boot-starter-web déjà présent). -->
 		<dependency>
 			<groupId>org.springframework.ai</groupId>

@@ -1,8 +1,8 @@
 ---
 statut: index
 sujet: Index des études actives
-modifié_le: 2026-12-15
-empreinte: d701f17d38
+modifié_le: 2026-12-16
+empreinte: 48fc3375b7
 ---
 # Études (journal de conception daté)
 
@@ -48,3 +48,4 @@ empreinte: d701f17d38
 | [`spec-structure-regression-rainbow.md`](spec-structure-regression-rainbow.md) | Spec — Structure de marché, Canal de régression, Rainbow à mémoire |  |
 | [`etude-openrouter-features.md`](etude-openrouter-features.md) | Étude — Features OpenRouter (vidéo YouTube, structured outputs, Decisions) pour la veille média |  |
 | [`etude-monetisation.md`](etude-monetisation.md) | Étude — Faire payer les utilisateurs (MiCA, modèles de prix, encaissement) |  |
+| [`etude-mcp-agentique.md`](etude-mcp-agentique.md) | MCP agentique : mini roadmap (auth par user, soldes / liens / frais, exposition / décisions / PnL) |  |

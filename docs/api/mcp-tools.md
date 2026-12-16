@@ -1,14 +1,24 @@
 ---
 statut: courant
 vérifié_le: 2026-12-02
-modifié_le: 2026-12-02
-empreinte: 92f3c29884
+modifié_le: 2026-12-16
+empreinte: 512830fe33
 ---
 # Tools MCP exposés
 
-Vérifié le : 2026-12-02 (`configuration/McpServerConfig`, `service/tree/api/mcp/TreeAnalysisMcpTools`, `service/dca/DcaMcpTools`, `service/tree/macro/MacroCalendarMcpTools`).
+Vérifié le : 2026-12-16 (`configuration/McpServerConfig`, `service/tree/api/mcp/TreeAnalysisMcpTools`, `service/dca/DcaMcpTools`, `service/tree/macro/MacroCalendarMcpTools`).
 
-Serveur MCP transport HTTP/SSE (`spring-ai-starter-mcp-server-webmvc`, cohérent avec `spring-boot-starter-web` déjà présent). Trois groupes de tools, chacun enregistré via son propre `ToolCallbackProvider` dans `McpServerConfig` :
+Serveur MCP **Streamable HTTP** (`spring-ai-starter-mcp-server-webmvc`, Spring AI 1.1.x), type `SYNC`, endpoint `/mcp` (pas de SSE).
+
+## Connexion et identité
+
+- Client : transport `http`, URL `http://<hôte>:<port>/mcp`.
+- `/mcp` est **sans authentification** : aucun tool n'expose de donnée utilisateur ([cadrage](../known-gaps/etudes-a-mener.md)).
+- L'identité posée par un filtre HTTP est lisible via `SecurityContextHolder` dans le thread qui exécute le tool, requête par requête, sans fuite entre clients parallèles (`fr.ses10doigts.mcpprobe.McpIdentityPropagationTest`). C'est le mécanisme à utiliser pour les tools liés à un utilisateur.
+
+## Tools
+
+Trois groupes de tools, chacun enregistré via son propre `ToolCallbackProvider` dans `McpServerConfig` :
 
 ## TreeAnalysisMcpTools
 

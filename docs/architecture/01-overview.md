@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-12-02
-modifié_le: 2026-12-13
-empreinte: 56ca91c03f
+modifié_le: 2026-12-16
+empreinte: b3a311ace0
 ---
 # Vue d'ensemble
 
@@ -58,7 +58,7 @@ L'app gère plusieurs utilisateurs (`User` + `Role` Spring Security classique) a
 - Spring Boot 3.5.16, Java 21, Spring AI 1.0.9.
 - Persistance : Spring Data JPA + MySQL (`mysql-connector-j` runtime) ; H2 en test.
 - Sécurité : Spring Security + JWT (`io.jsonwebtoken:jjwt:0.9.1`) + filtre clé API custom.
-- Web : Thymeleaf (UI serveur) + `spring-boot-starter-web` + `webflux` (clients HTTP réactifs vers les providers externes) + MCP server HTTP/SSE (`spring-ai-starter-mcp-server-webmvc`).
+- Web : Thymeleaf (UI serveur) + `spring-boot-starter-web` + `webflux` (clients HTTP réactifs vers les providers externes) + MCP server Streamable HTTP sur `/mcp` (`spring-ai-starter-mcp-server-webmvc`).
 - LLM : `com.openai:openai-java-spring-boot-starter` (SDK au format OpenAI, pointé sur OpenRouter ; modèle par niveau en configuration).
 - Client exchange : `io.github.binance:binance-connector-java`.
 - Scraping HTML : `jsoup` (ETF flow Farside — chemin conservé pour le backfill historique, plus pour le flux courant, voir [`architecture/05-external-providers.md`](05-external-providers.md)).
