@@ -2,13 +2,13 @@
 statut: gap
 sujet: MCP agentique, tests à jouer et reliquats
 modifié_le: 2026-12-16
-empreinte: 0fefc551a7
+empreinte: a81fc012a0
 ---
 # MCP agentique : reliquats
 
 Exposé aujourd'hui : [`../api/mcp-tools.md`](../api/mcp-tools.md). Lots et suite : [roadmap](../etudes/etude-mcp-agentique.md).
 
-## Tests à jouer (sur le poste de Clem)
+## À tester en local (poste de Clem)
 
 1. Lancer l'appli locale (JetBrains) ; vérifier que `V44` s'est appliquée.
 2. Réglages utilisateur, carte « Accès agents » : créer un token.

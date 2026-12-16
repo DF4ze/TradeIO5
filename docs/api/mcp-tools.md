@@ -1,6 +1,6 @@
 ---
 statut: courant
-vérifié_le: 2026-12-02
+vérifié_le: 2026-12-16
 modifié_le: 2026-12-16
 empreinte: 9172862a63
 ---

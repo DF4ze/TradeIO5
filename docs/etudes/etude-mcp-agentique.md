@@ -2,11 +2,11 @@
 statut: journal
 sujet: MCP agentique, mini roadmap (données utilisateur en lecture seule)
 modifié_le: 2026-12-16
-empreinte: b870ae6e3a
+empreinte: b7ee121443
 ---
 # MCP agentique — roadmap
 
-Cadrage et TODO : [études à mener, tour du MCP](../known-gaps/etudes-a-mener.md). Lots 0 à 3 faits (non déployés).
+Cadrage et TODO : [études à mener, tour du MCP](../known-gaps/etudes-a-mener.md). Lots 0 à 3 faits (non déployés), **à tester en local**.
 
 Invariants : lecture seule ; `userId` issu du token, jamais paramètre d'un tool ; aucune clé d'exchange dans une réponse ; réponses compactes.
 
