@@ -56,13 +56,7 @@ public class OneTradingMarketDataApiClient implements MarketDataApiClient {
         }
         Instant now = clock.now();
         Instant end = until == null ? now : until;
-        Instant to = timeFrame.addTo(end);
-        for (int i = 1; i < LOOK_AHEAD_CANDLES && to.isBefore(now); i++) {
-            to = timeFrame.addTo(to);
-        }
-        if (to.isAfter(now)) {
-            to = now;
-        }
+        Instant to = upperBound(timeFrame, end, now);
         Instant from = since != null ? since : timeFrame.removeTo(end, Math.max(limit, 1));
         String path = CANDLES_PATH + OneTradingRequests.nativeCode(symbol) + "?unit=" + unit + "&period=1&from=" + from + "&to=" + to;
         OneTradingRequests.Reply reply;
@@ -73,6 +67,18 @@ public class OneTradingMarketDataApiClient implements MarketDataApiClient {
             throw new ProviderUnavailableException(MarketDataSource.ONE_TRADING, symbol, e.getMessage(), e);
         }
         return window(fillGaps(mapCandles(reply, symbol, timeFrame), timeFrame), since, end, limit);
+    }
+
+    /**
+     * Borne {@code to} : One Trading filtre sur la <b>fin</b> de bougie, la borne doit donc dépasser la fin de la bougie de
+     * {@code end} (un {@code to} futur est accepté), sinon la bougie en cours est exclue.
+     */
+    static Instant upperBound(TimeFrame timeFrame, Instant end, Instant now) {
+        Instant to = timeFrame.addTo(end);
+        for (int i = 1; i < LOOK_AHEAD_CANDLES && to.isBefore(now); i++) {
+            to = timeFrame.addTo(to);
+        }
+        return to;
     }
 
     /** 400/404 => paire inconnue (permanent) ; autre statut ou corps illisible => indisponible (transitoire). Bougies triées. */

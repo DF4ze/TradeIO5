@@ -50,6 +50,14 @@ class OneTradingMarketDataApiClientTest {
     }
 
     @Test
+    @DisplayName("borne to au-delà de la fin de la bougie en cours (l'API filtre sur la fin de bougie)")
+    void upperBoundCoversOpenCandle() {
+        Instant now = Instant.parse("2026-01-04T23:55:00Z");
+        Instant to = OneTradingMarketDataApiClient.upperBound(TimeFrame.D1, now, now);
+        assertEquals(Instant.parse("2026-01-05T23:55:00Z"), to);
+    }
+
+    @Test
     @DisplayName("400 : paire inconnue ; 503 ou corps illisible : indisponible")
     void errors() {
         assertThrows(SymbolNotFoundException.class, () -> OneTradingMarketDataApiClient.mapCandles(
