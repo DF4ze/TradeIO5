@@ -154,6 +154,34 @@ class RainbowAtrReplayTest {
     }
 
     @Test
+    @DisplayName("Prix de revient aux cours réels : un achat le rapproche du cours, sans achat il ne bouge pas, même avec barres inactives")
+    void avgEntryCloseFollowsRealPrices() {
+        RainbowAtrDataset ds = series(4, 600);
+        int[] setOfBar = new int[ds.size()];
+        for (int i = 0; i < ds.size(); i++) {
+            setOfBar[i] = (i / 90) % 2 == 0 ? 0 : RainbowAtrReplay.inactive(0);
+        }
+        List<DayRow> rows = RainbowAtrReplay.run(ds, new RainbowAtrParamSet[]{btcSets()[0]}, setOfBar, 150, ds.size() - 1);
+        int buys = 0;
+        for (int j = 1; j < rows.size(); j++) {
+            DayRow p = rows.get(j - 1);
+            DayRow r = rows.get(j);
+            if (Double.isNaN(p.avgEntryClose()) || Double.isNaN(r.avgEntryClose())) {
+                continue;
+            }
+            double eps = 1e-9 * p.avgEntryClose();
+            if (r.buyAmount() > 0) {
+                buys++;
+                assertTrue(r.avgEntryClose() >= Math.min(p.avgEntryClose(), r.close()) - eps);
+                assertTrue(r.avgEntryClose() <= Math.max(p.avgEntryClose(), r.close()) + eps);
+            } else {
+                assertEquals(p.avgEntryClose(), r.avgEntryClose(), eps);
+            }
+        }
+        assertTrue(buys > 0);
+    }
+
+    @Test
     @DisplayName("Sans barre inactive : drapeau actif partout")
     void noInactiveMeansAllActive() {
         RainbowAtrDataset ds = series(4, 600);

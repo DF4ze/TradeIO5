@@ -40,7 +40,7 @@ Preset seul : seul le switch d'entrée dans le régime testé s'applique. Affect
 ## Interface
 
 - Onglet Rainbow : chaque panneau n'affiche que les champs lus par son régime (attribut `only` de `X.RAINBOW_GROUPS`).
-- Graphique de simulation Rainbow / Affectation : un ordre de switch a son marqueur (`SWITCH -x` / `SWITCH +x`, `SWITCH bag vide`, `SWITCH cash 0`), colonne `sw` (`DayRow#switchOrder`) : 0 aucun, 1 vente, 2 vente sans bag, 3 rachat, 4 rachat sans cash.
+- Graphique de simulation Rainbow / Affectation : un ordre de switch a son marqueur (`-x` / `+x`, `bag vide`, `cash 0`, sans le mot « SWITCH »), colonne `sw` (`DayRow#switchOrder`) : 0 aucun, 1 vente, 2 vente sans bag, 3 rachat, 4 rachat sans cash.
 
 ## Limites
 

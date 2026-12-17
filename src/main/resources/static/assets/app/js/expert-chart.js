@@ -536,7 +536,7 @@
         if (sw) {
           const sell = sw < 3, done = sw === 1 || sw === 3;
           out.push({ time: t, position: sell ? 'aboveBar' : 'belowBar', shape: done ? (sell ? 'arrowDown' : 'arrowUp') : 'circle', color: done ? C.text : C.muted, size: done ? 2 : 0.8,
-            text: sw === 1 ? 'SWITCH -' + f(cols.sellProc[i]) : sw === 3 ? 'SWITCH +' + f(cols.buyAmt[i]) : sw === 2 ? 'SWITCH bag vide' : 'SWITCH cash 0' });
+            text: sw === 1 ? '-' + f(cols.sellProc[i]) : sw === 3 ? '+' + f(cols.buyAmt[i]) : sw === 2 ? 'bag vide' : 'cash 0' });
         }
         if (cols.blocked && cols.blocked[i]) {
           const b = cols.blocked[i], sell = b === 2;
@@ -563,9 +563,11 @@
       let last = -1;
       data.d.forEach((t, i) => {
         const q = c.pos[i], v = c.bagValue[i], pot = c.potential[i];
-        if (!(q > 1e-12) || v === null || v === undefined || pot === null || pot === undefined) return;
+        // c.pru : prix de revient aux cours réels (simulation, où la valorisation peut s'écarter du cours) ; sinon coût / quantité (actif réel)
+        const pru = c.pru ? c.pru[i] : q > 1e-12 && v !== null && v !== undefined && pot !== null && pot !== undefined ? (v - pot) / q : null;
+        if (pru === null || pru === undefined) return;
         if (out.length && last !== i - 1) out[out.length - 1].color = 'rgba(0,0,0,0)';
-        out.push({ time: t, value: (v - pot) / q });
+        out.push({ time: t, value: pru });
         last = i;
       });
       return out;
@@ -721,9 +723,9 @@
     price.chart.timeScale().subscribeVisibleLogicalRangeChange(() => { const v = visibleDays(); if (v && rangeCb) rangeCb(v); });
     if (g.ResizeObserver) new g.ResizeObserver(() => drawEpisodes()).observe(epi.body);
 
-    /** Dézoom maximal : toute la courbe visible, aussi après mise en page (largeurs connues). */
-    function fitAll() {
-      const fit = () => { all.forEach((p) => { if (!p.box.hidden) p.chart.timeScale().fitContent(); }); drawEpisodes(); };
+    /** Dézoom maximal (toute la courbe visible), ou zoom {@code range} conservé ; rejoué après mise en page (largeurs connues). */
+    function fitAll(range) {
+      const fit = () => { all.forEach((p) => { if (p.box.hidden) return; if (range) p.chart.timeScale().setVisibleLogicalRange(range); else p.chart.timeScale().fitContent(); }); drawEpisodes(); };
       fit(); g.requestAnimationFrame(fit); g.setTimeout(fit, 120);
     }
     function paintCap() {
@@ -793,7 +795,8 @@
       },
       profile: () => profile,
       onProfile(cb) { profileCb = cb; },
-      update(dto) {
+      update(dto, keepZoom) {
+        const zoom = keepZoom && data ? price.chart.timeScale().getVisibleLogicalRange() : null;
         data = dto && dto.d && dto.d.length ? dto : null;
         walletX = null;
         tools.measure = null; tools.zone = null;
@@ -863,12 +866,11 @@
           panelShades.push({ series: sr, prim });
         });
         buildLegend();
-        all.forEach((p) => p.chart.timeScale().fitContent());
         apply();
         scheduleAlign();
         showDay(data.d.length - 1);
         drawOls(data.d.length - 1);
-        fitAll();
+        fitAll(zoom);
       },
       mainChart: () => price.chart,
       destroy() { g.removeEventListener('keydown', onKey); all.forEach((p) => p.chart.remove()); },

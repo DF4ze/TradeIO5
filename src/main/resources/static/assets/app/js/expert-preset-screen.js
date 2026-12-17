@@ -25,6 +25,34 @@
 
   const settingsOf = (v) => { const c = JSON.parse(JSON.stringify(v)); delete c.name; delete c.referenceProvider; delete c.regime; return JSON.stringify(c); };
 
+  // ---- séparateur redimensionnable entre le graphique et la colonne de réglages (largeur mémorisée)
+  const SIDE_KEY = 'tio.expert.sidewidth';
+  const store = { get(k) { try { return g.localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { g.localStorage.setItem(k, v); } catch (e) { /* ignoré */ } } };
+  function sideSplitter(work, side) {
+    const split = h('div', { class: 'xsplit', role: 'separator', 'aria-orientation': 'vertical', tabindex: '0', title: 'Glisser pour redimensionner (double-clic : taille par défaut)' }, h('i'));
+    split.applyWidth = () => {
+      const w = Number(store.get(SIDE_KEY));
+      if (w > 0) work.style.setProperty('--xside', w + 'px'); else work.style.removeProperty('--xside');
+    };
+    function setWidth(px) {
+      const total = work.getBoundingClientRect().width;
+      store.set(SIDE_KEY, String(Math.round(Math.min(Math.max(px, 300), Math.max(300, total * 0.7))))); split.applyWidth();
+    }
+    split.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); split.setPointerCapture(e.pointerId); split.classList.add('xsplit--drag');
+      const move = (ev) => setWidth(work.getBoundingClientRect().right - ev.clientX - 3);
+      const up = () => { split.classList.remove('xsplit--drag'); split.removeEventListener('pointermove', move); split.removeEventListener('pointerup', up); split.removeEventListener('pointercancel', up); };
+      split.addEventListener('pointermove', move); split.addEventListener('pointerup', up); split.addEventListener('pointercancel', up);
+    });
+    split.addEventListener('dblclick', () => { try { g.localStorage.removeItem(SIDE_KEY); } catch (e) { /* ignoré */ } split.applyWidth(); });
+    split.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      setWidth(side.getBoundingClientRect().width + (e.key === 'ArrowLeft' ? 24 : -24));
+    });
+    return split;
+  }
+
   /** opts.regime ('UP' | 'DOWN') : instance figée sur un régime (liste filtrée, signal fixe) ; opts.embedded : retourne l'élément au lieu de monter la page. */
   X.presetScreen = function (cfg, root, opts) {
     opts = opts || {};
@@ -227,39 +255,20 @@
     }
 
     // ---- assemblage : graphique à gauche, réglages du preset à droite (largeur réglable), empilés sur écran étroit
-    const SIDE_KEY = 'tio.expert.sidewidth', HIDE_KEY = 'tio.expert.sidehidden';
-    const store = { get(k) { try { return g.localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { g.localStorage.setItem(k, v); } catch (e) { /* ignoré */ } } };
+    const HIDE_KEY = 'tio.expert.sidehidden';
     if (root) root.classList.add('tio-main--wide');
     const sideCard = ui.card('Preset ' + cfg.title + (rg ? (rg === 'UP' ? ' · Bull' : ' · Bear') : ''), ...(opts.noSim ? [selBox] : []), presetBox);
     // « Les 2 » : le défilement est porté par la colonne englobante, pas par chaque carte (sinon ascenseurs imbriqués)
     if (!opts.noSim) sideCard.classList.add('xwork-side');
-    const split = h('div', { class: 'xsplit', role: 'separator', 'aria-orientation': 'vertical', tabindex: '0', title: 'Glisser pour redimensionner (double-clic : taille par défaut)' }, h('i'));
     const work = h('div', { class: opts.noSim ? 'stack' : 'xwork' });
     const toggle = h('button', { type: 'button', class: 'btn xwide-only' });
+    const split = sideSplitter(work, sideCard);
     function applySide() {
-      const hidden = !opts.embedded && store.get(HIDE_KEY) === '1', w = Number(store.get(SIDE_KEY));
+      const hidden = !opts.embedded && store.get(HIDE_KEY) === '1';
       work.classList.toggle('xwork--noside', hidden);
-      if (w > 0) work.style.setProperty('--xside', w + 'px'); else work.style.removeProperty('--xside');
+      split.applyWidth();
       toggle.textContent = hidden ? 'Afficher les réglages' : 'Masquer les réglages';
     }
-    function setWidth(px) {
-      const total = work.getBoundingClientRect().width;
-      const w = Math.round(Math.min(Math.max(px, 300), Math.max(300, total * 0.7)));
-      store.set(SIDE_KEY, String(w)); applySide(); return w;
-    }
-    split.addEventListener('pointerdown', (e) => {
-      e.preventDefault(); split.setPointerCapture(e.pointerId); split.classList.add('xsplit--drag');
-      const move = (ev) => setWidth(work.getBoundingClientRect().right - ev.clientX - 3);
-      const up = () => { split.classList.remove('xsplit--drag'); split.removeEventListener('pointermove', move); split.removeEventListener('pointerup', up); split.removeEventListener('pointercancel', up); };
-      split.addEventListener('pointermove', move); split.addEventListener('pointerup', up); split.addEventListener('pointercancel', up);
-    });
-    split.addEventListener('dblclick', () => { try { g.localStorage.removeItem(SIDE_KEY); } catch (e) { /* ignoré */ } applySide(); });
-    split.addEventListener('keydown', (e) => {
-      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-      e.preventDefault();
-      const cur = sideCard.getBoundingClientRect().width;
-      setWidth(cur + (e.key === 'ArrowLeft' ? 24 : -24));
-    });
     toggle.addEventListener('click', () => { store.set(HIDE_KEY, store.get(HIDE_KEY) === '1' ? '0' : '1'); applySide(); });
     if (opts.noSim) TIO.mount(work, sideCard);
     else {
@@ -355,7 +364,11 @@
       TIO.mount(rangeBox, X.rangeControl(ctx.range, () => sim.touch()));
       const side = h('div', { class: 'xwork-side stack' }, insts);
       const left = h('div', { class: 'xwork-left' }, ui.card('Simulation Bull + Bear', rangeBox, sim.el));
-      TIO.mount(body, h('div', { class: 'xwork xwork--mix' }, left, side, h('div', { class: 'xsplit', 'aria-hidden': 'true' }, h('i'))));
+      const work = h('div', { class: 'xwork xwork--mix' });
+      const split = sideSplitter(work, side);
+      TIO.mount(work, left, side, split);
+      split.applyWidth();
+      TIO.mount(body, work);
     }
     TIO.mount(root, ui.pageHeader('Espace Expert', cfg.title), X.mobileNotice(), X.tabs(cfg.tab), ui.card('Sélection', selBox), body);
     TIO.mount(body, ui.loading(4));

@@ -397,7 +397,7 @@
     const btn = h('button', { type: 'button', class: 'btn btn--primary' }, 'Simuler');
     const cancel = h('button', { type: 'button', class: 'btn', hidden: true }, 'Annuler');
     const staleChip = h('span', { class: 'chip chip--warn', hidden: true }, 'Résultat périmé : entrées modifiées depuis la simulation');
-    let chart = null, job = null, lastKey = null, hasResult = false;
+    let chart = null, job = null, lastKey = null, hasResult = false, zoomKey = null; // zoomKey : actif + période du graphique affiché
     const mirrors = [];
     const syncMirrors = () => mirrors.forEach((b) => { b.disabled = btn.disabled; b.textContent = btn.textContent; });
     const bar = h('div', { class: 'row' }, btn, cancel, staleChip);
@@ -417,7 +417,10 @@
           lastKey = req.key; hasResult = true; staleChip.hidden = true; btn.textContent = 'Simuler'; syncMirrors();
           TIO.mount(results, X.resultsWindow(res, cfg.type === 'TREND'));
           const c = ensureChart();
-          if (c) { c.update(res.chart); c.setForeign(res.meta.foreignUntil, null); }
+          if (c) {
+            const zk = [req.body.assetSymbol, req.body.from, req.body.to].join('|'); // même actif et période ⇒ zoom conservé
+            c.update(res.chart, zk === zoomKey); zoomKey = zk; c.setForeign(res.meta.foreignUntil, null);
+          }
           if (cfg.onDone) cfg.onDone(res);
         },
         onError: (e) => {

@@ -31,7 +31,9 @@ public final class RainbowAtrReplay {
             boolean active,
             double valuationPrice,
             double fixedInvested,
-            int switchOrder
+            int switchOrder,
+            /** Prix de revient moyen de la position aux cours réels (NaN sans position) : se compare au cours, contrairement à {@code costBasis}. */
+            double avgEntryClose
     ) {
         /** Valorisation au prix de valorisation (= clôture tant qu'aucune barre n'est inactive, cf. {@link RainbowAtrReplay#run}). */
         public double potentialGain() { return position * valuationPrice - costBasis; }
@@ -127,6 +129,7 @@ public final class RainbowAtrReplay {
 
         double pos = 0, costBasis = 0, realized = 0, invested = 0, saleProceeds = 0;
         double fixedQty = 0, fixedInvested = 0;
+        double realQty = 0, realCost = 0; // mêmes achats / ventes, exécutés au cours réel (affichage du prix de revient)
         // Prix de valorisation : suit la clôture en proportion (rendement identique) sur les barres actives, reste plat sur les barres
         // inactives (pas de rattrapage à la reprise). Ordres, bag, PnL, exposition et DCA fixe y sont évalués ; exactement la clôture
         // si aucune barre n'est inactive.
@@ -172,6 +175,9 @@ public final class RainbowAtrReplay {
                 double cost = pos > 0 ? costBasis * sellQty / pos : 0.0; // vente totale au switch possible sur position nulle
                 realized += sellProc - cost;
                 costBasis -= cost;
+                double kept = pos > 0 ? Math.max(0.0, 1.0 - sellQty / pos) : 0.0;
+                realQty *= kept;
+                realCost *= kept;
                 pos -= sellQty;
                 saleProceeds += sellProc;
             }
@@ -183,6 +189,8 @@ public final class RainbowAtrReplay {
                 pos += buyQty;
                 costBasis += buyAmt;
                 invested += buyAmt;
+                realQty += buyAmt / cl;
+                realCost += buyAmt;
             }
             if (active) {
                 fixedQty += base / vp;
@@ -200,7 +208,8 @@ public final class RainbowAtrReplay {
                     sig.buyArmedNow(), sig.sellArmedNow(),
                     st.buyArmed(), st.sellArmed(), st.buyLocked(), st.cooldown(), st.reserveQty(),
                     pos, costBasis, invested, saleProceeds, realized, fixedQty * vp - fixedInvested, active, vp, fixedInvested,
-                    switchOrder(sig, sellQty, buyAmt)));
+                    switchOrder(sig, sellQty, buyAmt),
+                    pos > 1e-12 && realQty > 0 ? realCost / realQty : Double.NaN));
         }
         return new Result(rows, st);
     }

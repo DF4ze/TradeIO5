@@ -64,6 +64,7 @@ public final class RainbowReplayColumns {
         c.put("fixedGain", DayRow::fixedGain);
         c.put("fixedInvested", DayRow::fixedInvested);
         c.put("sw", DayRow::switchOrder);
+        c.put("pru", DayRow::avgEntryClose);
         COLS = Collections.unmodifiableMap(c);
     }
 

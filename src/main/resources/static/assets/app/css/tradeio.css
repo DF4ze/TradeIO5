@@ -672,7 +672,6 @@ details.fold > .fold-body { padding: 0 0 6px 48px; }
 @media (max-width: 700px) { .xc-body { min-width: 0; } .xgroup { padding: 10px; } }
 
 /* Espace Expert · Rainbow « Les 2 » : une simulation à gauche, les deux blocs de réglages (Up, Down) empilés à droite */
-.xwork--mix .xsplit { pointer-events: none; }
 
 /* Espace Expert · Simulateur (expert-chart.js) : panneaux synchronisés et piste d'épisodes colorée par PnL */
 .xsim { display: flex; flex-direction: column; gap: 8px; }
