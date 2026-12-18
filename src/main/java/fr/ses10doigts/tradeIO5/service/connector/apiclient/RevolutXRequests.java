@@ -1,5 +1,6 @@
 package fr.ses10doigts.tradeIO5.service.connector.apiclient;
 
+import fr.ses10doigts.tradeIO5.service.connector.http.ResilientWebClient;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -183,7 +184,7 @@ public final class RevolutXRequests {
         String cleanQuery = query == null || query.isBlank() ? null : query;
         try {
             URI uri = URI.create(root + path + (cleanQuery == null ? "" : "?" + cleanQuery));
-            WebClient.RequestBodySpec spec = WebClient.builder().codecs(c -> c.defaultCodecs().maxInMemorySize(MAX_BODY_BYTES))
+            WebClient.RequestBodySpec spec = ResilientWebClient.builder().codecs(c -> c.defaultCodecs().maxInMemorySize(MAX_BODY_BYTES))
                     .build().method(method).uri(uri).accept(MediaType.APPLICATION_JSON);
             if (key != null) {
                 String timestamp = String.valueOf(System.currentTimeMillis());

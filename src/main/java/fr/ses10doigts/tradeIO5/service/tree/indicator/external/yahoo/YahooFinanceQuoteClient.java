@@ -15,10 +15,12 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.ClientResponse;
 import reactor.core.publisher.Mono;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -57,6 +59,20 @@ public class YahooFinanceQuoteClient extends AbstractExternalIndicator implement
     private static final String BROWSER_USER_AGENT =
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
 
+    /**
+     * Âge max d'une quote reprise quand Yahoo est injoignable (panne DNS/réseau ponctuelle) : couvre un
+     * week-end, valeur macro journalière. Cache en mémoire (perdu au redémarrage). Le timestamp d'origine
+     * ({@code regularMarketTime}) est conservé : un consommateur voit la vraie fraîcheur.
+     */
+    static final Duration STALE_QUOTE_MAX_AGE = Duration.ofDays(3);
+
+    private record CachedQuote(YahooFinanceQuote quote, java.time.Instant fetchedAt) {
+    }
+
+    private final Map<String, CachedQuote> lastGoodQuotes = new ConcurrentHashMap<>();
+
+    /** Horloge du cache de repli, remplaçable en test. */
+    Clock clock = Clock.systemUTC();
 
     @Override
     public Map<String, YahooFinanceQuote> fetchQuotes(ApiCredentialDTO credential, List<String> symbols) {
@@ -68,10 +84,28 @@ public class YahooFinanceQuoteClient extends AbstractExternalIndicator implement
         for (String symbol : symbols) {
             YahooFinanceQuote quote = fetchOne(credential, symbol);
             if (quote != null) {
+                lastGoodQuotes.put(symbol, new CachedQuote(quote, clock.instant()));
+            } else {
+                quote = staleQuote(symbol);
+            }
+            if (quote != null) {
                 result.put(symbol, quote);
             }
         }
         return result;
+    }
+
+    private YahooFinanceQuote staleQuote(String symbol) {
+        CachedQuote cached = lastGoodQuotes.get(symbol);
+        if (cached == null) {
+            return null;
+        }
+        Duration age = Duration.between(cached.fetchedAt(), clock.instant());
+        if (age.compareTo(STALE_QUOTE_MAX_AGE) > 0) {
+            return null;
+        }
+        log.warn("Yahoo Finance : {} indisponible, dernière quote reprise (âge {} min)", symbol, age.toMinutes());
+        return cached.quote();
     }
 
     private YahooFinanceQuote fetchOne(ApiCredentialDTO credential, String symbol) {

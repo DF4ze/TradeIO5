@@ -1,5 +1,6 @@
 package fr.ses10doigts.tradeIO5.service.connector.apiclient;
 
+import fr.ses10doigts.tradeIO5.service.connector.http.ResilientWebClient;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -140,7 +141,7 @@ public final class GateEuRequests {
     private static Reply exchange(String baseUrl, HttpMethod method, String pathAndQuery, ApiCredential credential, String body,
                                   long timestamp) {
         try {
-            WebClient.RequestBodySpec spec = WebClient.builder().baseUrl(baseUrl)
+            WebClient.RequestBodySpec spec = ResilientWebClient.builder().baseUrl(baseUrl)
                     .codecs(c -> c.defaultCodecs().maxInMemorySize(MAX_BODY_BYTES)).build()
                     .method(method).uri(pathAndQuery).accept(MediaType.APPLICATION_JSON);
             if (credential != null) {

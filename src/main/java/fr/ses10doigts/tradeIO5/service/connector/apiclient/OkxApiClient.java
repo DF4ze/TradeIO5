@@ -1,5 +1,6 @@
 package fr.ses10doigts.tradeIO5.service.connector.apiclient;
 
+import fr.ses10doigts.tradeIO5.service.connector.http.ResilientWebClient;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -56,7 +57,7 @@ public class OkxApiClient implements ProviderApiClient {
         }
         String instId = assetSymbol.toUpperCase() + "-" + quoteCurrency.toUpperCase();
         try {
-            String body = WebClient.builder().baseUrl(credential.getWebProvider().getApiBaseUrl()).build()
+            String body = ResilientWebClient.builder().baseUrl(credential.getWebProvider().getApiBaseUrl()).build()
                     .get().uri(u -> u.path(TICKER_PATH).queryParam("instId", instId).build())
                     .retrieve().bodyToMono(String.class).block(TIMEOUT);
             JsonNode last = MAPPER.readTree(body).path("data").path(0).path("last");

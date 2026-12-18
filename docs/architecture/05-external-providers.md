@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-10-27
-modifié_le: 2026-12-14
-empreinte: e51093251c
+modifié_le: 2026-12-18
+empreinte: de333a0ded
 ---
 # Providers de données externes
 
@@ -19,6 +19,12 @@ Vérifié le : 2026-10-27 (symboles Coinalyze/carnet/ETF, Finnhub 403 ; 2026-09-
 | Plafond stablecoin | DefiLlama | — | — |
 | ETF flow (BTC/ETH) | SoSoValue (`SosoValueEtfFlowClient`, via `CachingEtfFlowClient`, bean `@Primary`) | Farside (scraping HTML `jsoup`, `FarsideEtfFlowClient`) | Farside n'est plus la source du flux courant mais reste injecté **uniquement** dans `EtfFlowBackfillService` pour le backfill historique — 3ᵉ candidat `EtfFlowProvider` dans le contexte Spring, sans casser le `@Primary` posé sur SoSoValue |
 | Calendrier macro | Finnhub + ForexFactory | — | Dédoublonné entre les deux sources (`MacroEventCalendarService`). Finnhub `/calendar/economic` répond 403 « no access » avec la clé actuelle (endpoint non inclus dans le plan) : seul ForexFactory alimente alors le calendrier |
+
+## Appels sortants : DNS et repli
+
+Tout `WebClient` sortant (exchanges `connector/apiclient/**`, indicateurs externes `AbstractExternalIndicator`) vient de `ResilientWebClient` : résolveur JDK (`getaddrinfo`) au lieu du résolveur UDP de Netty, et 2 rejeux (500 ms puis ~1,5 s) sur `UnknownHostException` seulement (requête jamais partie => sûr, ordres signés inclus). Pour les indicateurs externes, un échec DNS persistant devient une `ExternalApiException` (WARN d'une ligne, pas de stack ni d'alarme `LOG_ERRORS`). Exception : le client Binance (librairie `c.b.c.client`) n'en fait pas partie.
+
+Yahoo Finance (VIX, SP500, NASDAQ) : si la quote est indisponible, la dernière quote valide est reprise jusqu'à 3 jours (cache mémoire, perdu au redémarrage), avec son timestamp d'origine (`lastTradeTime`) et un WARN. Résolveur système du VPS : [`../operations/configuration.md`](../operations/configuration.md).
 
 ## Historisation ETF flow
 

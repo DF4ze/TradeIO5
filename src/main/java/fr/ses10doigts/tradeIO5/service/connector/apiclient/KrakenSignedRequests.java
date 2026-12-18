@@ -1,5 +1,6 @@
 package fr.ses10doigts.tradeIO5.service.connector.apiclient;
 
+import fr.ses10doigts.tradeIO5.service.connector.http.ResilientWebClient;
 import fr.ses10doigts.tradeIO5.model.entity.exchange.ApiCredential;
 import fr.ses10doigts.tradeIO5.service.connector.balance.BalanceUnavailableException;
 import fr.ses10doigts.tradeIO5.service.market.DomainClock;
@@ -66,7 +67,7 @@ public final class KrakenSignedRequests {
         String encoded = encode(postData);
         String signature = sign(path, nonce, encoded, credential.getSecretKey());
         try {
-            String body = WebClient.builder().baseUrl(credential.getWebProvider().getApiBaseUrl()).build()
+            String body = ResilientWebClient.builder().baseUrl(credential.getWebProvider().getApiBaseUrl()).build()
                     .post()
                     .uri(path)
                     .header("API-Key", credential.getApiKey())

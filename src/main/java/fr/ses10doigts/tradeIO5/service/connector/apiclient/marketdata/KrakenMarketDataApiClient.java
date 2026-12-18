@@ -1,5 +1,6 @@
 package fr.ses10doigts.tradeIO5.service.connector.apiclient.marketdata;
 
+import fr.ses10doigts.tradeIO5.service.connector.http.ResilientWebClient;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import fr.ses10doigts.tradeIO5.model.dto.market.MarketData;
@@ -45,7 +46,7 @@ public class KrakenMarketDataApiClient implements MarketDataApiClient {
     private final WebClient webClient;
 
     public KrakenMarketDataApiClient() {
-        this.webClient = WebClient.builder().baseUrl(API_URL).build();
+        this.webClient = ResilientWebClient.builder().baseUrl(API_URL).build();
     }
 
     @Override

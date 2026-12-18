@@ -2,11 +2,11 @@ package fr.ses10doigts.tradeIO5.service.tree.indicator.external;
 
 import fr.ses10doigts.tradeIO5.model.dto.provider.web.ApiCredentialDTO;
 import fr.ses10doigts.tradeIO5.model.enumerate.WebProviderCode;
+import fr.ses10doigts.tradeIO5.service.connector.http.ResilientWebClient;
 import org.springframework.http.client.reactive.ReactorClientHttpConnector;
 import org.springframework.web.reactive.function.client.ExchangeStrategies;
 import org.springframework.web.reactive.function.client.WebClient;
 
-import reactor.netty.http.client.HttpClient;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -37,7 +37,9 @@ public abstract class AbstractExternalIndicator {
                 p -> WebClient.builder()
                         .baseUrl(credential.baseUrl())
                         .clientConnector(new ReactorClientHttpConnector(
-                                HttpClient.create().httpResponseDecoder(d -> d.maxHeaderSize(MAX_RESPONSE_HEADER_SIZE_BYTES))))
+                                ResilientWebClient.httpClient().httpResponseDecoder(d -> d.maxHeaderSize(MAX_RESPONSE_HEADER_SIZE_BYTES))))
+                        .filter(ResilientWebClient.dnsAsExternalApiFilter())
+                        .filter(ResilientWebClient.dnsRetryFilter())
                         .exchangeStrategies(ExchangeStrategies.builder()
                                 .codecs(codecs -> codecs.defaultCodecs().maxInMemorySize(MAX_IN_MEMORY_SIZE_BYTES))
                                 .build())

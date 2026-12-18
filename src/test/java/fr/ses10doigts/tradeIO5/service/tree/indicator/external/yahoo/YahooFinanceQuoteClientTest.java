@@ -172,6 +172,28 @@ class YahooFinanceQuoteClientTest {
     }
 
     @Test
+    @DisplayName("fetchQuotes() reprend la dernière quote (timestamp d'origine) quand Yahoo devient injoignable, dans la limite de STALE_QUOTE_MAX_AGE")
+    void fetchQuotes_fallsBackToLastGoodQuote_thenExpires() throws IOException {
+        server = startServer("/v8/finance/chart/^VIX", 200, """
+                {"chart":{"result":[{"meta":{"regularMarketPrice":16.4,"regularMarketTime":1784062596}}],"error":null}}
+                """, new AtomicReference<>());
+        YahooFinanceQuoteClient client = new YahooFinanceQuoteClient();
+        java.time.Instant t0 = java.time.Instant.parse("2026-12-18T12:00:00Z");
+        client.clock = java.time.Clock.fixed(t0, java.time.ZoneOffset.UTC);
+        ApiCredentialDTO credential = credentialFor(server);
+        assertEquals(16.4, client.fetchQuotes(credential, List.of("^VIX")).get("^VIX").price(), 0.001);
+
+        server.stop(0);
+        client.clock = java.time.Clock.fixed(t0.plus(java.time.Duration.ofHours(2)), java.time.ZoneOffset.UTC);
+        YahooFinanceQuote stale = client.fetchQuotes(credential, List.of("^VIX")).get("^VIX");
+        assertNotNull(stale);
+        assertEquals(1784062596L, stale.timestampEpochSeconds());
+
+        client.clock = java.time.Clock.fixed(t0.plus(YahooFinanceQuoteClient.STALE_QUOTE_MAX_AGE).plusSeconds(1), java.time.ZoneOffset.UTC);
+        assertEquals(Map.of(), client.fetchQuotes(credential, List.of("^VIX")));
+    }
+
+    @Test
     @DisplayName("fetchQuotes() retombe sur une map vide quand l'hôte est injoignable")
     void fetchQuotes_returnsEmpty_whenHostUnreachable() {
         YahooFinanceQuoteClient client = new YahooFinanceQuoteClient();

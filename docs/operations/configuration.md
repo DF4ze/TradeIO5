@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-12-03
-modifié_le: 2026-12-16
-empreinte: 2d7b0b1548
+modifié_le: 2026-12-18
+empreinte: 4be7c1bdd2
 ---
 # Configuration
 
@@ -87,6 +87,8 @@ Cette liste n'est pas nécessairement exhaustive — construite à partir des cl
 ## VPS : résolveur DNS
 
 `/etc/resolv.conf` (fichier statique) : `1.1.1.1`, `9.9.9.9`, `options timeout:2 attempts:3` (retry avant le délai de 3 s de la sonde `INTERNET_ACCESS`, [`../architecture/12-doctor.md`](../architecture/12-doctor.md)). Version précédente : `/etc/resolv.conf.bak-20261203`.
+
+Côté application : résolveur JDK et retry sur échec DNS, cf. [`../architecture/05-external-providers.md`](../architecture/05-external-providers.md) (Appels sortants).
 
 ## Initializers (`configuration/initializer/`)
 

@@ -1,5 +1,6 @@
 package fr.ses10doigts.tradeIO5.service.connector.apiclient;
 
+import fr.ses10doigts.tradeIO5.service.connector.http.ResilientWebClient;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import fr.ses10doigts.tradeIO5.model.entity.exchange.ApiCredential;
@@ -64,7 +65,7 @@ public final class OkxSignedRequests {
         String timestamp = TIMESTAMP_FORMAT.format(clock.now());
         String sign = sign(timestamp, method.name(), requestPath, requestBody, credential.getSecretKey());
         try {
-            WebClient.RequestBodySpec request = WebClient.builder().baseUrl(credential.getWebProvider().getApiBaseUrl()).build()
+            WebClient.RequestBodySpec request = ResilientWebClient.builder().baseUrl(credential.getWebProvider().getApiBaseUrl()).build()
                     .method(method)
                     .uri(requestPath)
                     .header("OK-ACCESS-KEY", credential.getApiKey())

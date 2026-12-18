@@ -1,5 +1,6 @@
 package fr.ses10doigts.tradeIO5.service.connector.apiclient;
 
+import fr.ses10doigts.tradeIO5.service.connector.http.ResilientWebClient;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import fr.ses10doigts.tradeIO5.model.dto.execution.BookResult;
@@ -64,7 +65,7 @@ public class KrakenOrderBookClient implements OrderBookClient {
 
     private static String get(WebProvider provider, String path, String pair, int depth) {
         try {
-            return WebClient.builder().baseUrl(provider.getApiBaseUrl()).build()
+            return ResilientWebClient.builder().baseUrl(provider.getApiBaseUrl()).build()
                     .get()
                     .uri(uri -> {
                         var builder = uri.path(path).queryParam("pair", pair);

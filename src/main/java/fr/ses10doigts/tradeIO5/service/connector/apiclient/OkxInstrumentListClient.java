@@ -1,5 +1,6 @@
 package fr.ses10doigts.tradeIO5.service.connector.apiclient;
 
+import fr.ses10doigts.tradeIO5.service.connector.http.ResilientWebClient;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import fr.ses10doigts.tradeIO5.model.entity.exchange.WebProvider;
@@ -48,7 +49,7 @@ public class OkxInstrumentListClient implements InstrumentListClient {
         }
         String body;
         try {
-            body = WebClient.builder().baseUrl(provider.getApiBaseUrl()).codecs(c -> c.defaultCodecs().maxInMemorySize(8 * 1024 * 1024)).build()
+            body = ResilientWebClient.builder().baseUrl(provider.getApiBaseUrl()).codecs(c -> c.defaultCodecs().maxInMemorySize(8 * 1024 * 1024)).build()
                     .get()
                     .uri(uri -> uri.path(INSTRUMENTS_PATH).queryParam("instType", "SPOT").build())
                     .exchangeToMono(response -> response.bodyToMono(String.class).defaultIfEmpty(""))
@@ -63,7 +64,7 @@ public class OkxInstrumentListClient implements InstrumentListClient {
 
     private static Map<String, BigDecimal> fetchVolumes(WebProvider provider) {
         try {
-            String body = WebClient.builder().baseUrl(provider.getApiBaseUrl()).codecs(c -> c.defaultCodecs().maxInMemorySize(8 * 1024 * 1024)).build()
+            String body = ResilientWebClient.builder().baseUrl(provider.getApiBaseUrl()).codecs(c -> c.defaultCodecs().maxInMemorySize(8 * 1024 * 1024)).build()
                     .get()
                     .uri(uri -> uri.path(TICKERS_PATH).queryParam("instType", "SPOT").build())
                     .exchangeToMono(response -> response.bodyToMono(String.class).defaultIfEmpty(""))
