@@ -1,8 +1,8 @@
 ---
 statut: index
 sujet: Table de routage de la documentation
-modifié_le: 2026-12-16
-empreinte: 01f8f4d471
+modifié_le: 2026-12-18
+empreinte: 7b386c4ab4
 ---
 # TradeIO-5 — Documentation
 
@@ -24,6 +24,7 @@ Table de routage : ne lire que la ligne utile. Hiérarchie de confiance : `decis
 | [`decisions/liens-strategie-provider-actif.md`](decisions/liens-strategie-provider-actif.md) | presets/liens/affectations, provider du signal |
 | [`decisions/modulation-exposition-puissance.md`](decisions/modulation-exposition-puissance.md) | curseurs exposition/puissance |
 | [`decisions/chemin-achat-execution.md`](decisions/chemin-achat-execution.md) | ordres réels, Fee Test, plan dry-run |
+| [`decisions/carry-reliquat-reset-surveillance.md`](decisions/carry-reliquat-reset-surveillance.md) | carry : reliquat reporté, reset, surveillance Docteur, messages Journal |
 | [`decisions/passerelle-actif-non-stable.md`](decisions/passerelle-actif-non-stable.md) | PAXG/Kraken, routes via USDC |
 | [`decisions/wallet-reel-capital-commun.md`](decisions/wallet-reel-capital-commun.md) | wallet réel, pools cash, exchanges utilisés |
 | [`decisions/fil-rouge-dca-automatisation.md`](decisions/fil-rouge-dca-automatisation.md) | Trend, Rainbow ATR, pine, bench, calibrations |

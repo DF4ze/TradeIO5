@@ -286,7 +286,7 @@ public class OrderPlanService {
     /**
      * Carry entrant du binding : carry sortant de la dernière ligne d'un plan courant ANTÉRIEUR au jour (peu importe l'écart : le
      * Rainbow n'achète pas tous les jours). Remis à zéro si le base amount a changé depuis (l'utilisateur qui monte sa mise ne
-     * doit pas se retrouver avec un achat plus gros que prévu). Base inconnue d'un côté : carry conservé.
+     * doit pas se retrouver avec un achat plus gros que prévu). Base inconnue d'un côté : carry conservé. Ignoré si le lien a été remis à zéro (`carryResetAt`) après la création de ce plan.
      */
     private BigDecimal carryInOf(User user, RainbowLiveBinding binding, LocalDate day, BigDecimal currentBase) {
         List<RainbowLiveOrderPlanAsset> rows = planAssetRepository.latestBefore(user, PlanStatus.SUPERSEDED, day,
@@ -295,6 +295,11 @@ public class OrderPlanService {
             return BigDecimal.ZERO;
         }
         RainbowLiveOrderPlanAsset previous = rows.getFirst();
+        if (binding.getCarryResetAt() != null && !previous.getPlan().getCreatedAt().isAfter(binding.getCarryResetAt())) {
+            log.info("Carry ignoré user={} {} (wallet {}) : reset du {}", user.getId(), binding.getAssetSymbol(),
+                    binding.getWallet().getId(), binding.getCarryResetAt());
+            return BigDecimal.ZERO;
+        }
         if (currentBase != null && previous.getBaseAmount() != null && previous.getBaseAmount().compareTo(currentBase) != 0) {
             log.info("Carry remis à zéro user={} {} (wallet {}) : base amount {} -> {}", user.getId(), binding.getAssetSymbol(),
                     binding.getWallet().getId(), previous.getBaseAmount(), currentBase);

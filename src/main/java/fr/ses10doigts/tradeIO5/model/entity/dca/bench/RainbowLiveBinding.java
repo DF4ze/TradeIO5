@@ -166,6 +166,10 @@ public class RainbowLiveBinding {
     }
 
     /** Double validation du 1ᵉʳ ordre réel : l'admin arme ({@code firstLiveApprovedAt}), puis l'utilisateur confirme. */
+    /** Reset du carry : les reports des plans créés avant cet instant sont ignorés (voir `decisions/carry-reliquat-reset-surveillance`). */
+    @Column(name = "carry_reset_at")
+    private java.time.Instant carryResetAt;
+
     @Column(name = "first_live_approved_at")
     private Instant firstLiveApprovedAt;
 

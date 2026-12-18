@@ -180,6 +180,11 @@
       h('div', { class: 'note' }, 'Les alarmes système critiques (administrateurs) ne sont jamais différées.'));
   }
 
+  /** Carry : remise à zéro de tous les liens (le reset d'un seul lien est sur sa ligne, Actifs et exchanges / Fiche Actif / Journal). */
+  function carryCard() {
+    return ui.card('Carry (achats reportés)', ui.setting('Remise à zéro', 'Un achat sous le minimum du provider, ou non dépensé en entier (plafond, arrondi), est reporté au prochain achat. Remettre à zéro abandonne ces montants pour tous vos liens, dès le prochain plan.',
+      ui.resetCarryButton(null, null)));
+  }
   function accountCard() {
     return ui.card('Compte', h('div', { class: 'row' }, h('span', { class: 'avatar', 'aria-hidden': 'true' }, (document.body.dataset.user || '?').slice(0, 1).toUpperCase()), h('strong', null, document.body.dataset.user || '')),
       h('div', { class: 'row' }, h('a', { class: 'btn', href: '/api/auth/signoutForm' }, 'Se déconnecter'), h('a', { class: 'btn', href: TIO.demo ? '/app/settings/user' : '/app?demo=1' }, TIO.demo ? 'Quitter la démo' : 'Voir la démo'),
@@ -273,7 +278,7 @@
     const holder = h('div', { class: 'grid grid--2' });
     const build = () => ui.load(holder, () => Promise.all([TIO.get('/api/user/preferences'), TIO.demo ? null : TIO.get('/api/user/telegram').catch(() => null), TIO.demo ? null : TIO.get('/api/user/mail').catch(() => null), TIO.demo ? null : TIO.get('/api/user/notifications/settings').catch(() => null), TIO.demo ? [] : TIO.get('/api/user/notifications/settings/time-zones').catch(() => []), TIO.get(PREFS_URL)]), ([prefs, tg, mail, recap, zones, matrix]) => {
       const state = { prefs };
-      return [displayCard(state, build), accountCard(), TIO.demo ? null : passwordCard(), TIO.demo ? null : agentsCard(), mail ? mailCard(mail) : null, tg ? telegramCard(tg) : null, matrixBlock(matrix), recap ? recapCard(recap, zones) : null].filter(Boolean);
+      return [displayCard(state, build), carryCard(), accountCard(), TIO.demo ? null : passwordCard(), TIO.demo ? null : agentsCard(), mail ? mailCard(mail) : null, tg ? telegramCard(tg) : null, matrixBlock(matrix), recap ? recapCard(recap, zones) : null].filter(Boolean);
     });
     build();
     TIO.mount(root, ui.pageHeader('Réglages utilisateur', 'Votre compte et votre affichage.'), ui.demoBanner(), ui.settingsTabs('user'), holder);

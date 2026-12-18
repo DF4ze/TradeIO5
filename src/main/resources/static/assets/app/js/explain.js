@@ -7,6 +7,23 @@
   const stage = (title, text, kind) => h('div', { class: 'st ' + (kind || '') }, h('div', { class: 't' }, title), h('div', { class: 'd' }, text));
   const calc = (label, value, hint) => h('div', { class: 'row row--between' }, h('div', null, h('div', null, label), hint ? h('div', { class: 'muted small' }, hint) : null), h('div', { class: 'num' }, value));
 
+  const num = (v) => (v === null || v === undefined || v === '' ? 0 : Number(v) || 0);
+  const assetOf = (sym, plan) => (plan && (plan.assets || []).find((a) => a.assetSymbol === sym)) || null;
+
+  /** Carry d'une ligne du plan : reprise (carry + achat du jour = mise visée), plafond par ordre atteint, reliquat reporté. Null si aucun carry. */
+  function carryParts(pa, today) {
+    if (!pa) return null;
+    const cin = num(pa.carryInUsd), cout = num(pa.carryOutUsd), cap = num(pa.capUsd), spent = num(ui.planSpent(pa));
+    const day = TIO.isNum(today) ? today : 0, wanted = cin + day;
+    const short = spent > 0 && wanted - spent >= 0.5, clamped = short && cap > 0; // plafond connu seulement pour les exécutions enregistrées depuis V46
+    if (!(cin > 0 || cout > 0 || short)) return null;
+    const lines = [];
+    if (cin > 0) lines.push('Carry repris : ' + F.usd(cin) + ' + achat du jour ' + F.usd(day) + ' = ' + F.usd(wanted) + '.');
+    if (short) lines.push((clamped ? 'Plafond par ordre atteint (' + F.usd(cap) + ') : ' : 'Ordre exécuté en partie : ') + F.usd(spent) + ' dépensés sur ' + F.usd(wanted) + (cout > 0 ? ', ' + F.usd(cout) + ' reportés au prochain achat.' : ', reste non reporté.'));
+    else if (cout > 0) lines.push(F.usd(cout) + ' reportés au prochain achat.');
+    return { cin, cout, cap, spent, wanted, day, clamped, short, lines };
+  }
+
   const switchTitle = (m) => m.switch === 'FULL_EXIT' ? 'Switch Bull → Bear : vente de tout le bag' : 'Switch Bear → Bull : rachat d\'une part du cash';
   const switchText = (m) => !TIO.isNum(m.finalAmountUsd) ? 'Bloqué par le plafond de bande' : F.usd(m.finalAmountUsd);
 
@@ -21,7 +38,7 @@
   /** Frise Signal → Modulation → Plafonds → Plan → Exécution → Résultat pour une décision (et le plan du même jour). */
   function pipeline(sym, d, plan) {
     const m = TIO.parseMod(d.modulation);
-    const pa = plan && (plan.assets || []).find((a) => a.assetSymbol === sym);
+    const pa = assetOf(sym, plan);
     const steps = (pa && pa.steps) || [];
     const buy = m && m.signalBuyUsd > 0, sell = m && m.signalSellQty > 0;
     const final = m ? (TIO.isNum(m.finalAmountUsd) ? m.finalAmountUsd : m.modulatedBuyUsd) : null;
@@ -37,8 +54,10 @@
     else if (sw && !TIO.isNum(m.finalAmountUsd)) { capText = 'Plafond de bande atteint'; capKind = 'warn'; }
     else if (m && m.hardCap) { capText = 'Plafond de bande atteint · ' + F.usd(final); capKind = 'warn'; }
     else if (reduced) { capText = 'Réduit à ' + F.usd(final) + ' (cash, position ou plafonds)'; capKind = 'warn'; }
+    const cp = carryParts(pa, TIO.isNum(final) ? final : 0);
+    if (cp && cp.clamped && !d.blockReason) { capText = 'Plafond par ordre ' + F.usd(cp.cap) + ' atteint : ' + F.usd(cp.spent) + ' dépensés sur ' + F.usd(cp.wanted); capKind = 'warn'; }
     const sCap = m || d.blockReason ? stage('Plafonds', capText, capKind) : stage('Plafonds', F.dash, 'unknown');
-    const sPlan = pa ? stage('Plan', (TIO.labels.plan[plan.status] || plan.status) + ' · ' + (pa.outcome || '') + (TIO.isNum(Number(pa.costPct)) && pa.costPct !== null ? ' · coût ' + F.pct(Number(pa.costPct), 2) : '') + (pa.blockReason ? ' · ' + TIO.blockLabel(pa.blockReason) : ''),
+    const sPlan = pa ? stage('Plan', (cp && cp.cin > 0 ? 'Carry ' + F.usd(cp.cin) + ' + achat ' + F.usd(cp.day) + ' = ' + F.usd(cp.wanted) + ' · ' : '') + (TIO.labels.plan[plan.status] || plan.status) + ' · ' + (pa.outcome || '') + (TIO.isNum(Number(pa.costPct)) && pa.costPct !== null ? ' · coût ' + F.pct(Number(pa.costPct), 2) : '') + (pa.blockReason ? ' · ' + TIO.blockLabel(pa.blockReason) : ''),
       pa.outcome === 'OK' ? 'ok' : pa.outcome === 'BLOCKED' ? 'down' : pa.outcome === 'DISABLED' ? 'warn' : '') : stage('Plan', plan ? 'Aucune ligne pour cet actif' : F.dash, 'unknown');
     const filled = steps.filter((s) => s.status === 'FILLED').length;
     const bad = steps.some((s) => ['REJECTED', 'CANCELED', 'UNKNOWN'].includes(s.status));
@@ -54,7 +73,7 @@
 
   /** « Pourquoi ce montant ? » : Simple = une phrase ; Avancé = chaîne de calcul ; Expert = journal brut. */
   /** where = nom du wallet / exchange : la bande s'applique à l'exposition de cet exchange seul. */
-  function why(sym, d, where) {
+  function why(sym, d, where, pa) {
     const m = TIO.parseMod(d.modulation);
     if (!m) return ui.empty('Pas de détail pour ce jour', 'Le détail du calcul est conservé à partir de la première passe.');
     if (d.blockReason === 'BAND_LIMIT') return [h('p', null, TIO.bandLimitText(d.modulation, where) || TIO.blockLabel('BAND_LIMIT'))];
@@ -81,6 +100,8 @@
     out.push(h('p', null, m.signalBuyUsd > 0
       ? 'Le signal du jour proposait ' + F.usd(m.signalBuyUsd) + '. Après vos réglages et les plafonds : ' + F.usd(final) + '.'
       : m.signalSellQty > 0 ? 'Le signal du jour proposait de vendre ' + F.qty(m.signalSellQty) + ' ' + sym + '.' : 'Le signal du jour ne proposait aucun achat.'));
+    const cp = carryParts(pa, final);
+    if (cp) cp.lines.forEach((l) => out.push(h('p', { class: 'carry-note' }, l)));
     if (why1) out.push(h('p', { class: 'muted' }, 'Signal : ' + why1 + '.'));
     if (TIO.modeAtLeast('advanced') && st) {
       const mach = TIO.stateText(st);
@@ -99,6 +120,10 @@
         calc('× Facteur de bande', F.num(m.bandBuy, 2), m.exposureStatus === 'UNKNOWN' ? 'exposition inconnue : bande ignorée' : 'exposition ' + (where ? where + ' ' : 'de l\'exchange ') + F.pct(m.exposureBefore, 0) + ' · bande ' + F.pct(m.bandMin, 0) + ' – ' + F.pct(m.bandMax, 0)),
         calc('= Montant modulé', F.usd(m.modulatedBuyUsd), m.productCapped ? 'produit plafonné à ' + F.num(m.productMax, 1) + '×' : null),
         calc('Après plafonds', F.usd(final), m.hardCap ? 'plafond de bande atteint' : 'cash, position, plafonds'),
+        cp && cp.cin > 0 ? calc('+ Carry repris', F.usd(cp.cin), 'reliquat non dépensé des jours précédents') : null,
+        cp && cp.cin > 0 ? calc('= Mise visée', F.usd(cp.wanted)) : null,
+        cp && cp.cap > 0 ? calc('Plafond par ordre', F.usd(cp.cap), cp.clamped ? 'atteint · dépensé ' + F.usd(cp.spent) : null) : null,
+        cp && cp.cout > 0 ? calc('Reporté au prochain achat', F.usd(cp.cout)) : null,
         TIO.isNum(m.exposureBefore) && TIO.isNum(m.exposureAfter) ? calc('Exposition' + (where ? ' · ' + where : ''), F.pct(m.exposureBefore, 1) + ' → ' + F.pct(m.exposureAfter, 1), 'propre à cet exchange') : null));
     }
     if (TIO.modeAtLeast('expert')) {
@@ -108,5 +133,5 @@
     return out;
   }
 
-  TIO.explain = { pipeline, why };
+  TIO.explain = { pipeline, why, assetOf, carryParts };
 })(window);

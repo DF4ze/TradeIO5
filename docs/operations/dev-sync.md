@@ -1,15 +1,18 @@
 ---
 statut: courant
 vérifié_le: 2026-11-11
-modifié_le: 2026-12-13
-empreinte: 08cc065c19
+modifié_le: 2026-12-17
+empreinte: 70a619ff74
 ---
 # Copie de la prod vers le dev (anti-dérive)
 
 Objectif : que la base de dev (schéma, paramétrage, presets, liens, réglages) soit une copie de la prod. Le schéma de référence reste V1 + migrations Flyway ; ce flux ne remplace pas la recette ([`recette.md`](recette.md)).
 
 ## Procédure
-1. **VPS** (utilisateur `oklm`) : `tools/dev-sync/export-prod.sh` — dump en lecture seule → `~/backups/prod-pour-dev-<ts>.sql.gz`. Schéma complet ; données omises pour `candle`, `etf_flow_snapshot`, `llm_call_logs`, `events`, `decision_snapshots`, `scenario_snapshots`, `video_contents`, `media_claims`, `media_digests`, `job_run`, `portfolio_snapshot` (structure conservée).
+**Une commande** : opération playbook `devsync:tradeio-5` (appli locale arrêtée) = export + rapatriement + import. Relancer ensuite l'appli. **Écrase la base de dev** (sauvegarde auto).
+
+Détail / manuel :
+1. **VPS** (utilisateur `oklm`, dossier `~/TradeIO-recette`) : `tools/dev-sync/export-prod.sh` — dump en lecture seule → `~/backups/prod-pour-dev-<ts>.sql.gz`. Schéma complet ; données omises pour `candle`, `etf_flow_snapshot`, `llm_call_logs`, `events`, `decision_snapshots`, `scenario_snapshots`, `video_contents`, `media_claims`, `media_digests`, `job_run`, `portfolio_snapshot` (structure conservée).
 2. Récupérer le fichier sur le poste de dev (scp).
 3. **Poste de dev** : Linux/Git Bash `tools/dev-sync/import-dev.sh <dump.sql.gz> --go` ; Windows `.\tools\dev-sync\import-dev.ps1 -Dump <dump.sql.gz> -Go` (sauvegarde auto de la base locale dans `backup\dev-avant-import-<ts>.sql` ; cherche `mysql.exe` dans le PATH puis `C:\Program Files\MySQL\MySQL Server 8.0\bin`) — **efface** la base locale (`application-dev.properties`), restaure, applique `clean-dev.sql`. Sans `--go` : simulation. Refuse tout hôte non local et toute base `*recette*`.
 4. Démarrer le jar : Flyway migre si le code a avancé sur la prod.

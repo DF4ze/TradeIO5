@@ -1,8 +1,8 @@
 ---
 statut: gap
 vérifié_le: 2026-12-14
-modifié_le: 2026-12-15
-empreinte: 4153fcaeb9
+modifié_le: 2026-12-18
+empreinte: 5cbb62631e
 ---
 # Rainbow DCA ATR — chantiers ouverts
 
@@ -87,7 +87,7 @@ OKX, Kraken, One Trading, Bitvavo, Revolut X et Gate EU sont gérés (soldes, ca
 
 - **Fait** : un achat `BELOW_MIN` est reporté et cumulé jusqu'à ce que l'ordre passe ; remis à zéro si le base amount du preset change ; pas de sur-achat ; seul `BELOW_MIN` côté achat déclenche le report (vente et autres blocages : carry inchangé). Cf. [`../architecture/10-execution-plan.md`](../architecture/10-execution-plan.md) § Carry. Exposé en lecture (`carryInUsd` / `carryOutUsd` par actif du plan).
 - **Fait (affichage)** : notification `CARRY` (une par lien tant que le report dure, clôturée à l'achat), puce « Carry » sur le lien (Actifs gérés), « repris / reporté » par exécution (Journal), carte Accueil. Pas d'interrupteur : le carry reste automatique (décision 2026-12-06, option « afficher seulement »).
-- **Reste** : pas de report des échecs d'exécution réelle (`PARTIAL` / `FAILED`) : l'échec reste visible. Aucun carry sur `INSUFFICIENT_FUNDS` (décision 2026-12-06) ; TODO différé : détecter le retour des fonds, prévenir qu'un carry va être joué, permettre de l'annuler. Écart connu : le carry n'est remis à zéro que si le `baseAmount` du **preset** change, pas celui du lien (`OrderPlanService.carryInOf`) ; l'UI le signale.
+- **Fait** (2026-12-18) : reliquat d'exécution reporté, reset du carry (lien / global), alarme Docteur `CARRY`, messages du Journal : [`../decisions/carry-reliquat-reset-surveillance.md`](../decisions/carry-reliquat-reset-surveillance.md). **Reste** : un rejet sans aucun remplissage n'est pas reporté (pas de carry sur manque de fonds) ; un reset fait après la création du plan du jour n'agit qu'au plan suivant. Aucun carry sur `INSUFFICIENT_FUNDS` (décision 2026-12-06) ; TODO différé : détecter le retour des fonds, prévenir qu'un carry va être joué, permettre de l'annuler. Écart connu : le carry n'est remis à zéro que si le `baseAmount` du **preset** change, pas celui du lien (`OrderPlanService.carryInOf`) ; l'UI le signale.
 
 ## 6. Preset Bull PAXG
 
@@ -108,7 +108,7 @@ Signal par lien sur l'exchange du wallet, D1 natif sur 720 j ([`../architecture/
 - **Page web** : `candleSource` / `candleSourceSubstituted` sont persistés sur le snapshot du lien mais pas encore affichés.
 
 ## 10. Onboarding : limites assumées
-- **Carry** : changer le `baseAmount` d'un lien ne remet pas le carry du plan d'ordres à zéro.
+- **Carry** : changer le `baseAmount` d'un lien ne remet pas le carry du plan d'ordres à zéro (le reset manuel existe).
 - **Déclenchement** : la liaison est un bouton (carte « Démarrage ») ; la sauvegarde d'une clé TRADE ne lie pas automatiquement.
 - **Bande** : proposition neutre (pas de profil utilisateur) ; pas de borne par le minimum du catalogue, seulement un avertissement `BELOW_MIN`.
 

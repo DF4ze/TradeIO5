@@ -17,13 +17,14 @@
       const key = symbol + '|' + walletId;
       if (!day.rows.has(key)) {
         const b = byWallet.get(key);
-        day.rows.set(key, { symbol, walletId, exchange: b ? b.exchange : null, wallet: b ? b.walletName : null, mode: b ? b.executionMode : null, decision: null, planAsset: null, plan: null });
+        day.rows.set(key, { symbol, walletId, bindingId: b ? b.id : null, exchange: b ? b.exchange : null, wallet: b ? b.walletName : null, mode: b ? b.executionMode : null, decision: null, planAsset: null, plan: null });
       }
       return day.rows.get(key);
     };
     decisions.forEach((d) => {
       const day = dayOf(d.day), row = rowOf(day, d.assetSymbol, d.walletId);
       row.decision = d;
+      row.bindingId = d.bindingId;
       const b = byId.get(d.bindingId);
       if (b) { row.exchange = b.exchange; row.wallet = b.walletName; row.mode = b.executionMode; }
     });
@@ -46,10 +47,24 @@
     r.state = d ? d.strategyState : null;
     const fee = pa && pa.feeTestLevel;
     const reason = (pa && pa.blockReason && pa.blockReason !== 'NONE') ? pa.blockReason : (d && d.blockReason && d.blockReason !== 'NONE') ? d.blockReason : null;
-    r.alert = fee === 'RED' ? { kind: 'down', label: TIO.labels.fee.RED } : fee === 'WARNING' ? { kind: 'warn', label: TIO.labels.fee.WARNING }
-      : reason ? { kind: 'down', label: TIO.blockLabel(reason) } : pa && pa.warning ? { kind: 'warn', label: 'Avertissement' } : null;
     const step = pa && (pa.steps || [])[0];
-    r.amount = d && num(d.amountUsdc) > 0 ? num(d.amountUsdc) : step && num(step.quoteAmount) > 0 ? num(step.quoteAmount) : null;
+    const carryIn = pa ? num(pa.carryInUsd) : 0;
+    // Mise réellement visée par l'ordre (jour + carry repris) et incident d'exécution (plafond, exécution partielle) : orange, un ordre est passé.
+    const wanted = step && num(step.quoteAmount) > 0 ? num(step.quoteAmount) : null;
+    const spent = TIO.ui.planSpent(pa);
+    const clamped = !!(r.plan && /CAP_(ABSOLUTE_)?ORDER_CLAMPED/.test(String(r.plan.executionBlockReason || '')) && String(r.plan.executionBlockReason).includes(r.symbol));
+    const hasCap = pa && pa.capUsd !== null && pa.capUsd !== undefined;
+    r.incident = wanted !== null && spent !== null && wanted - spent >= 0.5
+      ? { label: hasCap || clamped ? 'Plafond atteint' : 'Exécuté en partie', wanted, spent, cap: hasCap ? num(pa.capUsd) : null, rest: wanted - spent, carried: pa ? num(pa.carryOutUsd) : 0 } : null;
+    r.alert = fee === 'RED' ? { kind: 'down', label: TIO.labels.fee.RED } : fee === 'WARNING' ? { kind: 'warn', label: TIO.labels.fee.WARNING }
+      : reason ? { kind: reason === 'BELOW_MIN' ? 'warn' : 'down', label: TIO.blockLabel(reason) }
+        : r.incident ? { kind: 'warn', label: r.incident.label } : pa && pa.warning ? { kind: 'warn', label: 'Avertissement' } : null;
+    r.carryIn = carryIn;
+    r.amount = d && num(d.amountUsdc) > 0 ? num(d.amountUsdc) : wanted;
+    // Montant réellement visé : le jour + le carry repris (l'ordre porte la somme).
+    r.wanted = wanted !== null ? wanted : r.amount !== null && r.amount !== undefined ? r.amount + carryIn : null;
+    // Le Journal montre ce qui s'est réellement passé : le dépensé quand un ordre est passé, sinon la mise visée.
+    r.effective = spent !== null ? spent : r.wanted;
     classify(r, reason);
   }
 

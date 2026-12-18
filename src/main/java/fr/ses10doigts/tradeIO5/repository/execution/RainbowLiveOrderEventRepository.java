@@ -14,4 +14,6 @@ public interface RainbowLiveOrderEventRepository extends Repository<RainbowLiveO
     Page<RainbowLiveOrderEvent> findByPlanOrderByIdAsc(RainbowLiveOrderPlan plan, Pageable pageable);
 
     long countByPlan(RainbowLiveOrderPlan plan);
+
+    java.util.List<RainbowLiveOrderEvent> findByPlanAndType(RainbowLiveOrderPlan plan, fr.ses10doigts.tradeIO5.model.entity.execution.OrderEventType type);
 }

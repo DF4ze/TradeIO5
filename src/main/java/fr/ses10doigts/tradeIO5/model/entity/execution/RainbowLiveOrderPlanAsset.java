@@ -86,6 +86,14 @@ public class RainbowLiveOrderPlanAsset {
     @Column(name = "carry_out_usd", precision = 24, scale = 8)
     private BigDecimal carryOutUsd;
 
+    /** Plafond par ordre appliqué à l'exécution (USD) ; nul si l'ordre n'a pas été limité. */
+    @Column(name = "cap_usd", precision = 24, scale = 8)
+    private BigDecimal capUsd;
+
+    /** Montant réellement dépensé en USDC à l'exécution (USD) ; nul tant que rien n'a été envoyé. */
+    @Column(name = "spent_usd", precision = 24, scale = 8)
+    private BigDecimal spentUsd;
+
     /** Actif joué en simulation : plan chiffré complet, tagué, jamais exécuté. */
     @Column(name = "simulated", nullable = false)
     private boolean simulated;

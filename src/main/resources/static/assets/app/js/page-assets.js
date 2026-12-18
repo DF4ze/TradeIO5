@@ -140,7 +140,7 @@
       h('div', { class: 'muted small' }, TIO.labels.check[b.tradability] || ''),
       pathPanel(item, call),
       ui.setting('Montant de base', baseDesc, h('div', { class: 'row' }, h('div', { class: 'field', style: { width: '110px' } }, amount), saveAmount)),
-      item.carry > 0 ? ui.note('Carry en cours : ' + F.usd(item.carry) + ' (achat sous le minimum du provider, reporté). Changer le montant de base du lien ne le remet pas à zéro : il s\'ajoute au prochain achat. Seul un changement du montant de base du preset le remet à zéro.') : null,
+      item.carry > 0 ? h('div', { class: 'stack' }, ui.note('Carry en cours : ' + F.usd(item.carry) + ' (achat sous le minimum du provider, ou non dépensé en entier : plafond, arrondi). Il s\'ajoute au prochain achat. Changer le montant de base du preset le remet à zéro ; vous pouvez aussi le remettre à zéro ici.'), h('div', null, ui.resetCarryButton(b.id, refresh))) : null,
       affectationSetting(item, call, zone),
       ui.setting('Exécution', EM.describe(EM.modeOf(b)), EM.control(item, refresh)),
     ];

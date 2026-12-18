@@ -101,6 +101,18 @@ public class RainbowLiveBindingController {
         return dto(bindingService.confirmFirstLive(authenticationFacade.getConnectedUser(), id));
     }
 
+    /** Remet à zéro le carry (achats reportés) d'un lien : ignoré dès le prochain plan d'ordres. */
+    @PostMapping("/{id}/reset-carry")
+    public BindingDto resetCarry(@PathVariable Long id) {
+        return dto(bindingService.resetCarry(authenticationFacade.getConnectedUser(), id));
+    }
+
+    /** Remet à zéro le carry de tous les liens de l'utilisateur. */
+    @PostMapping("/reset-carry")
+    public java.util.Map<String, Integer> resetCarryAll() {
+        return java.util.Map.of("reset", bindingService.resetCarryAll(authenticationFacade.getConnectedUser()));
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         bindingService.delete(authenticationFacade.getConnectedUser(), id);

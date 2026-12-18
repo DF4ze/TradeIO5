@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-11-25
-modifié_le: 2026-12-14
-empreinte: 37676b01f2
+modifié_le: 2026-12-17
+empreinte: 77a2831f7a
 ---
 # Gateway d'abord : build, tests, recette, déploiement, VPS
 
@@ -45,6 +45,7 @@ Un step `remote` échoue si exit ≠ 0 et a un timeout (`timeoutSec`, défaut 30
 | `deploy:tradeio-5` | **prod** : `deploy-prod.sh` sur le jar de la dernière recette OK | ~2 min |
 | `deploy-sans-recette:tradeio-5` | **prod** sans modif DB : package + envoi + `--sans-recette` | ~3 min |
 | `status:tradeio-5` | état du service prod | secondes |
+| `devsync:tradeio-5` | copie prod -> base de dev (**écrase** le local, [`dev-sync.md`](dev-sync.md)) ; appli locale arrêtée | ~1 min |
 | `commit-push:tradeio-5` | `git add` (liste `.git/CLAUDE_FILES`) + commit (`.git/CLAUDE_MSG`) + push `master` ; purge les 2 fichiers | secondes |
 
 `deploy:*` : uniquement sur « go » explicite de Clem ([`../decisions/recette.md`](../decisions/recette.md)). Détail recette/déploiement/rollback : [`recette.md`](recette.md).

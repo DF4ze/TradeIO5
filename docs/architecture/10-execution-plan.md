@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-12-14
-modifié_le: 2026-12-14
-empreinte: b327eb573f
+modifié_le: 2026-12-18
+empreinte: 80007eb023
 ---
 # Plan d'ordres dry-run (lot B, étape b)
 
@@ -38,7 +38,9 @@ Vérifié le : 2026-12-14 (`service/execution/**`, `model/entity/execution/**`, 
 
 ## Carry : état dérivé, pas de compteur
 
-Le carry n'est pas stocké sur le binding : `carry_in` = `carry_out` de la dernière ligne d'actif (même user, wallet et actif) d'un plan courant (hors `SUPERSEDED`) **strictement antérieur** au jour planifié, quel que soit l'écart de jours (Rainbow n'achète pas tous les jours). Rejeu, révision et reset d'un plan recalculent donc la même valeur. Il est remis à zéro quand le `base_amount` du preset a changé depuis cette ligne (`base_amount` = instantané du `baseAmount` du run du preset au jour du plan) ; base inconnue d'un côté : carry conservé. Il suit sinon les changements de preset et de wallet-actif du binding (clé = user × wallet × actif). Il entre dans le hash des entrées.
+Le carry n'est pas stocké sur le binding : `carry_in` = `carry_out` de la dernière ligne d'actif (même user, wallet et actif) d'un plan courant (hors `SUPERSEDED`) **strictement antérieur** au jour planifié, quel que soit l'écart de jours (Rainbow n'achète pas tous les jours). Rejeu, révision et reset d'un plan recalculent donc la même valeur. Il est remis à zéro quand le `base_amount` du preset a changé depuis cette ligne (`base_amount` = instantané du `baseAmount` du run du preset au jour du plan) ; base inconnue d'un côté : carry conservé. Il est ignoré quand le lien a été remis à zéro après la création de ce plan (`rainbow_live_binding.carry_reset_at`, `POST /api/rainbow-live/bindings/{id}/reset-carry` ou `/reset-carry` pour tous les liens ; effectif au plan suivant, l'historique des plans est intact). Il suit sinon les changements de preset et de wallet-actif du binding (clé = user × wallet × actif). Il entre dans le hash des entrées.
+
+**Reliquat d'exécution** (`OrderExecutor.settleCarry`, à la clôture `EXECUTED` / `PARTIAL` / `FAILED`) : pour chaque achat non simulé dont la 1ʳᵉ jambe (cotée USDC) a été exécutée, `carry_out` = mise effective (jour + carry entrant, `quote_amount` de la jambe) − montant USDC dépensé (`spent_usd`, frais en USDC inclus) ; plafond par ordre, arrondi au lot et remplissage partiel y sont donc reportés. Reliquat sous `ExecutionDefaults.CARRY_DUST_USD` (0,50 $) : ignoré. Plafond appliqué conservé (`cap_usd`). Un achat dont la 1ʳᵉ jambe n'a rien exécuté (rejet, blocage) garde le carry du plan : pas de carry sur manque de fonds. Recalculé des étapes, jamais de l'ancien `carry_out` (idempotent). Plans d'avant V46 : `OrderPlanQueryService` relit le plafond dans l'alerte d'audit `ALERT` « ordre limité » (`capUsd`, rattachée à l'ordre par `clOrdId`) quand `cap_usd` est vide ; le dépensé est recalculé côté front (`ui.planSpent`).
 
 ## Entrées et idempotence (`OrderPlanService`)
 
@@ -65,7 +67,7 @@ Pas de persistance, pas d'écriture, aucune dépendance à un port d'ordre ; lec
 | Table | Contenu |
 |---|---|
 | `rainbow_live_order_plan` | user, `run_day`, `revision` (unique avec les 2 précédents), `status` (`PLANNED|BLOCKED|DISABLED|SUPERSEDED|EXECUTING|EXECUTED|PARTIAL|FAILED|CANCELLED` persistés ; les quatre derniers de l'exécution réelle), `mode`, coût, niveau Fee Test, `block_reason`, `inputs_hash`, `created_at`, `expires_at` |
-| `rainbow_live_order_plan_asset` | par actif : priorité, wallet, action voulue, `outcome` (`OK|BLOCKED|DISABLED|NO_ACTION`), raison, coût, niveau, avertissement, `carry_in_usd`, `carry_out_usd`, `base_amount`, `simulated` (FK plan, `ON DELETE CASCADE`) |
+| `rainbow_live_order_plan_asset` | par actif : priorité, wallet, action voulue, `outcome` (`OK|BLOCKED|DISABLED|NO_ACTION`), raison, coût, niveau, avertissement, `carry_in_usd`, `carry_out_usd`, `cap_usd` (plafond par ordre appliqué), `spent_usd` (dépensé en USDC), `base_amount`, `simulated` (FK plan, `ON DELETE CASCADE`) |
 | `rainbow_live_order_event` | audit **append-only** de l'exécution (plan, étape, `clOrdId`, type, charge JSON) ; `execution_control` : ligne unique (kill switch, multiplicateurs) |
 | `rainbow_live_order_step` | `step_rank`, actif, `wallet_id`, `inst_id`, `side`, `ord_type` (`LIMIT_IOC`), `sz`, `px` (plafond du plan ; recalculé à l'envoi, voir [14](14-execution-reelle.md)), `quote_amount`, `cl_ord_id`, frais / spread / slippage %, `status` (`PLANNED|SUBMITTED|FILLED|PARTIAL|REJECTED|CANCELED|UNKNOWN`), `estimation` (`BOOK|TICKER`), et après exécution : `ord_id`, tailles envoyée / remplie, prix moyen, frais (+ devise), quantité reçue, mid du re-devis, slippage réel, horodatages, dernière erreur (FK plan, `ON DELETE CASCADE`) |
 

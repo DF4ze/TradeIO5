@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-11-07
-modifié_le: 2026-12-07
-empreinte: b6c49fa947
+modifié_le: 2026-12-18
+empreinte: 09a5e3f0d6
 ---
 # Endpoints REST — Rainbow live (bindings, wallet, décisions, modulation, run)
 
@@ -32,6 +32,8 @@ Authentifié, scopé à l'user ; binding / wallet d'un autre user ou inexistant 
 | PUT | `/{id}` | (mise à jour du lien) accepte aussi `minBuyUsd` (> 0) et `resetMinBuy` (retire l'achat minimum) en plus de `bagPercent`, `baseAmount`… |
 | POST | `/{id}/confirm-first-live` | Confirmation du 1ᵉʳ ordre réel par le propriétaire ; exécution du lien non activée (et jamais armé) ⇒ 409 ; un lien activé mais jamais armé est armé ici ⇒ `BindingDto` |
 | GET | `/{id}/check` | Revérifie : `{status, message, ok, executable, blocked, quoteMember?, routeKey?}`, `status` ∈ `OK, TRADABLE_VIA_INTERMEDIARY, NOT_TRADABLE_WITHOUT_FIAT, WALLET_DISABLED, CREDENTIAL_INVALID, PROVIDER_UNSUPPORTED, BALANCE_UNAVAILABLE, INSTRUMENT_UNAVAILABLE` (appelle l'exchange en lecture seule et persiste le statut sur le binding) |
+| POST | `/{id}/reset-carry` | Remet à zéro le carry du lien (ignoré dès le prochain plan) ⇒ `BindingDto` |
+| POST | `/reset-carry` | Remet à zéro le carry de tous les liens de l'utilisateur ⇒ `{reset: n}` |
 | POST | `/{id}/fee-test[?amount=]` | Recalcule le devis (`amount` USD, sinon montant de base propre du lien ; aucun des deux ⇒ 400) et le **mémorise** sur le lien ; réponse `BindingDto` ; un devis `NO_PATH` garde le dernier Fee Test connu ; mêmes erreurs que `path-quote` |
 | GET | `/{id}/path-quote?amount=` | Devis à la demande de la route d'achat de `amount` USD vers l'actif du binding (lecture seule, aucun ordre) : `{status OK\|NO_PATH\|BELOW_MIN, source, target, amount, legs[{instId, side BUY\|SELL, sz, refPrice, feePct, spreadPct, slippagePct, costPct, belowMin}], totalCostPct, feeTestLevel GREEN\|WARNING\|RED, estimation BOOK\|TICKER, underfunded, routeKey, routes[{routeKey, source, legs[], totalCostPct, feeTestLevel, status, estimation, chosen, warnings[]}], warning?}` (`routes` : toutes les routes chiffrées, `chosen=false` pour ETH, affiché jamais choisi) (pourcentages en %). Le devis suit la route imposée du binding (`preferredRoute`) : indisponible ⇒ `NO_PATH`. Binding d'un autre user ⇒ 404 ; `amount` absent/≤ 0 ⇒ 400 ; clé rejetée ⇒ 409 ; soldes/frais/catalogue/carnet indisponibles ou exchange non pris en charge ⇒ 503 |
 

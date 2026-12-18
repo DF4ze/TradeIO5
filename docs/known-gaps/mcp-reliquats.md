@@ -1,8 +1,8 @@
 ---
 statut: gap
 sujet: MCP agentique, tests à jouer et reliquats
-modifié_le: 2026-12-16
-empreinte: a81fc012a0
+modifié_le: 2026-12-18
+empreinte: 7ecf30188b
 ---
 # MCP agentique : reliquats
 

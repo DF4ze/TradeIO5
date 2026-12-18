@@ -48,6 +48,13 @@ public final class DoctorDefaults {
     public static final String STRATEGY_WARN_AFTER_DAYS_PROPERTY = "tradeio.doctor.strategy-warn-after-days";
     public static final int STRATEGY_WARN_AFTER_DAYS_DEFAULT = 3;
     public static final String STRATEGY_WARN_AFTER_DAYS = "${" + STRATEGY_WARN_AFTER_DAYS_PROPERTY + ":" + STRATEGY_WARN_AFTER_DAYS_DEFAULT + "}";
+    /** Surveillance du carry (voir {@code decisions/carry-reliquat-reset-surveillance}) : carry > N × baseAmount du lien. */
+    public static final String CARRY_MAX_MULTIPLE = "${tradeio.doctor.carry-max-multiple:3}";
+    /** Carry en hausse sur N valeurs successives (ex. 30, 40, 50 = 3). */
+    public static final String CARRY_GROWTH_STEPS = "${tradeio.doctor.carry-growth-steps:3}";
+    /** Carry non nul depuis plus de N jours consécutifs. */
+    public static final String CARRY_MAX_AGE_DAYS = "${tradeio.doctor.carry-max-age-days:7}";
+    public static final int CARRY_MAX_AGE_DAYS_DEFAULT = 7;
     public static final long DB_SLOW_MS = 1000;
     /** Espace disque libre (pourcentage) : en dessous, WARN puis CRIT. */
     public static final int DISK_WARN_FREE_PCT = 15;

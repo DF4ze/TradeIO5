@@ -268,6 +268,27 @@ class OrderExecutorTest {
     }
 
     @Test
+    @DisplayName("Reliquat : ordre limité au plafond => le non-dépensé est reporté en carry sortant ; plafond et dépensé conservés sur la ligne")
+    void clampedOrderCarriesTheRemainder() {
+        addAsset("BTC", btcUsdc, "6", 100L);
+        plan.getAssets().getLast().setAction(fr.ses10doigts.tradeIO5.model.entity.dca.bench.RainbowLiveAction.BUY);
+        runLive();
+        RainbowLiveOrderPlanAsset line = plan.getAssets().getLast();
+        assertEquals(0, new BigDecimal("4").compareTo(line.getCapUsd()), "plafond par ordre appliqué");
+        assertEquals(0, new BigDecimal("4").compareTo(line.getSpentUsd().setScale(0, java.math.RoundingMode.HALF_UP)), "dépensé");
+        assertEquals(0, new BigDecimal("2").compareTo(line.getCarryOutUsd().setScale(0, java.math.RoundingMode.HALF_UP)), "6 voulus - 4 dépensés = ~2 reportés");
+    }
+
+    @Test
+    @DisplayName("Reliquat : achat intégralement exécuté => carry sortant à zéro")
+    void fullFillLeavesNoCarry() {
+        addAsset("BTC", btcUsdc, "4", 100L);
+        plan.getAssets().getLast().setAction(fr.ses10doigts.tradeIO5.model.entity.dca.bench.RainbowLiveAction.BUY);
+        runLive();
+        assertEquals(0, BigDecimal.ZERO.compareTo(plan.getAssets().getLast().getCarryOutUsd()));
+    }
+
+    @Test
     @DisplayName("Plafond absolu par ordre dépassé : ordre limité au plafond absolu, motif CAP_ABSOLUTE_ORDER_CLAMPED")
     void absoluteOrderCapClamps() {
         addAsset("BTC", btcUsdc, "35", 100L);

@@ -11,7 +11,9 @@ import fr.ses10doigts.tradeIO5.model.entity.execution.ExecutionControl;
 import fr.ses10doigts.tradeIO5.model.entity.execution.OrderEventType;
 import fr.ses10doigts.tradeIO5.model.entity.execution.PlanStatus;
 import fr.ses10doigts.tradeIO5.model.entity.execution.RainbowLiveOrderPlan;
+import fr.ses10doigts.tradeIO5.model.entity.execution.RainbowLiveOrderPlanAsset;
 import fr.ses10doigts.tradeIO5.model.entity.execution.RainbowLiveOrderStep;
+import fr.ses10doigts.tradeIO5.model.entity.dca.bench.RainbowLiveAction;
 import fr.ses10doigts.tradeIO5.model.entity.execution.StepSide;
 import fr.ses10doigts.tradeIO5.model.dto.execution.LegSide;
 import fr.ses10doigts.tradeIO5.model.entity.execution.StepStatus;
@@ -807,6 +809,40 @@ public class OrderExecutor {
 
     // ------------------------------------------------------------------ clôture
 
+    /**
+     * Reliquat d'exécution : après l'exécution, le carry sortant de chaque achat réellement envoyé = mise effective (jour + carry
+     * entrant) moins le montant USDC dépensé (plafond par ordre, arrondi au lot, remplissage partiel) ; rien n'est perdu. Un achat dont
+     * la 1re jambe n'a rien exécuté (rejet, blocage) garde son carry du plan : pas de carry sur manque de fonds
+     * ({@code decisions/chemin-achat-execution}). Reliquat sous {@link ExecutionDefaults#CARRY_DUST_USD} : ignoré. Plafond et dépensé sont
+     * conservés sur la ligne pour le Journal. Idempotent (recalculé des étapes, jamais de l'ancien carry sortant).
+     */
+    private static void settleCarry(RainbowLiveOrderPlan plan, Run run) {
+        for (RainbowLiveOrderPlanAsset a : plan.getAssets()) {
+            if (a.isSimulated() || a.getAction() != RainbowLiveAction.BUY) {
+                continue;
+            }
+            BigDecimal cap = run.orderCaps.get(keyOf(a.getAssetSymbol(), a.getWalletId()));
+            if (cap != null) {
+                a.setCapUsd(cap);
+            }
+            plan.getSteps().stream().filter(s -> s.getRank() == 1 && s.getSide() == StepSide.BUY
+                            && s.getAssetSymbol().equals(a.getAssetSymbol())
+                            && (s.getWalletId() == null || s.getWalletId().equals(a.getWalletId()))
+                            && s.getInstId().endsWith("-" + CASH_STABLE) && s.getStatus().executed())
+                    .findFirst().ifPresent(first -> {
+                        BigDecimal spent = first.getFilledSz().multiply(first.getAvgFillPx());
+                        if (first.getFeeAmount() != null && CASH_STABLE.equalsIgnoreCase(first.getFeeCurrency())) {
+                            spent = spent.add(first.getFeeAmount());
+                        }
+                        BigDecimal gap = first.getQuoteAmount().subtract(spent);
+                        a.setSpentUsd(spent);
+                        a.setCarryOutUsd(gap.compareTo(ExecutionDefaults.CARRY_DUST_USD) >= 0 ? gap : BigDecimal.ZERO);
+                        log.info("Carry après exécution {} : voulu {} dépensé {} => reporté {}", keyOf(a.getAssetSymbol(), a.getWalletId()),
+                                first.getQuoteAmount(), spent, a.getCarryOutUsd());
+                    });
+        }
+    }
+
     /** Statut du plan d'après ses étapes ; relit la base (les étapes ont été mises à jour par le runner). */
     private ExecutionResult finish(Long planId, Run run) {
         recordTransitStock(planId);
@@ -828,6 +864,9 @@ public class OrderExecutor {
                 next = PlanStatus.PLANNED;
             }
             plan.setStatus(next);
+            if (next == PlanStatus.EXECUTED || next == PlanStatus.PARTIAL || next == PlanStatus.FAILED) {
+                settleCarry(plan, run);
+            }
             String reasons = Stream.of(
                             run.blocks.entrySet().stream().map(e -> e.getKey() + ":" + e.getValue()),
                             run.skips.entrySet().stream().filter(e -> !run.blocks.containsKey(e.getKey())).map(e -> e.getKey() + ":" + e.getValue()),

@@ -44,6 +44,67 @@
   };
   TIO.blockLabel = (code) => (code ? (TIO.labels.block[code] || code) : TIO.fmt.dash);
 
+  /**
+   * Messages d'incident en français (plan d'ordres) : décode « ETH:BELOW_MIN;BTC:READING_UNAVAILABLE » (motif du plan) et
+   * « ETH@5:CAP_ORDER_CLAMPED » (motif d'exécution) en phrases par actif, avec une couleur : 'warn' (orange : un ordre est passé, ou le
+   * montant est reporté) ou 'down' (rouge : ordre non passé). Source unique du Journal ; un code inconnu reste affiché tel quel.
+   */
+  const PLAN_REASONS = {
+    BELOW_MIN: ['warn', "achat sous le minimum de l'exchange : reporté au prochain achat"],
+    NO_PATH: ['down', "aucun chemin d'achat disponible : achat non passé"],
+    INSUFFICIENT_FUNDS_AFTER_FEES: ['down', 'fonds insuffisants après frais : achat non passé'],
+    NOT_TRADABLE_WITHOUT_FIAT: ['down', 'non tradable sans passer par une monnaie fiat : achat non passé'],
+    READING_UNAVAILABLE: ['down', 'lecture des soldes ou du marché impossible : aucun ordre envoyé'],
+    CAP_ORDER_CLAMPED: ['warn', 'ordre limité au plafond par ordre : une partie de la mise n\'a pas été dépensée'],
+    CAP_ABSOLUTE_ORDER_CLAMPED: ['warn', 'ordre limité au plafond absolu par ordre : une partie de la mise n\'a pas été dépensée'],
+    CAP_ORDER: ['down', 'ordre au-dessus du plafond par ordre : non passé'],
+    CAP_DAY: ['down', 'plafond journalier atteint : ordre non passé'],
+    CAP_ABSOLUTE_ORDER: ['down', 'ordre au-dessus du plafond absolu par ordre : non passé'],
+    CAP_ABSOLUTE_DAY: ['down', 'plafond absolu journalier atteint : ordre non passé'],
+    MODE_NOT_LIVE: ['down', "exécution réelle non activée : aucun ordre envoyé"],
+    LIVE_LOCKED: ['down', 'exécution réelle verrouillée : aucun ordre envoyé'],
+    MASTER_KEY_MISSING: ['down', 'clé de chiffrement absente : aucun ordre envoyé'],
+    PORT_UNAVAILABLE: ['down', "exchange injoignable pour l'envoi d'ordres : aucun ordre envoyé"],
+    KILL_SWITCH: ['down', "kill switch engagé : aucun ordre envoyé"],
+    PLAN_EXPIRED: ['down', 'plan expiré avant exécution : aucun ordre envoyé'],
+    PLAN_NOT_EXECUTABLE: ['down', 'plan non exécutable : aucun ordre envoyé'],
+    NO_BINDING: ['down', 'lien introuvable : aucun ordre envoyé'],
+    BINDING_DISABLED: ['down', 'exécution du lien désactivée : aucun ordre envoyé'],
+    NOT_TRADABLE: ['down', 'actif non tradable : aucun ordre envoyé'],
+    LINK_SUSPENDED: ['down', 'lien suspendu : aucun ordre envoyé'],
+    PENDING_VALIDATION: ['down', 'actif en attente de validation : simulation seule'],
+    CREDENTIAL_INVALID: ['down', 'clé de trading absente ou invalide : aucun ordre envoyé'],
+    FIRST_LIVE_NOT_VALIDATED: ['down', 'premier ordre réel non confirmé : aucun ordre envoyé'],
+    NO_BASE_AMOUNT: ['down', 'montant de base absent : aucun ordre envoyé'],
+    PREVIOUS_STEP_NOT_EXECUTED: ['down', 'jambe précédente non exécutée : ordre non envoyé'],
+  };
+  /** Bouton « Remettre le carry à zéro » d'un lien (ou de tous les liens si {@code bindingId} est nul) ; {@code after} relit l'écran. */
+  ui.resetCarryButton = function (bindingId, after, label) {
+    const all = bindingId === null || bindingId === undefined;
+    const btn = TIO.h('button', { class: 'btn', type: 'button', title: all ? 'Remet à zéro le carry de tous vos liens' : 'Remet à zéro le carry de ce lien' },
+      label || (all ? 'Remettre tous les carry à zéro' : 'Remettre le carry à zéro'));
+    btn.addEventListener('click', async () => {
+      if (!g.confirm(all ? 'Remettre à zéro le carry de tous vos liens ? Les montants reportés ne seront plus repris au prochain achat.'
+        : 'Remettre à zéro le carry de ce lien ? Le montant reporté ne sera plus repris au prochain achat.')) return;
+      btn.disabled = true;
+      try {
+        await TIO.post('/api/rainbow-live/bindings/' + (all ? '' : bindingId + '/') + 'reset-carry');
+        TIO.toast('Carry remis à zéro : effectif dès le prochain plan.');
+        if (after) after();
+      } catch (e) { TIO.toast('Reset impossible : ' + (e && e.message ? e.message : 'erreur'), true); } finally { btn.disabled = false; }
+    });
+    return btn;
+  };
+  TIO.planMessages = function (text) {
+    return String(text || '').split(';').map((p) => p.trim()).filter(Boolean).map((part) => {
+      const i = part.indexOf(':');
+      const who = i > 0 ? part.slice(0, i).replace(/@\d+$/, '') : '';
+      const code = i > 0 ? part.slice(i + 1).trim() : part;
+      const known = PLAN_REASONS[code];
+      return { kind: known ? known[0] : 'down', text: (who ? who + ' : ' : '') + (known ? known[1] : code), code, symbol: who };
+    });
+  };
+
   // ---------- éléments simples ----------
   ui.chip = function (label, kind, extraClass) {
     return h('span', { class: 'chip' + (kind ? ' chip--' + kind : '') + (extraClass ? ' ' + extraClass : '') }, label);
@@ -87,6 +148,15 @@
     return el;
   };
   ui.note = (text) => h('div', { class: 'note' }, text);
+  /** Montant réellement dépensé par une ligne d'achat : `spentUsd` enregistré, sinon recalculé sur le 1er ordre exécuté (jours antérieurs à son enregistrement) ; null si rien n'est passé. */
+  ui.planSpent = (pa) => {
+    if (!pa) return null;
+    if (pa.spentUsd !== null && pa.spentUsd !== undefined) return Number(pa.spentUsd);
+    const s = (pa.steps || [])[0];
+    if (!s || !['FILLED', 'PARTIAL'].includes(s.status) || !(Number(s.filledSz) > 0) || !(Number(s.avgFillPx) > 0)) return null;
+    return Number(s.filledSz) * Number(s.avgFillPx) + (s.feeCurrency === 'USDC' ? Number(s.feeAmount) || 0 : 0);
+  };
+
   /** Libellé du carry d'une ligne d'actif du plan (« repris X », « reporté X ») ; vide si aucun. */
   ui.carryLabel = (inUsd, outUsd) => [Number(inUsd) > 0 ? 'repris ' + F.usd(inUsd) : '', Number(outUsd) > 0 ? 'reporté ' + F.usd(outUsd) : ''].filter(Boolean).join(' · ');
 

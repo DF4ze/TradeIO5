@@ -235,6 +235,28 @@ public class RainbowLiveBindingService {
         return bindingRepository.save(binding);
     }
 
+    /**
+     * Reset du carry d'un lien (propriétaire) : les reports des plans créés avant maintenant sont ignorés au prochain plan. Un plan
+     * déjà créé pour le jour garde sa mise ; l'historique des plans reste intact.
+     */
+    @Transactional
+    public RainbowLiveBinding resetCarry(User user, Long id) {
+        RainbowLiveBinding binding = owned(user, id);
+        binding.setCarryResetAt(clock.now());
+        log.info("Carry remis à zéro binding={} user={} actif={}", id, user.getId(), binding.getAssetSymbol());
+        return bindingRepository.save(binding);
+    }
+
+    /** Reset du carry de tous les liens de l'utilisateur ; renvoie le nombre de liens remis à zéro. */
+    @Transactional
+    public int resetCarryAll(User user) {
+        List<RainbowLiveBinding> all = list(user);
+        all.forEach(b -> b.setCarryResetAt(clock.now()));
+        bindingRepository.saveAll(all);
+        log.info("Carry remis à zéro sur {} lien(s) user={}", all.size(), user.getId());
+        return all.size();
+    }
+
     @Transactional
     public void delete(User user, Long id) {
         RainbowLiveBinding binding = owned(user, id);

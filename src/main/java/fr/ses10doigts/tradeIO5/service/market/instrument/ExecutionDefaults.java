@@ -102,6 +102,9 @@ public final class ExecutionDefaults {
     public static final int DEFAULT_PAGE_SIZE = 20;
     public static final int MAX_PAGE_SIZE = 100;
 
+    /** Reliquat d'exécution (USD) en dessous duquel il n'est pas reporté en carry (arrondi au lot : quelques centimes). */
+    public static final java.math.BigDecimal CARRY_DUST_USD = new java.math.BigDecimal("0.50");
+
     /** Nombre maximal de paires renvoyées par la liste admin du catalogue (le filtre {@code q} s'applique avant la borne). */
     public static final int ADMIN_CATALOG_MAX_RESULTS = 200;
 

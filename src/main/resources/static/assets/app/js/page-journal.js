@@ -19,10 +19,11 @@
     const buys = count((r) => r.action === 'BUY'), sells = count((r) => r.action === 'SELL'), blocked = count((r) => r.action === 'BLOCKED');
     const waiting = count((r) => r.action === 'NONE' && r.state && WAITING.has(r.state.kind));
     const idle = count((r) => r.action === 'NONE' && !(r.state && WAITING.has(r.state.kind)));
-    const alerts = count((r) => r.alert);
+    const alerts = count((r) => r.alert && r.alert.kind === 'down'), warns = count((r) => r.alert && r.alert.kind !== 'down');
     return [buys ? ui.chip(plural(buys, 'achat', 'achats'), 'ok') : null, sells ? ui.chip(plural(sells, 'vente', 'ventes'), 'down') : null,
       blocked ? ui.chip(plural(blocked, 'bloqué', 'bloqués'), 'warn') : null, waiting ? ui.chip(waiting + ' en attente', 'accent') : null,
-      idle ? ui.chip(idle + ' rien à faire', 'plain') : null, alerts ? ui.chip(plural(alerts, 'alerte', 'alertes'), 'down') : null];
+      idle ? ui.chip(idle + ' rien à faire', 'plain') : null, warns ? ui.chip(plural(warns, 'avertissement', 'avertissements'), 'warn') : null,
+      alerts ? ui.chip(plural(alerts, 'alerte', 'alertes'), 'down') : null];
   }
 
   // ---------- détail d'une ligne ----------
@@ -51,6 +52,42 @@
     return d;
   }
   const ficheHref = (row) => TIO.href('/app/assets/' + encodeURIComponent(row.symbol) + (row.walletId ? '?wallet=' + encodeURIComponent(row.walletId) : ''));
+  const usd = (v) => F.usd(num(v));
+  /** Carry repris / reporté : « Carry 8,00 $ + achat du jour 8,00 $ = 16,00 $ », reste reporté, et reset du lien. */
+  function carryBlock(row, day) {
+    const pa = row.planAsset;
+    if (!pa || !(num(pa.carryInUsd) > 0 || num(pa.carryOutUsd) > 0)) return null;
+    const lines = [];
+    if (num(pa.carryInUsd) > 0) {
+      const today = row.amount !== null && row.amount !== undefined ? row.amount : (row.wanted || 0) - num(pa.carryInUsd);
+      lines.push(h('div', null, h('strong', null, 'Carry repris : '), usd(pa.carryInUsd) + ' + achat du jour ' + usd(today) + ' = ' + usd(num(pa.carryInUsd) + today)));
+    }
+    if (num(pa.carryOutUsd) > 0) {
+      lines.push(h('div', null, h('strong', null, 'Reporté au prochain achat : '), usd(pa.carryOutUsd)));
+    }
+    return h('div', { class: 'small' }, h('span', { class: 'carry', 'aria-hidden': 'true' }), lines,
+      h('div', { class: 'muted' }, 'Un achat sous le minimum du provider, ou non dépensé en entier (plafond, arrondi au lot), est reporté au jour suivant.'),
+      row.bindingId ? h('div', null, ui.resetCarryButton(row.bindingId, () => g.location.reload())) : null);
+  }
+  /** Petit texte gris sous le montant : volonté du jour + carry = volonté totale, limite éventuelle → achat réel, reporté au prochain achat. */
+  function amountNotes(row) {
+    const pa = row.planAsset, i = row.incident;
+    const cin = num(row.carryIn), cout = pa ? num(pa.carryOutUsd) : 0;
+    if (row.wanted === null || row.wanted === undefined || !(cin > 0 || i || cout > 0)) return null;
+    const day = row.amount !== null && row.amount !== undefined ? row.amount : row.wanted - cin;
+    const lines = [cin > 0 ? usd(day) + ' du jour + ' + usd(cin) + ' de carry = ' + usd(row.wanted) + ' voulus' : usd(row.wanted) + ' voulus'];
+    if (i) lines.push((i.cap !== null ? 'plafond de ' + usd(i.cap) + ' sur ' + usd(i.wanted) + ' atteint' : i.label === 'Plafond atteint' ? 'plafond atteint sur ' + usd(i.wanted) : 'exécution partielle sur ' + usd(i.wanted)) + ' → ' + usd(i.spent) + ' acheté');
+    if (cout > 0) lines.push('report de ' + usd(cout) + ' en carry');
+    return h('div', { class: 'muted small' }, lines.map((l) => h('div', null, l)));
+  }
+  /** Incident à l'achat alors qu'un ordre est passé (plafond atteint, exécution partielle) : orange, avec voulu / plafond / dépensé. */
+  function incidentBlock(row) {
+    const i = row.incident;
+    if (!i) return null;
+    return h('div', { class: 'warn small' }, h('strong', null, i.label + ' : '),
+      'voulu ' + F.usd(i.wanted) + (i.cap !== null ? ', plafond par ordre ' + F.usd(i.cap) : '') + ', dépensé ' + F.usd(i.spent)
+      + '. Reste ' + F.usd(i.rest) + (i.carried > 0 ? ', reporté au prochain achat.' : ', non reporté.'));
+  }
   function detailNode(row, day) {
     const pa = row.planAsset, st = stateText(row.state), plan = row.plan;
     return h('div', { class: 'stack' },
@@ -58,12 +95,12 @@
       h('div', null, h('a', { class: 'btn', href: ficheHref(row) }, 'Voir sur la courbe →')),
       st ? h('div', { class: 'small' }, h('strong', null, st.label), h('div', { class: 'muted' }, st.detail)) : null,
       row.alert ? h('div', { class: 'warn small' }, row.alert.label + (pa && TIO.isNum(num(pa.costPct)) ? ' · coût du chemin ' + F.pct(num(pa.costPct), 2) : '')) : null,
-      pa && ui.carryLabel(pa.carryInUsd, pa.carryOutUsd) ? h('div', { class: 'small' }, h('span', { class: 'carry', 'aria-hidden': 'true' }), ' Carry : ' + ui.carryLabel(pa.carryInUsd, pa.carryOutUsd),
-        h('div', { class: 'muted' }, 'Un achat sous le minimum du provider est reporté et cumulé au jour suivant, jusqu\'à ce que l\'ordre passe.')) : null,
+      carryBlock(row, day),
+      incidentBlock(row),
       pa && pa.simulated ? h('div', { class: 'muted small' }, 'Simulation : le plan est chiffré comme un vrai, mais rien n\'est envoyé à l\'exchange.') : null,
       pa && pa.warning ? h('div', { class: 'warn small' }, pa.warning) : null,
       pa && pa.steps && pa.steps.length ? h('div', { class: 'stack' }, h('strong', { class: 'small' }, 'Ordres'), pa.steps.map(stepLine)) : null,
-      row.decision && (row.decision.action === 'BUY' || row.decision.action === 'SELL') ? h('details', null, h('summary', { class: 'small' }, 'Pourquoi ce montant ?'), h('div', { class: 'stack' }, TIO.explain.why(row.symbol, row.decision, row.wallet || (row.exchange ? TIO.providerName(row.exchange) : null)))) : null,
+      row.decision && (row.decision.action === 'BUY' || row.decision.action === 'SELL') ? h('details', null, h('summary', { class: 'small' }, 'Pourquoi ce montant ?'), h('div', { class: 'stack' }, TIO.explain.why(row.symbol, row.decision, row.wallet || (row.exchange ? TIO.providerName(row.exchange) : null), row.planAsset))) : null,
       plan ? eventsBlock(plan) : null);
   }
 
@@ -87,7 +124,7 @@
       h('div', { class: 'jr-dec' }, decisionChip, outChip, carry ? ui.chip(carry, 'accent') : null),
       h('div', { class: 'jr-state' }, st ? h('span', { class: 'jr-dot jr-dot--' + st.tone, 'aria-hidden': 'true' }) : null,
         st ? h('div', null, h('strong', null, st.label), h('div', { class: 'muted small' }, st.detail)) : h('span', { class: 'muted' }, F.dash)),
-      h('div', { class: 'jr-amt num' }, row.amount !== null ? F.usd(row.amount) : h('span', { class: 'muted' }, F.dash)),
+      h('div', { class: 'jr-amt num' }, row.effective !== null && row.effective !== undefined ? [F.usd(row.effective), amountNotes(row)] : h('span', { class: 'muted' }, F.dash)),
       h('div', { class: 'jr-alert' }, row.alert ? ui.chip(row.alert.label, row.alert.kind) : null, info));
   }
   /** Lignes regroupées par provider, avec l'en-tête « xgrp » des Réglages (Actifs et exchanges). */
@@ -109,7 +146,8 @@
       p && TIO.isNum(num(p.totalCostPct)) ? h('span', { class: 'muted small' }, 'coût ' + F.pct(num(p.totalCostPct), 2)) : null);
     const body = h('div', { class: 'fold-body jr-body' },
       p && p.expiresAt ? h('div', { class: 'muted small' }, (p.status === 'EXPIRED' ? 'Expiré ' : 'Expire ') + F.dateTime(p.expiresAt)) : null,
-      p && p.blockReason ? h('div', { class: 'warn small' }, TIO.blockLabel(p.blockReason)) : null,
+      TIO.planMessages(p && p.blockReason).concat(TIO.planMessages(p && p.executionBlockReason).filter((m) => !(p && p.blockReason && p.blockReason.includes(m.code))))
+        .map((m) => h('div', { class: (m.kind === 'down' ? 'down' : 'warn') + ' small' }, (m.kind === 'down' ? '⛔ ' : '⚠️ ') + m.text.charAt(0).toUpperCase() + m.text.slice(1) + '.')),
       rows.length ? providerGroups(rows, day) : h('div', { class: 'muted small' }, 'Aucune ligne ne correspond aux filtres.'));
     const d = h('details', { class: 'fold jr-day card', id: 'jour-' + day.day, open: open ? true : null }, head, body);
     d.addEventListener('toggle', () => onToggle(day.day, d.open));

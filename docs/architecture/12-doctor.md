@@ -1,7 +1,7 @@
 ---
 statut: courant
-modifié_le: 2026-12-14
-empreinte: e6cf2de0e7
+modifié_le: 2026-12-18
+empreinte: 403b080d46
 ---
 # Docteur — diagnostic et alarmes (Admin)
 
@@ -28,6 +28,7 @@ Un contrôle est une sonde pure qui renvoie un `CheckResult` (sujet, statut OK/U
 | `EXECUTION_STATE` | Mode, clé maître, kill switch (levé = état normal en LIVE ; WARN « levé > N h » seulement si `tradeio.doctor.kill-switch-lifted-warn-hours` > 0, défaut 0 = désactivé) |
 | `PLAN_PROBLEMS` | SYSTEM. Plans des 3 derniers jours : `FAILED` (CRIT, sauf motif de nature STRATEGY), `EXECUTING` bloqué > 35 min (CRIT), step `REJECTED` (WARN), step `UNKNOWN` = WARN pendant la réconciliation auto (≤ 35 min), CRIT au-delà ([`14-execution-reelle.md`](14-execution-reelle.md)). Évaluateur commun : `AbstractPlanCheck` |
 | `PLAN_STRATEGY` | STRATEGY. Mêmes plans : `PARTIAL`, `EXPIRED`, ordre limité au plafond (`*_CLAMPED`), `FAILED` dont le motif est de nature STRATEGY. **INFO** si tout ce qui n'a pas été exécuté (ou l'actif plafonné) est en simulation (`RainbowLiveOrderPlanAsset.simulated`), WARN sinon, ce WARN restant INFO jusqu'au seuil de persistance (série de jours consécutifs en défaut du même user, § Alarmes) |
+| `CARRY` | STRATEGY, famille EXECUTION, impact QUALITY. Un verdict par lien actif (non simulé) : carry > `tradeio.doctor.carry-max-multiple` (3) × `baseAmount` du lien, carry en hausse sur `tradeio.doctor.carry-growth-steps` (3) valeurs successives (30 → 40 → 50), carry non nul depuis plus de `tradeio.doctor.carry-max-age-days` (7) jours. WARN soumis au seuil de persistance STRATEGY (INFO d'abord). Décision : [`decisions/carry-reliquat-reset-surveillance.md`](../decisions/carry-reliquat-reset-surveillance.md) |
 | `TRANSIT_STOCK` | Stocks de transit non résolus depuis > 12 h |
 | `KEY_REJECTED` | Clés à paire générée (Revolut X) refusées par l'exchange : sonde réelle de chaque credential active (`ProviderKeyPairSupport.verify`) au plus toutes les 60 min (`KEY_PROBE_INTERVAL_MINUTES`) ; refus (401/403) ⇒ CRIT, exchange injoignable ⇒ verdict précédent conservé ; credential désactivée ou supprimée ⇒ alarme résolue ; un résultat (et une alarme) par clé, **une seule brique à l'écran** (`alarms.js` : pire statut, compteur, détail des clés hors OK) ; résultat rattaché au propriétaire de la clé : un CRIT notifie aussi ce user ([`16-notifications.md`](16-notifications.md)) |
 | `MAIL_SMTP` | SYSTEM, famille INFRA, impact INFO. Relais SMTP configuré : connexion + authentification (`JavaMailSenderImpl.testConnection`, verdict mis en cache 10 min) ; identifiants refusés (mot de passe d'application révoqué ou erroné) ⇒ CRIT ; relais injoignable ⇒ inconnu (coupure réseau = `INTERNET_ACCESS`). Aucun relais configuré ⇒ aucun résultat. Détail : [`16a-notifications-canaux-externes.md`](16a-notifications-canaux-externes.md) |

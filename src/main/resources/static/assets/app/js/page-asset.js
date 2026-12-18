@@ -5,14 +5,16 @@
   const PERIODS = [{ value: '7d', label: '7 j' }, { value: '30d', label: '30 j' }, { value: '90d', label: '90 j' }, { value: '1y', label: '1 an' }, { value: 'all', label: 'Tout' }];
 
   const { pipeline, why } = TIO.explain;
+  const num2 = (v) => (v === null || v === undefined || v === '' ? null : Number(v));
 
-  function decisionRow(d, selected, onPick, where) {
+  function decisionRow(d, selected, onPick, where, pa) {
     const t = d.action;
     const chip = t === 'BUY' ? ui.chip('▲ Achat ' + F.usd(d.amountUsdc), 'ok') : t === 'SELL' ? ui.chip('▽ Vente', 'down')
       : t === 'BLOCKED' ? ui.chip('Bloqué · ' + TIO.blockLabel(d.blockReason), 'warn') : ui.chip('Rien à faire', 'plain');
     if (d.blockReason === 'BAND_LIMIT') { const tip = TIO.bandLimitText(d.modulation, where); if (tip) chip.setAttribute('data-tip', tip); }
+    const carry = pa && ui.carryLabel(pa.carryInUsd, pa.carryOutUsd);
     return h('button', { class: 'item', type: 'button', 'aria-pressed': String(selected), style: { background: 'transparent', border: '0', 'border-top': '1px solid var(--line)', width: '100%', 'text-align': 'left', cursor: 'pointer', color: 'inherit' }, onclick: onPick },
-      h('span', { class: 'num', style: { width: '64px' } }, F.day(d.day)), chip, h('span', { class: 'grow' }), selected ? h('span', { class: 'chip chip--accent chip--plain' }, 'Détail ci-dessous') : null);
+      h('span', { class: 'num', style: { width: '64px' } }, F.day(d.day)), chip, carry ? h('span', { class: 'muted small' }, 'carry ' + carry) : null, h('span', { class: 'grow' }), selected ? h('span', { class: 'chip chip--accent chip--plain' }, 'Détail ci-dessous') : null);
   }
 
   async function loadAll(sym) {
@@ -58,12 +60,18 @@
     const state = { period: '90d', simulated: false, virtual: true, selected: decisions[0] || null, chart: null };
     const planFor = (d) => (d ? plans.find((p) => p.day === d.day) || null : null);
 
+    // --- carry en cours du lien (dernier plan) + reset ---
+    const carryLine = plans.flatMap((p) => (p.assets || []).filter((x) => x.assetSymbol === sym && x.walletId === b.walletId && !x.simulated))
+      .map((x) => num2(x.carryOutUsd)).find((v) => v !== null);
+    const carryNode = carryLine > 0 ? h('div', { class: 'row small' }, h('span', { class: 'carry', 'aria-hidden': 'true' }),
+      h('span', null, 'Carry en cours : ' + F.usd(carryLine) + ', repris au prochain achat.'), ui.resetCarryButton(b.id, () => g.location.reload())) : null;
+
     // --- en-tête ---
     const headCard = ui.card(null, h('div', { class: 'row' }, ui.coin(sym), h('div', { class: 'grow' }, h('div', { class: 'num value-lg' }, sym), h('div', { class: 'muted small' }, b.walletName + (b.exchange ? ' · ' + TIO.providerName(b.exchange) : ''))),
       ui.statusChip(b.tradability, null)),
       h('div', { class: 'stats' }, ui.stat('Cours', F.price(perf && perf.price)), ui.stat('Position', F.qty(perf && perf.quantity)), ui.stat('Valeur', F.usd(perf && perf.value, 0)),
         ui.stat('Latent', h('span', null, ui.profit(perf && perf.pnl), perf && TIO.isNum(perf.pnlPct) ? ' (' + F.signedPct(perf.pnlPct) + ')' : '')), ui.stat('Réalisé', ui.profit(perf && perf.realizedPnl)), ui.stat('Total', ui.profit(perf && perf.totalPnl)), ui.stat('Prix moyen', F.price(perf && perf.avgBuyPrice))),
-      TIO.charts.priceVsAvg(perf && perf.price, perf && perf.avgBuyPrice), ui.cardOpts({ hero: true, span: true }));
+      carryNode, TIO.charts.priceVsAvg(perf && perf.price, perf && perf.avgBuyPrice), ui.cardOpts({ hero: true, span: true }));
 
     // --- graphique ---
     const simTrades = plans.flatMap((p) => (p.assets || []).filter((a) => a.simulated && a.assetSymbol === sym && a.walletId === b.walletId && a.outcome === 'OK' && (a.action === 'BUY' || a.action === 'SELL')).map((a) => ({ day: p.day, side: a.action })));
@@ -111,9 +119,9 @@
     const pipeBox = h('div', { class: 'stack' }), whyBox = h('div', { class: 'stack' }), listBox = h('div', { class: 'list' });
     const paint = () => {
       const d = state.selected;
-      TIO.mount(listBox, decisions.slice(0, 10).map((x) => decisionRow(x, x === d, () => { state.selected = x; paint(); }, b.walletName)));
+      TIO.mount(listBox, decisions.slice(0, 10).map((x) => decisionRow(x, x === d, () => { state.selected = x; paint(); }, b.walletName, TIO.explain.assetOf(sym, planFor(x)))));
       TIO.mount(pipeBox, d ? [h('div', { class: 'muted small' }, 'Décision du ' + F.dayLong(d.day)), pipeline(sym, d, planFor(d))] : ui.empty('Aucune décision', 'La première décision arrive après la prochaine passe.'));
-      TIO.mount(whyBox, d ? why(sym, d, b.walletName) : ui.empty('Aucune décision'));
+      TIO.mount(whyBox, d ? why(sym, d, b.walletName, TIO.explain.assetOf(sym, planFor(d))) : ui.empty('Aucune décision'));
     };
     paint();
 
