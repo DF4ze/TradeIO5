@@ -2,7 +2,7 @@
 statut: courant
 vérifié_le: 2026-12-14
 modifié_le: 2026-12-18
-empreinte: 80007eb023
+empreinte: 4f111e176c
 ---
 # Plan d'ordres dry-run (lot B, étape b)
 

@@ -2,7 +2,7 @@
 statut: courant
 vérifié_le: 2026-11-07
 modifié_le: 2026-12-18
-empreinte: 88ae253a76
+empreinte: ff4031e0dc
 ---
 # Application `/app` : pages et routes
 
