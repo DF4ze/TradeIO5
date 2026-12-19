@@ -272,6 +272,12 @@
     return widget;
   }
 
+  /** Carry : remise à zéro de tous les liens (le reset d'un seul lien est sur sa ligne, Actifs et exchanges / Fiche Actif / Journal). */
+  function carryCard() {
+    return ui.card('Carry (achats reportés)', ui.setting('Remise à zéro', 'Un achat sous le minimum du provider, ou non dépensé en entier (plafond, arrondi), est reporté au prochain achat. Remettre à zéro abandonne ces montants pour tous vos liens, dès le prochain plan.',
+      ui.resetCarryButton(null, null)));
+  }
+
   TIO.start(function (root) {
     const holder = h('div', { class: 'grid grid--2' });
     const build = () => ui.load(holder, () => TIO.get(PREF), (prefs) => {
@@ -280,7 +286,7 @@
       const profile = profileCard(state);
       const mod = advanced ? modulationCard(state) : null;
       const hist = advanced ? historyCard(state) : null;
-      return [profile, mod, advanced ? macroCard(state) : null, returnCard(), assetsWidget(), advanced ? capsCard(state) : null, hist];
+      return [profile, mod, advanced ? macroCard(state) : null, returnCard(), assetsWidget(), carryCard(), advanced ? capsCard(state) : null, hist];
     });
     build();
     TIO.mount(root, ui.pageHeader('Réglages stratégiques', 'Comment TradeIO achète et vend pour vous.'), ui.demoBanner(), ui.settingsTabs('strategy'), holder);

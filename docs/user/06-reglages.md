@@ -7,8 +7,8 @@ groupe: Pages
 ordre: 8
 résumé: Réglages utilisateur et stratégiques.
 public: true
-modifié_le: 2026-12-18
-empreinte: 3ae408208a
+modifié_le: 2026-12-19
+empreinte: 422f0a1776
 ---
 # Réglages
 
@@ -60,6 +60,10 @@ Vous réglez aussi l'**intensité** (bornée par l'administrateur) et voyez l'**
 
 Vous pouvez fixer un **plafond par ordre** et un **plafond par jour**. Ils ne font que resserrer les plafonds absolus du serveur ; vide = pas de plafond personnel. Utile pour limiter ce qui peut partir en une journée, même si le marché est très favorable.
 
+## Carry (achats reportés)
+
+Un achat sous le minimum du provider, ou non dépensé en entier (plafond, arrondi), est reporté au prochain achat. Le bouton **Remise à zéro** abandonne ces montants pour tous vos liens, dès le prochain plan. La remise à zéro d'un seul lien se fait sur sa ligne.
+
 ## Actifs et exchanges
 
 Un bloc par exchange, une ligne par lien : mode (**Désactivé / Simulation / Actif**), **part vendable** de la position, **achat minimum**. Mêmes contrôles que dans [Actifs gérés](#actifs-geres) ; enregistrés dès que vous lâchez le curseur ou quittez le champ.
@@ -86,6 +90,6 @@ Un tableau **événements × canaux** : pour chaque type d'événement, choisiss
 - **E-mail** : votre adresse et son état de vérification ; « Renvoyer le lien » si elle n'est pas vérifiée. L'e-mail doit être vérifié pour recevoir des notifications par ce canal.
 - **Mot de passe** : changez-le avec l'ancien, ou demandez un lien de réinitialisation par e-mail.
 - **Accès agents** : créez et révoquez les accès de vos assistants IA ([Connecter un agent](#agents-mcp)).
-- **Compte** : déconnexion, assistant de démarrage, accès aux exchanges, **remise à zéro du carry** global.
+- **Compte** : déconnexion, assistant de démarrage, accès aux exchanges.
 
 > Vos clés d'exchange se gèrent dans [Exchanges](#exchanges), pas ici.
