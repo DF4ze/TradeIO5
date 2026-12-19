@@ -1,6 +1,7 @@
 package fr.ses10doigts.tradeIO5.configuration;
 
 import fr.ses10doigts.tradeIO5.service.dca.DcaMcpTools;
+import fr.ses10doigts.tradeIO5.service.mcp.HelpMcpTools;
 import fr.ses10doigts.tradeIO5.service.mcp.PortfolioMcpTools;
 import fr.ses10doigts.tradeIO5.service.mcp.TrackingMcpTools;
 import fr.ses10doigts.tradeIO5.service.tree.api.mcp.TreeAnalysisMcpTools;
@@ -19,6 +20,7 @@ import org.springframework.context.annotation.Configuration;
  *     <li>{@link MacroCalendarMcpTools} : get_macro_calendar, check_macro_risk_window</li>
  *     <li>{@link PortfolioMcpTools} : get_holdings, get_links, get_fees (données de l'utilisateur du token)</li>
  *     <li>{@link TrackingMcpTools} : get_exposure, get_decisions, get_pnl, get_transactions (idem)</li>
+ *     <li>{@link HelpMcpTools} : list_help, get_help (aide d'utilisation, source unique docs/user)</li>
  * </ul>
  */
 @Configuration
@@ -56,6 +58,13 @@ public class McpServerConfig {
     public ToolCallbackProvider trackingToolCallbackProvider(TrackingMcpTools trackingMcpTools) {
         return MethodToolCallbackProvider.builder()
                 .toolObjects(trackingMcpTools)
+                .build();
+    }
+
+    @Bean
+    public ToolCallbackProvider helpToolCallbackProvider(HelpMcpTools helpMcpTools) {
+        return MethodToolCallbackProvider.builder()
+                .toolObjects(helpMcpTools)
                 .build();
     }
 }

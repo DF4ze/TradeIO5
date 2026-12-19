@@ -2,7 +2,7 @@
 statut: index
 sujet: Table de routage de la documentation
 modifié_le: 2026-12-18
-empreinte: 7b386c4ab4
+empreinte: 5d97512ffd
 ---
 # TradeIO-5 — Documentation
 
@@ -38,6 +38,7 @@ Table de routage : ne lire que la ligne utile. Hiérarchie de confiance : `decis
 | [`decisions/actifs-dynamiques.md`](decisions/actifs-dynamiques.md) | liste d'actifs non figée : source providers, éligibilité, simulation seule avant validation, liste noire, lots |
 | [`decisions/recette.md`](decisions/recette.md) | recette avant prod, go prod, données nettoyées |
 | [`decisions/notifications.md`](decisions/notifications.md) | notifications user / admin, canaux On App / Mail / Telegram, emplacement GUI, lots |
+| [`decisions/aide-utilisateur.md`](decisions/aide-utilisateur.md) | page Aide, `docs/user/`, tools MCP d'aide, liste blanche publique ([`user/`](user/README.md)) |
 | [`decisions/acces-amis-tunnel-ssh.md`](decisions/acces-amis-tunnel-ssh.md) | accès des amis (tunnel SSH), création de comptes par l'admin, inscription fermée |
 
 ## Architecture (état vérifié du code)

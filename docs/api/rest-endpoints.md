@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-11-07
-modifié_le: 2026-12-16
-empreinte: 98c65d9f7d
+modifié_le: 2026-12-18
+empreinte: 3bb37830c8
 ---
 # Endpoints REST
 
@@ -89,6 +89,8 @@ Tous ces endpoints partagent le préfixe `/api/admin/decision`. Introduits progr
 
 | Méthode | Chemin | Rôle | Description |
 |---|---|---|---|
+| GET | `/api/help` | authentifié | Sommaire de l'aide (`id`, `titre`, `groupe`, `ordre`, `resume`) : pages publiques de `docs/user/` (`HelpService`) |
+| GET | `/api/help/{id}` | authentifié | Une page d'aide : mêmes champs + `markdown` ; 404 si l'id est inconnu ou en brouillon |
 | GET | `/api/overview?quoteCurrency=&exchangeCode=` | authentifié | Positions détenues par l'utilisateur connecté (`AssetOverviewService`) ; un wallet dont les soldes sont illisibles (ou sans client d'exchange, ex. OKX) est ignoré (WARN) |
 | GET | `/api/user/notifications` | authentifié | Notifications de l'utilisateur connecté (flux admin en plus pour un admin), paginées : `unread`, `page`, `size` (≤ 100) ; [`../architecture/16-notifications.md`](../architecture/16-notifications.md) |
 | GET | `/api/user/notifications/unread-count` | authentifié | Non-lus `{user, admin, total}` (admin = 0 pour un non-admin) |

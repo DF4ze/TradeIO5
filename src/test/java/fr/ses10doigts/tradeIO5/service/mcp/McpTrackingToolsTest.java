@@ -138,12 +138,14 @@ class McpTrackingToolsTest extends McpToolsTestBase {
         args.put("calculate_dca", Map.of("symbol", "BTC", "frequency", "D1", "amountPerPurchase", 10, "startDate", "2026-01-01"));
         args.put("get_macro_calendar", Map.of("fromDate", "2026-01-01", "toDate", "2026-01-02"));
         args.put("check_macro_risk_window", Map.of("windowHours", 1, "minImpact", "HIGH"));
+        args.put("list_help", Map.of());
+        args.put("get_help", Map.of("id", "demarrer"));
         try (McpSyncClient a = client(alice)) {
             assertEquals(args.keySet(), a.listTools().tools().stream().map(McpSchema.Tool::name).collect(Collectors.toSet()));
             Map<String, List<String>> before = tables();
             args.forEach((tool, arguments) -> {
                 McpSchema.CallToolResult result = a.callTool(new McpSchema.CallToolRequest(tool, arguments));
-                if (TRACKING.contains(tool) || Set.of("get_holdings", "get_links", "get_fees").contains(tool)) {
+                if (TRACKING.contains(tool) || Set.of("get_holdings", "get_links", "get_fees", "list_help").contains(tool)) {
                     String text = ((McpSchema.TextContent) result.content().getFirst()).text();
                     assertFalse(text.contains("\\\"error\\\":true") || text.contains("\"error\":true"), tool + " : " + text);
                 }

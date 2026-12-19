@@ -2,33 +2,39 @@
 statut: gap
 sujet: MCP agentique, tests à jouer et reliquats
 modifié_le: 2026-12-18
-empreinte: 7ecf30188b
+empreinte: 66c551a1c1
 ---
 # MCP agentique : reliquats
 
 Exposé aujourd'hui : [`../api/mcp-tools.md`](../api/mcp-tools.md). Lots et suite : [roadmap](../etudes/etude-mcp-agentique.md).
 
-## À tester en local (poste de Clem)
+## Tests réels joués (2026-12-18, MCP de prod via redirection de port)
 
-1. Lancer l'appli locale (JetBrains) ; vérifier que `V44` s'est appliquée.
-2. Réglages utilisateur, carte « Accès agents » : créer un token.
-3. Configurer le plugin `tradeio5-mcp` : transport `http`, URL `/mcp`, `Authorization: Bearer …` (le token n'est écrit ni dans le repo ni dans une doc).
-4. Demander à l'agent : « comment répartir mon cash entre mes plateformes ? » => soldes, liens et coût par plateforme obtenus par le MCP seul.
-5. Comparer `get_holdings` à l'accueil (cash, total, autonomie) et `get_fees` au devis de l'appli sur un lien.
-6. Vérifier : aucun wallet en erreur de chargement (données MySQL réelles), `get_fees` répété => réponse rejouée, puis refus au-delà du budget.
-7. Demander : « pourquoi ce montant aujourd'hui, et où en est mon PnL ? » => réponse par le MCP seul ; aucun « Erreur interne » (chargements paresseux) sur `get_exposure`, `get_decisions`, `get_pnl`, `get_transactions`.
-8. Comparer `get_pnl` à l'accueil et `get_decisions` au Journal.
+Tools appelés par le plugin `tradeio5-mcp` (Bearer) : `get_holdings`, `get_links`, `get_exposure`, `get_decisions`, `get_pnl`, `get_transactions`, `get_fees`.
 
-Les tests automatiques (`McpPortfolioToolsTest`, `McpTrackingToolsTest`) simulent les exchanges : aucun appel réel n'a encore été joué.
+- Aucun « Erreur interne » ; aucun wallet illisible (`unreadable` vide) : chargements paresseux OK.
+- Cohérence interne : total = somme des wallets, cash et dépense quotidienne = somme des wallets, exposition = actifs / total, quantités `get_pnl` = holdings.
+- Rejeu 60 s : `get_holdings` et `get_fees` répétés => même `readAt` / `feeReadAt`.
+- Un agent répond « répartir mon cash », « pourquoi ce montant » et « où en est mon PnL » par le MCP seul.
+
+Non vérifié par l'agent (comparaison à l'interface) : `get_holdings`/`get_pnl` vs accueil, `get_fees` vs devis appli, `get_decisions` vs Journal ; refus au-delà du budget d'appels `get_fees`.
 
 ## Déploiement
 
-**TODO (Clem)** : jouer le test MCP local ci-dessus avant la prod.
-
-Lots 0 à 3 non déployés. `V44__token_mcp` => recette obligatoire ([recette](../operations/recette.md)), suite complète avant la prod.
+Lots 0 à 3 déployés (`V44__token_mcp`).
 
 ## Limites connues
 
 - `McpCallGuard` borne par utilisateur, en mémoire ; pas de plafond global tous utilisateurs.
 - `autonomyDays` suit le calcul de l'appli : liens désactivés compris ; avec un wallet illisible, l'autonomie globale est sous-estimée (sa dépense compte, pas son cash).
 - Date du dernier import des trades non stockée : `get_transactions` ne donne que le dernier trade connu (l'ajouter demande une modif DB).
+
+## TODO : suivi des dépôts et retraits
+
+Constat (2026-12-18) : `get_pnl` signale `incomplete` pour ETH, BTC, BNB et PAXG, car des ventes dépassent les achats connus. Cause : les dépôts et retraits (transferts entre plateformes, cf. migration des actifs) ne sont pas suivis => quantités / prix moyen / PnL faussés.
+
+À étudier puis décider (avec Clem) :
+- source des mouvements (API exchange : historique dépôts/retraits, saisie manuelle, ou les deux) ;
+- impact sur prix moyen d'achat et PnL (un transfert ne doit être ni un achat ni une vente) ;
+- impact sur `get_transactions`, `get_fees` (frais de retrait) et le flag `incomplete` ;
+- lien avec les chemins d'achat / passerelles ([exécution réelle](../architecture/14-execution-reelle.md)).

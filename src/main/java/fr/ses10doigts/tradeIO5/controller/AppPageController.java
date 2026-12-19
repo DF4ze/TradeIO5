@@ -47,6 +47,11 @@ public class AppPageController {
         return page(model, "journal", "Journal");
     }
 
+    @GetMapping("/app/help")
+    public String help(Model model) {
+        return page(model, "help", "Aide");
+    }
+
     @GetMapping("/app/macro")
     public String macro(Model model) {
         return page(model, "macro", "Macro");

@@ -30,6 +30,8 @@
   <button type="button" id="tio-ks" class="ks side-only" th:if="${admin}" data-state="unknown" disabled aria-live="polite">
     <span class="ks-main">Kill switch…</span><span class="ks-sub"></span></button>
   <script th:if="${admin}" th:src="@{/assets/app/js/kill-switch.js}" defer></script>
+  <a class="tab tab-help side-only" th:href="@{/app/help}" th:attr="aria-current=${page == 'help'} ? 'page' : null">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/></svg><span>Aide</span></a>
   <button type="button" id="tio-me" class="me" aria-haspopup="menu" aria-expanded="false" aria-controls="tio-user-menu"><span class="avatar" aria-hidden="true" th:text="${initial}">C</span><span class="me-name" th:text="${username}">clem</span><span class="tab-count me-count" id="tio-notif-count-pc" data-sev="warn" hidden aria-live="polite"></span></button>
 </nav>
 <th:block th:fragment="topbar">
@@ -46,6 +48,7 @@
 </header>
 <div id="tio-user-menu" class="tio-pop tio-menu" role="menu" aria-label="Menu utilisateur" hidden>
   <a role="menuitem" th:href="@{/app/settings/user}">Réglages utilisateur</a>
+  <a role="menuitem" th:href="@{/app/help}">Aide</a>
   <button type="button" role="menuitem" id="tio-menu-notifs">Notifications <span class="tab-count" id="tio-menu-count" data-sev="warn" hidden></span></button>
   <a role="menuitem" th:href="@{/api/auth/signoutForm}">Déconnexion</a>
 </div>

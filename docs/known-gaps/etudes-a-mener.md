@@ -1,8 +1,8 @@
 ---
 statut: gap
 sujet: Études à mener (frais des exchanges, cadre légal / tarification, mentions des API, veille YouTube, tour du MCP)
-modifié_le: 2026-12-17
-empreinte: 6301faa4a0
+modifié_le: 2026-12-18
+empreinte: fc924b1260
 ---
 # Études à mener
 
@@ -55,7 +55,7 @@ But : que le MCP fournisse toutes les infos dont un agent a besoin pour travaill
 - Cadrage (Clem) : utilisateurs aussi concernés ; lecture seule, définitivement ; compatible avec tout type d'agent ; v1 = agents locaux uniquement (tunnel SSH).
 - Authentification du MCP par token utilisateur : en place ([sécurité](../architecture/07-security.md#mcp-tokens-par-utilisateur)) ; lots 0 à 3 codés ([roadmap](../etudes/etude-mcp-agentique.md), [tests à jouer et reliquats](mcp-reliquats.md)).
 - TODO (après v1) : réfléchir à une ouverture sur Internet (tunnel SSH trop contraignant) => HTTPS public, OAuth pour les agents cloud ; à confronter à la décision [accès des amis](../decisions/acces-amis-tunnel-ssh.md).
-- TODO (non planifié) : exposer par le MCP le fonctionnement de l'application, pour que l'agent réponde aux questions techniques. Piste : doc utilisateur dédiée `docs/user/` (liste blanche, embarquée dans le jar), tools `list_help` / `get_help`. Tout ce que le MCP renvoie est public : jamais `docs/` tel quel (ni sécurité, exploitation, formules, seuils, presets calibrés, gaps, études, décisions, code).
+- Aide utilisateur : faite ([décision](../decisions/aide-utilisateur.md)), 11 pages publiées ; reste la relecture de Clem et les liens depuis l'accueil de démarrage / infobulles.
 
 ## 6. Traces des inscriptions : obligations légales
 

@@ -1,8 +1,8 @@
 ---
 statut: index
 sujet: Index des études actives
-modifié_le: 2026-12-16
-empreinte: 48fc3375b7
+modifié_le: 2026-12-18
+empreinte: 865ffec795
 ---
 # Études (journal de conception daté)
 
@@ -22,6 +22,7 @@ empreinte: 48fc3375b7
 | [`etude-notifications-matrice.md`](../archive/etudes/etude-notifications-matrice.md) | Étude — Notifications : matrice événement × canal, catalogue, défauts, migration (à trancher) |  |
 | [`etude-separation-alarmes-systeme-strategie.md`](etude-separation-alarmes-systeme-strategie.md) | Étude — Séparation des alarmes SYSTEM / STRATEGY (Diagnostic vs onglet Stratégie) |  |
 | [`etude-notifications-lot-b-telegram.md`](../archive/etudes/etude-notifications-lot-b-telegram.md) | Étude — Notifications lot B (Telegram) : liaison, long polling, remises, alarme bot |  |
+| [`etude-exposition-internet.md`](etude-exposition-internet.md) | Étude de risque — exposer TradeIO directement sur Internet |  |
 | [`etude-espace-expert.md`](etude-espace-expert.md) | Étude — Espace Expert : ce qui reste ouvert |  |
 | [`etude-indicateur-trend-unifie.md`](etude-indicateur-trend-unifie.md) | Étude — Indicateur de Trend unifié (Régime + Force + Confiance + BOS) |  |
 | [`etude-liens-strategie-provider-actif.md`](etude-liens-strategie-provider-actif.md) | Étude — Liens stratégie / provider / actif (vocabulaire et modèle cible) |  |
@@ -49,3 +50,4 @@ empreinte: 48fc3375b7
 | [`etude-openrouter-features.md`](etude-openrouter-features.md) | Étude — Features OpenRouter (vidéo YouTube, structured outputs, Decisions) pour la veille média |  |
 | [`etude-monetisation.md`](etude-monetisation.md) | Étude — Faire payer les utilisateurs (MiCA, modèles de prix, encaissement) |  |
 | [`etude-mcp-agentique.md`](etude-mcp-agentique.md) | MCP agentique : mini roadmap (auth par user, soldes / liens / frais, exposition / décisions / PnL) |  |
+| [`etude-aide-utilisateur.md`](etude-aide-utilisateur.md) | Aide utilisateur : `docs/user/` source unique, page Aide, tools MCP, lots |  |

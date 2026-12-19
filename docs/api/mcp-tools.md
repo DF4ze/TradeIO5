@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-12-16
-modifié_le: 2026-12-16
-empreinte: 9172862a63
+modifié_le: 2026-12-18
+empreinte: cf5a55ad6b
 ---
 # Tools MCP exposés
 
@@ -20,7 +20,7 @@ Serveur MCP **Streamable HTTP** (`spring-ai-starter-mcp-server-webmvc`, Spring A
 
 ## Tools
 
-Cinq groupes de tools, chacun enregistré via son propre `ToolCallbackProvider` dans `McpServerConfig` :
+Six groupes de tools, chacun enregistré via son propre `ToolCallbackProvider` dans `McpServerConfig` :
 
 ## PortfolioMcpTools (cash de l'utilisateur)
 
@@ -49,6 +49,15 @@ Montants en USD. Vaut aussi pour `TrackingMcpTools`. Lecture seule : aucun ordre
 - `execution` (dernier plan d'ordres du jour) : `REAL_EXECUTED` (au moins une étape exécutée), `REAL_NOT_EXECUTED`, `SIMULATION` (lien simulé ou mode global ≠ `LIVE`), `NO_ORDER`.
 - `exposurePct` = actifs hors stables / valeur totale live ; `lastPassExposurePct` = vue du moteur (actifs liés + USDC, cf. [modulation](../architecture/08d-rainbow-modulation.md)). Les deux peuvent différer.
 - Limites : dépôts / retraits non suivis ; `lastKnownTradeAt` = date du dernier trade connu, pas de l'import.
+
+## HelpMcpTools (aide d'utilisation)
+
+| Tool | Réponse |
+|---|---|
+| `list_help()` | `pages` : `id`, `titre`, `groupe`, `resume` des pages publiques |
+| `get_help(id)` | `id`, `titre`, `markdown` ; `id` inconnu => erreur JSON |
+
+Même source que la page Aide : `HelpService` (pages `public: true` de `docs/user/`, copiées sous `help/` au build). Aucune donnée utilisateur ; contenu public, donc jamais `docs/` tel quel (contrôles dans `HelpParser`). Décision : [aide utilisateur](../decisions/aide-utilisateur.md).
 
 ## TreeAnalysisMcpTools
 
