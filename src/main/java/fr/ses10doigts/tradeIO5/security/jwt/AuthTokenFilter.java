@@ -82,13 +82,13 @@ public class AuthTokenFilter extends OncePerRequestFilter {
 	return jwtUtils.getJwtFromCookies(request);
     }
 
-    /** Session émise avant le dernier changement de mot de passe. */
+    /** Session émise avant le dernier changement de mot de passe ou la dernière révocation (déconnexion). */
     private boolean isOutdated(String jwt, UserDetails principal) {
-	if (!(principal instanceof UserDetailsImpl userDetails) || userDetails.getPasswordChangedAt() == null) {
+	if (!(principal instanceof UserDetailsImpl userDetails) || userDetails.getSessionsInvalidBefore() == null) {
 	    return false;
 	}
 	Date issuedAt = jwtUtils.getIssuedAtFromJwtToken(jwt);
-	return issuedAt == null || issuedAt.toInstant().isBefore(userDetails.getPasswordChangedAt());
+	return issuedAt == null || issuedAt.toInstant().isBefore(userDetails.getSessionsInvalidBefore());
     }
 
     private void renewJwtIfNeeded(String jwt, UserDetails principal, HttpServletResponse response) {

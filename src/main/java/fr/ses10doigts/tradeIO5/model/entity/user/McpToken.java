@@ -58,6 +58,10 @@ public class McpToken {
     @Column(name = "last_used_at")
     private Instant lastUsedAt;
 
+    /** Expiration du token ; nul : sans expiration (tokens antérieurs à V47). */
+    @Column(name = "expires_at")
+    private Instant expiresAt;
+
     @Column(name = "revoked_at")
     private Instant revokedAt;
 }

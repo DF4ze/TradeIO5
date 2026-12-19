@@ -52,6 +52,10 @@ public class McpTokenService {
     @Value("${tradeio.mcp.last-used-throttle-minutes:15}")
     private long lastUsedThrottleMinutes;
 
+    /** Durée de vie d'un nouveau token MCP, en jours. */
+    @Value("${tradeio.mcp.token-ttl-days:90}")
+    private long tokenTtlDays;
+
     @Transactional
     public Created create(User user, String name) {
         String clean = name == null ? "" : name.trim();
@@ -68,6 +72,7 @@ public class McpTokenService {
                 .tokenHash(LinkTokens.hash(token))
                 .tokenPrefix(token.substring(0, DISPLAY_PREFIX_LENGTH))
                 .createdAt(Instant.now())
+                .expiresAt(Instant.now().plus(tokenTtlDays, ChronoUnit.DAYS))
                 .build());
         log.info("Token MCP {} créé pour '{}'", saved.getId(), user.getUsername());
         return new Created(view(saved), token);
@@ -96,6 +101,7 @@ public class McpTokenService {
         }
         return repository.findActiveByHash(LinkTokens.hash(token))
                 .filter(t -> t.getUser().isEnabled())
+                .filter(t -> t.getExpiresAt() == null || t.getExpiresAt().isAfter(Instant.now()))
                 .map(t -> {
                     Owner owner = new Owner(t.getUser().getId(), t.getUser().getUsername());
                     Instant now = Instant.now();

@@ -166,6 +166,17 @@ class McpSecurityTest {
     }
 
     @Test
+    void expiredTokenIsRefusedAndNewTokensExpire() {
+        McpTokenService.Created token = tokens.create(alice, "agent");
+        var entity = tokenRepository.findById(token.info().id()).orElseThrow();
+        assertNotNull(entity.getExpiresAt());
+        assertTrue(tokens.authenticate(token.token()).isPresent());
+        entity.setExpiresAt(java.time.Instant.now().minusSeconds(5));
+        tokenRepository.save(entity);
+        assertFalse(tokens.authenticate(token.token()).isPresent());
+    }
+
+    @Test
     void storesHashOnlyAndCapsTheNumberOfTokens() {
         McpTokenService.Created first = tokens.create(alice, "agent");
         String hash = tokenRepository.findById(first.info().id()).orElseThrow().getTokenHash();

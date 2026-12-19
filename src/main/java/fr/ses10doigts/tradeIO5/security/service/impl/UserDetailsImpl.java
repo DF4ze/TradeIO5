@@ -29,6 +29,7 @@ public class UserDetailsImpl implements UserDetails {
     private Collection<? extends GrantedAuthority> authorities;
 
     private Instant passwordChangedAt;
+    private Instant sessionsValidAfter;
 
     private boolean enabled = true;
 
@@ -53,6 +54,7 @@ public class UserDetailsImpl implements UserDetails {
 		user.getPassword(),
 		authorities);
 	details.passwordChangedAt = user.getPasswordChangedAt();
+	details.sessionsValidAfter = user.getSessionsValidAfter();
 	details.enabled = user.isEnabled();
 	return details;
     }
@@ -68,6 +70,17 @@ public class UserDetailsImpl implements UserDetails {
 
     public Instant getPasswordChangedAt() {
 	return passwordChangedAt;
+    }
+
+    /** Instant avant lequel toute session est refusée : le plus récent de changement de mot de passe et de révocation. */
+    public Instant getSessionsInvalidBefore() {
+	if (passwordChangedAt == null) {
+	    return sessionsValidAfter;
+	}
+	if (sessionsValidAfter == null) {
+	    return passwordChangedAt;
+	}
+	return passwordChangedAt.isAfter(sessionsValidAfter) ? passwordChangedAt : sessionsValidAfter;
     }
 
     public String getEmail() {

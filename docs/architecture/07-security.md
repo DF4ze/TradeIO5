@@ -1,8 +1,8 @@
 ---
 statut: courant
-vérifié_le: 2026-11-07
-modifié_le: 2026-12-16
-empreinte: 83f8ce0a33
+vérifié_le: 2026-12-19
+modifié_le: 2026-12-19
+empreinte: 7301089949
 ---
 # Sécurité
 
@@ -97,6 +97,30 @@ Package `service/user/password`. Écriture par `PasswordService` seul (changemen
 - **Page** `/reset-password?token=` : le GET ne consomme rien ; mot de passe refusé ⇒ lien toujours valable ; mêmes en-têtes que `/verify-email`.
 - **Sessions** : `AuthTokenFilter` refuse tout JWT émis avant `password_changed_at` (précision à la seconde).
 - Le lien utilise `tradeio.mail.app-url` : derrière le tunnel SSH, il ne s'ouvre que tunnel ouvert. Changer le mot de passe ne touche pas à l'accès VPS.
+
+## Infrastructure VPS
+
+Vérifié le 2026-12-19 (lecture seule du VPS puis correctif MariaDB). Plan de durcissement restant : [`../known-gaps/securite-plan-durcissement.md`](../known-gaps/securite-plan-durcissement.md).
+
+- **MariaDB** : `mariadb.socket` (socket activation systemd) surcharge `bind-address`. Drop-in `/etc/systemd/system/mariadb.socket.d/override.conf` : `ListenStream=` remis à zéro puis `@mariadb`, `/run/mysqld/mysqld.sock`, `127.0.0.1:3306`. Le port 3306 n'écoute plus que sur le loopback (test refusé sur l'IP publique). L'accès de Clem à la base passe par le tunnel SSH.
+- **Compte applicatif** : TradeIO se connecte avec `klm31` (compte en hôte `%`, joignable seulement en local depuis le correctif). Il faut le conserver ; le restreindre à `localhost` est possible au prochain redémarrage de l'app.
+- **Dépendance systemd** : `tradeio.service` a `Requires=mariadb.service` ; arrêter ou redémarrer `mariadb` arrête TradeIO, qu'il faut alors relancer (démarrage ≈ 3 min avant l'écoute du port 9003).
+- **Pare-feu** : `ufw` actif et activé au démarrage. `deny incoming` par défaut ; autorisés : 22/tcp, interface `tailscale0`, bridges Docker `br-b73141905ffb` et `docker0` (DNS du conteneur `gluetun`), 41641/udp. `DEFAULT_FORWARD_POLICY=ACCEPT` (ne pas casser Docker). Sauvegarde des règles d'avant : `/root/iptables-avant-ufw-20261219.txt`. Retour arrière : `ufw disable`. VPS en LXC, nftables fonctionnel.
+- **Comptes / services** : `oklmoklm` (site ISPConfig) verrouillé (`usermod -L`) ; `avahi-daemon` désactivé (plus d'UDP 5353). Session web 2 h dans le fichier prod externe (sauvegarde `/root/application-prod.avant-session2h-20261219`).
+- **App** : fichier externe `/home/oklm/TradeIO/application-prod.properties` prioritaire (`server.port=9003`, `server.address=127.0.0.1`) ; accès par tunnel SSH. Le fichier prod embarqué du repo (gitignoré) est aligné : `server.port=9003`, `server.address=127.0.0.1`, statiques du classpath seuls.
+
+## Durcissement code (palier B et C)
+
+Déployé le 2026-12-19 (reste à faire : [`securite-plan-durcissement`](../known-gaps/securite-plan-durcissement.md)). Le secret est dans `/etc/tradeio/tradeio.env` (640 `root:oklm`) ; la recette a le sien dans son `application-recette.properties`.
+
+- **JWT** : clé HS512 lue dans `tradeio.jwt.secret` (variable `TRADEIO_JWT_SECRET`), ≥ 64 octets exigés en prod (échec au démarrage sinon) ; en dev un secret court est dérivé par SHA-512.
+- **Cookie** : `path=/` partout (émission et effacement), `SameSite=Strict`, `Secure` via `tradeio.cookie.secure`, durée = `jwtExpirationMs`.
+- **Révocation** : la déconnexion fixe `users.sessions_valid_after` ; les JWT émis avant ce repère ou avant `password_changed_at` sont refusés (`AuthTokenFilter#isOutdated`), sur tous les appareils.
+- **Tokens MCP** : expiration `mcp_token.expires_at` (`tradeio.mcp.token-ttl-days`, 90 j par défaut) ; les tokens antérieurs à V47 n'expirent pas.
+- **Contrôleurs** : `ControllerPreAuthorizeArchitectureTest` impose `@PreAuthorize` (classe ou méthode) sauf liste blanche publique. `CalibrationController` : hors prod.
+- **CORS** : plus de `*` ; mêmes origines seulement.
+- **En-têtes** : `X-Frame-Options DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, CSP en rapport seul.
+- **Connexion** : `LoginAttemptService` (en mémoire) : 5 échecs/15 min par compte, 30 par IP (tunnel = 127.0.0.1 partagé) ; réponse identique ; journal `SECURITY_AUDIT`. Même limiteur pour les jetons MCP invalides (429). `SecurityAlertPublisher` notifie les admins (flux ADMIN, canaux selon leurs réglages dont Telegram) au verrouillage d'un compte ou d'une IP, une fois par sujet et par heure (codé, non déployé). Plafonds de débit par utilisateur (`RateLimitConfig`, 429) : simulations 30/min, optimiseur 10/min ; MCP 120/min avec journal `SECURITY_AUDIT MCP usage` (codé, non déployé).
 
 ## Accès VPS des amis (tunnel SSH)
 

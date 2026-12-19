@@ -13,6 +13,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 
 import fr.ses10doigts.tradeIO5.security.apikey.ApiKeyAuthFilter;
 import fr.ses10doigts.tradeIO5.security.jwt.AuthEntryPointJwt;
@@ -66,6 +67,15 @@ public class WebSecurityConfig {
 	http
 	    .cors(Customizer.withDefaults())
 	    .csrf(csrf -> csrf.disable())
+	    .headers(h -> h
+		.frameOptions(f -> f.deny())
+		.contentTypeOptions(Customizer.withDefaults())
+		.referrerPolicy(r -> r.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+		.permissionsPolicyHeader(p -> p.policy("camera=(), microphone=(), geolocation=()"))
+		// CSP en mode rapport seul tant que les pages n'ont pas été validées au navigateur
+		.contentSecurityPolicy(c -> c
+		    .policyDirectives("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
+		    .reportOnly()))
 	    .exceptionHandling(exception -> exception
 		.authenticationEntryPoint(unauthorizedHandler)
 		.accessDeniedPage("/unauthorized.html")

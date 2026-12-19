@@ -28,7 +28,8 @@ public class McpSecurityConfig {
 
     @Bean
     @Order(1)
-    SecurityFilterChain mcpFilterChain(HttpSecurity http, McpTokenService tokens) throws Exception {
+    SecurityFilterChain mcpFilterChain(HttpSecurity http, McpTokenService tokens,
+            fr.ses10doigts.tradeIO5.security.ratelimit.LoginAttemptService attempts) throws Exception {
         SecurityContextRepository repository = new RequestAttributeSecurityContextRepository();
         http.securityMatcher(MCP_PATHS)
                 .csrf(csrf -> csrf.disable())
@@ -42,7 +43,7 @@ public class McpSecurityConfig {
                             response.setStatus(401);
                         }))
                 .authorizeHttpRequests(auth -> auth.anyRequest().hasAuthority(AUTHORITY))
-                .addFilterBefore(new McpTokenAuthFilter(tokens, repository), UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(new McpTokenAuthFilter(tokens, repository, attempts), UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }
 }

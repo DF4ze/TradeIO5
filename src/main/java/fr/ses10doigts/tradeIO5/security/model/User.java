@@ -73,6 +73,10 @@ public class User {
     @Column(name = "password_changed_at")
     private Instant passwordChangedAt;
 
+    /** Révocation des sessions web (déconnexion) : les JWT émis avant sont refusés. Nul : aucune révocation. */
+    @Column(name = "sessions_valid_after")
+    private Instant sessionsValidAfter;
+
     /**
      * Dernière connexion détectée (Palier 3, étape 5) — mise à jour à la fois au login explicite
      * (AuthController#authenticateUserForm) et, avec throttle, à chaque requête authentifiée revalidée

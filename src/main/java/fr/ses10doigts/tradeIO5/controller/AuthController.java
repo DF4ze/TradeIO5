@@ -14,7 +14,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.validation.BindException;
 import org.springframework.validation.ObjectError;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -35,19 +34,24 @@ import fr.ses10doigts.tradeIO5.security.service.impl.UserDetailsImpl;
 import fr.ses10doigts.tradeIO5.service.tree.decision.DecisionScenarioRestoreService;
 import fr.ses10doigts.tradeIO5.service.user.email.EmailPolicy;
 import fr.ses10doigts.tradeIO5.service.user.email.EmailVerificationService;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
+import fr.ses10doigts.tradeIO5.security.ratelimit.LoginAttemptService;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 
-@CrossOrigin(origins = "*", maxAge = 3600)
 @RestController
 @RequestMapping("/api/auth")
 @Slf4j
 public class AuthController {
     @Autowired
     AuthenticationManager authenticationManager;
+
+    @Autowired(required = false)
+    LoginAttemptService loginAttempts;
 
     @Autowired
     UserRepository		userRepository;
@@ -131,10 +135,25 @@ public class AuthController {
     //
     //    }
 
+    private static String clientIp() {
+	if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes a) {
+	    return a.getRequest().getRemoteAddr();
+	}
+	return "unknown";
+    }
+
     @PostMapping("/signinForm")
     public ModelAndView authenticateUserForm(
 	    @Valid @ModelAttribute LoginRequest loginRequest, HttpServletResponse response
 	    ) {
+
+	String clientIp = clientIp();
+	if (loginAttempts != null && loginAttempts.isBlocked(loginRequest.getUserName(), clientIp)) {
+	    log.warn("SECURITY_AUDIT login refusé (verrouillé) : compte='{}' ip={}", loginRequest.getUserName(), clientIp);
+	    ModelAndView blocked = new ModelAndView("redirect:/login");
+	    blocked.addObject("error", true);
+	    return blocked;
+	}
 
 	try {
 	    Authentication authentication = authenticationManager.authenticate(
@@ -160,10 +179,17 @@ public class AuthController {
 
 	    response.addCookie(jwtCookie);
 
-	    log.info("User '" + loginRequest.getUserName() + "' signs in");
+	    if (loginAttempts != null) {
+		loginAttempts.recordSuccess(loginRequest.getUserName());
+	    }
+	    log.info("SECURITY_AUDIT login OK : compte='{}' ip={}", loginRequest.getUserName(), clientIp);
 
 	} catch (RuntimeException e) {
-	    log.error("Bad credentials : " + e.getMessage());
+	    if (loginAttempts != null) {
+		loginAttempts.recordFailure(loginRequest.getUserName(), clientIp);
+	    }
+	    log.warn("SECURITY_AUDIT login KO : compte='{}' ip={} ({})", loginRequest.getUserName(), clientIp,
+		    e.getClass().getSimpleName());
 
 	    ModelAndView mav = new ModelAndView("redirect:/login");
 	    mav.addObject("error", true);
@@ -301,6 +327,15 @@ public class AuthController {
 
     @GetMapping("/signoutForm")
     public ModelAndView logoutUserForm(HttpServletResponse response) {
+	// Révocation réelle : les JWT émis avant cet instant sont refusés (colonne sessions_valid_after)
+	if (SecurityContextHolder.getContext().getAuthentication() != null
+		&& SecurityContextHolder.getContext().getAuthentication().getPrincipal() instanceof UserDetailsImpl ud) {
+	    userRepository.findById(ud.getId()).ifPresent(u -> {
+		u.setSessionsValidAfter(Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS));
+		userRepository.save(u);
+	    });
+	    log.info("SECURITY_AUDIT logout : compte='{}' (sessions révoquées)", ud.getUsername());
+	}
 	response.addCookie(jwtUtils.getCleanJwtCookie());
 
 	// mav.addObject("loggued", false);
