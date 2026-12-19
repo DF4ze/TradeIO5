@@ -38,6 +38,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * Tools MCP « suivi » de l'utilisateur du token : {@code get_exposure}, {@code get_decisions}, {@code get_pnl},
@@ -106,6 +107,7 @@ public class TrackingMcpTools extends McpUserTools {
     }
 
     private Map<String, Object> exposure(User user, String asset, Long walletId) {
+        Map<Long, Wallet> wallets = walletsById(user);
         HoldingsDto holdings = homeService.holdings(user, walletId);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("readAt", holdings.fetchedAt().toString());
@@ -129,7 +131,7 @@ public class TrackingMcpTools extends McpUserTools {
         }
         out.put("wallets", byWallet.entrySet().stream().map(e -> {
             Map<String, Object> wallet = new LinkedHashMap<>();
-            wallet.put("walletId", e.getKey());
+            putWallet(wallet, e.getKey(), wallets);
             wallet.put("exposurePct", e.getValue()[2] > 0 ? null : pct(e.getValue()[0], e.getValue()[1]));
             wallet.put("totalUsd", usd(e.getValue()[1]));
             return wallet;
@@ -166,7 +168,13 @@ public class TrackingMcpTools extends McpUserTools {
         out.put("nextPassAt", next.nextRunAt() == null ? null : next.nextRunAt().toString());
         if (incomplete) {
             out.put("notCovered", "wallet illisible ou actif sans cours : exposition partielle ou absente");
-            out.put("unreadableWalletIds", holdings.unavailable().stream().map(HoldingsDto.Unavailable::walletId).toList());
+            out.put("unreadableWallets", holdings.unavailable().stream().map(u -> {
+                Map<String, Object> w = new LinkedHashMap<>();
+                w.put("walletId", u.walletId());
+                w.put("wallet", u.walletName());
+                w.put("exchange", u.exchange());
+                return w;
+            }).toList());
         }
         return out;
     }
@@ -175,6 +183,8 @@ public class TrackingMcpTools extends McpUserTools {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("asset", b.getAssetSymbol());
         out.put("walletId", b.getWallet().getId());
+        out.put("wallet", b.getWallet().getName());
+        out.put("exchange", exchange(b.getWallet()));
         out.put("executionMode", b.executionMode().name());
         out.put("preset", b.getAffectation().label());
         out.put("baseAmountUsd", baseAmount(b));
@@ -226,18 +236,19 @@ public class TrackingMcpTools extends McpUserTools {
             int size = limit == null ? DEFAULT_LIMIT : Math.max(1, Math.min(limit, MAX_LIMIT));
             int number = page(page);
             List<DecisionDto> slice = all.stream().skip((long) (number - 1) * size).limit(size).toList();
+            Map<Long, Wallet> wallets = walletsById(user);
             List<PlanDto> plans = slice.isEmpty() ? List.of() : planService.plans(user, slice.getLast().day(), slice.getFirst().day());
             Map<String, Object> out = header(range, all.size(), number, size);
-            out.put("decisions", slice.stream().map(d -> decision(d, plans)).toList());
+            out.put("decisions", slice.stream().map(d -> decision(d, plans, wallets)).toList());
             return toJson(out);
         });
     }
 
-    private Map<String, Object> decision(DecisionDto d, List<PlanDto> plans) {
+    private Map<String, Object> decision(DecisionDto d, List<PlanDto> plans, Map<Long, Wallet> wallets) {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("day", d.day().toString());
         out.put("asset", d.assetSymbol());
-        out.put("walletId", d.walletId());
+        putWallet(out, d.walletId(), wallets);
         out.put("action", d.action());
         out.put("amountUsd", usd(d.amountUsdc()));
         out.put("quantity", d.quantity());
@@ -360,7 +371,7 @@ public class TrackingMcpTools extends McpUserTools {
         }
         if (!holdings.unavailable().isEmpty()) {
             notCovered.add("wallets illisibles, latent absent : "
-                    + holdings.unavailable().stream().map(u -> String.valueOf(u.walletId())).toList());
+                    + holdings.unavailable().stream().map(u -> u.exchange() + " (" + u.walletName() + ")").toList());
         }
         out.put("notCovered", notCovered);
         return out;
@@ -383,14 +394,15 @@ public class TrackingMcpTools extends McpUserTools {
             int number = page(page);
             var result = homeService.transactionsPage(user, walletId, asset(assetSymbol), range.from(), range.to(),
                     number - 1, DEFAULT_LIMIT);
+            Map<Long, Wallet> wallets = walletsById(user);
             Map<String, Object> out = header(range, result.total(), number, DEFAULT_LIMIT);
             out.put("lastKnownTradeAt", result.lastTradeAt() == null ? null : result.lastTradeAt().toString());
-            out.put("transactions", result.items().stream().map(TrackingMcpTools::trade).toList());
+            out.put("transactions", result.items().stream().map(t -> trade(t, wallets)).toList());
             return toJson(out);
         });
     }
 
-    private static Map<String, Object> trade(TradeLineDto t) {
+    private static Map<String, Object> trade(TradeLineDto t, Map<Long, Wallet> wallets) {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("at", t.timestamp().toString());
         out.put("side", t.side());
@@ -401,7 +413,7 @@ public class TrackingMcpTools extends McpUserTools {
         out.put("fee", t.fee());
         out.put("feeCurrency", t.feeCurrency());
         out.put("feeUsd", usd(t.feeUsd()));
-        out.put("walletId", t.walletId());
+        putWallet(out, t.walletId(), wallets);
         out.put("origin", t.origin());
         return out;
     }
@@ -449,6 +461,10 @@ public class TrackingMcpTools extends McpUserTools {
             out.put("nextPage", page + 1);
         }
         return out;
+    }
+
+    private Map<Long, Wallet> walletsById(User user) {
+        return bindingService.wallets(user).stream().collect(Collectors.toMap(Wallet::getId, w -> w, (a, b) -> a));
     }
 
     /** Wallet d'autrui, désactivé ou inexistant : même réponse. */

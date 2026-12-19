@@ -24,7 +24,7 @@ Six groupes de tools, chacun enregistré via son propre `ToolCallbackProvider` d
 
 ## PortfolioMcpTools (cash de l'utilisateur)
 
-Montants en USD. Vaut aussi pour `TrackingMcpTools`. Lecture seule : aucun ordre, aucune synchronisation, aucun lien modifié (seules écritures : caches ; test `McpTrackingToolsTest#noToolWrites` sur tous les tools). Erreurs : JSON `{error, tool, message}`, sans pile ni message interne ; wallet d'autrui = wallet inconnu.
+Montants en USD. Vaut aussi pour `TrackingMcpTools`. Lecture seule : aucun ordre, aucune synchronisation, aucun lien modifié (seules écritures : caches ; test `McpTrackingToolsTest#noToolWrites` sur tous les tools). Erreurs : JSON `{error, tool, message}`, sans pile ni message interne ; wallet d'autrui = wallet inconnu. Tout wallet cité dans une réponse porte `walletId` (pour filtrer), `wallet` (nom) et `exchange` (code de l'exchange) : un agent nomme l'exchange, jamais l'id seul.
 
 | Tool | Réponse |
 |---|---|

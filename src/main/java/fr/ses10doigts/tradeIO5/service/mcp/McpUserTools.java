@@ -2,6 +2,7 @@ package fr.ses10doigts.tradeIO5.service.mcp;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import fr.ses10doigts.tradeIO5.model.entity.currency.Wallet;
 import fr.ses10doigts.tradeIO5.security.mcp.McpPrincipal;
 import fr.ses10doigts.tradeIO5.security.model.User;
 import fr.ses10doigts.tradeIO5.security.repository.UserRepository;
@@ -66,6 +67,21 @@ public abstract class McpUserTools {
         error.put("tool", toolName);
         error.put("message", message);
         return toJson(error);
+    }
+
+    /** Code de l'exchange du wallet (null si inconnu). */
+    protected static String exchange(Wallet w) {
+        return w.getWebProviderCode() == null ? null : w.getWebProviderCode().name();
+    }
+
+    /** Identifie un wallet par son id (pour filtrer), son nom et son exchange ; id seul si le wallet est inconnu. */
+    protected static void putWallet(Map<String, Object> out, Long walletId, Map<Long, Wallet> wallets) {
+        out.put("walletId", walletId);
+        Wallet w = wallets.get(walletId);
+        if (w != null) {
+            out.put("wallet", w.getName());
+            out.put("exchange", exchange(w));
+        }
     }
 
     protected static BigDecimal usd(Double value) {

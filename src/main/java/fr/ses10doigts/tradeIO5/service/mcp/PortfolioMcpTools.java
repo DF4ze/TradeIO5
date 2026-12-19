@@ -292,8 +292,4 @@ public class PortfolioMcpTools extends McpUserTools {
             out.put("autonomyDays", Math.floor(autonomy.days()));
         }
     }
-
-    private static String exchange(Wallet w) {
-        return w.getWebProviderCode() == null ? null : w.getWebProviderCode().name();
-    }
 }
