@@ -216,7 +216,7 @@
           } }, st.confirm ? 'Confirmer la suppression' : 'Supprimer cet exchange')));
       }
       const ip = st.data.serverIp ? h('section', { class: 'card' }, h('div', { class: 'card-title' }, 'Adresse IP de TradeIO'),
-        h('div', { class: 'note' }, 'Certains exchanges imposent une restriction d\'IP à la création de la clé API : ajoutez cette adresse à la liste autorisée.'),
+        h('div', { class: 'note' }, 'Sécurisez votre clé API : n\'autorisez que cette adresse IP dans la restriction d\'IP de la clé. C\'est très vivement conseillé !'),
         h('div', { class: 'row' }, h('code', { class: 'num ipbox' }, st.data.serverIp),
           h('button', { class: 'btn', type: 'button', onclick: async () => {
             try { await g.navigator.clipboard.writeText(st.data.serverIp); TIO.toast('Adresse copiée'); } catch (e) { TIO.toast('Copie impossible : sélectionnez l\'adresse', true); }

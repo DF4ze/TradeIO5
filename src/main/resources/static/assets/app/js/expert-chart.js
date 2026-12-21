@@ -210,7 +210,7 @@
   }
 
   /**
-   * Monte le graphique dans `container`. opts : { kind } (clé de mémorisation des options d'affichage).
+   * Monte le graphique dans `container`. opts : { kind } (clé de mémorisation des options d'affichage), { summary } (nœud facultatif entre graphiques et détail du jour).
    * Retourne { update(chartDto), destroy() }.
    */
   TIO.expertChart = function (container, opts) {
@@ -223,7 +223,8 @@
     const panelsBox = h('div', { class: 'xc-panels' });
     const detail = h('div', { class: 'xc-detail' });
     const credit = h('div', { class: 'small muted xc-credit' }, 'Graphiques : ', h('a', { href: 'https://www.tradingview.com/', target: '_blank', rel: 'noopener' }, 'TradingView Lightweight Charts™'));
-    TIO.mount(container, legend, panelsBox, detail, credit);
+    // opts.summary : bloc de résultats globaux, placé sous les graphiques et avant le détail du jour
+    TIO.mount(container, legend, panelsBox, (opts && opts.summary) || null, detail, credit);
 
     const baseOptions = () => ({
       autoSize: true,

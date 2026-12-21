@@ -69,7 +69,7 @@ Le simulateur **rejoue la stratégie sur le passé** pour voir ce qu'elle aurait
 
 ## Simuler un réglage (Trend ou Rainbow)
 
-Dans chaque onglet, après avoir modifié le formulaire (même sans enregistrer : un **brouillon** suffit), lancez la **simulation** : progression affichée, puis le graphique et une **fenêtre de résultats** (investi, vendu, restant, gain, PnL réel/potentiel face au DCA fixe, effets de la modulation ATH, réserve moon…). Une seule simulation tourne à la fois par utilisateur et les résultats sont conservés quelques dizaines de minutes. Si les bougies viennent d'un autre exchange, un **avertissement orange** grise les jours concernés : ne concluez pas sur ces jours.
+Dans chaque onglet, après avoir modifié le formulaire (même sans enregistrer : un **brouillon** suffit), lancez la **simulation** : progression affichée, puis le graphique et une **fenêtre de résultats** (investi, vendu, restant, gain, PnL réel/potentiel face au DCA fixe, effets de la modulation ATH, réserve moon…). **Comparer (onglet Rainbow)** : après une simulation, **📌 Mémoriser** garde les réglages et leurs résultats comme référence. Modifiez un réglage, relancez : le bandeau et la fenêtre de résultats montrent l'écart, et les réglages changés sont marqués ●. **↩ Restaurer** recharge les réglages mémorisés (sans les enregistrer). La référence ne vaut que pour le même actif, provider, Trend, régime et la même plage : sinon elle est effacée à la simulation suivante. Une seule simulation tourne à la fois par utilisateur et les résultats sont conservés quelques dizaines de minutes. Si les bougies viennent d'un autre exchange, un **avertissement orange** grise les jours concernés : ne concluez pas sur ces jours.
 
 ## Actions sur les jeux de réglages
 

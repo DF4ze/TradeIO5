@@ -47,3 +47,6 @@ Binance est proposé dans « Provider de référence » des presets (et dans le 
 - Remplacent l'option « coupure au switch » (fraction vendue, ré-entrée en % du capital initial).
 
 Mécanisme : [`../architecture/08e-rainbow-switch.md`](../architecture/08e-rainbow-switch.md).
+
+## Référence de simulation 📌 (2026-12-21)
+- Onglet Rainbow seulement (pas le Simulateur). Un seul emplacement, survit au rechargement (impératif), perdu si l’en-tête change. Indicateurs du bandeau : les 8 montants / PnL de la fenêtre de résultats. Comportement : [`../architecture/13-espace-expert.md`](../architecture/13-espace-expert.md).

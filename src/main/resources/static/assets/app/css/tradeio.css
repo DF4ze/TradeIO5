@@ -626,6 +626,20 @@ details.fold > .jr-body { padding: 0 18px 14px 48px; }
 .xfield--bool .hint, .xfield--bool .err { flex-basis: 100%; }
 .xrange input[type="date"] { height: 34px; padding: 0 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--text); }
 .xchart { display: flex; flex-direction: column; gap: 8px; }
+/* référence de simulation (📌) : bandeau collant au-dessus du graphique, champs différents marqués */
+.xref-box:empty { display: none; }
+.xref-box { position: sticky; top: 0; z-index: 6; background: var(--surface); }
+@media (max-width: 899px) { .xref-box { position: static; } }
+.xref { display: flex; flex-direction: column; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.xref__tiles { display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.xref__tile { border: 1px solid var(--line); border-radius: var(--r); padding: 4px 8px; font-variant-numeric: tabular-nums; }
+.xref__label { font-size: 11px; color: var(--muted); }
+.xref__val { font-weight: 800; }
+.xref__old { font-size: 12px; white-space: nowrap; }
+.xref__diffs { margin: 4px 0 0; max-height: 120px; overflow-y: auto; }
+.xfield--diff input, .xfield--diff select { border-color: var(--warn); }
+.xfield__ref { color: var(--warn); flex-basis: 100%; }
+.xgroup--diff > summary::after { content: ' ●'; color: var(--warn); }
 /* pleine largeur ; page Expert : graphique à gauche, réglages du preset à droite (séparateur redimensionnable) dès 1200 px */
 @media (min-width: 900px) { .tio-main.tio-main--wide > * { max-width: none; } }
 .xwork { display: grid; gap: var(--gap) 6px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "sel" "side" "sim"; }

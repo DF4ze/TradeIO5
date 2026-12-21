@@ -59,7 +59,7 @@
     const rg = opts.regime || null, rgSuffix = rg ? '.' + rg : '';
     // champ « only » : réglage lu uniquement par le preset joué sur ce régime
     const groups = rg ? cfg.groups.map(([title, fields, gopts]) => [title, fields.filter((f) => !f.only || f.only === rg), gopts]) : cfg.groups;
-    const st = { assets: [], asset: null, provider: X.param('provider') || '', presets: [], header: null, baseline: null, form: null, range: { mode: '24m', from: null, to: null }, signal: rg || 'UP' };
+    const st = { assets: [], asset: null, provider: X.param('provider') || '', presets: [], header: null, baseline: null, form: null, range: (opts.ctx && opts.ctx.range) || { mode: '24m', from: null, to: null }, signal: rg || 'UP' };
     const selBox = h('div', { class: 'xgrid' }), presetBox = h('div', { class: 'stack' }), simBox = h('div', { class: 'stack' }), rangeBox = h('div');
     const url = (suffix) => API + '/' + cfg.kind + '-presets' + (suffix || '');
     const isDirty = () => !!(st.form && st.baseline && JSON.stringify(st.form.get()) !== JSON.stringify(st.baseline));
@@ -70,7 +70,7 @@
 
     // ---- simulation
     const simReal = opts.noSim ? null : X.simPanel({
-      type: cfg.simType, kind: cfg.kind,
+      type: cfg.simType, kind: cfg.kind, reference: opts.ctx && opts.ctx.reference,
       build() {
         if (!st.header || !st.form) return null;
         const rp = X.rangeParams(st.range), vals = st.form.get();
@@ -121,7 +121,7 @@
       st.form.setReadOnly(!st.header.editable);
       try { g.localStorage.setItem('tio.expert.preset.' + cfg.kind + '.' + st.asset + rgSuffix, String(id)); } catch (e) { /* ignoré */ }
       const mem = X.memory.get(cfg.simType, st.asset, id);
-      if (mem) { st.range = mem.range || st.range; if (!opts.ctx && !X.param('provider') && mem.provider !== undefined) st.provider = mem.provider; if (mem.signal && !rg) st.signal = mem.signal; sim.setLabel('Relancer'); } else sim.setLabel('Simuler');
+      if (mem) { if (!opts.ctx) st.range = mem.range || st.range; if (!opts.ctx && !X.param('provider') && mem.provider !== undefined) st.provider = mem.provider; if (mem.signal && !rg) st.signal = mem.signal; sim.setLabel('Relancer'); } else sim.setLabel('Simuler');
       renderAll();
     }
     async function switchAsset(sym) {
@@ -178,7 +178,7 @@
       TIO.mount(presetBox, h('div', { class: 'row xactions' }), note, usage, st.form.el);
       renderActions();
     }
-    function renderAll() { renderSelectors(); renderPreset(); TIO.mount(rangeBox, X.rangeControl(st.range, () => sim.touch())); sim.touch(); }
+    function renderAll() { renderSelectors(); renderPreset(); TIO.mount(rangeBox, X.rangeControl(st.range, () => { if (opts.ctx) opts.ctx.saveRange(); sim.touch(); })); sim.touch(); }
 
     // ---- actions
     function discard() { st.form.set(st.baseline); st.form.setErrors({}); st.form.setReadOnly(!st.header.editable); refresh(); }
@@ -293,6 +293,17 @@
       } catch (e) { TIO.mount(presetBox, ui.error(e, () => g.location.reload())); }
     })();
     work.simRef = () => (st.header && st.form ? (isDirty() ? { draft: cfg.draftOf(st.form.get()) } : { id: st.header.id }) : null);
+    // référence (📌) : photo des réglages, restauration en brouillon, marquage des écarts
+    work.snapshot = () => (st.header && st.form ? { regime: rg, presetId: st.header.id, referenceProvider: st.form.get().referenceProvider || null, values: cfg.draftOf(st.form.get()) } : null);
+    work.restore = async (snap) => {
+      if (!st.header || st.header.id !== snap.presetId) {
+        if (!(await confirmDiscard())) return;
+        try { await loadPreset(snap.presetId); } catch (e) { TIO.toast('Preset de la référence introuvable : ' + X.errorText(e), true); return; }
+      }
+      st.form.set(Object.assign(st.form.get(), JSON.parse(JSON.stringify(snap.values)), { referenceProvider: snap.referenceProvider }));
+      refresh();
+    };
+    work.mark = (snap) => (st.form ? st.form.setReference(snap ? snap.values : null) : []);
     work.setProvider = (v) => { st.provider = v; sim.touch(); };
     work.touch = () => sim.touch();
     work.setAsset = async (sym) => { st.asset = sym; try { await loadPresets(); } catch (e) { TIO.mount(presetBox, ui.error(e)); } };
@@ -305,6 +316,15 @@
     const VIEWS = { up: ['UP'], down: ['DOWN'], both: ['UP', 'DOWN'] };
     const ctx = { assets: [], asset: null, provider: X.param('provider') || '', view: VIEWS[X.param('regime')] ? X.param('regime') : 'up', trendId: Number(X.param('trend')) || null, trends: [], affTrend: null };
     let insts = [];
+    const RANGE_KEY = 'tio.expert.range.rainbow';
+    const rangeHeader = (r) => ({ mode: r.mode, from: r.mode === 'custom' ? r.from : null, to: r.mode === 'custom' ? r.to : null });
+    const paired = (settings) => insts.map((i, n) => ({ inst: i, snap: settings ? settings[n] : null }));
+    ctx.reference = X.reference({
+      header: () => ({ asset: ctx.asset, provider: ctx.provider || '', view: ctx.view, trendId: ctx.trendId || null, range: rangeHeader(ctx.range) }),
+      snapshot: () => { const all = insts.map((i) => i.snapshot()); return all.length && all.every(Boolean) ? all : null; },
+      restore: async (settings) => { for (const p of paired(settings)) if (p.snap) await p.inst.restore(p.snap); },
+      mark: (settings) => paired(settings).flatMap((p) => p.inst.mark(p.snap).map((d) => (insts.length > 1 ? Object.assign(d, { label: (p.snap.regime === 'UP' ? 'Bull · ' : 'Bear · ') + d.label }) : d))),
+    });
     const touchAll = () => insts.forEach((i) => i.touch && i.touch());
     async function loadTrends() {
       try { ctx.trends = await X.presets('trend', ctx.asset); } catch (e) { ctx.trends = []; }
@@ -320,7 +340,11 @@
       sel.addEventListener('change', () => { ctx.trendId = Number(sel.value) || null; X.setParam('trend', sel.value); touchAll(); });
       return ui.field('Trend', sel, 'Trend qui donne le régime Up / Down (simulation seule, ne change pas ton Affectation)');
     }
-    ctx.range = { mode: '24m', from: null, to: null };
+    ctx.saveRange = () => store.set(RANGE_KEY, JSON.stringify(ctx.range));
+    let savedRange = null;
+    try { savedRange = JSON.parse(store.get(RANGE_KEY)); } catch (e) { /* ignoré */ }
+    const pinned = ctx.reference.get();
+    ctx.range = Object.assign({ mode: '24m', from: null, to: null }, (pinned && pinned.header.range) || savedRange);
     root.classList.add('tio-main--wide');
     const selBox = h('div', { class: 'xgrid' }), body = h('div');
     const assetInfo = () => ctx.assets.find((a) => a.symbol === ctx.asset) || null;
@@ -350,7 +374,7 @@
       // Les 2 : une seule simulation (type AFFECTATION, preset Up + preset Down) et un seul graphique ; deux blocs de réglages (Up puis Down)
       const rangeBox = h('div');
       const sim = X.simPanel({
-        type: 'AFFECTATION', kind: 'affectation',
+        type: 'AFFECTATION', kind: 'affectation', reference: ctx.reference,
         build() {
           const refs = insts.map((i) => i.simRef());
           if (refs.some((r) => !r)) return null;
@@ -361,7 +385,7 @@
         },
       });
       insts = VIEWS.both.map((r) => X.presetScreen(cfg, null, { regime: r, embedded: true, ctx, noSim: true, onChange: () => sim.touch(), mirrorButton: () => sim.mirrorButton() }));
-      TIO.mount(rangeBox, X.rangeControl(ctx.range, () => sim.touch()));
+      TIO.mount(rangeBox, X.rangeControl(ctx.range, () => { ctx.saveRange(); sim.touch(); }));
       const side = h('div', { class: 'xwork-side stack' }, insts);
       const left = h('div', { class: 'xwork-left' }, ui.card('Simulation Bull + Bear', rangeBox, sim.el));
       const work = h('div', { class: 'xwork xwork--mix' });
@@ -376,8 +400,16 @@
       try {
         ctx.assets = await X.loadAssets();
         if (!ctx.assets.length) { TIO.mount(body, ui.empty('Aucun actif', 'Aucun actif disponible.')); return; }
-        ctx.asset = (X.param('asset') && ctx.assets.find((a) => a.symbol === X.param('asset'))) ? X.param('asset') : (ctx.assets.find((a) => a.simulable) || ctx.assets[0]).symbol;
+        // après rechargement : l'en-tête de la référence complète les paramètres absents de l'URL (elle reste ainsi comparable)
+        const wanted = X.param('asset') || (pinned && pinned.header.asset);
+        ctx.asset = ctx.assets.some((a) => a.symbol === wanted) ? wanted : (ctx.assets.find((a) => a.simulable) || ctx.assets[0]).symbol;
         X.setParam('asset', ctx.asset);
+        if (pinned && pinned.header.asset === ctx.asset) {
+          const hd = pinned.header;
+          if (!X.param('provider')) { ctx.provider = hd.provider; X.setParam('provider', hd.provider); }
+          if (!X.param('regime') && VIEWS[hd.view]) { ctx.view = hd.view; X.setParam('regime', hd.view); }
+          if (!X.param('trend') && hd.trendId) { ctx.trendId = hd.trendId; X.setParam('trend', hd.trendId); }
+        }
         if (!X.hasProvider(assetInfo(), ctx.provider)) ctx.provider = '';
         await loadTrends();
         paintSel(); render();

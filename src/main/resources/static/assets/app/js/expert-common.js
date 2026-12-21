@@ -257,6 +257,25 @@
     return {
       el: body,
       get: () => clone(values),
+      /** Marque les champs qui diffèrent de `refValues` (null = aucun marquage) ; retourne [{ label, ref, cur }]. */
+      setReference(refValues) {
+        const diffs = [];
+        const show = (f, v) => (v === null || v === undefined || v === '' ? F.dash : f.type === 'bool' ? (v ? 'oui' : 'non')
+          : f.type === 'enum' ? (f.options.find((op) => op[0] === v) || [v, v])[1] : String(v));
+        inputs.forEach(({ f, input }) => {
+          if (!f) return;
+          const field = input.closest('.xfield'), cur = getAt(values, f.path), old = refValues ? getAt(refValues, f.path) : undefined;
+          const differs = !!refValues && (old === undefined ? null : old) !== (cur === undefined ? null : cur);
+          field.classList.toggle('xfield--diff', differs);
+          let tag = field.querySelector('.xfield__ref');
+          if (!differs) { if (tag) tag.remove(); return; }
+          if (!tag) { tag = h('div', { class: 'small xfield__ref' }); field.appendChild(tag); }
+          tag.textContent = '● réf. ' + show(f, old);
+          diffs.push({ label: f.label, ref: show(f, old), cur: show(f, cur) });
+        });
+        body.querySelectorAll('.xgroup').forEach((grp) => grp.classList.toggle('xgroup--diff', !!grp.querySelector('.xfield--diff')));
+        return diffs;
+      },
       set(v) { values = clone(v); build(); },
       setReadOnly(b) { readOnly = !!b; applyReadOnly(); },
       /** map { 'tuning.smaPeriod': 'message', … } (ou clés nues) ; renvoie les messages sans champ. */
@@ -367,13 +386,21 @@
     if (v && l.text) return v + ' · ' + l.text;
     return v || l.text || F.dash;
   }
-  X.resultsWindow = function (result, kindTrend) {
+  X.resultsWindow = function (result, kindTrend, reference) {
     const m = result.meta;
     const substituted = m.substituted ? h('div', { class: 'banner banner--warn' }, 'Provider substitué : demandé ' + (m.requestedProvider || '—') + ', utilisé ' + (m.usedProvider || '—') + '.') : null;
     const warns = (m.warnings || []).map((w) => h('div', { class: 'banner banner--warn' }, w));
     const info = h('div', { class: 'small muted' }, [m.assetSymbol, m.usedProvider ? 'via ' + m.usedProvider + (m.providerSymbol ? ' (' + m.providerSymbol + ')' : '') : null, F.dayLong(m.from) + ' → ' + F.dayLong(m.to), m.candles + ' bougies',
       m.trendLabel ? 'Trend : ' + m.trendLabel : null, m.rainbowLabel ? 'Rainbow : ' + m.rainbowLabel : null].filter(Boolean).join(' · '));
-    const lines = h('div', { class: 'scroll-x' }, h('table', { class: 'tbl' }, h('tbody', null, (result.lines || []).map((l) => h('tr', null, h('td', { class: 'muted' }, l.label), h('td', { class: 'num' + (l.unit && l.value !== null && /gain|Gain|PnL/.test(l.label) ? ' ' + TIO.sign(l.value) : '') }, lineValue(l)))))));
+    const ref = reference && reference.active();
+    const compare = (l) => {
+      const o = (ref.lines || []).find((x) => x.key === l.key);
+      const d = o && reference.delta(l.value, o.value, l.unit, /totalGain|realized|potentialPercent/.test(l.key));
+      return [h('td', { class: 'num muted' }, o ? lineValue(o) : F.dash), h('td', { class: 'num ' + (d ? d.cls : '') }, d ? d.text : '')];
+    };
+    const lines = h('div', { class: 'scroll-x' }, h('table', { class: 'tbl' },
+      ref ? h('thead', null, h('tr', null, ['', 'Actuel', '📌 Référence', 'Écart'].map((t) => h('th', null, t)))) : null,
+      h('tbody', null, (result.lines || []).map((l) => h('tr', null, h('td', { class: 'muted' }, l.label), h('td', { class: 'num' + (l.unit && l.value !== null && /gain|Gain|PnL/.test(l.label) ? ' ' + TIO.sign(l.value) : '') }, lineValue(l)), ref ? compare(l) : null)))));
     let metrics = null;
     if (kindTrend && result.trendMetrics) {
       const t = result.trendMetrics;
@@ -399,13 +426,40 @@
     const staleChip = h('span', { class: 'chip chip--warn', hidden: true }, 'Résultat périmé : entrées modifiées depuis la simulation');
     let chart = null, job = null, lastKey = null, hasResult = false, zoomKey = null; // zoomKey : actif + période du graphique affiché
     const mirrors = [];
+    const reference = cfg.reference || null, stripBox = h('div', { class: 'xref-box' }), pins = [];
+    let lastRes = null, paintedRef = '', diffsOpen = false;
     const syncMirrors = () => mirrors.forEach((b) => { b.disabled = btn.disabled; b.textContent = btn.textContent; });
     const bar = h('div', { class: 'row' }, btn, cancel, staleChip);
-    function ensureChart() { if (!chart) chart = TIO.expertChart(chartBox, { kind: cfg.kind }); return chart; }
+    /** Résultat affiché et toujours cohérent avec les réglages (seul cas mémorisable), sinon null. */
+    function fresh() { const req = lastRes && !job && cfg.build(); return req && req.key === lastKey ? lastRes : null; }
+    function pinButton() {
+      const b = h('button', { type: 'button', class: 'btn', title: 'Mémorise ces réglages et leurs résultats comme référence (simulation à jour requise)',
+        onclick: () => { reference.pin(fresh()); paintReference(); } }, '📌 Mémoriser');
+      pins.push(b);
+      return b;
+    }
+    const stripPin = reference ? pinButton() : null;
+    function paintReference() {
+      if (!reference) return;
+      const ok = !!fresh();
+      pins.forEach((b) => { b.disabled = !ok; });
+      const strip = reference.strip(lastRes, stripPin, {
+        open: diffsOpen, toggle: (o) => { diffsOpen = o; },
+        restore: async () => { await reference.restore(); paintReference(); },
+        clear: () => { reference.clear(); paintReference(); },
+        detail: () => results.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+      });
+      TIO.mount(stripBox, strip);
+      const sig = reference.active() ? String(reference.get().at) : '';
+      if (lastRes && sig !== paintedRef) TIO.mount(results, X.resultsWindow(lastRes, false, reference));
+      paintedRef = sig;
+    }
+    function ensureChart() { if (!chart) chart = TIO.expertChart(chartBox, { kind: cfg.kind, summary: cfg.type === 'TREND' ? null : results }); return chart; }
     function setIdle() { btn.disabled = false; cancel.hidden = true; syncMirrors(); }
     function run() {
       const req = cfg.build();
       if (!req || job) return;
+      if (reference) reference.beforeRun();
       TIO.mount(status);
       btn.disabled = true; cancel.hidden = false; syncMirrors();
       const prog = h('div', { class: 'row small muted' });
@@ -415,12 +469,14 @@
         onDone: (res) => {
           job = null; setIdle(); TIO.mount(status);
           lastKey = req.key; hasResult = true; staleChip.hidden = true; btn.textContent = 'Simuler'; syncMirrors();
-          TIO.mount(results, X.resultsWindow(res, cfg.type === 'TREND'));
+          lastRes = res; paintedRef = reference && reference.active() ? String(reference.get().at) : '';
+          TIO.mount(results, X.resultsWindow(res, cfg.type === 'TREND', reference));
           const c = ensureChart();
           if (c) {
             const zk = [req.body.assetSymbol, req.body.from, req.body.to].join('|'); // même actif et période ⇒ zoom conservé
             c.update(res.chart, zk === zoomKey); zoomKey = zk; c.setForeign(res.meta.foreignUntil, null);
           }
+          paintReference();
           if (cfg.onDone) cfg.onDone(res);
         },
         onError: (e) => {
@@ -433,15 +489,18 @@
     btn.addEventListener('click', run);
     cancel.addEventListener('click', () => { if (job) { job.cancel(); job = null; } setIdle(); TIO.mount(status, h('div', { class: 'small muted' }, 'Simulation annulée.')); });
     return {
-      el: h('div', { class: 'stack' }, bar, status, chartBox, results),
+      el: h('div', { class: 'stack' }, bar, status, reference ? stripBox : null, chartBox, results),
       run,
-      touch() { const req = cfg.build(); staleChip.hidden = !(hasResult && (!req || req.key !== lastKey)); },
+      touch() { const req = cfg.build(); staleChip.hidden = !(hasResult && (!req || req.key !== lastKey)); paintReference(); },
       setLabel(t) { btn.textContent = t; syncMirrors(); },
       /** Second bouton « Simuler » (ex. dans le panneau de réglages), synchronisé avec le principal. */
       mirrorButton() {
         const b = h('button', { type: 'button', class: 'btn btn--primary', onclick: run }, btn.textContent);
         mirrors.push(b); syncMirrors();
-        return b;
+        if (!reference) return b;
+        const pin = pinButton();
+        pin.disabled = !fresh();
+        return h('span', { class: 'row' }, b, pin);
       },
       setEnabled(b) { btn.disabled = !b || !!job; },
     };
