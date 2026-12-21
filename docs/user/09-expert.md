@@ -64,6 +64,7 @@ Le simulateur **rejoue la stratégie sur le passé** pour voir ce qu'elle aurait
 - départ tout en USDC, capital de départ modifiable (par défaut, la valeur de votre compte) ;
 - plage par défaut : 24 mois, zoomable (le tableau se recalcule) ;
 - **frais** pris en compte par défaut (estimation signalée) ;
+- **mise minimale** : celle de l'exchange est appliquée avec les frais (quantité de crypto chez OKX et Kraken, donc variable en $ ; montant fixe chez Revolut X et One Trading ; Bitvavo les deux). Colonne **Mise min. ($)** par lien : si renseignée, un achat en dessous est reporté (carry) ; vide = exchange seul. Les minimums d'aujourd'hui valent pour tout l'historique ;
 - il montre le **gain total**, l'**exposition**, les **épisodes** (phases actives/inactives) et la **répartition du gain** (part due à l'exposition, au timing et aux frais) ;
 - il compare à un **DCA fixe** de même capital et mesure le **drawdown** (la pire baisse) face au repère de votre profil.
 

@@ -25,7 +25,7 @@
       const full = { walletId: st.walletId, from: rp.from, to: rp.to, cash0: num(st.cash), exposureMin: num(st.min), exposureMax: num(st.max), power: num(st.power),
         bias: num(st.bias), regulationMarginPct: num(st.margin), withCosts: st.costs,
         macroMode: st.macroMode || null, macroIntensity: num(st.macroPct) === null ? null : num(st.macroPct) / 100,
-        links: Object.keys(st.links).map((id) => ({ bindingId: Number(id), enabled: st.links[id].enabled, baseAmount: num(st.links[id].baseAmount), bagPercent: num(st.links[id].bagPercent),
+        links: Object.keys(st.links).map((id) => ({ bindingId: Number(id), enabled: st.links[id].enabled, baseAmount: num(st.links[id].baseAmount), bagPercent: num(st.links[id].bagPercent), minBuyUsd: num(st.links[id].minBuy),
           trendPresetId: pid(st.links[id], 'trend'), rainbowUpId: pid(st.links[id], 'up'), rainbowDownId: pid(st.links[id], 'down') })) };
       return { type: 'FULL', full };
     }
@@ -79,8 +79,10 @@
         base.addEventListener('input', () => { s.baseAmount = base.value; touch(); });
         const bag = h('input', { type: 'number', step: 'any', value: s.bagPercent, placeholder: 'bag %', 'aria-label': 'Bag % ' + l.asset });
         bag.addEventListener('input', () => { s.bagPercent = bag.value; touch(); });
+        const mn = h('input', { type: 'number', step: 'any', min: '0', value: s.minBuy, placeholder: 'exchange', 'aria-label': 'Mise minimale ' + l.asset });
+        mn.addEventListener('input', () => { s.minBuy = mn.value; touch(); });
         return h('tr', null, h('td', null, on), h('td', null, l.asset, h('div', { class: 'small muted' }, (l.affectationName || '—') + ' · ' + (l.source || '—'))),
-          h('td', { class: 'num' }, l.priority), h('td', null, psel(l, 'trend', 'trend', 'Trend')), h('td', null, psel(l, 'rainbow', 'up', 'Rainbow UP')), h('td', null, psel(l, 'rainbow', 'down', 'Rainbow DOWN')), h('td', null, base), h('td', null, bag),
+          h('td', { class: 'num' }, l.priority), h('td', null, psel(l, 'trend', 'trend', 'Trend')), h('td', null, psel(l, 'rainbow', 'up', 'Rainbow UP')), h('td', null, psel(l, 'rainbow', 'down', 'Rainbow DOWN')), h('td', null, base), h('td', null, bag), h('td', null, mn),
           h('td', { class: 'small muted' }, l.usable ? '' : (l.unusableReason || 'inutilisable')));
       });
       TIO.mount(formBox,
@@ -100,7 +102,7 @@
           ui.field('Intensité macro (%)', pct, 'Active avec A, B ou C · plafond admin 50 % par défaut'),
         )),
         h('fieldset', { class: 'xgroup' }, h('legend', null, 'Liens & jeu de réglages'),
-        h('div', { class: 'scroll-x' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, [['Actif'], ['Lien', 'Affectation jouée par le lien et source des bougies.'], ['Prio', "Priorité du lien : les liens du wallet sont servis par priorité croissante (1 d'abord) et se partagent le cash et l'exposition."], ['Trend', "Preset Trend joué par ce lien dans la simulation (définit le régime UP/DOWN). Par défaut : celui de l'Affectation du lien."], ['Rainbow UP', "Jeu Rainbow joué en régime UP (haussier). Par défaut : celui de l'Affectation du lien."], ['Rainbow DOWN', "Jeu Rainbow joué en régime DOWN (baissier). Par défaut : celui de l'Affectation du lien."], ['Montant de base', "Montant d'achat de référence du lien, en USDC. Vide = montant du preset Rainbow. Met les achats à l'échelle ; les ventes n'en dépendent pas."], ['Bag %', 'Part de la position réelle que TradeIO peut gérer (0–100 %). Les ventes sont plafonnées à cette part.'], ['']].map((t) => h('th', null, t[1] ? ui.labelTip(t[0], t[1]) : t[0])))), h('tbody', null, links)))));
+        h('div', { class: 'scroll-x' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, [['Actif'], ['Lien', 'Affectation jouée par le lien et source des bougies.'], ['Prio', "Priorité du lien : les liens du wallet sont servis par priorité croissante (1 d'abord) et se partagent le cash et l'exposition."], ['Trend', "Preset Trend joué par ce lien dans la simulation (définit le régime UP/DOWN). Par défaut : celui de l'Affectation du lien."], ['Rainbow UP', "Jeu Rainbow joué en régime UP (haussier). Par défaut : celui de l'Affectation du lien."], ['Rainbow DOWN', "Jeu Rainbow joué en régime DOWN (baissier). Par défaut : celui de l'Affectation du lien."], ['Montant de base', "Montant d'achat de référence du lien, en USDC. Vide = montant du preset Rainbow. Met les achats à l'échelle ; les ventes n'en dépendent pas."], ['Bag %', 'Part de la position réelle que TradeIO peut gérer (0–100 %). Les ventes sont plafonnées à cette part.'], ['Mise min. ($)', "Vide = minimum de l'exchange seul. Renseignée : mise minimale de ce lien, en $ ; un achat en dessous n'est pas passé, il est reporté et cumulé avec le suivant (carry). Le minimum de l'exchange s'applique toujours en plus. Sans « Avec frais », aucun minimum.\n\nRègles des exchanges :\n• OKX : quantité minimale de crypto (le montant en $ varie avec le cours).\n• Kraken : quantité minimale de crypto, et au moins 0,5 $.\n• Bitvavo : au moins 5 $ et une quantité minimale de crypto (le plus élevé des deux).\n• Revolut X : montant fixe très bas (0,1 $).\n• One Trading : montant fixe (10 $).\n\nSeuils susceptibles de changer ; le simulateur applique ceux d'aujourd'hui à tout l'historique."], ['']].map((t) => h('th', null, t[1] ? ui.labelTip(t[0], t[1]) : t[0])))), h('tbody', null, links)))));
       btn.disabled = !anyLink() || !!st.job;
     }
 
@@ -334,7 +336,7 @@
         d.links.forEach((l) => {
           const old = mem && mem.links && mem.links[l.bindingId];
           const dt = l.trendPresetId == null ? '' : String(l.trendPresetId), du = l.rainbowUpId == null ? '' : String(l.rainbowUpId), dd = l.rainbowDownId == null ? '' : String(l.rainbowDownId);
-          st.links[l.bindingId] = { enabled: old ? old.enabled && l.usable : l.usable, baseAmount: old ? old.baseAmount : '', bagPercent: old ? old.bagPercent : '',
+          st.links[l.bindingId] = { enabled: old ? old.enabled && l.usable : l.usable, baseAmount: old ? old.baseAmount : '', bagPercent: old ? old.bagPercent : '', minBuy: old && old.minBuy ? old.minBuy : '',
             deftrend: dt, defup: du, defdown: dd,
             trend: old && has('trend', l.asset, old.trend) ? old.trend : dt, up: old && has('rainbow', l.asset, old.up) ? old.up : du, down: old && has('rainbow', l.asset, old.down) ? old.down : dd };
         });

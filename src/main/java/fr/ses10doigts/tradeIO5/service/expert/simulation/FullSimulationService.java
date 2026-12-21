@@ -130,14 +130,21 @@ public class FullSimulationService {
     private final RainbowPresetRepository rainbowRepository;
     private final ObjectProvider<MacroScoreService> macroScoreProvider;
 
+    /** Coûts dont la mise minimale des liens surchargés par l'utilisateur remplace celle du lien (les autres sont inchangées). */
+    static MultiLinkReplayEngine.Costs withMinBuy(MultiLinkReplayEngine.Costs costs, Plan plan) {
+        Map<Long, Double> minBuy = new HashMap<>(costs.minBuyUsd());
+        plan.links().stream().filter(l -> l.minBuyUsd() != null).forEach(l -> minBuy.put(l.bindingId(), l.minBuyUsd()));
+        return new MultiLinkReplayEngine.Costs(costs.orders(), minBuy, costs.preferredRoute());
+    }
+
     /** Lien retenu par la validation synchrone ; {@code baseAmount} / {@code bagPercent} nuls = ceux du lien. */
     public record PlannedLink(Long bindingId, String asset, MarketDataSource source, int requiredPoints, Double baseAmount,
-                              Double bagPercent, Long trendPresetId, Long rainbowUpId, Long rainbowDownId) {
+                              Double bagPercent, Long trendPresetId, Long rainbowUpId, Long rainbowDownId, Double minBuyUsd) {
 
         /** Sans surcharge de jeu de réglages : Affectation du lien. */
         public PlannedLink(Long bindingId, String asset, MarketDataSource source, int requiredPoints, Double baseAmount,
                            Double bagPercent) {
-            this(bindingId, asset, source, requiredPoints, baseAmount, bagPercent, null, null, null);
+            this(bindingId, asset, source, requiredPoints, baseAmount, bagPercent, null, null, null, null);
         }
     }
 
@@ -289,6 +296,9 @@ public class FullSimulationService {
                 if (ov.bagPercent() != null && !(Double.isFinite(ov.bagPercent()) && ov.bagPercent() > 0 && ov.bagPercent() <= 100)) {
                     errors.put("links[" + ov.bindingId() + "].bagPercent", "doit être dans ]0 ; 100]");
                 }
+                if (ov.minBuyUsd() != null && !(Double.isFinite(ov.minBuyUsd()) && ov.minBuyUsd() > 0)) {
+                    errors.put("links[" + ov.bindingId() + "].minBuyUsd", "doit être > 0");
+                }
             }
         }
         ModulationSettings base = settingsService.effectiveSettings(ctx.user());
@@ -362,7 +372,7 @@ public class FullSimulationService {
             }
             planned.add(new PlannedLink(b.getId(), b.getAssetSymbol(), source, required, ov == null ? null : ov.baseAmount(),
                     ov == null ? null : ov.bagPercent(), ov == null ? null : ov.trendPresetId(), ov == null ? null : ov.rainbowUpId(),
-                    ov == null ? null : ov.rainbowDownId()));
+                    ov == null ? null : ov.rainbowDownId(), ov == null ? null : ov.minBuyUsd()));
         }
         if (planned.isEmpty() && errors.isEmpty()) {
             errors.put("links", "aucun lien actif sélectionné (affectation complète requise)");
@@ -652,7 +662,7 @@ public class FullSimulationService {
         MultiLinkReplayEngine.Costs costs = null;
         if (plan.withCosts()) {
             try {
-                costs = costsFactory.build(bindings, refAmount).costs();
+                costs = withMinBuy(costsFactory.build(bindings, refAmount).costs(), plan);
             } catch (RuntimeException e) {
                 log.warn("Simulateur complet : coûts non rejoués : {}", e.getMessage());
                 warnings.add("Coûts non rejoués (frais ou carnet indisponibles, aucun coût supposé) : " + e.getMessage());

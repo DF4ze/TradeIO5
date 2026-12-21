@@ -23,13 +23,20 @@ public final class FullSimulationDtos {
      * Surcharge d'un lien (tous champs facultatifs) : {@code enabled=false} l'écarte ; montant de base et bag remplacent ceux du lien ;
      * {@code trendPresetId} / {@code rainbowUpId} / {@code rainbowDownId} remplacent, pour cette simulation seulement, le preset
      * correspondant de l'Affectation du lien (preset de l'actif, visible de l'utilisateur ; nul = celui de l'Affectation).
+     * {@code minBuyUsd} : mise minimale du lien (&gt; 0) ; un achat en dessous est reporté (carry) ; nul = celle du lien.
      */
     public record LinkOverride(Long bindingId, Boolean enabled, Double baseAmount, Double bagPercent, Long trendPresetId,
-                               Long rainbowUpId, Long rainbowDownId) {
+                               Long rainbowUpId, Long rainbowDownId, Double minBuyUsd) {
+
+        /** Sans mise minimale surchargée. */
+        public LinkOverride(Long bindingId, Boolean enabled, Double baseAmount, Double bagPercent, Long trendPresetId,
+                            Long rainbowUpId, Long rainbowDownId) {
+            this(bindingId, enabled, baseAmount, bagPercent, trendPresetId, rainbowUpId, rainbowDownId, null);
+        }
 
         /** Sans surcharge de jeu de réglages. */
         public LinkOverride(Long bindingId, Boolean enabled, Double baseAmount, Double bagPercent) {
-            this(bindingId, enabled, baseAmount, bagPercent, null, null, null);
+            this(bindingId, enabled, baseAmount, bagPercent, null, null, null, null);
         }
     }
 
