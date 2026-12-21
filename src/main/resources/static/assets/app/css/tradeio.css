@@ -370,6 +370,9 @@ table.tbl td { padding: 8px; border-top: 1px solid var(--line); font-variant-num
 .scroll-x { overflow-x: auto; }
 table.tbl.xrecap th.num, table.tbl.xrecap td.num { text-align: right; }
 .xrecap__total { font-weight: 800; }
+.xrecap__pct { display: block; font-size: 11px; font-weight: 500; }
+table.tbl.xrecap tr.xrecap__head td { border-bottom-color: transparent; }
+table.tbl.xrecap tr.xrecap__sub td { font-size: 12px; opacity: .8; padding-top: 2px; }
 /* graphiques : bouton « A » (échelle automatique), coin bas droit sous l'échelle des prix */
 .autoscale { position: absolute; right: 4px; bottom: 4px; z-index: 5; width: 20px; height: 18px; padding: 0; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); color: var(--muted); font-family: inherit; font-size: 10px; font-weight: 700; line-height: 16px; cursor: pointer; opacity: .75; }
 .autoscale:hover, .autoscale:focus-visible { opacity: 1; color: var(--text); }

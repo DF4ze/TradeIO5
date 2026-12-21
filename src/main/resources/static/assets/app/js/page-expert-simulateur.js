@@ -171,19 +171,37 @@
     // ------------------------------------------------------------ récapitulatif : une colonne par actif, puis le total
     const RECAP_FMT = { $: (v) => F.usd(v, Math.abs(v) >= 1000 ? 0 : 2), '%': (v) => F.pct(v, 1), q: F.qty, px: F.price, j: (v) => F.num(v, 0) + ' j', '': (v) => F.num(v, 0) };
     const RECAP_SIGNED = ['pnl', 'fixedPnl', 'gain', 'gainPct', 'return', 'fixedReturn', 'returnOnBought'];
-    function recapCell(l, c, total) {
+    // lignes groupées discrètement (la 2e sous la 1re) ; % : part de l'actif dans le wallet (colonnes actif), évolution vs capital (Total)
+    const RECAP_GROUPS = [['final', 'finalCash'], ['fixedFinal', 'fixedFinalCash'], ['pnl', 'fixedPnl'], ['gain', 'gainPct'], ['return', 'fixedReturn']];
+    const RECAP_SUB = new Set(RECAP_GROUPS.map((g) => g[1]));
+    const RECAP_HEAD = new Set(RECAP_GROUPS.map((g) => g[0]));
+    function recapExtra(l, c, total, ctx) {
+      if (!c || c.value === null || c.value === undefined || !ctx.cap) return null;
+      const ref = l.key === 'final' ? ctx.fin : l.key === 'fixedFinal' ? ctx.fix : 0;
+      if (l.key !== 'final' && l.key !== 'fixedFinal') return null;
+      if (total) {
+        const p = (c.value / ctx.cap - 1) * 100;
+        return h('span', { class: 'xrecap__pct ' + TIO.sign(p) }, (p > 0 ? '▲ ' : p < 0 ? '▼ ' : '') + F.pct(p, 1));
+      }
+      return ref > 0 ? h('span', { class: 'xrecap__pct muted' }, F.pct(c.value / ref * 100, 1) + ' du wallet') : null;
+    }
+    function recapCell(l, c, total, ctx) {
       const has = c && c.value !== null && c.value !== undefined;
       const txt = c && c.text;
+      const extra = recapExtra(l, c, total, ctx);
       return h('td', { class: 'num' + (total ? ' xrecap__total' : '') + (has && RECAP_SIGNED.includes(l.key) ? ' ' + TIO.sign(c.value) : '') },
-        has ? (RECAP_FMT[l.unit] || ((v) => F.num(v, 2)))(c.value) + (txt ? ' · ' + txt : '') : (txt || F.dash));
+        has ? (RECAP_FMT[l.unit] || ((v) => F.num(v, 2)))(c.value) + (txt ? ' · ' + txt : '') : (txt || F.dash), extra);
     }
     function recapTable(res) {
       const assets = [...new Set(res.meta.links.map((l) => l.asset))];
       const trs = [];
       let theme = null;
+      const byKey = {}; (res.lines || []).forEach((l) => { byKey[l.key] = l; });
+      const ctx = { cap: byKey.capital && byKey.capital.value, fin: byKey.final && byKey.final.value, fix: byKey.fixedFinal && byKey.fixedFinal.value };
       (res.lines || []).forEach((l) => {
         if (l.theme !== theme) { theme = l.theme; trs.push(h('tr', { class: 'xrecap__theme' }, h('th', { colspan: assets.length + 2, scope: 'colgroup' }, theme))); }
-        trs.push(h('tr', null, h('td', { class: 'muted' }, l.label), assets.map((a) => recapCell(l, (l.assets || {})[a], false)), recapCell(l, l, true)));
+        trs.push(h('tr', { class: RECAP_SUB.has(l.key) ? 'xrecap__sub' : RECAP_HEAD.has(l.key) ? 'xrecap__head' : '' }, h('td', { class: 'muted' }, l.label),
+          assets.map((a) => recapCell(l, (l.assets || {})[a], false, ctx)), recapCell(l, l, true, ctx)));
       });
       return h('div', { class: 'scroll-x' }, h('table', { class: 'tbl xrecap' },
         h('thead', null, h('tr', null, h('th', null, ''), assets.map((a) => h('th', { class: 'num' }, a)), h('th', { class: 'num xrecap__total' }, 'Total'))),
