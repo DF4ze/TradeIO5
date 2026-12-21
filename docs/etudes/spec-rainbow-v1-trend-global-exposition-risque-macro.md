@@ -1,11 +1,11 @@
 ---
 statut: journal
-modifié_le: 2026-10-20
-empreinte: df6cc3ca98
+modifié_le: 2026-12-21
+empreinte: 9e2b1922df
 ---
 # Spec V1 — DCA Rainbow : bande d'exposition, puissance et biais, embrayage risque macro
 
-> **Mise à jour 2026-10-04** : le §1 (4 combos de bornes **%**) est **caduc** — le Rainbow est passé aux bornes ATR (`service/dca/atr`) et le paramétrage par trend est **Bull/Bear (2 jeux par actif, pas de Sideways)**. La question ouverte est le branchement d'une Trend (simple, ou double global/local) vers ces jeux : [`known-gaps/rainbow-dca-chantiers-ouverts.md`](../known-gaps/rainbow-dca-chantiers-ouverts.md) §2. Le §2 (bande d'exposition) et les §4 à §7 (puissance, biais, journal, onboarding, paramètres admin) sont un design validé par Clem le 2026-10-13, non implémenté ; le §3 (risque macro) reste une intention.
+> **Mise à jour 2026-10-04** : le §1 (4 combos de bornes **%**) est **caduc** — le Rainbow est passé aux bornes ATR (`service/dca/atr`) et le paramétrage par trend est **Bull/Bear (2 jeux par actif, pas de Sideways)**. La question ouverte est le branchement d'une Trend (simple, ou double global/local) vers ces jeux : [`known-gaps/rainbow-dca-chantiers-ouverts.md`](../known-gaps/rainbow-dca-chantiers-ouverts.md) §2. Le §2 (bande d'exposition) et les §4 à §7 (puissance, biais, journal, onboarding, paramètres admin) sont un design validé par Clem le 2026-10-13, implémenté (cf. même doc, §3) ; le §3 (risque macro) reste une intention.
 
 Date : 2026-09-25. Fait suite à [[tradeio5_rainbow_etude_2026-09-25_regime_exposition_risque]] et aux
 échanges du même jour avec Clem. Les décisions ci-dessous sont actées par Clem ; les points marqués

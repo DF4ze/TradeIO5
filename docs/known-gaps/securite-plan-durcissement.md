@@ -2,7 +2,7 @@
 statut: gap
 sujet: Plan de durcissement sécurité (actions ordonnées gain / effort), préalable à toute ouverture Internet
 modifié_le: 2026-12-19
-empreinte: 92348713aa
+empreinte: add9877f74
 ---
 # Sécurité — plan de durcissement
 
@@ -30,7 +30,7 @@ Palier B et part du palier C déployés (V47, `TRADEIO_JWT_SECRET` dans `/etc/tr
 3. `CalibrationController` absent en prod (`@Profile("!prod")`) : à rouvrir si `zone_view_v2.html` doit viser la prod.
 
 ## Palier C — reste à faire
-Déployé : limite de connexions, journal `SECURITY_AUDIT`, révocation, expiration MCP. Codé, **à déployer** : alerte admin au verrouillage, plafonds de débit (simulations 30/min, optimiseur 10/min, MCP 120/min par utilisateur, 429 au-delà), journal d'usage MCP. Config VPS déjà posée, active au prochain redémarrage : session 2 h (`jwtExpirationMs=7200000`, `jwt-renew-threshold-hours=1`).
+Déployé le 2026-12-19 : limite de connexions, journal `SECURITY_AUDIT`, révocation, expiration MCP, alerte admin au verrouillage, plafonds de débit (simulations 30/min, optimiseur 10/min, MCP 120/min par utilisateur), session 2 h.
 
 | # | Action | Effort | Gain | Blocage |
 |---|---|---|---|---|

@@ -1,8 +1,8 @@
 ---
 statut: index
 sujet: Table de routage de la documentation
-modifié_le: 2026-12-19
-empreinte: 49a4901248
+modifié_le: 2026-12-21
+empreinte: 46626a85b2
 ---
 # TradeIO-5 — Documentation
 
@@ -50,6 +50,7 @@ Table de routage : ne lire que la ligne utile. Hiérarchie de confiance : `decis
 | [`architecture/05-external-providers.md`](architecture/05-external-providers.md) | providers de données externes |
 | [`architecture/06-media-watch.md`](architecture/06-media-watch.md) | veille média YouTube |
 | [`architecture/07-security.md`](architecture/07-security.md) | auth, sécurité |
+| [`architecture/07a-security-cles.md`](architecture/07a-security-cles.md) | clés d'exchange (lecture, TRADE, paires générées) |
 | [`architecture/08-rainbow-live.md`](architecture/08-rainbow-live.md) | Rainbow live : affectations, run quotidien, presets, Trend→Rainbow |
 | [`architecture/08a-rainbow-entites.md`](architecture/08a-rainbow-entites.md) | schéma d'entités Rainbow live |
 | [`architecture/08b-rainbow-bindings-expert.md`](architecture/08b-rainbow-bindings-expert.md) | liens (bindings), disponibilité, presets Expert |

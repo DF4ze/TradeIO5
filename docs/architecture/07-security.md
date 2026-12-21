@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-12-19
-modifié_le: 2026-12-19
-empreinte: 7301089949
+modifié_le: 2026-12-21
+empreinte: 873379913d
 ---
 # Sécurité
 
@@ -19,7 +19,7 @@ Vérifié le : 2026-11-07 (`service/expert/ExpertAccessGuard`, `security/WebSecu
 
 `security/mcp/McpSecurityConfig` : chaîne dédiée à `/mcp/**` (`@Order(1)`), autorité unique `MCP_ACCESS` (jamais les rôles web), 401 + `WWW-Authenticate: Bearer` sinon. Ni cookie JWT ni `X-Api-Key` n'y donnent accès (`AuthTokenFilter` et `ApiKeyAuthFilter` s'écartent de `/mcp`) ; hors `/mcp` le token n'est lu par personne.
 
-- **Token** (`McpTokenService`, table `mcp_token`) : `tio_mcp_` + 32 octets aléatoires ; **seul le SHA-256 est stocké**, préfixe d'affichage, rendu une seule fois à la création, jamais journalisé. Pas d'expiration : révocation manuelle. 10 actifs au plus par utilisateur.
+- **Token** (`McpTokenService`, table `mcp_token`) : `tio_mcp_` + 32 octets aléatoires ; **seul le SHA-256 est stocké**, préfixe d'affichage, rendu une seule fois à la création, jamais journalisé. Expiration `tradeio.mcp.token-ttl-days` (90 j par défaut ; tokens antérieurs à V47 sans expiration) ; révocation manuelle possible. 10 actifs au plus par utilisateur.
 - Relu à chaque requête avec son utilisateur : révocation et désactivation du compte immédiates. « Dernier usage » écrit au plus toutes les `tradeio.mcp.last-used-throttle-minutes` (défaut 15).
 - API `/api/user/mcp-tokens` : ses propres tokens seulement (autre utilisateur ⇒ 404).
 
@@ -50,30 +50,9 @@ Vérifié le : 2026-11-07 (`service/expert/ExpertAccessGuard`, `security/WebSecu
 
 `ROLE_USER` / `ROLE_MODERATOR` / `ROLE_ADMIN` (Spring Security classique, `Role`/`RoleRepository`), plus `ROLE_API_AGENT` (jamais persisté en base, attribué uniquement par `ApiKeyAuthFilter` à la volée).
 
-## Clés d'exchange (lecture seule)
+## Clés d'exchange
 
-- Les connecteurs exchange (`KrakenApiClient`, `BinanceApiClient`, `OkxBalanceReader`, `OkxApiClient`) sont en **lecture seule** : aucune méthode d'ordre n'existe dans `service.connector` (test d'architecture `ConnectorNoOrderMethodTest`, qui échoue si une méthode `buy|sell|placeOrder|newOrder|createOrder|cancelOrder` apparaît). La vraie protection reste côté exchange : clé API **Read** pour les connecteurs de lecture, et **IP allowlistée** (IP publique du VPS).
-- `ApiCredential` porte `apiKey`, `secretKey` et `passphrase` (nullable ; exigée par OKX à chaque requête), chiffrés au repos pour les deux portées : `TRADE` par `TradeCredentialService` (`enc:v1:…`), `READ` de façon transparente par `ReadSecretConverter` (`encr:v1:…`, AES-256-GCM, même clé maître `TRADEIO_MASTER_KEY`, contexte authentifié distinct) — côté entité la valeur est en clair, les lecteurs existants ne changent pas. Écriture : valeur vide ou déjà chiffrée inchangée ; **mode strict par défaut** (`tradeio.security.secrets-strict=true`, posé par `ReadSecretCipherBinder`) : sans clé maître toute écriture d'un secret est refusée (`MasterKeyMissingException`, 409 côté admin), jamais de repli en clair, et le démarrage logue une ERREUR (binder, migrateur, `ApiCredentialInitializer` qui ne sème alors rien). `secrets-strict=false` (propriété des tests uniquement) rétablit l'écriture en clair. Lecture : une valeur illisible (autre clé, altérée) est renvoyée brute avec une alerte, sans exception. `ReadCredentialEncryptionMigrator` (`@Order(45)`, après les initializers) chiffre au démarrage les secrets READ encore en clair (idempotent, ignore les valeurs vides et les clés TRADE) et logue en ERREUR le nombre de credentials restés en clair (clé maître absente, ou TRADE/valeur illisible). Supervision : `GET /api/admin/credentials/encryption` (`{masterKeyLoaded, writesBlocked, plaintextCredentials}`, sans secret) et `POST /api/admin/credentials/encryption/migrate` (relance la migration). Ils sont exclus de `toString()` (`@ToString.Exclude`, idem `Wallet#credential` ; `ApiCredentialDTO#toString` masque clé et secret). Aucun secret n'est loggué ni mis dans un message d'exception.
-- Aucune clé n'est codée en dur dans les sources. Les clés d'OKlm sont semées par `ApiCredentialInitializer` depuis les propriétés gitignorées `tradeio.<binance|kraken>.apiKey|secretKey` et `tradeio.okx.read.apiKey|secretKey|passphrase` lues via `Environment` ; propriété absente => WARN, aucune credential, pas d'échec au démarrage. La clé OKX `TRADE` est semée de la même façon depuis `tradeio.okx.trade.apiKey|secretKey|passphrase`, **chiffrée** par `TradeCredentialService` (sans `TRADEIO_MASTER_KEY` : WARN, rien d'écrit) ; créée seulement si absente, la rotation passe par l'API admin.
-
-## Clés d'exchange TRADE (exécution réelle)
-
-- Portée `ApiCredential.scope = TRADE`, distincte de `READ` (unique par user, provider, portée). Côté exchange : droit **Trade au comptant uniquement** (spot), jamais Withdraw, IP de l'hôte allowlistée, passphrase (OKX seulement). Kraken : clé + secret sans passphrase ; droits « Create & modify orders » et « Cancel & close orders » uniquement, jamais « Withdraw funds » ; le nonce de chaque requête est strictement croissant par clé (`KrakenSignedRequests`). Clés System semées au démarrage depuis `tradeio.okx.trade.*` / `tradeio.kraken.trade.*` (jamais renseignées par le code). Les restrictions de conformité du compte (ex. paires USDT en EEA) s'appliquent quelle que soit la clé.
-- **Chiffrées au repos** (AES-256-GCM, `enc:v1:…`) par `SecretCipher` ; clé maître dans la variable d'environnement `TRADEIO_MASTER_KEY` du VPS (jamais en base, jamais dans Flyway, jamais en clair dans un log). Sans clé maître **dans le processus de l'app** (lancement / config IntelliJ, pas seulement le shell) : création impossible et résolution vide, aucun repli en clair. Une fois la credential créée en base, retirer `tradeio.okx.trade.*` des propriétés. Lecture uniquement via `TradeCredentialResolver` (copie détachée déchiffrée).
-- Clés READ saisies par l'utilisateur : `POST /api/credentials/read` (`ReadCredentialService`) : chiffrée, refusée sans clé maître (409), jamais renvoyée ; crée ou rattache le wallet de l'exchange (OKX, Kraken).
-- Création / rotation : par le propriétaire pour sa propre clé (`POST /api/credentials/trade`, `isAuthenticated`, utilisateur = connecté, aucun `userId` accepté) ou par l'admin (`POST /api/admin/execution/credentials`, ou `POST /api/admin/credentials` depuis la page Admin pour tout utilisateur y compris System, portée Trade ou Lecture) ; réponse sans secret ; aucun secret dans les logs, exceptions, DTO ni événements d'audit.
-- `ConnectorNoOrderMethodTest` inchangé : `service.connector` reste sans méthode d'ordre ; les ordres n'existent que dans `service.execution.exchange`, appelé par le seul `service.execution.run` (`ExecutionOrderArchitectureTest`). Le bean client d'ordres n'existe qu'en `LIVE` déverrouillé. Détail : [`14-execution-reelle.md`](14-execution-reelle.md).
-- Journal d'audit `admin_action_log` (append-only, lecture `ROLE_ADMIN` via `GET /api/admin/actions`) : actions admin d'exécution et saisies de credentials, charge utile filtrée des secrets ([`14-execution-reelle.md`](14-execution-reelle.md)).
-- Endpoints de pilotage (`/api/admin/execution/**`, `/api/admin/credentials`, `/api/admin/bindings`, `/api/admin/actions`, `/api/admin/catalog/**`, `/api/admin/execution/order-test/**`) : `ROLE_ADMIN` strict (test `ExecutionAdminSecurityTest`) ; interrupteur et confirmation du 1ᵉʳ ordre : propriétaire du binding seulement (autre user ⇒ 404).
-
-## Génération de paires de clés par utilisateur
-
-Providers dont l'auth repose sur une paire que l'utilisateur enregistre chez l'exchange (aujourd'hui Revolut X, Ed25519). Moteur générique : `ProviderKeyPairService` (`service/connector/keypair/`) + une implémentation de `ProviderKeyPairSupport` par provider (`RevolutXKeyPairSupport`). Ajouter un provider = un `@Component` implémentant `provider()`, `scopes()`, `algorithm()`/`keySize()`, `registrationHint()`, `verify(ApiCredential)` (et `fields(...)` si le mapping apiKey/secret/passphrase diffère).
-
-- **Flux** : `generate` ⇒ paire créée, privée chiffrée (`SecretCipher`, contexte `pendingKey:userId:provider:scope`) dans `provider_pending_key` (unique user/provider/portée, TTL 24 h, régénérer remplace la paire en attente), clé publique + empreinte SHA-256 renvoyées ; `promote(apiKey)` ⇒ `support.verify` (appel réel signé, hors transaction) puis stockage par `TradeCredentialService`/`ReadCredentialService`, paire en attente supprimée ; clé refusée ⇒ 400, exchange injoignable ⇒ 503, rien n'est promu ; `cancel` et `ProviderPendingKeyPurgeJob` (`tradeio.keypair.purge-interval-ms`, défaut 1 h) suppriment les paires non promues.
-- **Régénération / révocation** : régénérer = nouvelle paire + nouvelle promotion (la credential active n'est remplacée qu'à la promotion, aucune coupure) ; la révocation de l'ancienne clé se fait chez l'exchange.
-- **Secrets** : clé privée chiffrée au repos, jamais dans un DTO, un log, une exception ni le journal (`CREDENTIAL_STORED`, payload `event` = `KEY_GENERATED|KEY_PROMOTED|KEY_CANCELLED|KEY_REFUSED|KEY_UNVERIFIED` + empreinte) ; clé publique non conservée après promotion ; sans `TRADEIO_MASTER_KEY` ⇒ 409.
-- **Endpoints** (authentifié, utilisateur connecté) : cf. [`../api/rest-endpoints.md`](../api/rest-endpoints.md).
+Lecture seule, TRADE, génération de paires : [`07a-security-cles.md`](07a-security-cles.md).
 
 ## Adresse e-mail et vérification
 
@@ -120,7 +99,7 @@ Déployé le 2026-12-19 (reste à faire : [`securite-plan-durcissement`](../know
 - **Contrôleurs** : `ControllerPreAuthorizeArchitectureTest` impose `@PreAuthorize` (classe ou méthode) sauf liste blanche publique. `CalibrationController` : hors prod.
 - **CORS** : plus de `*` ; mêmes origines seulement.
 - **En-têtes** : `X-Frame-Options DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, CSP en rapport seul.
-- **Connexion** : `LoginAttemptService` (en mémoire) : 5 échecs/15 min par compte, 30 par IP (tunnel = 127.0.0.1 partagé) ; réponse identique ; journal `SECURITY_AUDIT`. Même limiteur pour les jetons MCP invalides (429). `SecurityAlertPublisher` notifie les admins (flux ADMIN, canaux selon leurs réglages dont Telegram) au verrouillage d'un compte ou d'une IP, une fois par sujet et par heure (codé, non déployé). Plafonds de débit par utilisateur (`RateLimitConfig`, 429) : simulations 30/min, optimiseur 10/min ; MCP 120/min avec journal `SECURITY_AUDIT MCP usage` (codé, non déployé).
+- **Connexion** : `LoginAttemptService` (en mémoire) : 5 échecs/15 min par compte, 30 par IP (tunnel = 127.0.0.1 partagé) ; réponse identique ; journal `SECURITY_AUDIT`. Même limiteur pour les jetons MCP invalides (429). `SecurityAlertPublisher` notifie les admins (flux ADMIN, canaux selon leurs réglages dont Telegram) au verrouillage d'un compte ou d'une IP, une fois par sujet et par heure. Plafonds de débit par utilisateur (`RateLimitConfig`, 429) : simulations 30/min, optimiseur 10/min ; MCP 120/min avec journal `SECURITY_AUDIT MCP usage`.
 
 ## Accès VPS des amis (tunnel SSH)
 

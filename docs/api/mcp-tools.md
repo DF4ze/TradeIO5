@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-12-16
-modifié_le: 2026-12-18
-empreinte: cf5a55ad6b
+modifié_le: 2026-12-19
+empreinte: b16d0ea264
 ---
 # Tools MCP exposés
 
