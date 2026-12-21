@@ -42,6 +42,9 @@ public class AuthTokenFilter extends OncePerRequestFilter {
     private long jwtRenewThresholdHours;
 
 
+    /** En-tête des rafraîchissements automatiques du front (pollers) : ils ne prolongent pas la session. */
+    static final String BACKGROUND_HEADER = "X-Tio-Background";
+
     /** {@code /mcp} a sa propre authentification : un cookie ne doit ni l'ouvrir ni remplacer l'identité du token. */
     @Override
     protected boolean shouldNotFilter(@NonNull HttpServletRequest request) {
@@ -69,7 +72,9 @@ public class AuthTokenFilter extends OncePerRequestFilter {
 		SecurityContextHolder.getContext().setAuthentication(authentication);
 
 		updateLastLoginIfStale(userDetails);
-		renewJwtIfNeeded(jwt, userDetails, response);
+		if (request.getHeader(BACKGROUND_HEADER) == null) {
+		    renewJwtIfNeeded(jwt, userDetails, response);
+		}
 	    }
 	} catch (Exception e) {
 	    log.error("Cannot set user authentication " + e.getMessage());

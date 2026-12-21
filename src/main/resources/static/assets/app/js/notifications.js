@@ -39,7 +39,9 @@
   };
   const api = async (method, url) => {
     if (DEMO) { return demoApi(method, url); }
-    const res = await fetch(url, { method, credentials: 'same-origin', headers: { Accept: 'application/json' } });
+    const headers = { Accept: 'application/json' };
+    if (url.endsWith('/unread-count')) { headers['X-Tio-Background'] = '1'; } // poller : ne prolonge pas la session
+    const res = await fetch(url, { method, credentials: 'same-origin', headers });
     if (!res.ok) { throw new Error('HTTP ' + res.status); }
     return res.status === 204 ? null : res.json();
   };

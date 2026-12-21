@@ -26,10 +26,10 @@
     document.dispatchEvent(new CustomEvent('tio:killswitch', { detail: { killSwitch } }));
   }
 
-  async function call(method, path, body) {
+  async function call(method, path, body, extra) {
     const res = await fetch(path, {
       method, credentials: 'same-origin',
-      headers: body === undefined ? { Accept: 'application/json' } : { Accept: 'application/json', 'Content-Type': 'application/json' },
+      headers: { Accept: 'application/json', ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...extra },
       body: body === undefined ? undefined : JSON.stringify(body)
     });
     if (!res.ok) { throw new Error('HTTP ' + res.status); }
@@ -37,7 +37,7 @@
   }
 
   async function refresh() {
-    try { apply((await call('GET', '/api/admin/execution/state')).killSwitch); }
+    try { apply((await call('GET', '/api/admin/execution/state', undefined, { 'X-Tio-Background': '1' })).killSwitch); }
     catch (e) { render('unknown', 'Kill switch : état inconnu', 'Lecture impossible'); }
   }
 

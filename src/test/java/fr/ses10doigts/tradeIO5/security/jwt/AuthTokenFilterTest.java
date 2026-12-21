@@ -149,6 +149,19 @@ class AuthTokenFilterTest {
     }
 
     @Test
+    @DisplayName("Requête d'un poller (X-Tio-Background) : cookie non réémis")
+    void doesNotRenewCookie_whenBackgroundRequest() throws Exception {
+        User user = User.builder().id(1L).username("alice").email("alice@test.com")
+                .lastLogin(Instant.now()).build();
+        mockValidJwtFor(user);
+        when(request.getHeader(AuthTokenFilter.BACKGROUND_HEADER)).thenReturn("1");
+
+        filter.doFilterInternal(request, response, filterChain);
+
+        verify(response, never()).addCookie(any());
+    }
+
+    @Test
     @DisplayName("JWT valide expirant dans > 12 h : cookie non réémis")
     void doesNotRenewCookie_whenFarFromExpiry() throws Exception {
         User user = User.builder().id(1L).username("alice").email("alice@test.com")

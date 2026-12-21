@@ -12,7 +12,7 @@
 
   async function refresh() {
     try {
-      const res = await fetch('/api/admin/doctor', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+      const res = await fetch('/api/admin/doctor', { credentials: 'same-origin', headers: { Accept: 'application/json', 'X-Tio-Background': '1' } });
       if (!res.ok) { return; }
       const r = await res.json();
       const n = r.menuCount != null ? r.menuCount : (r.activeCrit || 0) + (r.activeWarn || 0);

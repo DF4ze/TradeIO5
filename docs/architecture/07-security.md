@@ -38,7 +38,7 @@ Vérifié le : 2026-11-07 (`service/expert/ExpertAccessGuard`, `security/WebSecu
 
 ## Session
 
-**Cookie JWT glissant** : durée 24 h (`bezkoder.app.jwtExpirationMs`) ; `AuthTokenFilter` réémet le cookie quand il reste moins de `tradeio.auth.jwt-renew-threshold-hours` (défaut 12) de validité — tant que l'utilisateur navigue, il n'est pas déconnecté. Session absente/expirée : `AuthEntryPointJwt` redirige vers `/login` et logge en **DEBUG** (pas ERROR, pour ne pas ouvrir l'alarme Docteur `LOG_ERRORS`).
+**Cookie JWT glissant** : durée `bezkoder.app.jwtExpirationMs` (prod 2 h, dev 24 h) ; `AuthTokenFilter` réémet le cookie quand il reste moins de `tradeio.auth.jwt-renew-threshold-hours` (prod 2 = à chaque requête, défaut 12) de validité => en prod, déconnexion après 2 h d'inactivité. Les pollers du front (kill switch, compteurs d'alarmes et de notifications) envoient `X-Tio-Background` et ne prolongent pas la session : tout nouveau poller doit l'envoyer. Un nom de cookie par environnement (`bezkoder.app.jwtCookieName` : `tradeio`, `tradeio_dev`, `tradeio_recette`), les cookies n'étant pas isolés par port. Signature invalide ou token expiré : log **DEBUG**. Session absente/expirée : `AuthEntryPointJwt` redirige vers `/login` et logge en **DEBUG** (pas ERROR, pour ne pas ouvrir l'alarme Docteur `LOG_ERRORS`).
 
 `SessionCreationPolicy.STATELESS` — pas de session serveur, tout repose sur le cookie JWT ou la clé API à chaque requête. CSRF désactivé (cohérent avec l'authentification par cookie JWT + API key plutôt que par session/formulaire classique).
 
@@ -85,7 +85,7 @@ Vérifié le 2026-12-19 (lecture seule du VPS puis correctif MariaDB). Plan de d
 - **Compte applicatif** : TradeIO se connecte avec `klm31` (compte en hôte `%`, joignable seulement en local depuis le correctif). Il faut le conserver ; le restreindre à `localhost` est possible au prochain redémarrage de l'app.
 - **Dépendance systemd** : `tradeio.service` a `Requires=mariadb.service` ; arrêter ou redémarrer `mariadb` arrête TradeIO, qu'il faut alors relancer (démarrage ≈ 3 min avant l'écoute du port 9003).
 - **Pare-feu** : `ufw` actif et activé au démarrage. `deny incoming` par défaut ; autorisés : 22/tcp, interface `tailscale0`, bridges Docker `br-b73141905ffb` et `docker0` (DNS du conteneur `gluetun`), 41641/udp. `DEFAULT_FORWARD_POLICY=ACCEPT` (ne pas casser Docker). Sauvegarde des règles d'avant : `/root/iptables-avant-ufw-20261219.txt`. Retour arrière : `ufw disable`. VPS en LXC, nftables fonctionnel.
-- **Comptes / services** : `oklmoklm` (site ISPConfig) verrouillé (`usermod -L`) ; `avahi-daemon` désactivé (plus d'UDP 5353). Session web 2 h dans le fichier prod externe (sauvegarde `/root/application-prod.avant-session2h-20261219`).
+- **Comptes / services** : `oklmoklm` (site ISPConfig) verrouillé (`usermod -L`) ; `avahi-daemon` désactivé (plus d'UDP 5353). Session web : 2 h d'inactivité dans le fichier prod externe (sauvegarde `/root/application-prod.avant-session2h-20261219`).
 - **App** : fichier externe `/home/oklm/TradeIO/application-prod.properties` prioritaire (`server.port=9003`, `server.address=127.0.0.1`) ; accès par tunnel SSH. Le fichier prod embarqué du repo (gitignoré) est aligné : `server.port=9003`, `server.address=127.0.0.1`, statiques du classpath seuls.
 
 ## Durcissement code (palier B et C)
