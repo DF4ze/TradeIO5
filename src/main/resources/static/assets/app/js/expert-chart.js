@@ -771,7 +771,7 @@
       setForeign(assetUntil, walletUntil) {
         foreignPrims.forEach((x) => x.series.detachPrimitive(x.prim)); foreignPrims = [];
         if (!data) return;
-        const col = rgba(C.muted, 0.38);
+        const col = rgba(C.muted, 0.10);
         [[S.candle, price, assetUntil], [bag.series.value, bag, assetUntil], [pnl.series.total, pnl, assetUntil], [expo.series.total, expo, assetUntil],
           [wal.series.strategy, wal, walletUntil], [ddp.series.base, ddp, walletUntil]].forEach(([sr, pn, until]) => {
           if (!until) return;
