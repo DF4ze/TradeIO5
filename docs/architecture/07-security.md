@@ -2,7 +2,7 @@
 statut: courant
 vérifié_le: 2026-12-19
 modifié_le: 2026-12-21
-empreinte: 873379913d
+empreinte: ef161ab77c
 ---
 # Sécurité
 

@@ -132,6 +132,26 @@ class MultiLinkReplayEngineTest {
     }
 
     @Test
+    @DisplayName("DCA fixe sous le minimum de l'exchange : la mise est cumulée (carry) puis achetée")
+    void fixedDcaCarriesBelowExchangeMinimum() {
+        java.util.Map<String, OrderReplay.Quote> quotes = java.util.Map.of("BTC-USDC",
+                new OrderReplay.Quote(new java.math.BigDecimal("0.5"), java.math.BigDecimal.ZERO, java.math.BigDecimal.ZERO));
+        // costMin 5 USDC > base 1 USDC : sans carry, aucun achat DCA fixe
+        OrderReplay orders = new OrderReplay(new OrderReplay.Schedule(java.util.List.of(new fr.ses10doigts.tradeIO5.model.dto.execution.InstrumentInfo(
+                "BTC-USDC", "BTC", "USDC", new java.math.BigDecimal("0.00000001"), new java.math.BigDecimal("0.00000001"), new java.math.BigDecimal("0.01"),
+                new java.math.BigDecimal("5"), null)),
+                java.util.Set.of("USDC"), java.util.Set.of("EUR", "USDT"), quotes, Map.of(), java.util.List.of()),
+                new fr.ses10doigts.tradeIO5.service.market.instrument.FeeTest());
+        MultiLinkReplayEngine.Result r = MultiLinkReplayEngine.run(new MultiLinkReplayEngine.Input(List.of(link(1, "BTC", 1)), 1e9,
+                ModulationSettings.neutral(), LIMITS, Map.of(), Map.of(), Map.of(), Map.of(),
+                new MultiLinkReplayEngine.Costs(orders, Map.of(), Map.of())));
+        List<Double> spent = r.trades().stream().map(t -> -t.fixedCashDelta()).filter(v -> v > 0).toList();
+        assertFalse(spent.isEmpty());
+        assertTrue(spent.stream().allMatch(v -> v >= 5.0 - 1e-9));
+        assertTrue(r.walletDays().getLast().fixedQty().get("BTC") > 0);
+    }
+
+    @Test
     @DisplayName("Plafonds de drawdown : décisions et valeurs du rejeu identiques quelle que soit leur valeur")
     void drawdownCapsDoNotAffectReplay() {
         RainbowModulationControl tight = RainbowModulationControl.defaults(Instant.EPOCH, null);

@@ -7,8 +7,8 @@ groupe: Pages
 ordre: 11
 résumé: Trend, Rainbow, affectations et simulateur : comprendre et régler finement la stratégie.
 public: true
-modifié_le: 2026-12-18
-empreinte: 8415ea3a7e
+modifié_le: 2026-12-21
+empreinte: eb84f1a10c
 ---
 # Espace Expert
 

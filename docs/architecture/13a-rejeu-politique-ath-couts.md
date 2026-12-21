@@ -2,8 +2,8 @@
 statut: courant
 sujet: Rejeu — politique de modulation, plafond de mise ATH, coûts, timeline des épisodes
 vérifié_le: 2026-11-16
-modifié_le: 2026-11-16
-empreinte: 7542441f48
+modifié_le: 2026-12-21
+empreinte: 514b0ee7a2
 ---
 # Rejeu : politique de modulation, plafond ATH, coûts, épisodes
 
@@ -30,7 +30,7 @@ Mise d'un achat du signal = `base × facteur ATH × multiplicateur de zone` (jus
 `MultiLinkReplayEngine.Input.costs` (`Costs(OrderReplay, minBuyUsd par lien, route imposée par lien)`, nul = lots 1-2). Après la décision nominale de `SizingCore` (inchangée), `OrderReplay` (pur) calcule ce qui est **réellement exécuté** avec le même code que le plan d'ordres (`PathFinder#find` + `OrderCore`) sur un marché figé du jour (`FrozenLegMarketSource` : mid = prix USD base / prix USD cotation, bid/ask = mid ∓ demi-spread ; prix du jour = clôtures du rejeu, devise sans historique comme le BTC d'une route PAXG = prix actuel du barème, signalé). Barème (`OrderReplay.Schedule`) construit **avant** la boucle par `ReplayScheduleBuilder` (seule partie réseau) : frais = `TradingFeeService` (estimation, `warm`), spread / slippage = un carnet public actuel par instrument lu une fois, `lotSz` / `minSz` / `costMin` du catalogue. Avertissements : « frais actuels appliqués à toute la période », carnet actuel, frais périmés éventuels.
 - **Achat** : mise effective = base du jour + carry ; sous `minBuyUsd` du lien ⇒ `BELOW_MIN`, aucun débit, `carry_out` = mise effective ; plan bloqué (`NO_PATH`, `INSUFFICIENT_FUNDS_AFTER_FEES`, `NOT_TRADABLE_WITHOUT_FIAT`, `BELOW_MIN` exchange) ⇒ aucun débit, carry inchangé (sauf `BELOW_MIN`) ; achat passé ⇒ **cash débité = mise effective** (pas de sur-achat jusqu'au minimum), quantité obtenue = dernière jambe × (1 − frais), `carry_out` = 0. Route imposée du lien (`preferredRoute`) respectée ; jambes en séquence sur le net reçu, 2 jambes le même jour (pas de stock en transit). Carry par lien porté d'un jour au suivant, remis à zéro si le `base_amount` change.
 - **Vente** : quantité vendue ⌊⌋ au lot, produit net de frais ; créditée à la fin du jour (jamais le jour même), comme avant.
-- **DCA fixe de référence** : mêmes frais / minimum de l'exchange, sans carry. Exposition valorisée aux clôtures ; la position nette de frais alimente le lendemain.
+- **DCA fixe de référence** : mêmes frais / minimum de l'exchange, avec carry (mise sous le minimum cumulée jusqu'à pouvoir acheter, comme la stratégie). Exposition valorisée aux clôtures ; la position nette de frais alimente le lendemain.
 - **Sorties** (`Result.costDays`, `totalCostUsdc`, `fixedTotalCostUsdc`) : par jour et lien : outcome, mise effective, `carry_in` / `carry_out`, route, coût % et USDC, niveau Fee Test, cash et quantité échangés, frais cumulés ; la courbe du wallet est nette de frais.
 - **Parité** : `GET /api/expert/simulations/parity?withCosts=true` ajoute `ParityReport.costs` (valeurs finales nettes de frais, frais cumulés, comparaison aux plans d'ordres enregistrés `rainbow_live_order_plan_asset` : outcome, `carry_out`, coût % ; écart de coût classé « frais / carnets d'époque ≠ barème actuel »). Sans plan en base sur la période : note explicite, pas de comparaison. Frais ou carnet indisponibles : note, aucun coût supposé.
 

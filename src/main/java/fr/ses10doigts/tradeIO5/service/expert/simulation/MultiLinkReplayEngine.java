@@ -284,6 +284,7 @@ public final class MultiLinkReplayEngine {
         Map<Long, Double> lastBase = new HashMap<>();
         double totalCost = 0.0;
         double fixedCost = 0.0;
+        Map<Long, Double> fixedCarry = new HashMap<>(); // mise DCA fixe reportée tant qu'elle est sous le minimum
         Costs costs = in.costs();
         double maxStake = 0.0;
         double maxFinalStake = 0.0;
@@ -516,7 +517,7 @@ public final class MultiLinkReplayEngine {
                 }
             }
             cash += soldCash + cutSold;
-            // DCA fixe de référence : base de chaque lien sur ses barres actives, cash commun, tout-ou-rien, même ordre de service
+            // DCA fixe de référence : base de chaque lien sur ses barres actives, cash commun, tout-ou-rien, carry sous le minimum, même ordre de service
             for (Link link : links) {
                 LinkSignalReplay.Prepared p = prepared.get(link.slot().bindingId());
                 if (p != null && p.active() && fixedCash + EPSILON >= p.fixedBase()) {
@@ -526,10 +527,12 @@ public final class MultiLinkReplayEngine {
                         fixedQty.merge(link.slot().assetSymbol(), p.fixedBase() / p.price(), Double::sum);
                         t[3] = p.fixedBase() / p.price();
                         t[4] = -p.fixedBase();
-                    } else { // mêmes frais / minimum d'ordre que la stratégie, sans carry
+                    } else { // mêmes frais / minimum d'ordre que la stratégie, avec carry
                         OrderReplay.Executed fe = costs.orders().execute(new OrderReplay.Request(link.slot().assetSymbol(),
-                                RainbowLiveAction.BUY, p.fixedBase(), 0.0, 0.0, fixedCash, null,
+                                RainbowLiveAction.BUY, p.fixedBase(), 0.0,
+                                fixedCarry.getOrDefault(link.slot().bindingId(), 0.0), fixedCash, null,
                                 costs.preferredRoute().get(link.slot().bindingId()), closes));
+                        fixedCarry.put(link.slot().bindingId(), fe.carryOut()); // 0 si exécuté
                         if (fe.executed()) {
                             fixedCash += fe.cashDelta();
                             fixedQty.merge(link.slot().assetSymbol(), fe.qtyDelta(), Double::sum);
