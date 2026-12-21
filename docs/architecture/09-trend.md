@@ -1,12 +1,12 @@
 ---
 statut: courant
-vérifié_le: 2026-12-14
-modifié_le: 2026-12-14
+vérifié_le: 2026-12-22
+modifié_le: 2026-12-22
 empreinte: 7c45385c87
 ---
 # Trend unifié (`service/tree/trend`)
 
-Vérifié le : 2026-12-14 (`service/tree/trend/**`, `TrendConfirmationStrategy`, `RegressiveTrendStrategy`, `LinearRegressionIndicator`).
+Vérifié le : 2026-12-22 (`service/tree/trend/**`, `TrendConfirmationStrategy`, `RegressiveTrendStrategy`, `LinearRegressionIndicator`).
 
 ## Rôle
 
@@ -31,6 +31,16 @@ Calculateur pur, portage Java de la méthode « Mix » de `tools/pine/rainbow_tr
 - **Composition** : la régression UP/DOWN donne le régime ; en RANGE c'est le régime de la SMA. Le 1er des deux à changer de côté fait basculer (RANGE n'est pas un switch : la dernière direction décisive de la régression est mémorisée). Régime `null` avant `Params.warmup()` bougies (le sélecteur reste alors sur Bear).
 
 Sortie `Result` : `regime`, `regression`, `sma`, `source` (régression / SMA) par bougie. Utilisé par le rejeu comparatif (mode `TREND_MIX`) et par `RainbowTrendLiveService`.
+
+## Calculateurs en évaluation (Donchian, Supertrend, Efficiency Ratio)
+
+Calculateurs purs statiques, **non branchés** (ni Spring, ni `IndicatorType`, ni composition de la Trend). `computeTimeline` : entrée chronologique, sortie de même taille et causale, `null` avant la 1re valeur, `IllegalArgumentException` sur argument ou bougie invalide. Prix et distances en unités de prix.
+
+| Classe (`Snapshot`) | Appel | 1re valeur | Convention |
+|---|---|---|---|
+| `DonchianCalculator` (`upper, lower, middle, breakout, regime`) | `(candles, period)` | indice `period` | canal sur les `period` bougies précédentes ; cassure = clôture strictement hors canal ; `regime` = dernière cassure, `RANGE` avant |
+| `SupertrendCalculator` (`upperBand, lowerBand, activeBand, regime`) | `(candles, atr, multiplier)` | 1er ATR non NaN | ATR fourni (`RainbowAtrDataset#atr`) ; amorçage `DOWN`, bande active haute ; inversion sur clôture strictement au-delà de la bande |
+| `KaufmanEfficiencyRatioCalculator` (`efficiencyRatio, signedEfficiencyRatio, netChange, pathLength`) | `(candles, period)` | indice `period` | ER = abs(net) / chemin, signé = net / chemin ; fenêtre plate = 0 |
 
 ## Consommateurs
 
