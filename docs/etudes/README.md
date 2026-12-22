@@ -14,6 +14,19 @@ empreinte: 865ffec795
 | [`etude-accueil-widgets-dynamiques.md`](../archive/etudes/etude-accueil-widgets-dynamiques.md) | Étude — Accueil personnalisable (widgets dynamiques, tailles, catalogue, animation) |  |
 | [`etude-bascule-fiat-usdc.md`](etude-bascule-fiat-usdc.md) | Étude — Bascule automatique fiat → USDC (faisabilité) |  |
 | [`etude-bench-auto-trend-mix-nouvel-actif.md`](etude-bench-auto-trend-mix-nouvel-actif.md) | Étude — Bench automatique du Trend Mix sur un nouvel actif |  |
+| [`etude-timing-trend-externe.md`](etude-timing-trend-externe.md) | Datation des bascules Bull et Bear par actif, contrôle Coin Metrics et Yahoo | 2026-12-22 |
+| [`etude-confirmation-adaptative-trend.md`](etude-confirmation-adaptative-trend.md) | Confirmation adaptative et rôle de la SMA dans les bascules du Mix | 2026-12-22 |
+| [`etude-sma-bull-bear-meches.md`](etude-sma-bull-bear-meches.md) | SMA distinctes vers Bull et Bear et effet des mèches par actif | 2026-12-22 |
+| [`etude-alertes-meches-trend.md`](etude-alertes-meches-trend.md) | Mèches comme alertes et confirmation selon la force de la tendance | 2026-12-22 |
+| [`etude-force-avant-attaque.md`](etude-force-avant-attaque.md) | Force avant l'attaque, dégradation et pression de retournement | 2026-12-22 |
+| [`etude-fragilisation-trend-mix.md`](etude-fragilisation-trend-mix.md) | État de fragilisation du Trend Mix, avance, fausses alertes et mouvement restant | 2026-12-22 |
+| [`etude-rainbow-cout-economique-trend.md`](etude-rainbow-cout-economique-trend.md) | Rejeu Rainbow par actif et wallet, coût des fausses liquidations et force du signal | 2026-12-22 |
+| [`etude-rainbow-bande-atr-adaptative.md`](etude-rainbow-bande-atr-adaptative.md) | Bande ATR adaptative de Trend Mix, délai et coût des liquidations Rainbow | 2026-12-22 |
+| [`etude-rainbow-solidite-retour-bull.md`](etude-rainbow-solidite-retour-bull.md) | Solidité du retour Bull après liquidation, rachat Rainbow et coût par actif | 2026-12-22 |
+| [`etude-rainbow-confirmation-jeu-bull.md`](etude-rainbow-confirmation-jeu-bull.md) | Confirmation avant le changement de jeu Rainbow, rechutes et coût économique par actif | 2026-12-22 |
+| [`etude-rainbow-confirmation-risque-btc-sol.md`](etude-rainbow-confirmation-risque-btc-sol.md) | Confirmation de deux clôtures Bull prolongée sous pression sur BTC et rejeu SOL | 2026-12-22 |
+| [`etude-rainbow-candidat-fige-wallet-investi.md`](etude-rainbow-candidat-fige-wallet-investi.md) | Candidat Trend figé, wallet déjà investi et validation sur les clôtures suivantes | 2026-12-22 |
+| [`etude-types-presets-trend.md`](etude-types-presets-trend.md) | Types de presets Trend configurables, compatibilité et mise en service Rainbow | 2026-12-22 |
 | [`etude-chemin-achat-execution.md`](etude-chemin-achat-execution.md) | Étude — chemin d'achat via API (passerelle USDT), plan d'ordres, Fee Test, exécution réelle |  |
 | [`etude-console-admin-multi-users.md`](etude-console-admin-multi-users.md) | Étude — Console admin multi-utilisateurs (filtres + actions groupées) |  |
 | [`etude-dca-tool-mcp.md`](etude-dca-tool-mcp.md) | Étude — Tool MCP de suivi DCA (prix moyen, total investi, PnL) |  |

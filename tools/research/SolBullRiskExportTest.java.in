@@ -1,0 +1,62 @@
+package fr.ses10doigts.tradeIO5.service.dca.atr;
+
+import fr.ses10doigts.tradeIO5.service.tree.strategy.impl.RegressiveTrendStrategy;
+import fr.ses10doigts.tradeIO5.service.tree.trend.*;
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.io.PrintWriter;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.ZoneOffset;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+class SolBullRiskExportTest {
+    private static final Path ROOT = Path.of("target/rainbow-bull-risk");
+    private static double clip(double value) {
+        return Math.max(0, Math.min(1, value));
+    }
+
+    @Test
+    void export() throws IOException {
+        var data = RainbowAtrTrendBenchMain.load(ROOT.resolve("d1_SOL.csv"), "SOL");
+        var ds = RainbowAtrDataset.fromMarketData(data);
+        var mix = TrendMixCalculator.Params.defaults();
+        // Trend preset SOL 10 revision 2, local read-only snapshot.
+        var sol = new TrendMixCalculator.Params(20,40,80,400,.30,.10,8,50,5,3.4,false,false);
+        var atr = ds.atr(5);
+        var sma = ds.sma(100);
+        var original = TrendMixCalculator.compute(data, sma, atr, mix);
+        var live = TrendMixCalculator.compute(data, ds.sma(50), atr, sol);
+        var mapping = RainbowSetSelector.RangeMapping.KEEP_PREVIOUS;
+        var mixGame = RainbowSetSelector.select(original.regime(), mapping);
+        var solGame = RainbowSetSelector.select(live.regime(), mapping);
+        var er = KaufmanEfficiencyRatioCalculator.computeTimeline(data, 10);
+        var donchian = DonchianCalculator.computeTimeline(data, 20);
+        var fast = new TrendAnalyzer().analyzeTimeline(data,
+                RegressiveTrendStrategy.DEFAULT_SLOPE_SCALE_FACTOR,
+                RegressiveTrendStrategy.DEFAULT_WEIGHT_SHORT, RegressiveTrendStrategy.DEFAULT_WEIGHT_MEDIUM,
+                RegressiveTrendStrategy.DEFAULT_WEIGHT_LONG, RegressiveTrendStrategy.DEFAULT_ALIGNMENT_ENABLED);
+        int offset = data.size() - fast.size();
+        assertEquals(805,data.size());
+        try (var out = new PrintWriter(Files.newBufferedWriter(ROOT.resolve("sol-signals.csv")))) {
+            out.println("day,close,atr,sma,mixGame,solGame,force,risk");
+            for (int i=99; i<data.size(); i++) {
+                var day = data.get(i).getTimestamp().atZone(ZoneOffset.UTC).toLocalDate();
+                var direction = donchian.get(i).breakout();
+                double force = 0;
+                for (int j=Math.max(99,i-4); j<=i; j++) {
+                    force += (clip(original.score()[j]/.6) + clip((ds.close(j)-sma[j])/atr[j]/2.5)) / 2;
+                }
+                force /= Math.min(5,i-98);
+                double risk = .40*clip(-fast.get(i-offset).score()/.5)
+                        + .35*clip(-er.get(i).signedEfficiencyRatio()/.5)
+                        + (direction==TrendRegime.DOWN ? .25 : 0);
+                out.println(day+","+ds.close(i)+","+atr[i]+","+sma[i]+","
+                        +(mixGame[i]==RainbowAtrPresets.BULL?1:-1)+","+(solGame[i]==RainbowAtrPresets.BULL?1:-1)
+                        +","+force+","+risk);
+            }
+        }
+    }
+}

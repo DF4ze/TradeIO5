@@ -1,0 +1,111 @@
+    record Key(String asset, LocalDate day) {}
+    record BullInput(double close, double atr, double sma, double force, double risk) {}
+    record Attempt(long age, int bullDays, double rebound, double force, double risk, double percent, LocalDate signalDay) {
+        String csv() {
+            return age+","+bullDays+","+rebound+","+force+","+risk+","+percent+","+(signalDay==null?"":signalDay);
+        }
+    }
+
+    static final class Watch {
+        LocalDate exit, signal;
+        double low, targetPercent;
+        int bullDays;
+    }
+
+    static final Map<Key,BullInput> bull = new HashMap<>();
+    static final Map<String,String> rules = new HashMap<>();
+    static final Map<String,Watch> watches = new HashMap<>();
+    static final Map<Key,Attempt> attempts = new HashMap<>();
+    static boolean omitPurchase;
+    static PrintWriter buyCf;
+
+    static void loadBull() throws IOException {
+        for (String line : Files.readAllLines(ROOT.resolve("bull.csv"))) {
+            var p=line.split(",");
+            bull.put(new Key(p[0],LocalDate.parse(p[1])),new BullInput(n(p,2),n(p,3),n(p,4),n(p,5),n(p,6)));
+        }
+    }
+
+    static ReentryEngine.Result run(ReentryEngine.Input input) {
+        watches.clear();
+        attempts.clear();
+        return ReentryEngine.run(input);
+    }
+
+    static void observe(String asset, LinkSignalReplay.Prepared p, double quantityChange) {
+        if (p.demand().fullExit() && quantityChange < 0) {
+            Watch watch=watches.computeIfAbsent(asset,k->new Watch());
+            watch.exit=p.day();
+            watch.low=p.price();
+        }
+    }
+
+    static double clip(double value) {
+        return Math.max(0, Math.min(1, value));
+    }
+
+    static LiveDemand reentry(String asset, LinkSignalReplay.Prepared p, LiveDemand demand, double tradable) {
+        Key key=new Key(asset,p.day());
+        BullInput input=bull.get(key);
+        Watch watch=watches.computeIfAbsent(asset,k->new Watch());
+        if (!p.setName().equals("Bull")) {
+            watch.bullDays=0;
+            watch.signal=null;
+            if (watch.exit!=null) watch.low=Math.min(watch.low,input.close());
+            return demand;
+        }
+        watch.bullDays++;
+        if (watch.exit!=null) watch.low=Math.min(watch.low,input.close());
+        long age=watch.exit==null?-1:java.time.temporal.ChronoUnit.DAYS.between(watch.exit,p.day());
+        double rebound=age<0?0:(input.close()-watch.low)/input.atr();
+        String rule=rules.get(asset);
+        if (demand.buyCashPct()>0) {
+            watch.signal=p.day();
+            watch.targetPercent=demand.buyCashPct();
+        }
+        if (watch.signal==null) return demand;
+        if (age<0 || rule.equals("Reference")) {
+            if (demand.buyCashPct()>0) attempts.put(key,new Attempt(age,watch.bullDays,rebound,input.force(),input.risk(),demand.buyCashPct(),watch.signal));
+            watch.signal=null;
+            watch.exit=null;
+            return omit(key,demand);
+        }
+        if (rule.equals("None") || watch.bullDays>21) {
+            watch.signal=null;
+            watch.exit=null;
+            return demand.withSwitch(false,0);
+        }
+        int minAge=asset.equals("ETH")?30:10;
+        boolean ageOk=age>=minAge;
+        boolean strong=input.force()>=.30 && rebound>=1.5 && input.close()>input.sma();
+        boolean lowRisk=input.risk()<=.35;
+        boolean ready=switch(rule) {
+            case "Wait3" -> watch.bullDays>=3;
+            case "Wait7" -> watch.bullDays>=7;
+            case "Age" -> ageOk;
+            case "Strength" -> strong;
+            case "Risk" -> lowRisk;
+            case "Quality" -> strong && lowRisk;
+            case "Confirm", "Both" -> watch.bullDays>=3 && ageOk && strong && lowRisk;
+            case "Half", "Scale" -> true;
+            default -> throw new IllegalArgumentException(rule);
+        };
+        if (!ready || demand.sellQty(tradable)>0) return demand.withSwitch(false,0);
+        double factor=switch(rule) {
+            case "Half" -> .50;
+            case "Scale", "Both" -> .25+.75*(clip((double)age/minAge)+input.force()+clip(rebound/3)+1-input.risk())/4;
+            default -> 1;
+        };
+        double percent=watch.targetPercent*factor;
+        attempts.put(key,new Attempt(age,watch.bullDays,rebound,input.force(),input.risk(),percent,watch.signal));
+        watch.signal=null;
+        watch.exit=null;
+        return omit(key,demand.withSwitch(false,percent));
+    }
+
+    static LiveDemand omit(Key key, LiveDemand demand) {
+        if (omitPurchase && key.day().equals(omittedDay) && key.asset().equals(omittedAsset)) {
+            return new LiveDemand(0,demand.sellQtyOfTradable(),demand.close(),demand.baseAmount());
+        }
+        return demand;
+    }
