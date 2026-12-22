@@ -1,0 +1,2858 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/adaptive-comparison.csv",
+      "restore": "adaptive-comparison.csv",
+      "encoding": "identity",
+      "original_bytes": 9984,
+      "stored_bytes": 9984,
+      "sha256": "ce4bf3ea1c524b07460cef1ed6b8084288b0bb7ca60a2f6c81a2d5c1f1e8cde4"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/adaptive-decisions.csv",
+      "restore": "adaptive-decisions.csv",
+      "encoding": "identity",
+      "original_bytes": 1553355,
+      "stored_bytes": 1553355,
+      "sha256": "480adaf2ae3bdd681585ec153364797b02838902d6dc9a8ffd8bb0a0e1a64169"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/adaptive-pairs.csv",
+      "restore": "adaptive-pairs.csv",
+      "encoding": "identity",
+      "original_bytes": 7306,
+      "stored_bytes": 7306,
+      "sha256": "832732d0b57c20bb39717f1bf068972dd2ec6382a667b53f49bf6d4a6ee87c0c"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/adaptive-pivots.csv",
+      "restore": "adaptive-pivots.csv",
+      "encoding": "identity",
+      "original_bytes": 3111749,
+      "stored_bytes": 3111749,
+      "sha256": "9a1a2537a35bf3fb21a9d09b363e7710becd271a40f60ad321615735886b00d1"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/adaptive-scores.csv",
+      "restore": "adaptive-scores.csv",
+      "encoding": "identity",
+      "original_bytes": 58562,
+      "stored_bytes": 58562,
+      "sha256": "fa6c7359bac723a24d6094f914b378f18892c2968ec99f91a783f673f8a22f49"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/adaptive-summary.csv",
+      "restore": "adaptive-summary.csv",
+      "encoding": "identity",
+      "original_bytes": 114210,
+      "stored_bytes": 114210,
+      "sha256": "dd4cbee461666d01602ece26d1eb6f3f8802867459b7d42aeaee552c5a903234"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/bands-BTC.csv",
+      "restore": "bands-BTC.csv",
+      "encoding": "identity",
+      "original_bytes": 555242,
+      "stored_bytes": 555242,
+      "sha256": "8a2e29a11db76232160658aa06a610457242edbaec803cb62eb879b4ea18618c"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/bands-ETH.csv",
+      "restore": "bands-ETH.csv",
+      "encoding": "identity",
+      "original_bytes": 551090,
+      "stored_bytes": 551090,
+      "sha256": "b70f79b7ec884325f57aab9f248457ff47a4ccb595df0f963ce25f05509ee907"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/bands-PAXG.csv",
+      "restore": "bands-PAXG.csv",
+      "encoding": "identity",
+      "original_bytes": 361125,
+      "stored_bytes": 361125,
+      "sha256": "0590c38e3bdbdc4718a4effd3b4d5e95c133c233f157477753e7fd28431172d8"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/BTC-yahoo.json",
+      "restore": "BTC-yahoo.json",
+      "encoding": "identity",
+      "original_bytes": 108905,
+      "stored_bytes": 108905,
+      "sha256": "d3ab5a249cd1caea691b698a5087e29fe1417d7c10a63cbe0135c00b3f57d8b9"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/BTC.csv",
+      "restore": "BTC.csv",
+      "encoding": "identity",
+      "original_bytes": 371811,
+      "stored_bytes": 371811,
+      "sha256": "3e245f6ca2db5fdb7d28ccf3eb4086f2a8373e3268fd1f304b52388fe532081d"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/coinmetrics.csv",
+      "restore": "coinmetrics.csv",
+      "encoding": "identity",
+      "original_bytes": 396654,
+      "stored_bytes": 396654,
+      "sha256": "252d2d08cc14e3e92e5510df14ab83a6019ddd9bc4185dbcfea969d66575d7dd"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/decay-alerts.csv",
+      "restore": "decay-alerts.csv",
+      "encoding": "identity",
+      "original_bytes": 70989,
+      "stored_bytes": 70989,
+      "sha256": "9e7d3cc34f53111b471f74239d84e07dcd802f1d953ad56724c68f3e8d0e521d"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/decay-comparison.csv",
+      "restore": "decay-comparison.csv",
+      "encoding": "identity",
+      "original_bytes": 41157,
+      "stored_bytes": 41157,
+      "sha256": "2e76278a3cc6732c4bb9c6e5ee5443ace158831dbac192976dbb432be2f2c7d8"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/decay-early.csv",
+      "restore": "decay-early.csv",
+      "encoding": "identity",
+      "original_bytes": 14706,
+      "stored_bytes": 14706,
+      "sha256": "20d706e228fa5f183ec4c96a7976af6809877a1179604eb5019cff6d8f14d63e"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/decay-matched.csv",
+      "restore": "decay-matched.csv",
+      "encoding": "identity",
+      "original_bytes": 46614,
+      "stored_bytes": 46614,
+      "sha256": "862d0d3c90928fe8c3ad74f67febf8153170d1536595f8dbc3c61b62bccf89fe"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/decay-scores.csv",
+      "restore": "decay-scores.csv",
+      "encoding": "identity",
+      "original_bytes": 83960,
+      "stored_bytes": 83960,
+      "sha256": "bfb827c563cc5cdcd9c077c7cba23735961dfded9fdbe50be013c2f28dd0d0e9"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/decay-sensitivity.csv",
+      "restore": "decay-sensitivity.csv",
+      "encoding": "identity",
+      "original_bytes": 79043,
+      "stored_bytes": 79043,
+      "sha256": "3b55614fba7fa686e87ca094837a139c9ffaede4ce86b6b02554f84c6268bffe"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/dual-sma-comparison.csv",
+      "restore": "dual-sma-comparison.csv",
+      "encoding": "identity",
+      "original_bytes": 114857,
+      "stored_bytes": 114857,
+      "sha256": "0b691ab8e86b503b854a1c3bb99780a7acf03d55dbbae76b7b2c9a592a9e3985"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/dual-sma-grid.csv",
+      "restore": "dual-sma-grid.csv",
+      "encoding": "identity",
+      "original_bytes": 552241,
+      "stored_bytes": 552241,
+      "sha256": "e8b1cdea9f7defd467aa5360e94074bd0289a3a477d7ff2dac6244d17ee6da99"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/dual-sma-matched.csv",
+      "restore": "dual-sma-matched.csv",
+      "encoding": "identity",
+      "original_bytes": 13778,
+      "stored_bytes": 13778,
+      "sha256": "86347b72ae9ddba7853ee5eef5ba6d872d2d81c2af907af2bddc554af6206945"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/dual-sma-pivots.csv",
+      "restore": "dual-sma-pivots.csv",
+      "encoding": "identity",
+      "original_bytes": 693410,
+      "stored_bytes": 693410,
+      "sha256": "019d2a3a75cae79e83793a1621ea14663ac122db5c832ade027672288157f891"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/dual-sma-summary.csv",
+      "restore": "dual-sma-summary.csv",
+      "encoding": "identity",
+      "original_bytes": 24824,
+      "stored_bytes": 24824,
+      "sha256": "68d347f4d0840028b4f99121ff8b5f53e12c8c5e4a64962246bed313335966cf"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/dual-sma-wicks.csv",
+      "restore": "dual-sma-wicks.csv",
+      "encoding": "identity",
+      "original_bytes": 3534,
+      "stored_bytes": 3534,
+      "sha256": "2114db1ec045d7d1ed78741bd7628878b30692d9b87778c940a74da4e2b387fa"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/ETH-yahoo.json",
+      "restore": "ETH-yahoo.json",
+      "encoding": "identity",
+      "original_bytes": 108688,
+      "stored_bytes": 108688,
+      "sha256": "2ed36295b454a8195d8625d900a85dfede84625fa4b6d4a3d042b5b518994603"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/ETH.csv",
+      "restore": "ETH.csv",
+      "encoding": "identity",
+      "original_bytes": 366527,
+      "stored_bytes": 366527,
+      "sha256": "b0ab160a25ece6f4178be735695623fa805f6ee5fff5d3ee1c600c5b5616c8b4"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/fragility-alerts.csv",
+      "restore": "fragility-alerts.csv",
+      "encoding": "identity",
+      "original_bytes": 141901,
+      "stored_bytes": 141901,
+      "sha256": "378b6bd1f6a7260794d7e57b95808d36cd7caefeaae4fa97d44fef07c3b31a65"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/fragility-comparison.csv",
+      "restore": "fragility-comparison.csv",
+      "encoding": "identity",
+      "original_bytes": 7691,
+      "stored_bytes": 7691,
+      "sha256": "fa8c591d012bb2f340640d3e0eceea2a42827b0841fbbbfbf7dd0d011da057ab"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/fragility-pivots.csv",
+      "restore": "fragility-pivots.csv",
+      "encoding": "identity",
+      "original_bytes": 76301,
+      "stored_bytes": 76301,
+      "sha256": "90e9922f302e4a3d5f45161b8678fb9d6c1ab656d478a42bc9f98bacca7a5293"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/fragility-price.csv",
+      "restore": "fragility-price.csv",
+      "encoding": "identity",
+      "original_bytes": 146886,
+      "stored_bytes": 146886,
+      "sha256": "f2bbb47aaad7be66a862680f9269556d018907a38084bca40fe08a7017d66b9b"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/fragility-scores.csv",
+      "restore": "fragility-scores.csv",
+      "encoding": "identity",
+      "original_bytes": 41246,
+      "stored_bytes": 41246,
+      "sha256": "994c6081036e987285c4d63fda39813bc3d600d8ac7dc03cc5d6091053f945e0"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/fragility-sensitivity.csv",
+      "restore": "fragility-sensitivity.csv",
+      "encoding": "identity",
+      "original_bytes": 29959,
+      "stored_bytes": 29959,
+      "sha256": "4795e21052aa7d6ef78d2559c3251e4fd9e5ac66010ce4ed69ee5c5ec078d8b2"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/fragility-states.csv",
+      "restore": "fragility-states.csv",
+      "encoding": "identity",
+      "original_bytes": 786378,
+      "stored_bytes": 786378,
+      "sha256": "26eb24c7f79c66124be1bcc87abc84ff108a5f5a823d8dde6918d1730cf45957"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/mix-inputs-BTC.csv",
+      "restore": "mix-inputs-BTC.csv",
+      "encoding": "identity",
+      "original_bytes": 724999,
+      "stored_bytes": 724999,
+      "sha256": "b794fa91dadaf179bb6b0459699109fd8972a7d4c62ce4496db0e40ec35c4ab0"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/mix-inputs-ETH.csv",
+      "restore": "mix-inputs-ETH.csv",
+      "encoding": "identity",
+      "original_bytes": 725185,
+      "stored_bytes": 725185,
+      "sha256": "e4b7ae815ddb5242d662b9c3adbd177ebf8501f06b0ef4dbc6ede5d33bf697c8"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/mix-inputs-PAXG.csv",
+      "restore": "mix-inputs-PAXG.csv",
+      "encoding": "identity",
+      "original_bytes": 478505,
+      "stored_bytes": 478505,
+      "sha256": "a4322898b841bed392813edcb054314118f7547e6d95cfbd0e3075db9a3e6f59"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/PAXG-yahoo.json",
+      "restore": "PAXG-yahoo.json",
+      "encoding": "identity",
+      "original_bytes": 86016,
+      "stored_bytes": 86016,
+      "sha256": "457f2709974761f1d140fd2a559bbdb532969d6714374c2b0d6831193512e09f"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/PAXG.csv",
+      "restore": "PAXG.csv",
+      "encoding": "identity",
+      "original_bytes": 360774,
+      "stored_bytes": 360774,
+      "sha256": "f857e329a83027990bea6daa6d3158adf1c6b1dd4a4585799a90793024b715c4"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/pivots.csv",
+      "restore": "pivots.csv",
+      "encoding": "identity",
+      "original_bytes": 1227205,
+      "stored_bytes": 1227205,
+      "sha256": "b0a5756fb2626fc42b8bb43b97094f86abdeefaf54df73331140f1d2ad9a4e1a"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/selection.csv",
+      "restore": "selection.csv",
+      "encoding": "identity",
+      "original_bytes": 24400,
+      "stored_bytes": 24400,
+      "sha256": "ccfdf6a2d2fea11b438fe1ed42d23cb6a19a140466acfd944add77ee1d89ace2"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/sma-comparison.csv",
+      "restore": "sma-comparison.csv",
+      "encoding": "identity",
+      "original_bytes": 11649,
+      "stored_bytes": 11649,
+      "sha256": "b5bc33aa3275ddac2af527b2b1e9506fe02035ad84809e31f21f0575bfd339f2"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/sma-decisions.csv",
+      "restore": "sma-decisions.csv",
+      "encoding": "identity",
+      "original_bytes": 2919674,
+      "stored_bytes": 2919674,
+      "sha256": "e1be14a7d6817d2acd6d662001decc1ef8cd8357eac79928303beebc4ad5cfb5"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/sma-length-comparison.csv",
+      "restore": "sma-length-comparison.csv",
+      "encoding": "identity",
+      "original_bytes": 10066,
+      "stored_bytes": 10066,
+      "sha256": "cca28e6ffa3c414acc49e7bd6560d5772f9c0a1e056869fd49e26ee32f236a4e"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/sma-length-decisions.csv",
+      "restore": "sma-length-decisions.csv",
+      "encoding": "identity",
+      "original_bytes": 2773904,
+      "stored_bytes": 2773904,
+      "sha256": "00f69e4d37bfdacf252ded1dbf2b8da51b9fd2fda9e0a93ca20d608046b9ea1c"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/sma-length-pairs.csv",
+      "restore": "sma-length-pairs.csv",
+      "encoding": "identity",
+      "original_bytes": 7728,
+      "stored_bytes": 7728,
+      "sha256": "d4ecb1989073f923c892f21a6cdb03c5a697fab900f8f489c2553bf1937a2c9e"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/sma-length-pivots.csv",
+      "restore": "sma-length-pivots.csv",
+      "encoding": "identity",
+      "original_bytes": 1315637,
+      "stored_bytes": 1315637,
+      "sha256": "32880f13282ebe278642651741b03e7c1c2fcae05b27c8b187293929ef7bb05e"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/sma-length-scores.csv",
+      "restore": "sma-length-scores.csv",
+      "encoding": "identity",
+      "original_bytes": 67514,
+      "stored_bytes": 67514,
+      "sha256": "28c61ae61ed8508798c0309050e87b0eb6c76607a578c4918cf74793b05323bd"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/sma-length-summary.csv",
+      "restore": "sma-length-summary.csv",
+      "encoding": "identity",
+      "original_bytes": 65195,
+      "stored_bytes": 65195,
+      "sha256": "6d2f8cf4311e39ed8800791e70b8c4233135a86fc603e749fda6d5b13543b669"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/sma-pairs.csv",
+      "restore": "sma-pairs.csv",
+      "encoding": "identity",
+      "original_bytes": 7576,
+      "stored_bytes": 7576,
+      "sha256": "a6a06fb197c311ebaadfb4001f06bc7356209f69f5d89a35e47ae5471c9f4884"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/sma-pivots.csv",
+      "restore": "sma-pivots.csv",
+      "encoding": "identity",
+      "original_bytes": 862504,
+      "stored_bytes": 862504,
+      "sha256": "c5bfaad72a0bf2277d8769a4a4572f235e409daa9715353ff6c22eec9fd19acf"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/sma-scores.csv",
+      "restore": "sma-scores.csv",
+      "encoding": "identity",
+      "original_bytes": 44459,
+      "stored_bytes": 44459,
+      "sha256": "c23d5d65547b52da8c7af6d05dcec61146dc4031965224d6f9c29f350ada26b5"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/sma-summary.csv",
+      "restore": "sma-summary.csv",
+      "encoding": "identity",
+      "original_bytes": 42886,
+      "stored_bytes": 42886,
+      "sha256": "850fc4d1fc1e3b703c9089e77842564832b592f12474fde0cc099b712ca1e760"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/sources.csv",
+      "restore": "sources.csv",
+      "encoding": "identity",
+      "original_bytes": 659,
+      "stored_bytes": 659,
+      "sha256": "5420e79bec1152f87bab8c79fa7d6e7e174c0c97f75f987fe5fc8279012fe457"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/summary.csv",
+      "restore": "summary.csv",
+      "encoding": "identity",
+      "original_bytes": 44921,
+      "stored_bytes": 44921,
+      "sha256": "971f9704776dbfe0b0ba0567f868daa4e69a61d2a59a662df7570df9d58412ce"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/wick-alert-alerts.csv",
+      "restore": "wick-alert-alerts.csv",
+      "encoding": "identity",
+      "original_bytes": 46028,
+      "stored_bytes": 46028,
+      "sha256": "fc3e30dedf3e7391c27bf7afcc49e2c5f3ea1827c0edd7fb94a76f17e4eb7b93"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/wick-alert-comparison.csv",
+      "restore": "wick-alert-comparison.csv",
+      "encoding": "identity",
+      "original_bytes": 26231,
+      "stored_bytes": 26231,
+      "sha256": "eded8e7daad671cbdddd059155bf2b2d44354cc4cc589bb088b275aee0b172f9"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/wick-alert-matched.csv",
+      "restore": "wick-alert-matched.csv",
+      "encoding": "identity",
+      "original_bytes": 30236,
+      "stored_bytes": 30236,
+      "sha256": "7a21e99727643fc9ceb80cc1f9dc905c8b3a9ebed0a31346cc2756e2244daf1d"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/wick-alert-scores.csv",
+      "restore": "wick-alert-scores.csv",
+      "encoding": "identity",
+      "original_bytes": 60357,
+      "stored_bytes": 60357,
+      "sha256": "e26aa93006dac4544a6ab6d550c31144a3c0620dce2d06996f575d552c58bb43"
+    },
+    {
+      "group": "trend-timing",
+      "path": "runs/trend-timing/wick-alert-sensitivity.csv",
+      "restore": "wick-alert-sensitivity.csv",
+      "encoding": "identity",
+      "original_bytes": 48502,
+      "stored_bytes": 48502,
+      "sha256": "87de35922d31c5a81fc779a323c9fc6dd07664c6b0f40904f338b994c93da700"
+    },
+    {
+      "group": "rainbow-bands",
+      "path": "runs/rainbow-bands/all-exits.csv",
+      "restore": "all-exits.csv",
+      "encoding": "identity",
+      "original_bytes": 560422,
+      "stored_bytes": 560422,
+      "sha256": "4b3309ff71dce14c31157a0bb634cb9d973cf8d4e6e473aa888e3d9295e88a64"
+    },
+    {
+      "group": "rainbow-bands",
+      "path": "runs/rainbow-bands/all-runs.csv",
+      "restore": "all-runs.csv",
+      "encoding": "identity",
+      "original_bytes": 216452,
+      "stored_bytes": 216452,
+      "sha256": "06085a7e4aed12f2e22bd534ccb111e81914c674919221dc7f638dda89873b6c"
+    },
+    {
+      "group": "rainbow-bands",
+      "path": "runs/rainbow-bands/bandes-journalieres.csv.zst",
+      "restore": "bandes-journalieres.csv",
+      "encoding": "zstd",
+      "original_bytes": 10461932,
+      "stored_bytes": 942238,
+      "sha256": "a46db6b3b09ba1a8e44c860e5470f3376f6eef5bf913233f0f22f2c06a5bd2b5"
+    },
+    {
+      "group": "rainbow-bands",
+      "path": "runs/rainbow-bands/bands.csv.zst",
+      "restore": "bands.csv",
+      "encoding": "zstd",
+      "original_bytes": 10599933,
+      "stored_bytes": 942894,
+      "sha256": "be70f3d8dd977babff6db9700b90c080848e450f9cc2c01a22d77ccdaf6616c2"
+    },
+    {
+      "group": "rainbow-bands",
+      "path": "runs/rainbow-bands/checks-result-cf.csv.zst",
+      "restore": "checks-result-cf.csv",
+      "encoding": "zstd",
+      "original_bytes": 4368213,
+      "stored_bytes": 468429,
+      "sha256": "7c46690e79abee711987da09821ab287e5fdd592868c6c420692cc9165d00273"
+    },
+    {
+      "group": "rainbow-bands",
+      "path": "runs/rainbow-bands/checks-result.csv.zst",
+      "restore": "checks-result.csv",
+      "encoding": "zstd",
+      "original_bytes": 156134676,
+      "stored_bytes": 13615039,
+      "sha256": "d239c620b3804192afb738a7648d703034930929dd100b496d157e3ff4092c9d"
+    },
+    {
+      "group": "rainbow-bands",
+      "path": "runs/rainbow-bands/checks.csv",
+      "restore": "checks.csv",
+      "encoding": "identity",
+      "original_bytes": 21782,
+      "stored_bytes": 21782,
+      "sha256": "aa69a3904c1294a12e8815c688b8eccc1125fa345e5758faac6296f6b441fff8"
+    },
+    {
+      "group": "rainbow-bands",
+      "path": "runs/rainbow-bands/dates-result-cf.csv",
+      "restore": "dates-result-cf.csv",
+      "encoding": "identity",
+      "original_bytes": 927864,
+      "stored_bytes": 927864,
+      "sha256": "6bdd027f651be2fccff00e365c016b4d2928dbae9b38f0e05de09292610110d9"
+    },
+    {
+      "group": "rainbow-bands",
+      "path": "runs/rainbow-bands/dates-result-events.csv",
+      "restore": "dates-result-events.csv",
+      "encoding": "identity",
+      "original_bytes": 330663,
+      "stored_bytes": 330663,
+      "sha256": "8ab927d6d62392b3362a52348945c405393db48267b7864bfba41cd0ac75e1fe"
+    },
+    {
+      "group": "rainbow-bands",
+      "path": "runs/rainbow-bands/dates-result-results.csv",
+      "restore": "dates-result-results.csv",
+      "encoding": "identity",
+      "original_bytes": 48147,
+      "stored_bytes": 48147,
+      "sha256": "32dc0b25ca0c00e3b7d2c3b240c0b4b1997410594ab7ce7c5f132f2e9a157aa9"
+    },
+    {
+      "group": "rainbow-bands",
+      "path": "runs/rainbow-bands/dates-result-summary.csv",
+      "restore": "dates-result-summary.csv",
+      "encoding": "identity",
+      "original_bytes": 38159,
+      "stored_bytes": 38159,
+      "sha256": "6b766c1faf364393d9a3de2211f74530f3ace1b5bc501f6d123d60f41f052e97"
+    },
+    {
+      "group": "rainbow-bands",
+      "path": "runs/rainbow-bands/dates-result.csv.zst",
+      "restore": "dates-result.csv",
+      "encoding": "zstd",
+      "original_bytes": 77505172,
+      "stored_bytes": 5736424,
+      "sha256": "5d8435d94a95020a9be0e6765e5e6f972c4ff2c5664f1cad849d8444bb3fab3a"
+    },
+    {
+      "group": "rainbow-bands",
+      "path": "runs/rainbow-bands/dates.csv",
+      "restore": "dates.csv",
+      "encoding": "identity",
+      "original_bytes": 11224,
+      "stored_bytes": 11224,
+      "sha256": "e1e54b6cb5a4ed83db9afc2b2cd4f019a72f03d29479c7525b0e26b70ea800f3"
+    },
+    {
+      "group": "rainbow-bands",
+      "path": "runs/rainbow-bands/detail-cf.csv.zst",
+      "restore": "detail-cf.csv",
+      "encoding": "zstd",
+      "original_bytes": 16311465,
+      "stored_bytes": 2004451,
+      "sha256": "4d06c696244e28fc9db08a5e98220880be44b7147007139b7c9962f9abe14f90"
+    },
+    {
+      "group": "rainbow-bands",
+      "path": "runs/rainbow-bands/detail-events.csv",
+      "restore": "detail-events.csv",
+      "encoding": "identity",
+      "original_bytes": 266146,
+      "stored_bytes": 266146,
+      "sha256": "7c863f3276451fee86a8f37f083f691325b4a0c6b2271161fe7ad7a2dd8cf964"
+    },
+    {
+      "group": "rainbow-bands",
+      "path": "runs/rainbow-bands/detail-results.csv",
+      "restore": "detail-results.csv",
+      "encoding": "identity",
+      "original_bytes": 38936,
+      "stored_bytes": 38936,
+      "sha256": "d1f128f1d9eba00cb77b3ef82f175f30f49cee2ebd606a8a29cc87d31ffb8f51"
+    },
+    {
+      "group": "rainbow-bands",
+      "path": "runs/rainbow-bands/detail-summary.csv",
+      "restore": "detail-summary.csv",
+      "encoding": "identity",
+      "original_bytes": 24954,
+      "stored_bytes": 24954,
+      "sha256": "7483b5c0e91259a7c59e6cba0141c0dedffbd180a7c71b003c6de16d5e8164ce"
+    },
+    {
+      "group": "rainbow-bands",
+      "path": "runs/rainbow-bands/detail.csv.zst",
+      "restore": "detail.csv",
+      "encoding": "zstd",
+      "original_bytes": 39217804,
+      "stored_bytes": 3428159,
+      "sha256": "373facce3d96e112dab3445c44700d1aac162dbb21871e5628775add8fa38edd"
+    },
+    {
+      "group": "rainbow-bands",
+      "path": "runs/rainbow-bands/jobs.csv",
+      "restore": "jobs.csv",
+      "encoding": "identity",
+      "original_bytes": 6996,
+      "stored_bytes": 6996,
+      "sha256": "8ce7f4c37d3f2f748abba59e972c21b63929b90f6b452bc1b2d6defc160fe52d"
+    },
+    {
+      "group": "rainbow-bands",
+      "path": "runs/rainbow-bands/long-cf.csv",
+      "restore": "long-cf.csv",
+      "encoding": "identity",
+      "original_bytes": 2047897,
+      "stored_bytes": 2047897,
+      "sha256": "8a3bce73a54f4d32a8831ff83454a3af0e4941284d98e76c3460b07863d65fb1"
+    },
+    {
+      "group": "rainbow-bands",
+      "path": "runs/rainbow-bands/long-events.csv",
+      "restore": "long-events.csv",
+      "encoding": "identity",
+      "original_bytes": 641026,
+      "stored_bytes": 641026,
+      "sha256": "1bd45b065bdd24b241d5192615bae04432f55f28f03583ddcfda57093e356d82"
+    },
+    {
+      "group": "rainbow-bands",
+      "path": "runs/rainbow-bands/long-results.csv",
+      "restore": "long-results.csv",
+      "encoding": "identity",
+      "original_bytes": 95078,
+      "stored_bytes": 95078,
+      "sha256": "147c508b40ad278c3b9e17aa72e7d913dd54ad23ad9a0f6a592f41c6e6f29c29"
+    },
+    {
+      "group": "rainbow-bands",
+      "path": "runs/rainbow-bands/long-summary.csv",
+      "restore": "long-summary.csv",
+      "encoding": "identity",
+      "original_bytes": 75334,
+      "stored_bytes": 75334,
+      "sha256": "393c386899f4a9022b93da7121bf6bcbdfb4466b52a8183f3e8900d2ca49e4f3"
+    },
+    {
+      "group": "rainbow-bands",
+      "path": "runs/rainbow-bands/long.csv.zst",
+      "restore": "long.csv",
+      "encoding": "zstd",
+      "original_bytes": 151093596,
+      "stored_bytes": 13607576,
+      "sha256": "c0996b69f30f91ba1cf35215f38fcad14e150152c1aabcf72008e7b7829f612d"
+    },
+    {
+      "group": "rainbow-bands",
+      "path": "runs/rainbow-bands/presets.csv",
+      "restore": "presets.csv",
+      "encoding": "identity",
+      "original_bytes": 1516,
+      "stored_bytes": 1516,
+      "sha256": "acc532fb6ff4e0f521ee8385933dfde479a4397df48c239fc4cd30d79ea622fd"
+    },
+    {
+      "group": "rainbow-bands",
+      "path": "runs/rainbow-bands/rebuy-result-cf.csv.zst",
+      "restore": "rebuy-result-cf.csv",
+      "encoding": "zstd",
+      "original_bytes": 12912711,
+      "stored_bytes": 1673384,
+      "sha256": "a29df75166b22406104a2786df4e20b35452d5d5941ae99b9174c0239229e53e"
+    },
+    {
+      "group": "rainbow-bands",
+      "path": "runs/rainbow-bands/rebuy-result-events.csv",
+      "restore": "rebuy-result-events.csv",
+      "encoding": "identity",
+      "original_bytes": 208942,
+      "stored_bytes": 208942,
+      "sha256": "bb003911d984e3626cd51e59ea3f2693681a1c586375f7a6a9a434a4ac95e67f"
+    },
+    {
+      "group": "rainbow-bands",
+      "path": "runs/rainbow-bands/rebuy-result-results.csv",
+      "restore": "rebuy-result-results.csv",
+      "encoding": "identity",
+      "original_bytes": 32079,
+      "stored_bytes": 32079,
+      "sha256": "c34b4d194242e492ae14c7d13e4347e99c422fd156601e971401894c2c4d243b"
+    },
+    {
+      "group": "rainbow-bands",
+      "path": "runs/rainbow-bands/rebuy-result-summary.csv",
+      "restore": "rebuy-result-summary.csv",
+      "encoding": "identity",
+      "original_bytes": 20740,
+      "stored_bytes": 20740,
+      "sha256": "4f323d656a45c2a50c23c2ee1862e1f707fb67e9d9923e45c1be652694010e44"
+    },
+    {
+      "group": "rainbow-bands",
+      "path": "runs/rainbow-bands/rebuy-result.csv.zst",
+      "restore": "rebuy-result.csv",
+      "encoding": "zstd",
+      "original_bytes": 32544485,
+      "stored_bytes": 2674460,
+      "sha256": "8bd4f71e4a0bad91f70d74137f3edcbf4a504ce65da0a39ccdd805fecf48d08f"
+    },
+    {
+      "group": "rainbow-bands",
+      "path": "runs/rainbow-bands/rebuy.csv",
+      "restore": "rebuy.csv",
+      "encoding": "identity",
+      "original_bytes": 6046,
+      "stored_bytes": 6046,
+      "sha256": "65c8ac7f636de04c940f70cba97d7a4402e9d6e481a4b2f7fd1942a65eeac129"
+    },
+    {
+      "group": "rainbow-bands",
+      "path": "runs/rainbow-bands/short-cf.csv",
+      "restore": "short-cf.csv",
+      "encoding": "identity",
+      "original_bytes": 2320405,
+      "stored_bytes": 2320405,
+      "sha256": "a4b06c506f79eb396efff1305e00805e12637bd3b7ae73e2c3e3e4045bf7e1d8"
+    },
+    {
+      "group": "rainbow-bands",
+      "path": "runs/rainbow-bands/short-events.csv",
+      "restore": "short-events.csv",
+      "encoding": "identity",
+      "original_bytes": 37781,
+      "stored_bytes": 37781,
+      "sha256": "a9e6895171f87d7469e564239a3ec8ef564723a85f480c0da77553b609bc1da8"
+    },
+    {
+      "group": "rainbow-bands",
+      "path": "runs/rainbow-bands/short-results.csv",
+      "restore": "short-results.csv",
+      "encoding": "identity",
+      "original_bytes": 3872,
+      "stored_bytes": 3872,
+      "sha256": "1a9048e8fc35cc7275b195481936b3cb0b3b424570574448bae06daf99ba4251"
+    },
+    {
+      "group": "rainbow-bands",
+      "path": "runs/rainbow-bands/short-summary.csv",
+      "restore": "short-summary.csv",
+      "encoding": "identity",
+      "original_bytes": 2381,
+      "stored_bytes": 2381,
+      "sha256": "b3999e70fbfe1f8b06fd801e73b2711ff831c869ce9c58d0bfc3766445354b0b"
+    },
+    {
+      "group": "rainbow-bands",
+      "path": "runs/rainbow-bands/short.csv.zst",
+      "restore": "short.csv",
+      "encoding": "zstd",
+      "original_bytes": 5041198,
+      "stored_bytes": 400113,
+      "sha256": "f4d5366be16742150b6cc9327efb9cbd009b8674fd263bf759acf31a0558e3b7"
+    },
+    {
+      "group": "rainbow-bands",
+      "path": "runs/rainbow-bands/strength.csv",
+      "restore": "strength.csv",
+      "encoding": "identity",
+      "original_bytes": 236941,
+      "stored_bytes": 236941,
+      "sha256": "1dff50e81838a8f07184d91f2b3e3fb4f6ea726d312fbd05118bffdd0098ed7d"
+    },
+    {
+      "group": "rainbow-bands",
+      "path": "runs/rainbow-bands/timing.csv",
+      "restore": "timing.csv",
+      "encoding": "identity",
+      "original_bytes": 237037,
+      "stored_bytes": 237037,
+      "sha256": "6f9e0e81b182d4485ef0c9c42ec5772e71df2450ea5549c185b76246913735a4"
+    },
+    {
+      "group": "rainbow-bull-confirmation",
+      "path": "runs/rainbow-bull-confirmation/bands.csv.zst",
+      "restore": "bands.csv",
+      "encoding": "zstd",
+      "original_bytes": 5173722,
+      "stored_bytes": 176341,
+      "sha256": "1f4779d74eb3221f819258e46669c882a14b1769409245683f7092e4e1ca3069"
+    },
+    {
+      "group": "rainbow-bull-confirmation",
+      "path": "runs/rainbow-bull-confirmation/bull-episodes.csv",
+      "restore": "bull-episodes.csv",
+      "encoding": "identity",
+      "original_bytes": 95557,
+      "stored_bytes": 95557,
+      "sha256": "4e3f4929a9e2044c7ad2b2838c33aa0d58cfb645247ed493a900d49a12044edd"
+    },
+    {
+      "group": "rainbow-bull-confirmation",
+      "path": "runs/rainbow-bull-confirmation/bull-stats.csv",
+      "restore": "bull-stats.csv",
+      "encoding": "identity",
+      "original_bytes": 9609,
+      "stored_bytes": 9609,
+      "sha256": "5e1578cabadc9a43eceaf6b763d1992d3409ed0dd8355e5337339267782929c2"
+    },
+    {
+      "group": "rainbow-bull-confirmation",
+      "path": "runs/rainbow-bull-confirmation/bull.csv",
+      "restore": "bull.csv",
+      "encoding": "identity",
+      "original_bytes": 539953,
+      "stored_bytes": 539953,
+      "sha256": "f2bbb7af3d21fa9aae5d631e8e664c0fe820629f4174bee8cfe97352c99cadb8"
+    },
+    {
+      "group": "rainbow-bull-confirmation",
+      "path": "runs/rainbow-bull-confirmation/checks-result-buy-cf.csv",
+      "restore": "checks-result-buy-cf.csv",
+      "encoding": "identity",
+      "original_bytes": 87,
+      "stored_bytes": 87,
+      "sha256": "98c5722d3b690e28cf7496ade28143a2ecd0b61f728aeb7813985bf8d1ffcd27"
+    },
+    {
+      "group": "rainbow-bull-confirmation",
+      "path": "runs/rainbow-bull-confirmation/checks-result-cf.csv",
+      "restore": "checks-result-cf.csv",
+      "encoding": "identity",
+      "original_bytes": 89,
+      "stored_bytes": 89,
+      "sha256": "0328495fe3c5eb46b23c03bae25a9b0033b1026d0dad3cbd65085b4229e5beb5"
+    },
+    {
+      "group": "rainbow-bull-confirmation",
+      "path": "runs/rainbow-bull-confirmation/checks-result-events.csv",
+      "restore": "checks-result-events.csv",
+      "encoding": "identity",
+      "original_bytes": 1640195,
+      "stored_bytes": 1640195,
+      "sha256": "3a7e0996c47203e2b6c89c622dfa8d910fbe5d3792490c9c422504ed8ca0e656"
+    },
+    {
+      "group": "rainbow-bull-confirmation",
+      "path": "runs/rainbow-bull-confirmation/checks-result-reentries.csv",
+      "restore": "checks-result-reentries.csv",
+      "encoding": "identity",
+      "original_bytes": 2036635,
+      "stored_bytes": 2036635,
+      "sha256": "5138488f93746f93c4c012aff239e296ed5f4db83b43eb2660b93bf0b4963ec0"
+    },
+    {
+      "group": "rainbow-bull-confirmation",
+      "path": "runs/rainbow-bull-confirmation/checks-result-results.csv",
+      "restore": "checks-result-results.csv",
+      "encoding": "identity",
+      "original_bytes": 315327,
+      "stored_bytes": 315327,
+      "sha256": "4301b0803aec8d4ad97357c6114a9159526f4404815257a9fc2d7f671f409041"
+    },
+    {
+      "group": "rainbow-bull-confirmation",
+      "path": "runs/rainbow-bull-confirmation/checks-result-summary.csv",
+      "restore": "checks-result-summary.csv",
+      "encoding": "identity",
+      "original_bytes": 203129,
+      "stored_bytes": 203129,
+      "sha256": "85d42c148874917770a519e8673b2f995a9f6f5580f7863138d9db6ec6d619e5"
+    },
+    {
+      "group": "rainbow-bull-confirmation",
+      "path": "runs/rainbow-bull-confirmation/checks-result.csv.zst",
+      "restore": "checks-result.csv",
+      "encoding": "zstd",
+      "original_bytes": 421819313,
+      "stored_bytes": 41873830,
+      "sha256": "eafb0175d209d2ba6b4e900d31a99431b2ea958e633cf799c3461eb2603476e5"
+    },
+    {
+      "group": "rainbow-bull-confirmation",
+      "path": "runs/rainbow-bull-confirmation/checks.csv",
+      "restore": "checks.csv",
+      "encoding": "identity",
+      "original_bytes": 64404,
+      "stored_bytes": 64404,
+      "sha256": "93749f9c0a55549ac4e5c09f5bc16bb70a001d0e113581a1ef7bf55d289521d5"
+    },
+    {
+      "group": "rainbow-bull-confirmation",
+      "path": "runs/rainbow-bull-confirmation/detail-buy-cf.csv.zst",
+      "restore": "detail-buy-cf.csv",
+      "encoding": "zstd",
+      "original_bytes": 41105574,
+      "stored_bytes": 5974692,
+      "sha256": "ffdc7d9cbb53cff783cb69aaada0869807779c6405f87457690ca5cd96ea6c17"
+    },
+    {
+      "group": "rainbow-bull-confirmation",
+      "path": "runs/rainbow-bull-confirmation/detail-cf.csv.zst",
+      "restore": "detail-cf.csv",
+      "encoding": "zstd",
+      "original_bytes": 49299600,
+      "stored_bytes": 7063783,
+      "sha256": "af3ed2e8748c038aee503842e41eee8ec3611339ccfdfdc677ff203725be434b"
+    },
+    {
+      "group": "rainbow-bull-confirmation",
+      "path": "runs/rainbow-bull-confirmation/detail-events.csv",
+      "restore": "detail-events.csv",
+      "encoding": "identity",
+      "original_bytes": 783248,
+      "stored_bytes": 783248,
+      "sha256": "726fd93b735ad2f23ff51401bd3d44a83e5fe8e5e4d19876fa697c114d13c677"
+    },
+    {
+      "group": "rainbow-bull-confirmation",
+      "path": "runs/rainbow-bull-confirmation/detail-reentries.csv",
+      "restore": "detail-reentries.csv",
+      "encoding": "identity",
+      "original_bytes": 742394,
+      "stored_bytes": 742394,
+      "sha256": "99340458087557076fde6a5df4aa4e183fd86524c81fc6dba4a3dc217a57cd16"
+    },
+    {
+      "group": "rainbow-bull-confirmation",
+      "path": "runs/rainbow-bull-confirmation/detail-results.csv",
+      "restore": "detail-results.csv",
+      "encoding": "identity",
+      "original_bytes": 153604,
+      "stored_bytes": 153604,
+      "sha256": "004389abd8d76f7c50033568d952cc5c9ca64d725d515dddc524153725322e03"
+    },
+    {
+      "group": "rainbow-bull-confirmation",
+      "path": "runs/rainbow-bull-confirmation/detail-summary.csv",
+      "restore": "detail-summary.csv",
+      "encoding": "identity",
+      "original_bytes": 75943,
+      "stored_bytes": 75943,
+      "sha256": "ba811b00cc924dadf0ad28510dc218f4b6f8106975482dcbb5a09a94772435bf"
+    },
+    {
+      "group": "rainbow-bull-confirmation",
+      "path": "runs/rainbow-bull-confirmation/detail.csv.zst",
+      "restore": "detail.csv",
+      "encoding": "zstd",
+      "original_bytes": 132561242,
+      "stored_bytes": 12345829,
+      "sha256": "0e722e10f0fe3290526d19d6190d6c3df316b87b79611befa110e2d7393ea783"
+    },
+    {
+      "group": "rainbow-bull-confirmation",
+      "path": "runs/rainbow-bull-confirmation/diagnostic.csv.zst",
+      "restore": "diagnostic.csv",
+      "encoding": "zstd",
+      "original_bytes": 6118850,
+      "stored_bytes": 219527,
+      "sha256": "5cdbe17128084163b506902d47b8e21cda886bd8e2e64731420ef8da4116a8dc"
+    },
+    {
+      "group": "rainbow-bull-confirmation",
+      "path": "runs/rainbow-bull-confirmation/external-bull.csv",
+      "restore": "external-bull.csv",
+      "encoding": "identity",
+      "original_bytes": 180410,
+      "stored_bytes": 180410,
+      "sha256": "295875fcebfcf56173cecc6560aa6d854b13e89807efe1371a7e6626dc075613"
+    },
+    {
+      "group": "rainbow-bull-confirmation",
+      "path": "runs/rainbow-bull-confirmation/java/ConfirmEngine.java",
+      "restore": "java/ConfirmEngine.java",
+      "encoding": "identity",
+      "original_bytes": 48323,
+      "stored_bytes": 48323,
+      "sha256": "bb1a9238b3dfbfdfa1cfd90c196bff1b96a294cdc0c4e492eb3f48d886595030"
+    },
+    {
+      "group": "rainbow-bull-confirmation",
+      "path": "runs/rainbow-bull-confirmation/java/ConfirmSignalReplay.java",
+      "restore": "java/ConfirmSignalReplay.java",
+      "encoding": "identity",
+      "original_bytes": 11964,
+      "stored_bytes": 11964,
+      "sha256": "f095562f854dc44a83de6d2706cba79c04499e9884a4c2a1857e256ee1b431e5"
+    },
+    {
+      "group": "rainbow-bull-confirmation",
+      "path": "runs/rainbow-bull-confirmation/java/RainbowBullConfirmationTest.java",
+      "restore": "java/RainbowBullConfirmationTest.java",
+      "encoding": "identity",
+      "original_bytes": 22990,
+      "stored_bytes": 22990,
+      "sha256": "1ab0422f8fac2358ff8196440494ea0118f2df65baeaa951c9868538db8438a9"
+    },
+    {
+      "group": "rainbow-bull-confirmation",
+      "path": "runs/rainbow-bull-confirmation/jobs.csv",
+      "restore": "jobs.csv",
+      "encoding": "identity",
+      "original_bytes": 24214,
+      "stored_bytes": 24214,
+      "sha256": "93cf14c2717a82207f8f683ff773b5ab81d4b7b45b0115326b052f8cbae5f47e"
+    },
+    {
+      "group": "rainbow-bull-confirmation",
+      "path": "runs/rainbow-bull-confirmation/presets.csv",
+      "restore": "presets.csv",
+      "encoding": "identity",
+      "original_bytes": 1516,
+      "stored_bytes": 1516,
+      "sha256": "acc532fb6ff4e0f521ee8385933dfde479a4397df48c239fc4cd30d79ea622fd"
+    },
+    {
+      "group": "rainbow-bull-confirmation",
+      "path": "runs/rainbow-bull-confirmation/rebuy-result-buy-cf.csv",
+      "restore": "rebuy-result-buy-cf.csv",
+      "encoding": "identity",
+      "original_bytes": 533216,
+      "stored_bytes": 533216,
+      "sha256": "d10ad2b40c01b69f742489995d35d2726fb2395c2fe22a63d4a4df4154b8b287"
+    },
+    {
+      "group": "rainbow-bull-confirmation",
+      "path": "runs/rainbow-bull-confirmation/rebuy-result-cf.csv",
+      "restore": "rebuy-result-cf.csv",
+      "encoding": "identity",
+      "original_bytes": 626737,
+      "stored_bytes": 626737,
+      "sha256": "760eb13d85f8be9aac8c71d138d054c7c91300ce417dfcdafb9073c68875437b"
+    },
+    {
+      "group": "rainbow-bull-confirmation",
+      "path": "runs/rainbow-bull-confirmation/rebuy-result-events.csv",
+      "restore": "rebuy-result-events.csv",
+      "encoding": "identity",
+      "original_bytes": 78614,
+      "stored_bytes": 78614,
+      "sha256": "882dd8a5f4bf48b7c39c91a331b68d4261b942f4dcd4e6d83ccf299d05f719be"
+    },
+    {
+      "group": "rainbow-bull-confirmation",
+      "path": "runs/rainbow-bull-confirmation/rebuy-result-reentries.csv",
+      "restore": "rebuy-result-reentries.csv",
+      "encoding": "identity",
+      "original_bytes": 92355,
+      "stored_bytes": 92355,
+      "sha256": "9458de429d926f177bb4edb5d379188e64ef5377b668273586b1b8b08f301c5d"
+    },
+    {
+      "group": "rainbow-bull-confirmation",
+      "path": "runs/rainbow-bull-confirmation/rebuy-result-results.csv",
+      "restore": "rebuy-result-results.csv",
+      "encoding": "identity",
+      "original_bytes": 12618,
+      "stored_bytes": 12618,
+      "sha256": "fef5b218c29049807ddb01b8cbb29e07ce81828cb86137c901ceab196e67fdc8"
+    },
+    {
+      "group": "rainbow-bull-confirmation",
+      "path": "runs/rainbow-bull-confirmation/rebuy-result-summary.csv",
+      "restore": "rebuy-result-summary.csv",
+      "encoding": "identity",
+      "original_bytes": 7828,
+      "stored_bytes": 7828,
+      "sha256": "f9d1ad88c4fbc19c8487a3771ec36f3f2d959cb9a104887b2572419852b9a0b6"
+    },
+    {
+      "group": "rainbow-bull-confirmation",
+      "path": "runs/rainbow-bull-confirmation/rebuy-result.csv.zst",
+      "restore": "rebuy-result.csv",
+      "encoding": "zstd",
+      "original_bytes": 19985171,
+      "stored_bytes": 1799148,
+      "sha256": "77691d181f524203a45715f34705dc9202988247ef6aef63c7d2f7fc0885ec67"
+    },
+    {
+      "group": "rainbow-bull-confirmation",
+      "path": "runs/rainbow-bull-confirmation/rebuy.csv",
+      "restore": "rebuy.csv",
+      "encoding": "identity",
+      "original_bytes": 2440,
+      "stored_bytes": 2440,
+      "sha256": "a5fdcf61108f0be78cfb922b1bffe38e72c28f2f0547f847890db3a809bd799e"
+    },
+    {
+      "group": "rainbow-bull-confirmation",
+      "path": "runs/rainbow-bull-confirmation/strength.csv",
+      "restore": "strength.csv",
+      "encoding": "identity",
+      "original_bytes": 236941,
+      "stored_bytes": 236941,
+      "sha256": "1dff50e81838a8f07184d91f2b3e3fb4f6ea726d312fbd05118bffdd0098ed7d"
+    },
+    {
+      "group": "rainbow-bull-reentry",
+      "path": "runs/rainbow-bull-reentry/bands.csv.zst",
+      "restore": "bands.csv",
+      "encoding": "zstd",
+      "original_bytes": 10599933,
+      "stored_bytes": 942894,
+      "sha256": "be70f3d8dd977babff6db9700b90c080848e450f9cc2c01a22d77ccdaf6616c2"
+    },
+    {
+      "group": "rainbow-bull-reentry",
+      "path": "runs/rainbow-bull-reentry/bull.csv",
+      "restore": "bull.csv",
+      "encoding": "identity",
+      "original_bytes": 539953,
+      "stored_bytes": 539953,
+      "sha256": "f2bbb7af3d21fa9aae5d631e8e664c0fe820629f4174bee8cfe97352c99cadb8"
+    },
+    {
+      "group": "rainbow-bull-reentry",
+      "path": "runs/rainbow-bull-reentry/checks-result-buy-cf.csv",
+      "restore": "checks-result-buy-cf.csv",
+      "encoding": "identity",
+      "original_bytes": 87,
+      "stored_bytes": 87,
+      "sha256": "98c5722d3b690e28cf7496ade28143a2ecd0b61f728aeb7813985bf8d1ffcd27"
+    },
+    {
+      "group": "rainbow-bull-reentry",
+      "path": "runs/rainbow-bull-reentry/checks-result-cf.csv",
+      "restore": "checks-result-cf.csv",
+      "encoding": "identity",
+      "original_bytes": 89,
+      "stored_bytes": 89,
+      "sha256": "0328495fe3c5eb46b23c03bae25a9b0033b1026d0dad3cbd65085b4229e5beb5"
+    },
+    {
+      "group": "rainbow-bull-reentry",
+      "path": "runs/rainbow-bull-reentry/checks-result-events.csv",
+      "restore": "checks-result-events.csv",
+      "encoding": "identity",
+      "original_bytes": 1217299,
+      "stored_bytes": 1217299,
+      "sha256": "6e06e13b3352418ac7021aae7774b645eba755a29e9ca13a004b506b87535614"
+    },
+    {
+      "group": "rainbow-bull-reentry",
+      "path": "runs/rainbow-bull-reentry/checks-result-reentries.csv",
+      "restore": "checks-result-reentries.csv",
+      "encoding": "identity",
+      "original_bytes": 1220304,
+      "stored_bytes": 1220304,
+      "sha256": "b7ab7f2dc5fd53bd5172602d2fef367629a0185ba81993a173e15aec26370924"
+    },
+    {
+      "group": "rainbow-bull-reentry",
+      "path": "runs/rainbow-bull-reentry/checks-result-results.csv",
+      "restore": "checks-result-results.csv",
+      "encoding": "identity",
+      "original_bytes": 221942,
+      "stored_bytes": 221942,
+      "sha256": "f885d11e914cc355c9e36b3da090b3bf22a145ae4a9a557d770f7893158d2d89"
+    },
+    {
+      "group": "rainbow-bull-reentry",
+      "path": "runs/rainbow-bull-reentry/checks-result-summary.csv",
+      "restore": "checks-result-summary.csv",
+      "encoding": "identity",
+      "original_bytes": 143923,
+      "stored_bytes": 143923,
+      "sha256": "bbfc7255e41a25096b0e1c184821fa6326db470f32832b08216cd7385bc575e1"
+    },
+    {
+      "group": "rainbow-bull-reentry",
+      "path": "runs/rainbow-bull-reentry/checks-result.csv.zst",
+      "restore": "checks-result.csv",
+      "encoding": "zstd",
+      "original_bytes": 307389814,
+      "stored_bytes": 24928114,
+      "sha256": "72338a3f485427860b3f0d539550340cb1985af73e6269eda52b5b01d510b497"
+    },
+    {
+      "group": "rainbow-bull-reentry",
+      "path": "runs/rainbow-bull-reentry/checks.csv",
+      "restore": "checks.csv",
+      "encoding": "identity",
+      "original_bytes": 44711,
+      "stored_bytes": 44711,
+      "sha256": "5bbcefcabe2d6f03e86e3e68e01bb41f27b129e0830988e529217c3c156181e5"
+    },
+    {
+      "group": "rainbow-bull-reentry",
+      "path": "runs/rainbow-bull-reentry/detail-buy-cf.csv.zst",
+      "restore": "detail-buy-cf.csv",
+      "encoding": "zstd",
+      "original_bytes": 25181410,
+      "stored_bytes": 3551383,
+      "sha256": "2f05799da13ced96ef94d5fe6f30565dd4cef5441d6903a8e4c7c0023bde06a4"
+    },
+    {
+      "group": "rainbow-bull-reentry",
+      "path": "runs/rainbow-bull-reentry/detail-cf.csv.zst",
+      "restore": "detail-cf.csv",
+      "encoding": "zstd",
+      "original_bytes": 43695072,
+      "stored_bytes": 4988972,
+      "sha256": "33fe1f730edaabdfd0651847b8722d51353221573a9b9a9fb488719e2e77f499"
+    },
+    {
+      "group": "rainbow-bull-reentry",
+      "path": "runs/rainbow-bull-reentry/detail-events.csv",
+      "restore": "detail-events.csv",
+      "encoding": "identity",
+      "original_bytes": 695559,
+      "stored_bytes": 695559,
+      "sha256": "645ff2cb32f9a63f1dbf599bc910e1a342db69f8915b553ce2aae549e4132f12"
+    },
+    {
+      "group": "rainbow-bull-reentry",
+      "path": "runs/rainbow-bull-reentry/detail-reentries.csv",
+      "restore": "detail-reentries.csv",
+      "encoding": "identity",
+      "original_bytes": 461988,
+      "stored_bytes": 461988,
+      "sha256": "45d250e10ddd2125df49995695b67ac638826c3b9e742696f3be8e7ae36fe53b"
+    },
+    {
+      "group": "rainbow-bull-reentry",
+      "path": "runs/rainbow-bull-reentry/detail-results.csv",
+      "restore": "detail-results.csv",
+      "encoding": "identity",
+      "original_bytes": 124205,
+      "stored_bytes": 124205,
+      "sha256": "dcf811eb96eeecc1e4b1ba10a82406e0c174847b41ec999c430266619dcf9459"
+    },
+    {
+      "group": "rainbow-bull-reentry",
+      "path": "runs/rainbow-bull-reentry/detail-summary.csv",
+      "restore": "detail-summary.csv",
+      "encoding": "identity",
+      "original_bytes": 62448,
+      "stored_bytes": 62448,
+      "sha256": "1b8df703046361c4f3aaf4ef83867c645d269357ec6bb45a0de90aadd8e4bcad"
+    },
+    {
+      "group": "rainbow-bull-reentry",
+      "path": "runs/rainbow-bull-reentry/detail.csv.zst",
+      "restore": "detail.csv",
+      "encoding": "zstd",
+      "original_bytes": 111127926,
+      "stored_bytes": 8478747,
+      "sha256": "202ab506003a37370722cc7455c3a4116cfeb139cfda4ce8d52a7c8f86ac3e0b"
+    },
+    {
+      "group": "rainbow-bull-reentry",
+      "path": "runs/rainbow-bull-reentry/jobs.csv",
+      "restore": "jobs.csv",
+      "encoding": "identity",
+      "original_bytes": 19586,
+      "stored_bytes": 19586,
+      "sha256": "a7b0f277ce9b9a2d49fb48cb267bc2856477b44a5096e2253f36784a82d3d175"
+    },
+    {
+      "group": "rainbow-bull-reentry",
+      "path": "runs/rainbow-bull-reentry/presets.csv",
+      "restore": "presets.csv",
+      "encoding": "identity",
+      "original_bytes": 1516,
+      "stored_bytes": 1516,
+      "sha256": "acc532fb6ff4e0f521ee8385933dfde479a4397df48c239fc4cd30d79ea622fd"
+    },
+    {
+      "group": "rainbow-bull-reentry",
+      "path": "runs/rainbow-bull-reentry/strength.csv",
+      "restore": "strength.csv",
+      "encoding": "identity",
+      "original_bytes": 236941,
+      "stored_bytes": 236941,
+      "sha256": "1dff50e81838a8f07184d91f2b3e3fb4f6ea726d312fbd05118bffdd0098ed7d"
+    },
+    {
+      "group": "rainbow-bull-risk",
+      "path": "runs/rainbow-bull-risk/bands.csv",
+      "restore": "bands.csv",
+      "encoding": "identity",
+      "original_bytes": 1523328,
+      "stored_bytes": 1523328,
+      "sha256": "27e32ea81ab95542a70910b58072638e000fc7deda2e52e983ccb7b59ffeb9b2"
+    },
+    {
+      "group": "rainbow-bull-risk",
+      "path": "runs/rainbow-bull-risk/bull-episodes.csv",
+      "restore": "bull-episodes.csv",
+      "encoding": "identity",
+      "original_bytes": 21954,
+      "stored_bytes": 21954,
+      "sha256": "40f2a00110c44ff17602784b15208500d727ec766aeaef66fa482125885465d9"
+    },
+    {
+      "group": "rainbow-bull-risk",
+      "path": "runs/rainbow-bull-risk/bull-summary.csv",
+      "restore": "bull-summary.csv",
+      "encoding": "identity",
+      "original_bytes": 1972,
+      "stored_bytes": 1972,
+      "sha256": "7a26364d19873e531bd016ef80e48184798525e9e6d8f5374ae4dca4673e163d"
+    },
+    {
+      "group": "rainbow-bull-risk",
+      "path": "runs/rainbow-bull-risk/bull.csv",
+      "restore": "bull.csv",
+      "encoding": "identity",
+      "original_bytes": 599597,
+      "stored_bytes": 599597,
+      "sha256": "a750c7bae17b5903056c6f72681e6fc1f79ddae975a1976c0b52101c880c4b59"
+    },
+    {
+      "group": "rainbow-bull-risk",
+      "path": "runs/rainbow-bull-risk/checks-result-buy-cf.csv",
+      "restore": "checks-result-buy-cf.csv",
+      "encoding": "identity",
+      "original_bytes": 87,
+      "stored_bytes": 87,
+      "sha256": "98c5722d3b690e28cf7496ade28143a2ecd0b61f728aeb7813985bf8d1ffcd27"
+    },
+    {
+      "group": "rainbow-bull-risk",
+      "path": "runs/rainbow-bull-risk/checks-result-cf.csv",
+      "restore": "checks-result-cf.csv",
+      "encoding": "identity",
+      "original_bytes": 89,
+      "stored_bytes": 89,
+      "sha256": "0328495fe3c5eb46b23c03bae25a9b0033b1026d0dad3cbd65085b4229e5beb5"
+    },
+    {
+      "group": "rainbow-bull-risk",
+      "path": "runs/rainbow-bull-risk/checks-result-events.csv",
+      "restore": "checks-result-events.csv",
+      "encoding": "identity",
+      "original_bytes": 742385,
+      "stored_bytes": 742385,
+      "sha256": "6efb12982b44c77a41742fe3b27bb20c6e0311bd652ed8e50a783a3f4435f593"
+    },
+    {
+      "group": "rainbow-bull-risk",
+      "path": "runs/rainbow-bull-risk/checks-result-reentries.csv",
+      "restore": "checks-result-reentries.csv",
+      "encoding": "identity",
+      "original_bytes": 901469,
+      "stored_bytes": 901469,
+      "sha256": "c6c657f19c48d881096f14b23462209edcdfea3552de74f146a2f899c3e4721c"
+    },
+    {
+      "group": "rainbow-bull-risk",
+      "path": "runs/rainbow-bull-risk/checks-result-results.csv",
+      "restore": "checks-result-results.csv",
+      "encoding": "identity",
+      "original_bytes": 156662,
+      "stored_bytes": 156662,
+      "sha256": "4c88d12068e52495c69424e11ec69509c332ef119a6ac6f540eab67fa2ed262c"
+    },
+    {
+      "group": "rainbow-bull-risk",
+      "path": "runs/rainbow-bull-risk/checks-result-summary.csv",
+      "restore": "checks-result-summary.csv",
+      "encoding": "identity",
+      "original_bytes": 99397,
+      "stored_bytes": 99397,
+      "sha256": "91075bc21b1c631ef3cb5d9d8615d5c4aa375c361106b605877758200dc5b18b"
+    },
+    {
+      "group": "rainbow-bull-risk",
+      "path": "runs/rainbow-bull-risk/checks-result.csv.zst",
+      "restore": "checks-result.csv",
+      "encoding": "zstd",
+      "original_bytes": 183582580,
+      "stored_bytes": 16715599,
+      "sha256": "c669b6d5b2d6cd16738db7c9b9aee53e90965c2d539988120378f98ef7624076"
+    },
+    {
+      "group": "rainbow-bull-risk",
+      "path": "runs/rainbow-bull-risk/checks.csv",
+      "restore": "checks.csv",
+      "encoding": "identity",
+      "original_bytes": 32120,
+      "stored_bytes": 32120,
+      "sha256": "7215c45fdbdca3acef13126257b119e8a0acf90fda5635e970951f4a70e8454e"
+    },
+    {
+      "group": "rainbow-bull-risk",
+      "path": "runs/rainbow-bull-risk/d1_SOL.csv",
+      "restore": "d1_SOL.csv",
+      "encoding": "identity",
+      "original_bytes": 58745,
+      "stored_bytes": 58745,
+      "sha256": "f062bbf65ba43838c6e623104d9c140c9f8617e09ec67dcf18061786947f451c"
+    },
+    {
+      "group": "rainbow-bull-risk",
+      "path": "runs/rainbow-bull-risk/detail-buy-cf.csv.zst",
+      "restore": "detail-buy-cf.csv",
+      "encoding": "zstd",
+      "original_bytes": 11331263,
+      "stored_bytes": 1546130,
+      "sha256": "9e6084ac08818c13707f79d8a563d8eb1ac4a59aaf1bc84ee2e0a890c5182586"
+    },
+    {
+      "group": "rainbow-bull-risk",
+      "path": "runs/rainbow-bull-risk/detail-cf.csv.zst",
+      "restore": "detail-cf.csv",
+      "encoding": "zstd",
+      "original_bytes": 13954059,
+      "stored_bytes": 1861016,
+      "sha256": "ddf3127aae50ade8db9ecfc7649571b2f69f163721fdd473367a66ccce0167c1"
+    },
+    {
+      "group": "rainbow-bull-risk",
+      "path": "runs/rainbow-bull-risk/detail-events.csv",
+      "restore": "detail-events.csv",
+      "encoding": "identity",
+      "original_bytes": 222187,
+      "stored_bytes": 222187,
+      "sha256": "bdf24c35c7bcb5c3aaf3c6e12d4b571730e74c6632a11749a07530bebf14af1f"
+    },
+    {
+      "group": "rainbow-bull-risk",
+      "path": "runs/rainbow-bull-risk/detail-reentries.csv",
+      "restore": "detail-reentries.csv",
+      "encoding": "identity",
+      "original_bytes": 206920,
+      "stored_bytes": 206920,
+      "sha256": "f423161b5422b50053ab3f66b86297b5066265bc038215529d826bed4bc9363d"
+    },
+    {
+      "group": "rainbow-bull-risk",
+      "path": "runs/rainbow-bull-risk/detail-results.csv",
+      "restore": "detail-results.csv",
+      "encoding": "identity",
+      "original_bytes": 43406,
+      "stored_bytes": 43406,
+      "sha256": "7813ed128209dd3a673e7e61da84856a6e02ad9c2cbcb5230ad971679d7a8324"
+    },
+    {
+      "group": "rainbow-bull-risk",
+      "path": "runs/rainbow-bull-risk/detail-summary.csv",
+      "restore": "detail-summary.csv",
+      "encoding": "identity",
+      "original_bytes": 20724,
+      "stored_bytes": 20724,
+      "sha256": "ff3dc465ac4c9cd2e31c983c1904b8f985637eb137aa50863e8ef0cfd24c6e84"
+    },
+    {
+      "group": "rainbow-bull-risk",
+      "path": "runs/rainbow-bull-risk/detail.csv.zst",
+      "restore": "detail.csv",
+      "encoding": "zstd",
+      "original_bytes": 35454007,
+      "stored_bytes": 3069539,
+      "sha256": "c0091b427b2b2eb6ea47d5aa7694168675f49596f664e1ba15be0e516d3097d0"
+    },
+    {
+      "group": "rainbow-bull-risk",
+      "path": "runs/rainbow-bull-risk/external-bull.csv",
+      "restore": "external-bull.csv",
+      "encoding": "identity",
+      "original_bytes": 35014,
+      "stored_bytes": 35014,
+      "sha256": "001316ddf68e3f7dcc39e80692231144a2fe410cf2903cd1d869a87d0bc2b70a"
+    },
+    {
+      "group": "rainbow-bull-risk",
+      "path": "runs/rainbow-bull-risk/jobs.csv",
+      "restore": "jobs.csv",
+      "encoding": "identity",
+      "original_bytes": 6579,
+      "stored_bytes": 6579,
+      "sha256": "292eeab8ef539faa506bf7a7396282cc28f1ea951716a6a7d346efa62e3a346d"
+    },
+    {
+      "group": "rainbow-bull-risk",
+      "path": "runs/rainbow-bull-risk/presets.csv",
+      "restore": "presets.csv",
+      "encoding": "identity",
+      "original_bytes": 1840,
+      "stored_bytes": 1840,
+      "sha256": "4f841c32e5bcc1f280cd6b3ead079ed72442714eb1d4bd0011b7c8ad45d33dda"
+    },
+    {
+      "group": "rainbow-bull-risk",
+      "path": "runs/rainbow-bull-risk/risk-daily.csv",
+      "restore": "risk-daily.csv",
+      "encoding": "identity",
+      "original_bytes": 1861868,
+      "stored_bytes": 1861868,
+      "sha256": "c0aea90e11881b534fbcc23bdde41eaa24d33679366957f3c001a10a43fff61f"
+    },
+    {
+      "group": "rainbow-bull-risk",
+      "path": "runs/rainbow-bull-risk/sol-bull-swings.csv",
+      "restore": "sol-bull-swings.csv",
+      "encoding": "identity",
+      "original_bytes": 7218,
+      "stored_bytes": 7218,
+      "sha256": "77e61fc5971282e0ed307ff82c3e54e4f59bbab3b936e5456a98608a163945e7"
+    },
+    {
+      "group": "rainbow-bull-risk",
+      "path": "runs/rainbow-bull-risk/sol-presets.csv",
+      "restore": "sol-presets.csv",
+      "encoding": "identity",
+      "original_bytes": 326,
+      "stored_bytes": 326,
+      "sha256": "3bfc906c599c051f3fb0a23a4da2885aebd8b749807bbbfd51a6ae5c79543b07"
+    },
+    {
+      "group": "rainbow-bull-risk",
+      "path": "runs/rainbow-bull-risk/sol-signals.csv",
+      "restore": "sol-signals.csv",
+      "encoding": "identity",
+      "original_bytes": 60485,
+      "stored_bytes": 60485,
+      "sha256": "b57250297d26c4acc8b02dc78033b5d4de243893829abb351089b5f2390e14f9"
+    },
+    {
+      "group": "rainbow-bull-risk",
+      "path": "runs/rainbow-bull-risk/strength.csv",
+      "restore": "strength.csv",
+      "encoding": "identity",
+      "original_bytes": 251449,
+      "stored_bytes": 251449,
+      "sha256": "a4b3e3210b8accadf8e93ae18a855f20daf32fdb60c616c012d4a3fd30e94d15"
+    },
+    {
+      "group": "rainbow-economic",
+      "path": "runs/rainbow-economic/all-exits.csv",
+      "restore": "all-exits.csv",
+      "encoding": "identity",
+      "original_bytes": 666978,
+      "stored_bytes": 666978,
+      "sha256": "656effc289aa9941d02af1eb5e2ced4cb81600ead184fb5633feabc17c3be3b8"
+    },
+    {
+      "group": "rainbow-economic",
+      "path": "runs/rainbow-economic/all-runs.csv",
+      "restore": "all-runs.csv",
+      "encoding": "identity",
+      "original_bytes": 254104,
+      "stored_bytes": 254104,
+      "sha256": "aeff8f90c39a385846612d9dbbcb57278816176e6140638f0916e26d18296ae3"
+    },
+    {
+      "group": "rainbow-economic",
+      "path": "runs/rainbow-economic/checks-result-cf.csv.zst",
+      "restore": "checks-result-cf.csv",
+      "encoding": "zstd",
+      "original_bytes": 6224783,
+      "stored_bytes": 1033087,
+      "sha256": "d643641832c1c082a018c227a76cdd87ba8238e9b56fcc20e96100bf874049d1"
+    },
+    {
+      "group": "rainbow-economic",
+      "path": "runs/rainbow-economic/checks-result-events.csv",
+      "restore": "checks-result-events.csv",
+      "encoding": "identity",
+      "original_bytes": 398061,
+      "stored_bytes": 398061,
+      "sha256": "e69d0272d12e85ed4b9ec56234cdfe60d35428b413b4817b033ebee69ed6a04f"
+    },
+    {
+      "group": "rainbow-economic",
+      "path": "runs/rainbow-economic/checks-result-summary.csv",
+      "restore": "checks-result-summary.csv",
+      "encoding": "identity",
+      "original_bytes": 48443,
+      "stored_bytes": 48443,
+      "sha256": "98f3898d335d72e87cb08451849b0d84110096e0997caaeefd110b90a84c2da3"
+    },
+    {
+      "group": "rainbow-economic",
+      "path": "runs/rainbow-economic/checks-result.csv.zst",
+      "restore": "checks-result.csv",
+      "encoding": "zstd",
+      "original_bytes": 93727543,
+      "stored_bytes": 9064425,
+      "sha256": "de72c9742b5e3a74df3026824cfb24831085d005e626247dea474e2bcea7aede"
+    },
+    {
+      "group": "rainbow-economic",
+      "path": "runs/rainbow-economic/checks-table.csv",
+      "restore": "checks-table.csv",
+      "encoding": "identity",
+      "original_bytes": 61547,
+      "stored_bytes": 61547,
+      "sha256": "9bff6b34b5cd5d4c2f2d804dc7d36a1cc2830953b24c436b0dd3fa56c3528ab7"
+    },
+    {
+      "group": "rainbow-economic",
+      "path": "runs/rainbow-economic/checks.csv",
+      "restore": "checks.csv",
+      "encoding": "identity",
+      "original_bytes": 13931,
+      "stored_bytes": 13931,
+      "sha256": "235b1eff27584f5468c3fa85766aefa4ef2114b176abc3ef774af2b4da750aac"
+    },
+    {
+      "group": "rainbow-economic",
+      "path": "runs/rainbow-economic/dates-result-cf.csv.zst",
+      "restore": "dates-result-cf.csv",
+      "encoding": "zstd",
+      "original_bytes": 6833695,
+      "stored_bytes": 1104860,
+      "sha256": "d59f593aba688bef416f79f1616a8e90a8642b70a3faf6c147f9424d0d73afe0"
+    },
+    {
+      "group": "rainbow-economic",
+      "path": "runs/rainbow-economic/dates-result-events.csv",
+      "restore": "dates-result-events.csv",
+      "encoding": "identity",
+      "original_bytes": 681358,
+      "stored_bytes": 681358,
+      "sha256": "e986f7a63724d430a92a8015fd9ceab6582228bebddff699d6a7b41ccb1d97ad"
+    },
+    {
+      "group": "rainbow-economic",
+      "path": "runs/rainbow-economic/dates-result-summary.csv",
+      "restore": "dates-result-summary.csv",
+      "encoding": "identity",
+      "original_bytes": 77755,
+      "stored_bytes": 77755,
+      "sha256": "efe15ccdcd3cbce12e0ca9c853ee5869464972f7a7976b1597a38901d6cc2713"
+    },
+    {
+      "group": "rainbow-economic",
+      "path": "runs/rainbow-economic/dates-result.csv.zst",
+      "restore": "dates-result.csv",
+      "encoding": "zstd",
+      "original_bytes": 151669171,
+      "stored_bytes": 16699832,
+      "sha256": "049fae5c6726ffd73a7c0f6ee668b0c8ccbe89f388ae1c7b4f30f416f6e5e3aa"
+    },
+    {
+      "group": "rainbow-economic",
+      "path": "runs/rainbow-economic/dates-table.csv",
+      "restore": "dates-table.csv",
+      "encoding": "identity",
+      "original_bytes": 97327,
+      "stored_bytes": 97327,
+      "sha256": "25ee423df7a5a87085aa874be93f8331d3365c69f04a9e77104f903937367c5c"
+    },
+    {
+      "group": "rainbow-economic",
+      "path": "runs/rainbow-economic/dates.csv",
+      "restore": "dates.csv",
+      "encoding": "identity",
+      "original_bytes": 22200,
+      "stored_bytes": 22200,
+      "sha256": "a957745f75e2d5204998c73fe128072d9cd95071282a147a487818b8889c7d6c"
+    },
+    {
+      "group": "rainbow-economic",
+      "path": "runs/rainbow-economic/detail-cf.csv.zst",
+      "restore": "detail-cf.csv",
+      "encoding": "zstd",
+      "original_bytes": 29251595,
+      "stored_bytes": 4897363,
+      "sha256": "a87da3a3f82f6520e5a499b81421a48c5a38272fc9a634e97731d92675e8c39e"
+    },
+    {
+      "group": "rainbow-economic",
+      "path": "runs/rainbow-economic/detail-events.csv",
+      "restore": "detail-events.csv",
+      "encoding": "identity",
+      "original_bytes": 475060,
+      "stored_bytes": 475060,
+      "sha256": "210dcb61c442ed17f1f6e19f3313f26387e8c0660aece0e2084abff294ad61e4"
+    },
+    {
+      "group": "rainbow-economic",
+      "path": "runs/rainbow-economic/detail-summary.csv",
+      "restore": "detail-summary.csv",
+      "encoding": "identity",
+      "original_bytes": 40541,
+      "stored_bytes": 40541,
+      "sha256": "73266e685e8dc2aa43f154c643987251941e0e70f6528b6172bc4b9f50ad876d"
+    },
+    {
+      "group": "rainbow-economic",
+      "path": "runs/rainbow-economic/detail.csv.zst",
+      "restore": "detail.csv",
+      "encoding": "zstd",
+      "original_bytes": 64114339,
+      "stored_bytes": 7532872,
+      "sha256": "f3abef8222265825676697e11184c5ea0212c6d69c45d322c1f18ec15259d321"
+    },
+    {
+      "group": "rainbow-economic",
+      "path": "runs/rainbow-economic/grid-cf.csv",
+      "restore": "grid-cf.csv",
+      "encoding": "identity",
+      "original_bytes": 89,
+      "stored_bytes": 89,
+      "sha256": "0328495fe3c5eb46b23c03bae25a9b0033b1026d0dad3cbd65085b4229e5beb5"
+    },
+    {
+      "group": "rainbow-economic",
+      "path": "runs/rainbow-economic/grid-events.csv",
+      "restore": "grid-events.csv",
+      "encoding": "identity",
+      "original_bytes": 146536,
+      "stored_bytes": 146536,
+      "sha256": "c8799a0058733663c5388ad388281216d0804afdc3df004d1aa128e27e511a53"
+    },
+    {
+      "group": "rainbow-economic",
+      "path": "runs/rainbow-economic/grid-summary.csv",
+      "restore": "grid-summary.csv",
+      "encoding": "identity",
+      "original_bytes": 27434,
+      "stored_bytes": 27434,
+      "sha256": "4f75c7307bdc2742280e49f5a424a342c7a93cb0556802b2be8cccc664902767"
+    },
+    {
+      "group": "rainbow-economic",
+      "path": "runs/rainbow-economic/grid.csv.zst",
+      "restore": "grid.csv",
+      "encoding": "zstd",
+      "original_bytes": 34950902,
+      "stored_bytes": 4255714,
+      "sha256": "74525e342452b2f4ba1b9f397bd8c999d8d1cdf99518eca690b52ef76173bad3"
+    },
+    {
+      "group": "rainbow-economic",
+      "path": "runs/rainbow-economic/jobs.csv",
+      "restore": "jobs.csv",
+      "encoding": "identity",
+      "original_bytes": 11776,
+      "stored_bytes": 11776,
+      "sha256": "934297715fdc75508d222135b9eb587116fbae48eae5ab0219c0eba4e9d20c63"
+    },
+    {
+      "group": "rainbow-economic",
+      "path": "runs/rainbow-economic/presets.csv",
+      "restore": "presets.csv",
+      "encoding": "identity",
+      "original_bytes": 1516,
+      "stored_bytes": 1516,
+      "sha256": "acc532fb6ff4e0f521ee8385933dfde479a4397df48c239fc4cd30d79ea622fd"
+    },
+    {
+      "group": "rainbow-economic",
+      "path": "runs/rainbow-economic/rebuy-result-cf.csv.zst",
+      "restore": "rebuy-result-cf.csv",
+      "encoding": "zstd",
+      "original_bytes": 5711851,
+      "stored_bytes": 958506,
+      "sha256": "d9f072fa2e24c3bdb7e033aa346c2d8373ab8ee1fe8c4ebb553d39f7cf3d910e"
+    },
+    {
+      "group": "rainbow-economic",
+      "path": "runs/rainbow-economic/rebuy-result-events.csv",
+      "restore": "rebuy-result-events.csv",
+      "encoding": "identity",
+      "original_bytes": 361628,
+      "stored_bytes": 361628,
+      "sha256": "cdfd22e4d1ef4cce370ce165a4f8b00495d02d8ac8f495fadedb3a997f627d18"
+    },
+    {
+      "group": "rainbow-economic",
+      "path": "runs/rainbow-economic/rebuy-result-summary.csv",
+      "restore": "rebuy-result-summary.csv",
+      "encoding": "identity",
+      "original_bytes": 38993,
+      "stored_bytes": 38993,
+      "sha256": "9ecbdba0d5891ac23b19662e25a09cf0885090ef0eaf066ff5e221a4c048366b"
+    },
+    {
+      "group": "rainbow-economic",
+      "path": "runs/rainbow-economic/rebuy-result.csv.zst",
+      "restore": "rebuy-result.csv",
+      "encoding": "zstd",
+      "original_bytes": 75153298,
+      "stored_bytes": 6710218,
+      "sha256": "cb03d2f87214220f6d3bffcf1a12fd7bfe1d53d1e06ad32fb3b66f4ee4815263"
+    },
+    {
+      "group": "rainbow-economic",
+      "path": "runs/rainbow-economic/rebuy-table.csv",
+      "restore": "rebuy-table.csv",
+      "encoding": "identity",
+      "original_bytes": 50042,
+      "stored_bytes": 50042,
+      "sha256": "f2da901c6b0c9f4870242dda2c321d56b59310631a75252665a90ab7b5078d68"
+    },
+    {
+      "group": "rainbow-economic",
+      "path": "runs/rainbow-economic/rebuy.csv",
+      "restore": "rebuy.csv",
+      "encoding": "identity",
+      "original_bytes": 10908,
+      "stored_bytes": 10908,
+      "sha256": "9535f9ebbc8fedaf6776023da6abb5f6c20bd5040b81d1eefa2292ca0bac49cf"
+    },
+    {
+      "group": "rainbow-economic",
+      "path": "runs/rainbow-economic/results.csv",
+      "restore": "results.csv",
+      "encoding": "identity",
+      "original_bytes": 60349,
+      "stored_bytes": 60349,
+      "sha256": "d6f116e01a9b266a80d71a2d5975b0dd4ad4420f38465d4440ff72521466705d"
+    },
+    {
+      "group": "rainbow-economic",
+      "path": "runs/rainbow-economic/strength.csv",
+      "restore": "strength.csv",
+      "encoding": "identity",
+      "original_bytes": 236941,
+      "stored_bytes": 236941,
+      "sha256": "1dff50e81838a8f07184d91f2b3e3fb4f6ea726d312fbd05118bffdd0098ed7d"
+    },
+    {
+      "group": "rainbow-economic",
+      "path": "runs/rainbow-economic/synthese.csv",
+      "restore": "synthese.csv",
+      "encoding": "identity",
+      "original_bytes": 34316,
+      "stored_bytes": 34316,
+      "sha256": "53346a44af51b54d1139457b09ffd3b646a5420b3eefa2eab602c12b0c9178ef"
+    },
+    {
+      "group": "rainbow-economic",
+      "path": "runs/rainbow-economic/timing.csv",
+      "restore": "timing.csv",
+      "encoding": "identity",
+      "original_bytes": 201172,
+      "stored_bytes": 201172,
+      "sha256": "797e75334c141f9e00a02b05c4a524997487c02414836f85eab6fbe5bccc0c5e"
+    },
+    {
+      "group": "rainbow-economic",
+      "path": "runs/rainbow-economic/ventes.csv",
+      "restore": "ventes.csv",
+      "encoding": "identity",
+      "original_bytes": 291963,
+      "stored_bytes": 291963,
+      "sha256": "a325e82c83644f7371f0a50a44ab6b9763f22c391d15b54963cde3ce767448c9"
+    },
+    {
+      "group": "rainbow-economic",
+      "path": "runs/rainbow-economic/wallet-daily-cf.csv",
+      "restore": "wallet-daily-cf.csv",
+      "encoding": "identity",
+      "original_bytes": 1456648,
+      "stored_bytes": 1456648,
+      "sha256": "a6a798acdfe8affed44ef4ec7d361ae5d9f2e9409b0409586825f87347fae1d6"
+    },
+    {
+      "group": "rainbow-economic",
+      "path": "runs/rainbow-economic/wallet-daily.csv",
+      "restore": "wallet-daily.csv",
+      "encoding": "identity",
+      "original_bytes": 3132091,
+      "stored_bytes": 3132091,
+      "sha256": "2d0a38bc21520351015a09aa94ebd870673c2d5df2550a9915ac3821ef47c188"
+    },
+    {
+      "group": "rainbow-economic",
+      "path": "runs/rainbow-economic/wallet-result-cf.csv",
+      "restore": "wallet-result-cf.csv",
+      "encoding": "identity",
+      "original_bytes": 3285902,
+      "stored_bytes": 3285902,
+      "sha256": "672570eb972982cff30cbd9b84afa27366209b15158d30d90f6c995959edf992"
+    },
+    {
+      "group": "rainbow-economic",
+      "path": "runs/rainbow-economic/wallet-result-events.csv",
+      "restore": "wallet-result-events.csv",
+      "encoding": "identity",
+      "original_bytes": 398144,
+      "stored_bytes": 398144,
+      "sha256": "dd4155eb0a23b4073d1d76840eea41c0e044efd48b09a409becbcb9a3e863ce8"
+    },
+    {
+      "group": "rainbow-economic",
+      "path": "runs/rainbow-economic/wallet-result-summary.csv",
+      "restore": "wallet-result-summary.csv",
+      "encoding": "identity",
+      "original_bytes": 33456,
+      "stored_bytes": 33456,
+      "sha256": "32de4a0e76dc7cd05e6b7539b14dc116b14f27c3e4a8ce28edce0a4b3f1dd79e"
+    },
+    {
+      "group": "rainbow-economic",
+      "path": "runs/rainbow-economic/wallet-result.csv.zst",
+      "restore": "wallet-result.csv",
+      "encoding": "zstd",
+      "original_bytes": 83538504,
+      "stored_bytes": 8525244,
+      "sha256": "75f1b5bd50b554a9cdd6e32cbb7dc0b33dcc3496bb0f798d8f313a9256ff5452"
+    },
+    {
+      "group": "rainbow-economic",
+      "path": "runs/rainbow-economic/wallet-table.csv",
+      "restore": "wallet-table.csv",
+      "encoding": "identity",
+      "original_bytes": 41080,
+      "stored_bytes": 41080,
+      "sha256": "9be841473fe9d6a1615a863a86f4b7a06dd20ce71ffd6c710fbd49b74d7707e6"
+    },
+    {
+      "group": "rainbow-economic",
+      "path": "runs/rainbow-economic/wallet.csv",
+      "restore": "wallet.csv",
+      "encoding": "identity",
+      "original_bytes": 9640,
+      "stored_bytes": 9640,
+      "sha256": "96ff51a4bb8a02a4e17e014b9fe2de423254dcb027104d8b85f93cda26eb43d1"
+    },
+    {
+      "group": "rainbow-funded-daily",
+      "path": "runs/rainbow-funded-daily/bands-BTC.csv",
+      "restore": "bands-BTC.csv",
+      "encoding": "identity",
+      "original_bytes": 570263,
+      "stored_bytes": 570263,
+      "sha256": "5d170dc7bc0aa67f9a3c362e0bcf5bf6ceb19dc1b525741761d33cb89ae1db60"
+    },
+    {
+      "group": "rainbow-funded-daily",
+      "path": "runs/rainbow-funded-daily/bands-ETH.csv",
+      "restore": "bands-ETH.csv",
+      "encoding": "identity",
+      "original_bytes": 566462,
+      "stored_bytes": 566462,
+      "sha256": "1db8017bfd9ef9415b0395154d8e98b01c59850e3038b3edbc148e425d89c8da"
+    },
+    {
+      "group": "rainbow-funded-daily",
+      "path": "runs/rainbow-funded-daily/bands-PAXG.csv",
+      "restore": "bands-PAXG.csv",
+      "encoding": "identity",
+      "original_bytes": 376505,
+      "stored_bytes": 376505,
+      "sha256": "1c9a2523d18fb0b1dad3c88217813310e6211fbe673730a725673bf433f44951"
+    },
+    {
+      "group": "rainbow-funded-daily",
+      "path": "runs/rainbow-funded-daily/bands.csv",
+      "restore": "bands.csv",
+      "encoding": "identity",
+      "original_bytes": 363465,
+      "stored_bytes": 363465,
+      "sha256": "813185bf040f60373d74f92bec9d27481b8c8b15e210ad100aa9d68e411603b2"
+    },
+    {
+      "group": "rainbow-funded-daily",
+      "path": "runs/rainbow-funded-daily/bear-timing.csv",
+      "restore": "bear-timing.csv",
+      "encoding": "identity",
+      "original_bytes": 44822,
+      "stored_bytes": 44822,
+      "sha256": "743bf708fc78ee77d53b22687c2dae92e0e197afa8a738a8fe18b810ce9e030e"
+    },
+    {
+      "group": "rainbow-funded-daily",
+      "path": "runs/rainbow-funded-daily/BTC.csv",
+      "restore": "BTC.csv",
+      "encoding": "identity",
+      "original_bytes": 387853,
+      "stored_bytes": 387853,
+      "sha256": "2fc1e5230bcd3bd6e65019de31d0ce3be222889965092c60745e4a7001922ed6"
+    },
+    {
+      "group": "rainbow-funded-daily",
+      "path": "runs/rainbow-funded-daily/bull.csv",
+      "restore": "bull.csv",
+      "encoding": "identity",
+      "original_bytes": 627079,
+      "stored_bytes": 627079,
+      "sha256": "b857d875f17676a70eb46d4e088a3b135b1fec442c66de3db8716b81771cfc95"
+    },
+    {
+      "group": "rainbow-funded-daily",
+      "path": "runs/rainbow-funded-daily/d1_BTC.csv",
+      "restore": "d1_BTC.csv",
+      "encoding": "identity",
+      "original_bytes": 169895,
+      "stored_bytes": 169895,
+      "sha256": "1a723dd1ec9df6e260894776728b3ed18e1a70a6bcd44204be9fd5a5eb1a42cd"
+    },
+    {
+      "group": "rainbow-funded-daily",
+      "path": "runs/rainbow-funded-daily/d1_ETH.csv",
+      "restore": "d1_ETH.csv",
+      "encoding": "identity",
+      "original_bytes": 155311,
+      "stored_bytes": 155311,
+      "sha256": "bb605d697e2b349e5617e91ffe0de4926d8b80f077102819d193d0e6b11fe285"
+    },
+    {
+      "group": "rainbow-funded-daily",
+      "path": "runs/rainbow-funded-daily/d1_PAXG.csv",
+      "restore": "d1_PAXG.csv",
+      "encoding": "identity",
+      "original_bytes": 104980,
+      "stored_bytes": 104980,
+      "sha256": "9bcc2409f77d6aeda7fa4cc54652123b5342bab3d0c9e6462bc16a2e889092d9"
+    },
+    {
+      "group": "rainbow-funded-daily",
+      "path": "runs/rainbow-funded-daily/d1_SOL.csv",
+      "restore": "d1_SOL.csv",
+      "encoding": "identity",
+      "original_bytes": 65925,
+      "stored_bytes": 65925,
+      "sha256": "26bdabb9fa711f34e6346ede0cf4f4190220e6520c0566f726537807ad6a7c33"
+    },
+    {
+      "group": "rainbow-funded-daily",
+      "path": "runs/rainbow-funded-daily/detail-buy-cf.csv.zst",
+      "restore": "detail-buy-cf.csv",
+      "encoding": "zstd",
+      "original_bytes": 6870397,
+      "stored_bytes": 1101806,
+      "sha256": "f8d0a749e72b06fa89151f839642e847b9ab7f3a88276d6019fa2011ffd98d5b"
+    },
+    {
+      "group": "rainbow-funded-daily",
+      "path": "runs/rainbow-funded-daily/detail-cf.csv.zst",
+      "restore": "detail-cf.csv",
+      "encoding": "zstd",
+      "original_bytes": 8549075,
+      "stored_bytes": 1365306,
+      "sha256": "ca81011a408366e616ad7610211c584a32f7257d49f89c46b7b323e56a46eefb"
+    },
+    {
+      "group": "rainbow-funded-daily",
+      "path": "runs/rainbow-funded-daily/detail-events.csv",
+      "restore": "detail-events.csv",
+      "encoding": "identity",
+      "original_bytes": 137507,
+      "stored_bytes": 137507,
+      "sha256": "ced5ab03b2e7705ac075868cefe76e36cf94dc96d2f17c3624889552f98e03d1"
+    },
+    {
+      "group": "rainbow-funded-daily",
+      "path": "runs/rainbow-funded-daily/detail-reentries.csv",
+      "restore": "detail-reentries.csv",
+      "encoding": "identity",
+      "original_bytes": 125283,
+      "stored_bytes": 125283,
+      "sha256": "a6e1df661b5d23f1c526d924402e5d0badcdf3c4b1b86057001046c635904980"
+    },
+    {
+      "group": "rainbow-funded-daily",
+      "path": "runs/rainbow-funded-daily/detail-results.csv",
+      "restore": "detail-results.csv",
+      "encoding": "identity",
+      "original_bytes": 34228,
+      "stored_bytes": 34228,
+      "sha256": "a53a52378294aad43a5561ef251c0079e0041eb5a6a89a3dae6447f9b193a79a"
+    },
+    {
+      "group": "rainbow-funded-daily",
+      "path": "runs/rainbow-funded-daily/detail-summary.csv",
+      "restore": "detail-summary.csv",
+      "encoding": "identity",
+      "original_bytes": 18432,
+      "stored_bytes": 18432,
+      "sha256": "e8e060bb94ed0f4c4133f0f812e3d64318934725d6cb1d9b7d75733ea0b08305"
+    },
+    {
+      "group": "rainbow-funded-daily",
+      "path": "runs/rainbow-funded-daily/detail.csv.zst",
+      "restore": "detail.csv",
+      "encoding": "zstd",
+      "original_bytes": 20291289,
+      "stored_bytes": 2205786,
+      "sha256": "ff46f2488e1280029f3cfec67943e35293164dbe4bd579d7969c6aff7a182024"
+    },
+    {
+      "group": "rainbow-funded-daily",
+      "path": "runs/rainbow-funded-daily/ETH.csv",
+      "restore": "ETH.csv",
+      "encoding": "identity",
+      "original_bytes": 382433,
+      "stored_bytes": 382433,
+      "sha256": "c883db0ef6776355dfff6e9972cfabf5c4dba23d460520ef73896e2197793c05"
+    },
+    {
+      "group": "rainbow-funded-daily",
+      "path": "runs/rainbow-funded-daily/extension-BTC.csv",
+      "restore": "extension-BTC.csv",
+      "encoding": "identity",
+      "original_bytes": 7217,
+      "stored_bytes": 7217,
+      "sha256": "1629370aa0ee5afa7655b4e9afdf78dd8ed476ffc2b72d8979186251029722bc"
+    },
+    {
+      "group": "rainbow-funded-daily",
+      "path": "runs/rainbow-funded-daily/extension-ETH.csv",
+      "restore": "extension-ETH.csv",
+      "encoding": "identity",
+      "original_bytes": 6865,
+      "stored_bytes": 6865,
+      "sha256": "e9c8c404b6d3de92fa38551064cd95fd693fae41448c101e52ec57e98d33a952"
+    },
+    {
+      "group": "rainbow-funded-daily",
+      "path": "runs/rainbow-funded-daily/extension-PAXG.csv",
+      "restore": "extension-PAXG.csv",
+      "encoding": "identity",
+      "original_bytes": 6865,
+      "stored_bytes": 6865,
+      "sha256": "0d6a0cbc38fc8e451e181820c072222d964b3c0c2dd3d3168be0020822040309"
+    },
+    {
+      "group": "rainbow-funded-daily",
+      "path": "runs/rainbow-funded-daily/extension-SOL.csv",
+      "restore": "extension-SOL.csv",
+      "encoding": "identity",
+      "original_bytes": 6300,
+      "stored_bytes": 6300,
+      "sha256": "e786ea0f66d2aee9617fb825b5938e64a52c1ce3c2034a86dd85745b3129a845"
+    },
+    {
+      "group": "rainbow-funded-daily",
+      "path": "runs/rainbow-funded-daily/held-out-switches.csv",
+      "restore": "held-out-switches.csv",
+      "encoding": "identity",
+      "original_bytes": 2403,
+      "stored_bytes": 2403,
+      "sha256": "343a338c957ea1468e069b770478812a7afdc0c24ea6b8c95c508f113b0eb9d2"
+    },
+    {
+      "group": "rainbow-funded-daily",
+      "path": "runs/rainbow-funded-daily/jobs.csv",
+      "restore": "jobs.csv",
+      "encoding": "identity",
+      "original_bytes": 5658,
+      "stored_bytes": 5658,
+      "sha256": "038e4a339e1238091e681824892b3539a38c33bfcd74712e2721f05905160c6e"
+    },
+    {
+      "group": "rainbow-funded-daily",
+      "path": "runs/rainbow-funded-daily/mix-inputs-BTC.csv",
+      "restore": "mix-inputs-BTC.csv",
+      "encoding": "identity",
+      "original_bytes": 744531,
+      "stored_bytes": 744531,
+      "sha256": "fe6170cbc33e4dbb183c023b4fb794d0772fa57036f01f351ac28886b697fa37"
+    },
+    {
+      "group": "rainbow-funded-daily",
+      "path": "runs/rainbow-funded-daily/mix-inputs-ETH.csv",
+      "restore": "mix-inputs-ETH.csv",
+      "encoding": "identity",
+      "original_bytes": 744847,
+      "stored_bytes": 744847,
+      "sha256": "46888185f4734f08d1688fd1a2d3693fa4fe7cce59867580895255061cfbadb9"
+    },
+    {
+      "group": "rainbow-funded-daily",
+      "path": "runs/rainbow-funded-daily/mix-inputs-PAXG.csv",
+      "restore": "mix-inputs-PAXG.csv",
+      "encoding": "identity",
+      "original_bytes": 498549,
+      "stored_bytes": 498549,
+      "sha256": "f98cd960da5d922b7a0e515d08887826bb32af0165cd119e36ce13d639db6f9c"
+    },
+    {
+      "group": "rainbow-funded-daily",
+      "path": "runs/rainbow-funded-daily/PAXG.csv",
+      "restore": "PAXG.csv",
+      "encoding": "identity",
+      "original_bytes": 376914,
+      "stored_bytes": 376914,
+      "sha256": "8e77639656112e3ece9b74cb7dbe49204ab14f927369132dc7d104326485d03f"
+    },
+    {
+      "group": "rainbow-funded-daily",
+      "path": "runs/rainbow-funded-daily/presets.csv",
+      "restore": "presets.csv",
+      "encoding": "identity",
+      "original_bytes": 1840,
+      "stored_bytes": 1840,
+      "sha256": "4f841c32e5bcc1f280cd6b3ead079ed72442714eb1d4bd0011b7c8ad45d33dda"
+    },
+    {
+      "group": "rainbow-funded-daily",
+      "path": "runs/rainbow-funded-daily/sales-by-asset.csv",
+      "restore": "sales-by-asset.csv",
+      "encoding": "identity",
+      "original_bytes": 19207,
+      "stored_bytes": 19207,
+      "sha256": "306a312b5def47f34b2d766b13169643fc2e142b17df0cfb7727f793dfe02764"
+    },
+    {
+      "group": "rainbow-funded-daily",
+      "path": "runs/rainbow-funded-daily/sol-signals.csv",
+      "restore": "sol-signals.csv",
+      "encoding": "identity",
+      "original_bytes": 67923,
+      "stored_bytes": 67923,
+      "sha256": "64546ab76e3981fa708aa028e99306117a5464683549da050343574383924fef"
+    },
+    {
+      "group": "rainbow-funded-daily",
+      "path": "runs/rainbow-funded-daily/strength.csv",
+      "restore": "strength.csv",
+      "encoding": "identity",
+      "original_bytes": 262623,
+      "stored_bytes": 262623,
+      "sha256": "151901eff2f8ad0a4dc6f5581601f6f56940cd528de9824aad0d3700b98e43d5"
+    },
+    {
+      "group": "exports",
+      "path": "exports/atr-rainbow.html",
+      "restore": "atr-rainbow.html",
+      "encoding": "identity",
+      "original_bytes": 85222,
+      "stored_bytes": 85222,
+      "sha256": "cb88276722bd9829656c3e5b067d197ea80ec5c2962e6a9b97f725af9cc8482b"
+    },
+    {
+      "group": "exports",
+      "path": "exports/atr-synthese.csv",
+      "restore": "atr-synthese.csv",
+      "encoding": "identity",
+      "original_bytes": 20339,
+      "stored_bytes": 20339,
+      "sha256": "7d8fe5c836ed9915160d3a60dd95e5116cf2f72dc07965c1035ee55b635044f3"
+    },
+    {
+      "group": "exports",
+      "path": "exports/atr-timing.csv",
+      "restore": "atr-timing.csv",
+      "encoding": "identity",
+      "original_bytes": 183506,
+      "stored_bytes": 183506,
+      "sha256": "ab562229fa05eee65b01d004b8bd89f088605b94b578971ebb06211a532424bf"
+    },
+    {
+      "group": "exports",
+      "path": "exports/atr-ventes.csv",
+      "restore": "atr-ventes.csv",
+      "encoding": "identity",
+      "original_bytes": 153004,
+      "stored_bytes": 153004,
+      "sha256": "abd562e0d76a785e4db05800de080ac29efe96e2a4f4201971663c0a4c5617e7"
+    },
+    {
+      "group": "exports",
+      "path": "exports/bascules-tradeio.html",
+      "restore": "bascules-tradeio.html",
+      "encoding": "identity",
+      "original_bytes": 213954,
+      "stored_bytes": 213954,
+      "sha256": "76daf9173f2e8ab73ca7a34978c1f84c470b65b144097bad7457ba4f5385e7d1"
+    },
+    {
+      "group": "exports",
+      "path": "exports/bascules.csv",
+      "restore": "bascules.csv",
+      "encoding": "identity",
+      "original_bytes": 10892,
+      "stored_bytes": 10892,
+      "sha256": "0aee1b5ce81944b839043a68864471204a9ac1a22861e6a289cceaa5d6691f71"
+    },
+    {
+      "group": "exports",
+      "path": "exports/benchmark-adaptatif.zip",
+      "restore": "benchmark-adaptatif.zip",
+      "encoding": "identity",
+      "original_bytes": 2061676,
+      "stored_bytes": 2061676,
+      "sha256": "15dc784bd8fe107bd5df8178f577e43ae485bbabb4fb6839d82c20b317496c93"
+    },
+    {
+      "group": "exports",
+      "path": "exports/benchmark-alertes-meches.zip",
+      "restore": "benchmark-alertes-meches.zip",
+      "encoding": "identity",
+      "original_bytes": 30476,
+      "stored_bytes": 30476,
+      "sha256": "b3281d20501a1b5d988d59e2ed0bd24dfe40621580cd2eaecfee62ec6bb21909"
+    },
+    {
+      "group": "exports",
+      "path": "exports/benchmark-force-avant-attaque.zip",
+      "restore": "benchmark-force-avant-attaque.zip",
+      "encoding": "identity",
+      "original_bytes": 47062,
+      "stored_bytes": 47062,
+      "sha256": "2187a7099191d76eef3f1d2e9ce8fac98c811ad5a9f9d67ea83a6a6513f424c3"
+    },
+    {
+      "group": "exports",
+      "path": "exports/benchmark-fragilisation.zip",
+      "restore": "benchmark-fragilisation.zip",
+      "encoding": "identity",
+      "original_bytes": 268340,
+      "stored_bytes": 268340,
+      "sha256": "ee637f40872f421fa9fcdf652df62a795207a4275133fee0389515bb9a8ac378"
+    },
+    {
+      "group": "exports",
+      "path": "exports/benchmark-rainbow-atr.zip",
+      "restore": "benchmark-rainbow-atr.zip",
+      "encoding": "identity",
+      "original_bytes": 3523201,
+      "stored_bytes": 3523201,
+      "sha256": "5af47542ad00bab724c4fea29552656438d98b3c83fe65a687d04ba5c84f5e30"
+    },
+    {
+      "group": "exports",
+      "path": "exports/benchmark-rainbow-confirmation-bull.zip",
+      "restore": "benchmark-rainbow-confirmation-bull.zip",
+      "encoding": "identity",
+      "original_bytes": 1136115,
+      "stored_bytes": 1136115,
+      "sha256": "32dc57df00cd3ebfd224f9840973f2694382806dfea0f2dfafa1712f799196f9"
+    },
+    {
+      "group": "exports",
+      "path": "exports/benchmark-rainbow-economique.zip",
+      "restore": "benchmark-rainbow-economique.zip",
+      "encoding": "identity",
+      "original_bytes": 1308292,
+      "stored_bytes": 1308292,
+      "sha256": "1502c65d61c4c1f7be925c1d6087eb4b7aa9a625e67ceae141419d847ea3c25c"
+    },
+    {
+      "group": "exports",
+      "path": "exports/benchmark-rainbow-retour-bull.zip",
+      "restore": "benchmark-rainbow-retour-bull.zip",
+      "encoding": "identity",
+      "original_bytes": 681073,
+      "stored_bytes": 681073,
+      "sha256": "4964cefcffd003d123e69b1843ae50a0ceb15cb15735353c5028aed65f3d1fff"
+    },
+    {
+      "group": "exports",
+      "path": "exports/benchmark-rainbow-risque-bull-btc-sol.zip",
+      "restore": "benchmark-rainbow-risque-bull-btc-sol.zip",
+      "encoding": "identity",
+      "original_bytes": 551163,
+      "stored_bytes": 551163,
+      "sha256": "2860108488363590221ef1c936e82b5be40ed3b7809f81bd7edb6361ae3974ce"
+    },
+    {
+      "group": "exports",
+      "path": "exports/benchmark-rainbow-wallet-investi.zip",
+      "restore": "benchmark-rainbow-wallet-investi.zip",
+      "encoding": "identity",
+      "original_bytes": 516397,
+      "stored_bytes": 516397,
+      "sha256": "c4aaa30b5b8aabf1c3637a326df8df300acbacd3ea37db8888dcafb9a047fb65"
+    },
+    {
+      "group": "exports",
+      "path": "exports/benchmark-sma-meches.zip",
+      "restore": "benchmark-sma-meches.zip",
+      "encoding": "identity",
+      "original_bytes": 133591,
+      "stored_bytes": 133591,
+      "sha256": "b9ac80996ada22848ea85b38515f884b0952c1ec74f4f42335232e57d54d9571"
+    },
+    {
+      "group": "exports",
+      "path": "exports/BTC-yahoo.json",
+      "restore": "BTC-yahoo.json",
+      "encoding": "identity",
+      "original_bytes": 108906,
+      "stored_bytes": 108906,
+      "sha256": "e169af93c6f66fe32d050a554c14a47060ce06cda93bdc756c68b40655b0798d"
+    },
+    {
+      "group": "exports",
+      "path": "exports/coinmetrics.csv",
+      "restore": "coinmetrics.csv",
+      "encoding": "identity",
+      "original_bytes": 396654,
+      "stored_bytes": 396654,
+      "sha256": "252d2d08cc14e3e92e5510df14ab83a6019ddd9bc4185dbcfea969d66575d7dd"
+    },
+    {
+      "group": "exports",
+      "path": "exports/comparaison.csv",
+      "restore": "comparaison.csv",
+      "encoding": "identity",
+      "original_bytes": 8484,
+      "stored_bytes": 8484,
+      "sha256": "5599cd5a2dcac44e188df18271ae22ab5c25569948fe898089131afe53f643f1"
+    },
+    {
+      "group": "exports",
+      "path": "exports/confirmation-bull-episodes.csv",
+      "restore": "confirmation-bull-episodes.csv",
+      "encoding": "identity",
+      "original_bytes": 95671,
+      "stored_bytes": 95671,
+      "sha256": "f6a033ebbaa47738a11bad10ee1dd8b9c0a6ec28f22645986d1c09a5332e3da8"
+    },
+    {
+      "group": "exports",
+      "path": "exports/confirmation-bull-rebonds-externes.csv",
+      "restore": "confirmation-bull-rebonds-externes.csv",
+      "encoding": "identity",
+      "original_bytes": 180540,
+      "stored_bytes": 180540,
+      "sha256": "cb31d9c6fdd81c947e43f9e6bd7652cfb21817868b44fe5a63fa0193ccddcc12"
+    },
+    {
+      "group": "exports",
+      "path": "exports/confirmation-bull-synthese.csv",
+      "restore": "confirmation-bull-synthese.csv",
+      "encoding": "identity",
+      "original_bytes": 54465,
+      "stored_bytes": 54465,
+      "sha256": "c691d25f0e754cf24b7052f5b8f2e03046fd5ef1665172b6454fe236c3306bb7"
+    },
+    {
+      "group": "exports",
+      "path": "exports/dual-sma-comparison.csv",
+      "restore": "dual-sma-comparison.csv",
+      "encoding": "identity",
+      "original_bytes": 114857,
+      "stored_bytes": 114857,
+      "sha256": "0b691ab8e86b503b854a1c3bb99780a7acf03d55dbbae76b7b2c9a592a9e3985"
+    },
+    {
+      "group": "exports",
+      "path": "exports/dual-sma-matched.csv",
+      "restore": "dual-sma-matched.csv",
+      "encoding": "identity",
+      "original_bytes": 13778,
+      "stored_bytes": 13778,
+      "sha256": "86347b72ae9ddba7853ee5eef5ba6d872d2d81c2af907af2bddc554af6206945"
+    },
+    {
+      "group": "exports",
+      "path": "exports/dual-sma-wicks.csv",
+      "restore": "dual-sma-wicks.csv",
+      "encoding": "identity",
+      "original_bytes": 3534,
+      "stored_bytes": 3534,
+      "sha256": "2114db1ec045d7d1ed78741bd7628878b30692d9b87778c940a74da4e2b387fa"
+    },
+    {
+      "group": "exports",
+      "path": "exports/ETH-yahoo.json",
+      "restore": "ETH-yahoo.json",
+      "encoding": "identity",
+      "original_bytes": 108688,
+      "stored_bytes": 108688,
+      "sha256": "e18a40b43778ed8c84cac13a4fb28b9db4d6450d1a2f82820622fc69cea5e9a7"
+    },
+    {
+      "group": "exports",
+      "path": "exports/fragilisation-35-pivots.csv",
+      "restore": "fragilisation-35-pivots.csv",
+      "encoding": "identity",
+      "original_bytes": 3089,
+      "stored_bytes": 3089,
+      "sha256": "ba52035e1fd6346191a6c287e69a295ffdcbc7fbdafae9967eb7a1007f1be281"
+    },
+    {
+      "group": "exports",
+      "path": "exports/fragilisation-48-alertes.csv",
+      "restore": "fragilisation-48-alertes.csv",
+      "encoding": "identity",
+      "original_bytes": 5444,
+      "stored_bytes": 5444,
+      "sha256": "940e3c454da9a8301f819240b4eca61bc2c2dc753edca232b3a14eee695b82e4"
+    },
+    {
+      "group": "exports",
+      "path": "exports/fragilisation-synthese.csv",
+      "restore": "fragilisation-synthese.csv",
+      "encoding": "identity",
+      "original_bytes": 422,
+      "stored_bytes": 422,
+      "sha256": "b39f9229257b3268c589ede0d95b348d0ef29df6e009c3c0744701800a442ee5"
+    },
+    {
+      "group": "exports",
+      "path": "exports/PAXG-yahoo.json",
+      "restore": "PAXG-yahoo.json",
+      "encoding": "identity",
+      "original_bytes": 86016,
+      "stored_bytes": 86016,
+      "sha256": "51870c5e9262a18076a18da65545bca78672cf3be70826a166b25f4dcee5d03d"
+    },
+    {
+      "group": "exports",
+      "path": "exports/pilote.csv",
+      "restore": "pilote.csv",
+      "encoding": "identity",
+      "original_bytes": 777,
+      "stored_bytes": 777,
+      "sha256": "ee864e275cb1a5d6c02b1e3d64e4d5e27684ec437bfeec5df839dadc0fbf01e3"
+    },
+    {
+      "group": "exports",
+      "path": "exports/pivots-force-avant-attaque.csv",
+      "restore": "pivots-force-avant-attaque.csv",
+      "encoding": "identity",
+      "original_bytes": 40208,
+      "stored_bytes": 40208,
+      "sha256": "c51cae6d8a95dbe45cc8c61023886d35855fc12f0b050a1901a0325f00af1b2c"
+    },
+    {
+      "group": "exports",
+      "path": "exports/pivots.csv",
+      "restore": "pivots.csv",
+      "encoding": "identity",
+      "original_bytes": 1227205,
+      "stored_bytes": 1227205,
+      "sha256": "b0a5756fb2626fc42b8bb43b97094f86abdeefaf54df73331140f1d2ad9a4e1a"
+    },
+    {
+      "group": "exports",
+      "path": "exports/prompt-claude-presets-trend-rainbow.md",
+      "restore": "prompt-claude-presets-trend-rainbow.md",
+      "encoding": "identity",
+      "original_bytes": 17341,
+      "stored_bytes": 17341,
+      "sha256": "926bd7889a6a2e0fc8a0523be393b6bc4a7dbcddcf2ed42cc4a47f20c873b083"
+    },
+    {
+      "group": "exports",
+      "path": "exports/prompt-claude-tradeio.md",
+      "restore": "prompt-claude-tradeio.md",
+      "encoding": "identity",
+      "original_bytes": 9703,
+      "stored_bytes": 9703,
+      "sha256": "cb1119bc0a91d45caa703ca0d44ec800863b0ab94952fb09e31806ec0b6b37ff"
+    },
+    {
+      "group": "exports",
+      "path": "exports/rainbow-candidat-fige.json",
+      "restore": "rainbow-candidat-fige.json",
+      "encoding": "identity",
+      "original_bytes": 1209,
+      "stored_bytes": 1209,
+      "sha256": "3f75bb17ec607b14981668b8fc30918dcccca649b0999d44896088d4b1718e8a"
+    },
+    {
+      "group": "exports",
+      "path": "exports/rainbow-synthese.csv",
+      "restore": "rainbow-synthese.csv",
+      "encoding": "identity",
+      "original_bytes": 34316,
+      "stored_bytes": 34316,
+      "sha256": "53346a44af51b54d1139457b09ffd3b646a5420b3eefa2eab602c12b0c9178ef"
+    },
+    {
+      "group": "exports",
+      "path": "exports/rainbow-ventes.csv",
+      "restore": "rainbow-ventes.csv",
+      "encoding": "identity",
+      "original_bytes": 291963,
+      "stored_bytes": 291963,
+      "sha256": "a325e82c83644f7371f0a50a44ab6b9763f22c391d15b54963cde3ce767448c9"
+    },
+    {
+      "group": "exports",
+      "path": "exports/reports.log",
+      "restore": "reports.log",
+      "encoding": "identity",
+      "original_bytes": 2429,
+      "stored_bytes": 2429,
+      "sha256": "ba2dfd1258431ce963a2bd8493fe2302e0220836f904a50ed1c0129b78789474"
+    },
+    {
+      "group": "exports",
+      "path": "exports/retour-bull-rachats.csv",
+      "restore": "retour-bull-rachats.csv",
+      "encoding": "identity",
+      "original_bytes": 401908,
+      "stored_bytes": 401908,
+      "sha256": "85d49a509dd58fb5b92ebd0ab67bb89b9087ee069c5e06cd77be95e3020c0937"
+    },
+    {
+      "group": "exports",
+      "path": "exports/retour-bull-synthese.csv",
+      "restore": "retour-bull-synthese.csv",
+      "encoding": "identity",
+      "original_bytes": 42465,
+      "stored_bytes": 42465,
+      "sha256": "8b0e601ff831abc16cccecb3110782ec28312ffb7d48f2345122883b5279d0a8"
+    },
+    {
+      "group": "exports",
+      "path": "exports/risque-bull-btc-sol-episodes.csv",
+      "restore": "risque-bull-btc-sol-episodes.csv",
+      "encoding": "identity",
+      "original_bytes": 22090,
+      "stored_bytes": 22090,
+      "sha256": "a92a9863d58e714c507f71386251ac39725f10b1bda29598603032c60a1d12f0"
+    },
+    {
+      "group": "exports",
+      "path": "exports/risque-bull-btc-sol-synthese.csv",
+      "restore": "risque-bull-btc-sol-synthese.csv",
+      "encoding": "identity",
+      "original_bytes": 12961,
+      "stored_bytes": 12961,
+      "sha256": "0de315c15e340f5ee85558ac40c59576b732e721f33d9cb2243dc216342a59bd"
+    },
+    {
+      "group": "exports",
+      "path": "exports/selection.csv",
+      "restore": "selection.csv",
+      "encoding": "identity",
+      "original_bytes": 24400,
+      "stored_bytes": 24400,
+      "sha256": "ccfdf6a2d2fea11b438fe1ed42d23cb6a19a140466acfd944add77ee1d89ace2"
+    },
+    {
+      "group": "exports",
+      "path": "exports/sma-length-comparison.csv",
+      "restore": "sma-length-comparison.csv",
+      "encoding": "identity",
+      "original_bytes": 10066,
+      "stored_bytes": 10066,
+      "sha256": "cca28e6ffa3c414acc49e7bd6560d5772f9c0a1e056869fd49e26ee32f236a4e"
+    },
+    {
+      "group": "exports",
+      "path": "exports/sma-length-pairs.csv",
+      "restore": "sma-length-pairs.csv",
+      "encoding": "identity",
+      "original_bytes": 7728,
+      "stored_bytes": 7728,
+      "sha256": "d4ecb1989073f923c892f21a6cdb03c5a697fab900f8f489c2553bf1937a2c9e"
+    },
+    {
+      "group": "exports",
+      "path": "exports/sma-pairs.csv",
+      "restore": "sma-pairs.csv",
+      "encoding": "identity",
+      "original_bytes": 7576,
+      "stored_bytes": 7576,
+      "sha256": "a6a06fb197c311ebaadfb4001f06bc7356209f69f5d89a35e47ae5471c9f4884"
+    },
+    {
+      "group": "exports",
+      "path": "exports/sources.csv",
+      "restore": "sources.csv",
+      "encoding": "identity",
+      "original_bytes": 659,
+      "stored_bytes": 659,
+      "sha256": "5420e79bec1152f87bab8c79fa7d6e7e174c0c97f75f987fe5fc8279012fe457"
+    },
+    {
+      "group": "exports",
+      "path": "exports/summary.csv",
+      "restore": "summary.csv",
+      "encoding": "identity",
+      "original_bytes": 44921,
+      "stored_bytes": 44921,
+      "sha256": "971f9704776dbfe0b0ba0567f868daa4e69a61d2a59a662df7570df9d58412ce"
+    },
+    {
+      "group": "exports",
+      "path": "exports/synthese-alertes-meches.csv",
+      "restore": "synthese-alertes-meches.csv",
+      "encoding": "identity",
+      "original_bytes": 2130,
+      "stored_bytes": 2130,
+      "sha256": "4889516e3849b8a6394677d0fab1179e8ada9f0d48bc673e2f0270a29391878b"
+    },
+    {
+      "group": "exports",
+      "path": "exports/synthese-force-avant-attaque.csv",
+      "restore": "synthese-force-avant-attaque.csv",
+      "encoding": "identity",
+      "original_bytes": 3587,
+      "stored_bytes": 3587,
+      "sha256": "dba7bbca963d34508ecfb4eee64ea91310e1017b7631de873fd88336af821e29"
+    },
+    {
+      "group": "exports",
+      "path": "exports/tendances-tradeio.md",
+      "restore": "tendances-tradeio.md",
+      "encoding": "identity",
+      "original_bytes": 16730,
+      "stored_bytes": 16730,
+      "sha256": "ca3aaa989670208eadda29b8b2340416c9955fb95cc5f7073bed0a0fe89e8ddb"
+    },
+    {
+      "group": "exports",
+      "path": "exports/TrendConflict.java",
+      "restore": "TrendConflict.java",
+      "encoding": "identity",
+      "original_bytes": 2482,
+      "stored_bytes": 2482,
+      "sha256": "557692073e9ec998395430bf540e310fbca70a5e3e0da9b55e0712c62c64c275"
+    },
+    {
+      "group": "exports",
+      "path": "exports/TrendGateStudy.java",
+      "restore": "TrendGateStudy.java",
+      "encoding": "identity",
+      "original_bytes": 4269,
+      "stored_bytes": 4269,
+      "sha256": "39e9c36f0d77e31d76bea5b715eeaf3428bd89e8916613d53b81a7662987ed6f"
+    },
+    {
+      "group": "exports",
+      "path": "exports/TrendStudy.java",
+      "restore": "TrendStudy.java",
+      "encoding": "identity",
+      "original_bytes": 7112,
+      "stored_bytes": 7112,
+      "sha256": "341744f81126582d7cc6b05e5258a5d3f7f750f4c7f849c436ede77937419a6c"
+    },
+    {
+      "group": "exports",
+      "path": "exports/wallet-investi-cout-par-actif.csv",
+      "restore": "wallet-investi-cout-par-actif.csv",
+      "encoding": "identity",
+      "original_bytes": 13732,
+      "stored_bytes": 13732,
+      "sha256": "95aa3eba31420ccb910e5ea098a2a46dff73f500861cf7d46cd5bf2db11a71ec"
+    },
+    {
+      "group": "exports",
+      "path": "exports/wallet-investi-delais.csv",
+      "restore": "wallet-investi-delais.csv",
+      "encoding": "identity",
+      "original_bytes": 38633,
+      "stored_bytes": 38633,
+      "sha256": "bda9bc2368c1362b02cb809a6b615c2fc39568892ab4a3e33fa21bfcae8333f7"
+    },
+    {
+      "group": "exports",
+      "path": "exports/wallet-investi-synthese.csv",
+      "restore": "wallet-investi-synthese.csv",
+      "encoding": "identity",
+      "original_bytes": 10016,
+      "stored_bytes": 10016,
+      "sha256": "b41c18b409ed99f17f6ac68ed60040b0bd0554220d3830e2645db9a21d9c66f6"
+    },
+    {
+      "group": "exports",
+      "path": "exports/wick-alert-alerts.csv",
+      "restore": "wick-alert-alerts.csv",
+      "encoding": "identity",
+      "original_bytes": 46028,
+      "stored_bytes": 46028,
+      "sha256": "fc3e30dedf3e7391c27bf7afcc49e2c5f3ea1827c0edd7fb94a76f17e4eb7b93"
+    },
+    {
+      "group": "exports",
+      "path": "exports/wick-alert-matched.csv",
+      "restore": "wick-alert-matched.csv",
+      "encoding": "identity",
+      "original_bytes": 30236,
+      "stored_bytes": 30236,
+      "sha256": "7a21e99727643fc9ceb80cc1f9dc905c8b3a9ebed0a31346cc2756e2244daf1d"
+    }
+  ]
+}

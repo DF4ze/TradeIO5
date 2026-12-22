@@ -1,0 +1,491 @@
+﻿Actif;Pivot;Vers;Méthode;Bascule;Délai (j);Variation (%);Trajet parcouru (%);Détection précoce;Jours à contresens;Statut
+BTC;2024-03-13;Bear;Trend Mix;;;;100,0;0;49;miss
+BTC;2024-03-13;Bear;SMA 50/30 du premier benchmark;2024-04-13;31;-11,672;57,095;0;31;late
+BTC;2024-03-13;Bear;Mèche immédiate;2024-04-13;31;-11,672;57,095;0;31;late
+BTC;2024-03-13;Bear;Clôtures seules;2024-04-17;35;-16,088;78,698;0;35;late
+BTC;2024-03-13;Bear;Délai précédent R5;2024-04-15;33;-13,257;64,849;0;33;late
+BTC;2024-03-13;Bear;Seuil précédent D5;2024-04-14;32;-10,171;49,751;0;32;late
+BTC;2024-03-13;Bear;Un jour fixe après mèche;2024-04-14;32;-10,171;49,751;0;32;late
+BTC;2024-03-13;Bear;Demi-bande fixe après mèche;2024-04-15;33;-13,257;64,849;0;33;late
+BTC;2024-03-13;Bear;Nouveau seuil avec mémoire;2024-04-14;32;-10,171;49,751;0;32;late
+BTC;2024-03-13;Bear;Nouveau délai avec mémoire;2024-04-15;33;-13,257;64,849;0;33;late
+BTC;2024-03-13;Bear;Validation rapide avec mémoire;2024-04-14;32;-10,171;49,751;0;32;late
+BTC;2024-03-13;Bear;Règle choisie sur 2021–2023;2024-04-15;33;-13,257;64,849;0;33;late
+BTC;2024-03-13;Bear;Dès la SMA sans mémoire;2024-04-13;31;-11,672;57,095;0;31;late
+BTC;2024-03-13;Bear;Dès la SMA avec mémoire;2024-04-13;31;-11,672;57,095;0;31;late
+BTC;2024-05-01;Bull;Trend Mix;2024-02-09;-82;0,0;0,0;0;10;already
+BTC;2024-05-01;Bull;SMA 50/30 du premier benchmark;;;;100,0;0;19;miss
+BTC;2024-05-01;Bull;Mèche immédiate;;;;100,0;0;19;miss
+BTC;2024-05-01;Bull;Clôtures seules;;;;100,0;0;19;miss
+BTC;2024-05-01;Bull;Délai précédent R5;;;;100,0;0;19;miss
+BTC;2024-05-01;Bull;Seuil précédent D5;;;;100,0;0;19;miss
+BTC;2024-05-01;Bull;Un jour fixe après mèche;;;;100,0;0;19;miss
+BTC;2024-05-01;Bull;Demi-bande fixe après mèche;;;;100,0;0;19;miss
+BTC;2024-05-01;Bull;Nouveau seuil avec mémoire;;;;100,0;0;19;miss
+BTC;2024-05-01;Bull;Nouveau délai avec mémoire;;;;100,0;0;19;miss
+BTC;2024-05-01;Bull;Validation rapide avec mémoire;;;;100,0;0;19;miss
+BTC;2024-05-01;Bull;Règle choisie sur 2021–2023;;;;100,0;0;19;miss
+BTC;2024-05-01;Bull;Dès la SMA sans mémoire;;;;100,0;0;19;miss
+BTC;2024-05-01;Bull;Dès la SMA avec mémoire;;;;100,0;0;19;miss
+BTC;2024-05-20;Bear;Trend Mix;2024-06-18;29;-8,553;40,359;0;24;late
+BTC;2024-05-20;Bear;SMA 50/30 du premier benchmark;2024-06-14;25;-7,331;34,593;0;25;late
+BTC;2024-05-20;Bear;Mèche immédiate;2024-06-14;25;-7,331;34,593;0;25;late
+BTC;2024-05-20;Bear;Clôtures seules;2024-06-18;29;-8,553;40,359;0;29;late
+BTC;2024-05-20;Bear;Délai précédent R5;2024-06-15;26;-7,018;33,117;0;26;late
+BTC;2024-05-20;Bear;Seuil précédent D5;2024-06-15;26;-7,018;33,117;0;26;late
+BTC;2024-05-20;Bear;Un jour fixe après mèche;2024-06-15;26;-7,018;33,117;0;26;late
+BTC;2024-05-20;Bear;Demi-bande fixe après mèche;2024-06-15;26;-7,018;33,117;0;26;late
+BTC;2024-05-20;Bear;Nouveau seuil avec mémoire;2024-06-15;26;-7,018;33,117;0;26;late
+BTC;2024-05-20;Bear;Nouveau délai avec mémoire;2024-06-15;26;-7,018;33,117;0;26;late
+BTC;2024-05-20;Bear;Validation rapide avec mémoire;2024-06-14;25;-7,331;34,593;0;25;late
+BTC;2024-05-20;Bear;Règle choisie sur 2021–2023;2024-06-15;26;-7,018;33,117;0;26;late
+BTC;2024-05-20;Bear;Dès la SMA sans mémoire;2024-06-13;24;-6,206;29,283;0;24;late
+BTC;2024-05-20;Bear;Dès la SMA avec mémoire;2024-06-13;24;-6,206;29,283;0;24;late
+BTC;2024-07-07;Bull;Trend Mix;2024-07-21;14;21,286;99,054;0;14;on_time
+BTC;2024-07-07;Bull;SMA 50/30 du premier benchmark;2024-07-20;13;19,733;91,83;0;13;on_time
+BTC;2024-07-07;Bull;Mèche immédiate;2024-07-20;13;19,733;91,83;0;13;on_time
+BTC;2024-07-07;Bull;Clôtures seules;2024-07-20;13;19,733;91,83;0;13;on_time
+BTC;2024-07-07;Bull;Délai précédent R5;2024-07-20;13;19,733;91,83;0;13;on_time
+BTC;2024-07-07;Bull;Seuil précédent D5;2024-07-20;13;19,733;91,83;0;13;on_time
+BTC;2024-07-07;Bull;Un jour fixe après mèche;2024-07-20;13;19,733;91,83;0;13;on_time
+BTC;2024-07-07;Bull;Demi-bande fixe après mèche;2024-07-20;13;19,733;91,83;0;13;on_time
+BTC;2024-07-07;Bull;Nouveau seuil avec mémoire;2024-07-20;13;19,733;91,83;0;13;on_time
+BTC;2024-07-07;Bull;Nouveau délai avec mémoire;2024-07-20;13;19,733;91,83;0;13;on_time
+BTC;2024-07-07;Bull;Validation rapide avec mémoire;2024-07-20;13;19,733;91,83;0;13;on_time
+BTC;2024-07-07;Bull;Règle choisie sur 2021–2023;2024-07-20;13;19,733;91,83;0;13;on_time
+BTC;2024-07-07;Bull;Dès la SMA sans mémoire;2024-07-20;13;19,733;91,83;0;13;on_time
+BTC;2024-07-07;Bull;Dès la SMA avec mémoire;2024-07-20;13;19,733;91,83;0;13;on_time
+BTC;2024-07-28;Bear;Trend Mix;2024-08-03;6;-10,976;52,209;0;6;on_time
+BTC;2024-07-28;Bear;SMA 50/30 du premier benchmark;2024-08-04;7;-14,47;68,829;0;7;on_time
+BTC;2024-07-28;Bear;Mèche immédiate;2024-08-04;7;-14,47;68,829;0;7;on_time
+BTC;2024-07-28;Bear;Clôtures seules;2024-08-04;7;-14,47;68,829;0;7;on_time
+BTC;2024-07-28;Bear;Délai précédent R5;2024-08-04;7;-14,47;68,829;0;7;on_time
+BTC;2024-07-28;Bear;Seuil précédent D5;2024-08-04;7;-14,47;68,829;0;7;on_time
+BTC;2024-07-28;Bear;Un jour fixe après mèche;2024-08-04;7;-14,47;68,829;0;7;on_time
+BTC;2024-07-28;Bear;Demi-bande fixe après mèche;2024-08-04;7;-14,47;68,829;0;7;on_time
+BTC;2024-07-28;Bear;Nouveau seuil avec mémoire;2024-08-04;7;-14,47;68,829;0;7;on_time
+BTC;2024-07-28;Bear;Nouveau délai avec mémoire;2024-08-04;7;-14,47;68,829;0;7;on_time
+BTC;2024-07-28;Bear;Validation rapide avec mémoire;2024-08-04;7;-14,47;68,829;0;7;on_time
+BTC;2024-07-28;Bear;Règle choisie sur 2021–2023;2024-08-04;7;-14,47;68,829;0;7;on_time
+BTC;2024-07-28;Bear;Dès la SMA sans mémoire;2024-08-03;6;-10,976;52,209;0;6;on_time
+BTC;2024-07-28;Bear;Dès la SMA avec mémoire;2024-08-02;5;-9,775;46,498;1;5;on_time
+BTC;2024-09-06;Bull;Trend Mix;2024-09-22;16;18,078;18,618;0;16;late
+BTC;2024-09-06;Bull;SMA 50/30 du premier benchmark;2024-09-19;13;17,006;17,514;1;17;on_time
+BTC;2024-09-06;Bull;Mèche immédiate;2024-09-19;13;17,006;17,514;1;17;on_time
+BTC;2024-09-06;Bull;Clôtures seules;2024-09-19;13;17,006;17,514;1;13;on_time
+BTC;2024-09-06;Bull;Délai précédent R5;2024-09-19;13;17,006;17,514;1;13;on_time
+BTC;2024-09-06;Bull;Seuil précédent D5;2024-09-19;13;17,006;17,514;1;13;on_time
+BTC;2024-09-06;Bull;Un jour fixe après mèche;2024-09-19;13;17,006;17,514;1;13;on_time
+BTC;2024-09-06;Bull;Demi-bande fixe après mèche;2024-09-19;13;17,006;17,514;1;13;on_time
+BTC;2024-09-06;Bull;Nouveau seuil avec mémoire;2024-09-19;13;17,006;17,514;1;13;on_time
+BTC;2024-09-06;Bull;Nouveau délai avec mémoire;2024-09-19;13;17,006;17,514;1;13;on_time
+BTC;2024-09-06;Bull;Validation rapide avec mémoire;2024-09-19;13;17,006;17,514;1;13;on_time
+BTC;2024-09-06;Bull;Règle choisie sur 2021–2023;2024-09-19;13;17,006;17,514;1;13;on_time
+BTC;2024-09-06;Bull;Dès la SMA sans mémoire;2024-09-19;13;17,006;17,514;1;18;on_time
+BTC;2024-09-06;Bull;Dès la SMA avec mémoire;2024-09-19;13;17,006;17,514;1;18;on_time
+BTC;2024-12-17;Bear;Trend Mix;2025-02-18;63;-10,057;35,854;0;63;late
+BTC;2024-12-17;Bear;SMA 50/30 du premier benchmark;2024-12-23;6;-10,663;38,016;1;25;on_time
+BTC;2024-12-17;Bear;Mèche immédiate;2024-12-23;6;-10,663;38,016;1;25;on_time
+BTC;2024-12-17;Bear;Clôtures seules;2024-12-29;12;-11,929;42,528;1;40;on_time
+BTC;2024-12-17;Bear;Délai précédent R5;2024-12-29;12;-11,929;42,528;1;33;on_time
+BTC;2024-12-17;Bear;Seuil précédent D5;2024-12-29;12;-11,929;42,528;1;33;on_time
+BTC;2024-12-17;Bear;Un jour fixe après mèche;2024-12-29;12;-11,929;42,528;1;33;on_time
+BTC;2024-12-17;Bear;Demi-bande fixe après mèche;2024-12-29;12;-11,929;42,528;1;34;on_time
+BTC;2024-12-17;Bear;Nouveau seuil avec mémoire;2024-12-29;12;-11,929;42,528;1;33;on_time
+BTC;2024-12-17;Bear;Nouveau délai avec mémoire;2024-12-29;12;-11,929;42,528;1;33;on_time
+BTC;2024-12-17;Bear;Validation rapide avec mémoire;2024-12-29;12;-11,929;42,528;1;33;on_time
+BTC;2024-12-17;Bear;Règle choisie sur 2021–2023;2024-12-29;12;-11,929;42,528;1;33;on_time
+BTC;2024-12-17;Bear;Dès la SMA sans mémoire;2024-12-22;5;-10,335;36,845;1;23;on_time
+BTC;2024-12-17;Bear;Dès la SMA avec mémoire;2024-12-22;5;-10,335;36,845;1;22;on_time
+BTC;2025-04-08;Bull;Trend Mix;2025-04-25;17;24,125;38,0;0;35;late
+BTC;2025-04-08;Bull;SMA 50/30 du premier benchmark;2025-04-21;13;14,419;22,712;1;76;on_time
+BTC;2025-04-08;Bull;Mèche immédiate;2025-04-21;13;14,419;22,712;1;76;on_time
+BTC;2025-04-08;Bull;Clôtures seules;2025-04-21;13;14,419;22,712;1;63;on_time
+BTC;2025-04-08;Bull;Délai précédent R5;2025-04-21;13;14,419;22,712;1;73;on_time
+BTC;2025-04-08;Bull;Seuil précédent D5;2025-04-21;13;14,419;22,712;1;67;on_time
+BTC;2025-04-08;Bull;Un jour fixe après mèche;2025-04-21;13;14,419;22,712;1;74;on_time
+BTC;2025-04-08;Bull;Demi-bande fixe après mèche;2025-04-21;13;14,419;22,712;1;67;on_time
+BTC;2025-04-08;Bull;Nouveau seuil avec mémoire;2025-04-21;13;14,419;22,712;1;67;on_time
+BTC;2025-04-08;Bull;Nouveau délai avec mémoire;2025-04-21;13;14,419;22,712;1;72;on_time
+BTC;2025-04-08;Bull;Validation rapide avec mémoire;2025-04-21;13;14,419;22,712;1;68;on_time
+BTC;2025-04-08;Bull;Règle choisie sur 2021–2023;2025-04-21;13;14,419;22,712;1;72;on_time
+BTC;2025-04-08;Bull;Dès la SMA sans mémoire;2025-04-21;13;14,419;22,712;1;73;on_time
+BTC;2025-04-08;Bull;Dès la SMA avec mémoire;2025-04-21;13;14,419;22,712;1;75;on_time
+BTC;2025-10-06;Bear;Trend Mix;2025-10-10;4;-8,868;18,049;1;4;on_time
+BTC;2025-10-06;Bear;SMA 50/30 du premier benchmark;2025-10-10;4;-8,868;18,049;1;20;on_time
+BTC;2025-10-06;Bear;Mèche immédiate;2025-10-10;4;-8,868;18,049;1;20;on_time
+BTC;2025-10-06;Bear;Clôtures seules;2025-10-16;10;-13,37;27,213;1;30;on_time
+BTC;2025-10-06;Bear;Délai précédent R5;2025-10-12;6;-7,748;15,77;1;24;on_time
+BTC;2025-10-06;Bear;Seuil précédent D5;2025-10-11;5;-11,123;22,639;1;23;on_time
+BTC;2025-10-06;Bear;Un jour fixe après mèche;2025-10-11;5;-11,123;22,639;1;22;on_time
+BTC;2025-10-06;Bear;Demi-bande fixe après mèche;2025-10-11;5;-11,123;22,639;1;24;on_time
+BTC;2025-10-06;Bear;Nouveau seuil avec mémoire;2025-10-11;5;-11,123;22,639;1;22;on_time
+BTC;2025-10-06;Bear;Nouveau délai avec mémoire;2025-10-12;6;-7,748;15,77;1;24;on_time
+BTC;2025-10-06;Bear;Validation rapide avec mémoire;2025-10-11;5;-11,123;22,639;1;22;on_time
+BTC;2025-10-06;Bear;Règle choisie sur 2021–2023;2025-10-12;6;-7,748;15,77;1;24;on_time
+BTC;2025-10-06;Bear;Dès la SMA sans mémoire;2025-10-11;5;-11,123;22,639;1;20;on_time
+BTC;2025-10-06;Bear;Dès la SMA avec mémoire;2025-10-11;5;-11,123;22,639;1;20;on_time
+BTC;2026-02-05;Bull;Trend Mix;2026-04-22;76;23,345;79,005;0;76;late
+BTC;2026-02-05;Bull;SMA 50/30 du premier benchmark;2026-03-16;39;17,685;59,851;0;53;late
+BTC;2026-02-05;Bull;Mèche immédiate;2026-03-16;39;17,685;59,851;0;53;late
+BTC;2026-02-05;Bull;Clôtures seules;2026-03-16;39;17,685;59,851;0;51;late
+BTC;2026-02-05;Bull;Délai précédent R5;2026-03-16;39;17,685;59,851;0;52;late
+BTC;2026-02-05;Bull;Seuil précédent D5;2026-03-16;39;17,685;59,851;0;52;late
+BTC;2026-02-05;Bull;Un jour fixe après mèche;2026-03-16;39;17,685;59,851;0;52;late
+BTC;2026-02-05;Bull;Demi-bande fixe après mèche;2026-03-16;39;17,685;59,851;0;52;late
+BTC;2026-02-05;Bull;Nouveau seuil avec mémoire;2026-03-16;39;17,685;59,851;0;52;late
+BTC;2026-02-05;Bull;Nouveau délai avec mémoire;2026-03-16;39;17,685;59,851;0;52;late
+BTC;2026-02-05;Bull;Validation rapide avec mémoire;2026-03-16;39;17,685;59,851;0;52;late
+BTC;2026-02-05;Bull;Règle choisie sur 2021–2023;2026-03-16;39;17,685;59,851;0;52;late
+BTC;2026-02-05;Bull;Dès la SMA sans mémoire;2026-03-16;39;17,685;59,851;0;53;late
+BTC;2026-02-05;Bull;Dès la SMA avec mémoire;2026-04-10;64;14,884;50,37;0;58;late
+BTC;2026-05-10;Bear;Trend Mix;2026-06-01;22;-13,285;46,048;0;22;late
+BTC;2026-05-10;Bear;SMA 50/30 du premier benchmark;2026-05-19;9;-6,625;22,962;1;9;on_time
+BTC;2026-05-10;Bear;Mèche immédiate;2026-05-19;9;-6,625;22,962;1;9;on_time
+BTC;2026-05-10;Bear;Clôtures seules;2026-05-22;12;-8,132;28,187;1;12;on_time
+BTC;2026-05-10;Bear;Délai précédent R5;2026-05-20;10;-5,894;20,431;1;10;on_time
+BTC;2026-05-10;Bear;Seuil précédent D5;2026-05-20;10;-5,894;20,431;1;10;on_time
+BTC;2026-05-10;Bear;Un jour fixe après mèche;2026-05-20;10;-5,894;20,431;1;10;on_time
+BTC;2026-05-10;Bear;Demi-bande fixe après mèche;2026-05-20;10;-5,894;20,431;1;10;on_time
+BTC;2026-05-10;Bear;Nouveau seuil avec mémoire;2026-05-20;10;-5,894;20,431;1;10;on_time
+BTC;2026-05-10;Bear;Nouveau délai avec mémoire;2026-05-20;10;-5,894;20,431;1;10;on_time
+BTC;2026-05-10;Bear;Validation rapide avec mémoire;2026-05-20;10;-5,894;20,431;1;10;on_time
+BTC;2026-05-10;Bear;Règle choisie sur 2021–2023;2026-05-20;10;-5,894;20,431;1;10;on_time
+BTC;2026-05-10;Bear;Dès la SMA sans mémoire;2026-05-18;8;-6,42;22,252;1;8;on_time
+BTC;2026-05-10;Bear;Dès la SMA avec mémoire;2026-05-17;7;-5,786;20,054;1;7;on_time
+ETH;2024-03-11;Bear;Trend Mix;2024-04-27;47;-20,129;68,787;0;47;late
+ETH;2024-03-11;Bear;SMA 50/30 du premier benchmark;2024-04-02;22;-19,394;66,275;0;22;late
+ETH;2024-03-11;Bear;Mèche immédiate;2024-04-12;32;-20,574;70,308;0;26;late
+ETH;2024-03-11;Bear;Clôtures seules;2024-04-02;22;-19,394;66,275;0;22;late
+ETH;2024-03-11;Bear;Délai précédent R5;2024-04-02;22;-19,394;66,275;0;26;late
+ETH;2024-03-11;Bear;Seuil précédent D5;2024-04-02;22;-19,394;66,275;0;22;late
+ETH;2024-03-11;Bear;Un jour fixe après mèche;2024-04-02;22;-19,394;66,275;0;26;late
+ETH;2024-03-11;Bear;Demi-bande fixe après mèche;2024-04-02;22;-19,394;66,275;0;22;late
+ETH;2024-03-11;Bear;Nouveau seuil avec mémoire;2024-04-02;22;-19,394;66,275;0;22;late
+ETH;2024-03-11;Bear;Nouveau délai avec mémoire;2024-04-02;22;-19,394;66,275;0;25;late
+ETH;2024-03-11;Bear;Validation rapide avec mémoire;2024-04-02;22;-19,394;66,275;0;22;late
+ETH;2024-03-11;Bear;Règle choisie sur 2021–2023;2024-04-02;22;-19,394;66,275;0;22;late
+ETH;2024-03-11;Bear;Dès la SMA sans mémoire;2024-04-12;32;-20,574;70,308;0;23;late
+ETH;2024-03-11;Bear;Dès la SMA avec mémoire;2024-04-01;21;-13,809;47,188;0;21;late
+ETH;2024-05-14;Bull;Trend Mix;2024-05-20;6;27,103;77,569;0;6;on_time
+ETH;2024-05-14;Bull;SMA 50/30 du premier benchmark;2024-05-20;6;27,103;77,569;0;6;on_time
+ETH;2024-05-14;Bull;Mèche immédiate;2024-05-20;6;27,103;77,569;0;6;on_time
+ETH;2024-05-14;Bull;Clôtures seules;2024-05-20;6;27,103;77,569;0;6;on_time
+ETH;2024-05-14;Bull;Délai précédent R5;2024-05-20;6;27,103;77,569;0;6;on_time
+ETH;2024-05-14;Bull;Seuil précédent D5;2024-05-20;6;27,103;77,569;0;6;on_time
+ETH;2024-05-14;Bull;Un jour fixe après mèche;2024-05-20;6;27,103;77,569;0;6;on_time
+ETH;2024-05-14;Bull;Demi-bande fixe après mèche;2024-05-20;6;27,103;77,569;0;6;on_time
+ETH;2024-05-14;Bull;Nouveau seuil avec mémoire;2024-05-20;6;27,103;77,569;0;6;on_time
+ETH;2024-05-14;Bull;Nouveau délai avec mémoire;2024-05-20;6;27,103;77,569;0;6;on_time
+ETH;2024-05-14;Bull;Validation rapide avec mémoire;2024-05-20;6;27,103;77,569;0;6;on_time
+ETH;2024-05-14;Bull;Règle choisie sur 2021–2023;2024-05-20;6;27,103;77,569;0;6;on_time
+ETH;2024-05-14;Bull;Dès la SMA sans mémoire;2024-05-20;6;27,103;77,569;0;6;on_time
+ETH;2024-05-14;Bull;Dès la SMA avec mémoire;2024-05-20;6;27,103;77,569;0;6;on_time
+ETH;2024-05-27;Bear;Trend Mix;2024-07-04;38;-20,758;48,408;0;43;late
+ETH;2024-05-27;Bear;SMA 50/30 du premier benchmark;2024-06-18;22;-10,547;24,596;0;22;late
+ETH;2024-05-27;Bear;Mèche immédiate;2024-06-17;21;-9,728;22,685;0;19;late
+ETH;2024-05-27;Bear;Clôtures seules;2024-06-18;22;-10,547;24,596;0;22;late
+ETH;2024-05-27;Bear;Délai précédent R5;2024-06-18;22;-10,547;24,596;0;20;late
+ETH;2024-05-27;Bear;Seuil précédent D5;2024-06-18;22;-10,547;24,596;0;20;late
+ETH;2024-05-27;Bear;Un jour fixe après mèche;2024-06-18;22;-10,547;24,596;0;20;late
+ETH;2024-05-27;Bear;Demi-bande fixe après mèche;2024-06-18;22;-10,547;24,596;0;20;late
+ETH;2024-05-27;Bear;Nouveau seuil avec mémoire;2024-06-18;22;-10,547;24,596;0;20;late
+ETH;2024-05-27;Bear;Nouveau délai avec mémoire;2024-06-18;22;-10,547;24,596;0;20;late
+ETH;2024-05-27;Bear;Validation rapide avec mémoire;2024-06-18;22;-10,547;24,596;0;20;late
+ETH;2024-05-27;Bear;Règle choisie sur 2021–2023;2024-06-18;22;-10,547;24,596;0;20;late
+ETH;2024-05-27;Bear;Dès la SMA sans mémoire;2024-06-20;24;-9,647;22,497;0;25;late
+ETH;2024-05-27;Bear;Dès la SMA avec mémoire;2024-06-20;24;-9,647;22,497;0;25;late
+ETH;2024-09-06;Bull;Trend Mix;2024-10-01;25;10,324;12,786;0;51;late
+ETH;2024-09-06;Bull;SMA 50/30 du premier benchmark;2024-09-27;21;21,509;26,64;0;21;late
+ETH;2024-09-06;Bull;Mèche immédiate;2024-09-23;17;19,245;23,836;0;28;late
+ETH;2024-09-06;Bull;Clôtures seules;2024-09-27;21;21,509;26,64;0;21;late
+ETH;2024-09-06;Bull;Délai précédent R5;2024-09-24;18;19,585;24,257;0;28;late
+ETH;2024-09-06;Bull;Seuil précédent D5;2024-09-24;18;19,585;24,257;0;28;late
+ETH;2024-09-06;Bull;Un jour fixe après mèche;2024-09-24;18;19,585;24,257;0;28;late
+ETH;2024-09-06;Bull;Demi-bande fixe après mèche;2024-09-24;18;19,585;24,257;0;24;late
+ETH;2024-09-06;Bull;Nouveau seuil avec mémoire;2024-09-24;18;19,585;24,257;0;28;late
+ETH;2024-09-06;Bull;Nouveau délai avec mémoire;2024-09-24;18;19,585;24,257;0;27;late
+ETH;2024-09-06;Bull;Validation rapide avec mémoire;2024-09-23;17;19,245;23,836;0;27;late
+ETH;2024-09-06;Bull;Règle choisie sur 2021–2023;2024-09-23;17;19,245;23,836;0;27;late
+ETH;2024-09-06;Bull;Dès la SMA sans mémoire;2024-09-21;15;17,3;21,427;0;34;late
+ETH;2024-09-06;Bull;Dès la SMA avec mémoire;2024-09-21;15;17,3;21,427;0;34;late
+ETH;2024-12-06;Bear;Trend Mix;2025-01-27;52;-21,004;33,157;0;50;late
+ETH;2024-12-06;Bear;SMA 50/30 du premier benchmark;2024-12-22;16;-18,316;28,915;0;16;late
+ETH;2024-12-06;Bear;Mèche immédiate;2024-12-19;13;-14,541;22,955;1;15;on_time
+ETH;2024-12-06;Bear;Clôtures seules;2024-12-22;16;-18,316;28,915;0;16;late
+ETH;2024-12-06;Bear;Délai précédent R5;2024-12-21;15;-17,058;26,929;0;15;late
+ETH;2024-12-06;Bear;Seuil précédent D5;2024-12-20;14;-13,503;21,316;1;14;on_time
+ETH;2024-12-06;Bear;Un jour fixe après mèche;2024-12-20;14;-13,503;21,316;1;14;on_time
+ETH;2024-12-06;Bear;Demi-bande fixe après mèche;2024-12-20;14;-13,503;21,316;1;14;on_time
+ETH;2024-12-06;Bear;Nouveau seuil avec mémoire;2024-12-20;14;-13,503;21,316;1;14;on_time
+ETH;2024-12-06;Bear;Nouveau délai avec mémoire;2024-12-21;15;-17,058;26,929;0;15;late
+ETH;2024-12-06;Bear;Validation rapide avec mémoire;2024-12-20;14;-13,503;21,316;1;14;on_time
+ETH;2024-12-06;Bear;Règle choisie sur 2021–2023;2024-12-20;14;-13,503;21,316;1;14;on_time
+ETH;2024-12-06;Bear;Dès la SMA sans mémoire;2024-12-19;13;-14,541;22,955;1;16;on_time
+ETH;2024-12-06;Bear;Dès la SMA avec mémoire;2024-12-19;13;-14,541;22,955;1;16;on_time
+ETH;2025-04-08;Bull;Trend Mix;2025-05-05;27;23,883;10,456;0;27;late
+ETH;2025-04-08;Bull;SMA 50/30 du premier benchmark;2025-05-05;27;23,883;10,456;0;46;late
+ETH;2025-04-08;Bull;Mèche immédiate;2025-05-05;27;23,883;10,456;0;46;late
+ETH;2025-04-08;Bull;Clôtures seules;2025-05-05;27;23,883;10,456;0;46;late
+ETH;2025-04-08;Bull;Délai précédent R5;2025-05-05;27;23,883;10,456;0;46;late
+ETH;2025-04-08;Bull;Seuil précédent D5;2025-05-05;27;23,883;10,456;0;46;late
+ETH;2025-04-08;Bull;Un jour fixe après mèche;2025-05-05;27;23,883;10,456;0;46;late
+ETH;2025-04-08;Bull;Demi-bande fixe après mèche;2025-05-05;27;23,883;10,456;0;46;late
+ETH;2025-04-08;Bull;Nouveau seuil avec mémoire;2025-05-05;27;23,883;10,456;0;46;late
+ETH;2025-04-08;Bull;Nouveau délai avec mémoire;2025-05-05;27;23,883;10,456;0;46;late
+ETH;2025-04-08;Bull;Validation rapide avec mémoire;2025-05-05;27;23,883;10,456;0;46;late
+ETH;2025-04-08;Bull;Règle choisie sur 2021–2023;2025-05-05;27;23,883;10,456;0;46;late
+ETH;2025-04-08;Bull;Dès la SMA sans mémoire;2025-05-01;23;24,955;10,926;0;37;late
+ETH;2025-04-08;Bull;Dès la SMA avec mémoire;2025-05-01;23;24,955;10,926;0;37;late
+ETH;2025-08-22;Bear;Trend Mix;2025-10-10;49;-19,955;32,338;0;49;late
+ETH;2025-08-22;Bear;SMA 50/30 du premier benchmark;2025-09-22;31;-12,968;21,016;0;56;late
+ETH;2025-08-22;Bear;Mèche immédiate;2025-09-22;31;-12,968;21,016;0;54;late
+ETH;2025-08-22;Bear;Clôtures seules;2025-09-22;31;-12,968;21,016;0;56;late
+ETH;2025-08-22;Bear;Délai précédent R5;2025-09-22;31;-12,968;21,016;0;54;late
+ETH;2025-08-22;Bear;Seuil précédent D5;2025-09-22;31;-12,968;21,016;0;53;late
+ETH;2025-08-22;Bear;Un jour fixe après mèche;2025-09-22;31;-12,968;21,016;0;53;late
+ETH;2025-08-22;Bear;Demi-bande fixe après mèche;2025-09-22;31;-12,968;21,016;0;53;late
+ETH;2025-08-22;Bear;Nouveau seuil avec mémoire;2025-09-22;31;-12,968;21,016;0;53;late
+ETH;2025-08-22;Bear;Nouveau délai avec mémoire;2025-09-22;31;-12,968;21,016;0;54;late
+ETH;2025-08-22;Bear;Validation rapide avec mémoire;2025-09-22;31;-12,968;21,016;0;53;late
+ETH;2025-08-22;Bear;Règle choisie sur 2021–2023;2025-09-22;31;-12,968;21,016;0;54;late
+ETH;2025-08-22;Bear;Dès la SMA sans mémoire;2025-09-22;31;-12,968;21,016;0;54;late
+ETH;2025-08-22;Bear;Dès la SMA avec mémoire;2025-09-22;31;-12,968;21,016;0;54;late
+ETH;2026-02-05;Bull;Trend Mix;;;;100,0;0;71;miss
+ETH;2026-02-05;Bull;SMA 50/30 du premier benchmark;2026-03-16;39;27,098;87,609;0;39;late
+ETH;2026-02-05;Bull;Mèche immédiate;2026-03-16;39;27,098;87,609;0;42;late
+ETH;2026-02-05;Bull;Clôtures seules;2026-03-16;39;27,098;87,609;0;39;late
+ETH;2026-02-05;Bull;Délai précédent R5;2026-03-16;39;27,098;87,609;0;42;late
+ETH;2026-02-05;Bull;Seuil précédent D5;2026-03-16;39;27,098;87,609;0;45;late
+ETH;2026-02-05;Bull;Un jour fixe après mèche;2026-03-16;39;27,098;87,609;0;42;late
+ETH;2026-02-05;Bull;Demi-bande fixe après mèche;2026-03-16;39;27,098;87,609;0;39;late
+ETH;2026-02-05;Bull;Nouveau seuil avec mémoire;2026-03-16;39;27,098;87,609;0;45;late
+ETH;2026-02-05;Bull;Nouveau délai avec mémoire;2026-03-16;39;27,098;87,609;0;43;late
+ETH;2026-02-05;Bull;Validation rapide avec mémoire;2026-03-16;39;27,098;87,609;0;45;late
+ETH;2026-02-05;Bull;Règle choisie sur 2021–2023;2026-03-16;39;27,098;87,609;0;45;late
+ETH;2026-02-05;Bull;Dès la SMA sans mémoire;2026-03-15;38;17,717;57,28;0;43;late
+ETH;2026-02-05;Bull;Dès la SMA avec mémoire;2026-03-15;38;17,717;57,28;0;43;late
+ETH;2026-04-17;Bear;Trend Mix;2026-05-22;35;-14,676;41,446;0;33;late
+ETH;2026-04-17;Bear;SMA 50/30 du premier benchmark;2026-05-16;29;-9,981;28,186;0;29;late
+ETH;2026-04-17;Bear;Mèche immédiate;2026-05-15;28;-8,224;23,225;0;28;late
+ETH;2026-04-17;Bear;Clôtures seules;2026-05-16;29;-9,981;28,186;0;29;late
+ETH;2026-04-17;Bear;Délai précédent R5;2026-05-16;29;-9,981;28,186;0;29;late
+ETH;2026-04-17;Bear;Seuil précédent D5;2026-05-16;29;-9,981;28,186;0;29;late
+ETH;2026-04-17;Bear;Un jour fixe après mèche;2026-05-16;29;-9,981;28,186;0;29;late
+ETH;2026-04-17;Bear;Demi-bande fixe après mèche;2026-05-16;29;-9,981;28,186;0;29;late
+ETH;2026-04-17;Bear;Nouveau seuil avec mémoire;2026-05-16;29;-9,981;28,186;0;29;late
+ETH;2026-04-17;Bear;Nouveau délai avec mémoire;2026-05-16;29;-9,981;28,186;0;29;late
+ETH;2026-04-17;Bear;Validation rapide avec mémoire;2026-05-16;29;-9,981;28,186;0;29;late
+ETH;2026-04-17;Bear;Règle choisie sur 2021–2023;2026-05-16;29;-9,981;28,186;0;29;late
+ETH;2026-04-17;Bear;Dès la SMA sans mémoire;2026-05-12;25;-5,976;16,876;0;25;late
+ETH;2026-04-17;Bear;Dès la SMA avec mémoire;2026-05-12;25;-5,976;16,876;0;25;late
+PAXG;2024-04-13;Bear;Trend Mix;;;;100,0;0;21;miss
+PAXG;2024-04-13;Bear;SMA 50/30 du premier benchmark;;;;100,0;0;20;miss
+PAXG;2024-04-13;Bear;Mèche immédiate;;;;100,0;0;20;miss
+PAXG;2024-04-13;Bear;Clôtures seules;;;;100,0;0;20;miss
+PAXG;2024-04-13;Bear;Délai précédent R5;;;;100,0;0;20;miss
+PAXG;2024-04-13;Bear;Seuil précédent D5;;;;100,0;0;20;miss
+PAXG;2024-04-13;Bear;Un jour fixe après mèche;;;;100,0;0;20;miss
+PAXG;2024-04-13;Bear;Demi-bande fixe après mèche;;;;100,0;0;20;miss
+PAXG;2024-04-13;Bear;Nouveau seuil avec mémoire;;;;100,0;0;20;miss
+PAXG;2024-04-13;Bear;Nouveau délai avec mémoire;;;;100,0;0;20;miss
+PAXG;2024-04-13;Bear;Validation rapide avec mémoire;;;;100,0;0;20;miss
+PAXG;2024-04-13;Bear;Règle choisie sur 2021–2023;;;;100,0;0;20;miss
+PAXG;2024-04-13;Bear;Dès la SMA sans mémoire;;;;100,0;0;20;miss
+PAXG;2024-04-13;Bear;Dès la SMA avec mémoire;;;;100,0;0;20;miss
+PAXG;2024-05-04;Bull;Trend Mix;2024-03-04;-61;0,0;0,0;0;15;already
+PAXG;2024-05-04;Bull;SMA 50/30 du premier benchmark;2024-05-09;5;2,166;9,947;1;34;on_time
+PAXG;2024-05-04;Bull;Mèche immédiate;2024-05-15;11;3,868;17,762;1;36;on_time
+PAXG;2024-05-04;Bull;Clôtures seules;2024-05-15;11;3,868;17,762;1;38;on_time
+PAXG;2024-05-04;Bull;Délai précédent R5;2024-05-15;11;3,868;17,762;1;37;on_time
+PAXG;2024-05-04;Bull;Seuil précédent D5;2024-05-15;11;3,868;17,762;1;38;on_time
+PAXG;2024-05-04;Bull;Un jour fixe après mèche;2024-05-15;11;3,868;17,762;1;37;on_time
+PAXG;2024-05-04;Bull;Demi-bande fixe après mèche;2024-05-15;11;3,868;17,762;1;38;on_time
+PAXG;2024-05-04;Bull;Nouveau seuil avec mémoire;2024-05-15;11;3,868;17,762;1;38;on_time
+PAXG;2024-05-04;Bull;Nouveau délai avec mémoire;2024-05-15;11;3,868;17,762;1;37;on_time
+PAXG;2024-05-04;Bull;Validation rapide avec mémoire;2024-05-15;11;3,868;17,762;1;38;on_time
+PAXG;2024-05-04;Bull;Règle choisie sur 2021–2023;2024-05-15;11;3,868;17,762;1;37;on_time
+PAXG;2024-05-04;Bull;Dès la SMA sans mémoire;2024-05-15;11;3,868;17,762;1;36;on_time
+PAXG;2024-05-04;Bull;Dès la SMA avec mémoire;2024-05-15;11;3,868;17,762;1;36;on_time
+PAXG;2024-10-30;Bear;Trend Mix;;;;100,0;0;15;miss
+PAXG;2024-10-30;Bear;SMA 50/30 du premier benchmark;2024-11-06;7;-4,558;56,228;0;7;on_time
+PAXG;2024-10-30;Bear;Mèche immédiate;2024-11-06;7;-4,558;56,228;0;7;on_time
+PAXG;2024-10-30;Bear;Clôtures seules;2024-11-06;7;-4,558;56,228;0;7;on_time
+PAXG;2024-10-30;Bear;Délai précédent R5;2024-11-06;7;-4,558;56,228;0;7;on_time
+PAXG;2024-10-30;Bear;Seuil précédent D5;2024-11-06;7;-4,558;56,228;0;7;on_time
+PAXG;2024-10-30;Bear;Un jour fixe après mèche;2024-11-06;7;-4,558;56,228;0;7;on_time
+PAXG;2024-10-30;Bear;Demi-bande fixe après mèche;2024-11-06;7;-4,558;56,228;0;7;on_time
+PAXG;2024-10-30;Bear;Nouveau seuil avec mémoire;2024-11-06;7;-4,558;56,228;0;7;on_time
+PAXG;2024-10-30;Bear;Nouveau délai avec mémoire;2024-11-06;7;-4,558;56,228;0;7;on_time
+PAXG;2024-10-30;Bear;Validation rapide avec mémoire;2024-11-06;7;-4,558;56,228;0;7;on_time
+PAXG;2024-10-30;Bear;Règle choisie sur 2021–2023;2024-11-06;7;-4,558;56,228;0;7;on_time
+PAXG;2024-10-30;Bear;Dès la SMA sans mémoire;2024-11-06;7;-4,558;56,228;0;7;on_time
+PAXG;2024-10-30;Bear;Dès la SMA avec mémoire;2024-11-06;7;-4,558;56,228;0;7;on_time
+PAXG;2024-11-14;Bull;Trend Mix;2024-11-21;7;4,447;12,553;1;29;on_time
+PAXG;2024-11-14;Bull;SMA 50/30 du premier benchmark;2024-11-23;9;6,553;18,497;1;30;on_time
+PAXG;2024-11-14;Bull;Mèche immédiate;2024-11-23;9;6,553;18,497;1;30;on_time
+PAXG;2024-11-14;Bull;Clôtures seules;2024-11-24;10;6,647;18,763;1;33;on_time
+PAXG;2024-11-14;Bull;Délai précédent R5;2024-11-24;10;6,647;18,763;1;32;on_time
+PAXG;2024-11-14;Bull;Seuil précédent D5;2024-11-24;10;6,647;18,763;1;32;on_time
+PAXG;2024-11-14;Bull;Un jour fixe après mèche;2024-11-24;10;6,647;18,763;1;32;on_time
+PAXG;2024-11-14;Bull;Demi-bande fixe après mèche;2024-11-24;10;6,647;18,763;1;32;on_time
+PAXG;2024-11-14;Bull;Nouveau seuil avec mémoire;2024-11-24;10;6,647;18,763;1;32;on_time
+PAXG;2024-11-14;Bull;Nouveau délai avec mémoire;2024-11-24;10;6,647;18,763;1;32;on_time
+PAXG;2024-11-14;Bull;Validation rapide avec mémoire;2024-11-24;10;6,647;18,763;1;32;on_time
+PAXG;2024-11-14;Bull;Règle choisie sur 2021–2023;2024-11-24;10;6,647;18,763;1;32;on_time
+PAXG;2024-11-14;Bull;Dès la SMA sans mémoire;2024-11-22;8;6,418;18,115;1;18;on_time
+PAXG;2024-11-14;Bull;Dès la SMA avec mémoire;2024-11-22;8;6,418;18,115;1;18;on_time
+PAXG;2025-04-21;Bear;Trend Mix;;;;100,0;0;23;miss
+PAXG;2025-04-21;Bear;SMA 50/30 du premier benchmark;;;;100,0;0;23;miss
+PAXG;2025-04-21;Bear;Mèche immédiate;;;;100,0;0;23;miss
+PAXG;2025-04-21;Bear;Clôtures seules;;;;100,0;0;23;miss
+PAXG;2025-04-21;Bear;Délai précédent R5;;;;100,0;0;23;miss
+PAXG;2025-04-21;Bear;Seuil précédent D5;;;;100,0;0;23;miss
+PAXG;2025-04-21;Bear;Un jour fixe après mèche;;;;100,0;0;23;miss
+PAXG;2025-04-21;Bear;Demi-bande fixe après mèche;;;;100,0;0;23;miss
+PAXG;2025-04-21;Bear;Nouveau seuil avec mémoire;;;;100,0;0;23;miss
+PAXG;2025-04-21;Bear;Nouveau délai avec mémoire;;;;100,0;0;23;miss
+PAXG;2025-04-21;Bear;Validation rapide avec mémoire;;;;100,0;0;23;miss
+PAXG;2025-04-21;Bear;Règle choisie sur 2021–2023;;;;100,0;0;23;miss
+PAXG;2025-04-21;Bear;Dès la SMA sans mémoire;;;;100,0;0;23;miss
+PAXG;2025-04-21;Bear;Dès la SMA avec mémoire;;;;100,0;0;23;miss
+PAXG;2025-05-14;Bull;Trend Mix;2025-01-11;-123;0,0;0,0;0;15;already
+PAXG;2025-05-14;Bull;SMA 50/30 du premier benchmark;2025-05-22;8;3,596;9,225;1;51;on_time
+PAXG;2025-05-14;Bull;Mèche immédiate;2025-05-24;10;5,239;13,44;1;53;on_time
+PAXG;2025-05-14;Bull;Clôtures seules;2025-06-02;19;6,367;16,334;0;72;late
+PAXG;2025-05-14;Bull;Délai précédent R5;2025-05-25;11;4,89;12,543;1;56;on_time
+PAXG;2025-05-14;Bull;Seuil précédent D5;2025-05-25;11;4,89;12,543;1;56;on_time
+PAXG;2025-05-14;Bull;Un jour fixe après mèche;2025-05-25;11;4,89;12,543;1;56;on_time
+PAXG;2025-05-14;Bull;Demi-bande fixe après mèche;2025-05-25;11;4,89;12,543;1;56;on_time
+PAXG;2025-05-14;Bull;Nouveau seuil avec mémoire;2025-05-25;11;4,89;12,543;1;56;on_time
+PAXG;2025-05-14;Bull;Nouveau délai avec mémoire;2025-05-25;11;4,89;12,543;1;56;on_time
+PAXG;2025-05-14;Bull;Validation rapide avec mémoire;2025-05-25;11;4,89;12,543;1;56;on_time
+PAXG;2025-05-14;Bull;Règle choisie sur 2021–2023;2025-05-25;11;4,89;12,543;1;56;on_time
+PAXG;2025-05-14;Bull;Dès la SMA sans mémoire;2025-05-23;9;5,108;13,103;1;46;on_time
+PAXG;2025-05-14;Bull;Dès la SMA avec mémoire;2025-05-23;9;5,108;13,103;1;41;on_time
+PAXG;2025-10-16;Bear;Trend Mix;;;;100,0;0;19;miss
+PAXG;2025-10-16;Bear;SMA 50/30 du premier benchmark;;;;100,0;0;17;miss
+PAXG;2025-10-16;Bear;Mèche immédiate;;;;100,0;0;17;miss
+PAXG;2025-10-16;Bear;Clôtures seules;;;;100,0;0;17;miss
+PAXG;2025-10-16;Bear;Délai précédent R5;;;;100,0;0;17;miss
+PAXG;2025-10-16;Bear;Seuil précédent D5;;;;100,0;0;17;miss
+PAXG;2025-10-16;Bear;Un jour fixe après mèche;;;;100,0;0;17;miss
+PAXG;2025-10-16;Bear;Demi-bande fixe après mèche;;;;100,0;0;17;miss
+PAXG;2025-10-16;Bear;Nouveau seuil avec mémoire;;;;100,0;0;17;miss
+PAXG;2025-10-16;Bear;Nouveau délai avec mémoire;;;;100,0;0;17;miss
+PAXG;2025-10-16;Bear;Validation rapide avec mémoire;;;;100,0;0;17;miss
+PAXG;2025-10-16;Bear;Règle choisie sur 2021–2023;;;;100,0;0;17;miss
+PAXG;2025-10-16;Bear;Dès la SMA sans mémoire;;;;100,0;0;17;miss
+PAXG;2025-10-16;Bear;Dès la SMA avec mémoire;;;;100,0;0;17;miss
+PAXG;2025-11-04;Bull;Trend Mix;2025-08-28;-68;0,0;0,0;0;0;already
+PAXG;2025-11-04;Bull;SMA 50/30 du premier benchmark;2025-11-10;6;4,633;11,409;1;6;on_time
+PAXG;2025-11-04;Bull;Mèche immédiate;2025-11-12;8;6,379;15,709;1;8;on_time
+PAXG;2025-11-04;Bull;Clôtures seules;2025-11-24;20;5,239;12,901;0;20;late
+PAXG;2025-11-04;Bull;Délai précédent R5;2025-11-13;9;6,066;14,936;1;9;on_time
+PAXG;2025-11-04;Bull;Seuil précédent D5;2025-11-13;9;6,066;14,936;1;9;on_time
+PAXG;2025-11-04;Bull;Un jour fixe après mèche;2025-11-13;9;6,066;14,936;1;9;on_time
+PAXG;2025-11-04;Bull;Demi-bande fixe après mèche;2025-11-13;9;6,066;14,936;1;9;on_time
+PAXG;2025-11-04;Bull;Nouveau seuil avec mémoire;2025-11-13;9;6,066;14,936;1;9;on_time
+PAXG;2025-11-04;Bull;Nouveau délai avec mémoire;2025-11-13;9;6,066;14,936;1;9;on_time
+PAXG;2025-11-04;Bull;Validation rapide avec mémoire;2025-11-13;9;6,066;14,936;1;9;on_time
+PAXG;2025-11-04;Bull;Règle choisie sur 2021–2023;2025-11-13;9;6,066;14,936;1;9;on_time
+PAXG;2025-11-04;Bull;Dès la SMA sans mémoire;2025-11-11;7;4,976;12,253;1;7;on_time
+PAXG;2025-11-04;Bull;Dès la SMA avec mémoire;2025-11-11;7;4,976;12,253;1;7;on_time
+PAXG;2026-01-28;Bear;Trend Mix;;;;100,0;0;8;miss
+PAXG;2026-01-28;Bear;SMA 50/30 du premier benchmark;;;;100,0;0;8;miss
+PAXG;2026-01-28;Bear;Mèche immédiate;;;;100,0;0;8;miss
+PAXG;2026-01-28;Bear;Clôtures seules;;;;100,0;0;8;miss
+PAXG;2026-01-28;Bear;Délai précédent R5;;;;100,0;0;8;miss
+PAXG;2026-01-28;Bear;Seuil précédent D5;;;;100,0;0;8;miss
+PAXG;2026-01-28;Bear;Un jour fixe après mèche;;;;100,0;0;8;miss
+PAXG;2026-01-28;Bear;Demi-bande fixe après mèche;;;;100,0;0;8;miss
+PAXG;2026-01-28;Bear;Nouveau seuil avec mémoire;;;;100,0;0;8;miss
+PAXG;2026-01-28;Bear;Nouveau délai avec mémoire;;;;100,0;0;8;miss
+PAXG;2026-01-28;Bear;Validation rapide avec mémoire;;;;100,0;0;8;miss
+PAXG;2026-01-28;Bear;Règle choisie sur 2021–2023;;;;100,0;0;8;miss
+PAXG;2026-01-28;Bear;Dès la SMA sans mémoire;;;;100,0;0;8;miss
+PAXG;2026-01-28;Bear;Dès la SMA avec mémoire;;;;100,0;0;8;miss
+PAXG;2026-02-05;Bull;Trend Mix;2025-08-28;-161;0,0;0,0;0;0;already
+PAXG;2026-02-05;Bull;SMA 50/30 du premier benchmark;2025-11-10;-87;0,0;0,0;0;0;already
+PAXG;2026-02-05;Bull;Mèche immédiate;2025-11-12;-85;0,0;0,0;0;0;already
+PAXG;2026-02-05;Bull;Clôtures seules;2025-11-24;-73;0,0;0,0;0;0;already
+PAXG;2026-02-05;Bull;Délai précédent R5;2025-11-13;-84;0,0;0,0;0;0;already
+PAXG;2026-02-05;Bull;Seuil précédent D5;2025-11-13;-84;0,0;0,0;0;0;already
+PAXG;2026-02-05;Bull;Un jour fixe après mèche;2025-11-13;-84;0,0;0,0;0;0;already
+PAXG;2026-02-05;Bull;Demi-bande fixe après mèche;2025-11-13;-84;0,0;0,0;0;0;already
+PAXG;2026-02-05;Bull;Nouveau seuil avec mémoire;2025-11-13;-84;0,0;0,0;0;0;already
+PAXG;2026-02-05;Bull;Nouveau délai avec mémoire;2025-11-13;-84;0,0;0,0;0;0;already
+PAXG;2026-02-05;Bull;Validation rapide avec mémoire;2025-11-13;-84;0,0;0,0;0;0;already
+PAXG;2026-02-05;Bull;Règle choisie sur 2021–2023;2025-11-13;-84;0,0;0,0;0;0;already
+PAXG;2026-02-05;Bull;Dès la SMA sans mémoire;2025-11-11;-86;0,0;0,0;0;0;already
+PAXG;2026-02-05;Bull;Dès la SMA avec mémoire;2025-11-11;-86;0,0;0,0;0;0;already
+PAXG;2026-03-01;Bear;Trend Mix;2026-03-19;18;-14,183;75,624;0;18;late
+PAXG;2026-03-01;Bear;SMA 50/30 du premier benchmark;2026-03-15;14;-8,062;42,984;1;14;on_time
+PAXG;2026-03-01;Bear;Mèche immédiate;2026-03-15;14;-8,062;42,984;1;14;on_time
+PAXG;2026-03-01;Bear;Clôtures seules;2026-03-15;14;-8,062;42,984;1;14;on_time
+PAXG;2026-03-01;Bear;Délai précédent R5;2026-03-15;14;-8,062;42,984;1;14;on_time
+PAXG;2026-03-01;Bear;Seuil précédent D5;2026-03-15;14;-8,062;42,984;1;14;on_time
+PAXG;2026-03-01;Bear;Un jour fixe après mèche;2026-03-15;14;-8,062;42,984;1;14;on_time
+PAXG;2026-03-01;Bear;Demi-bande fixe après mèche;2026-03-15;14;-8,062;42,984;1;14;on_time
+PAXG;2026-03-01;Bear;Nouveau seuil avec mémoire;2026-03-15;14;-8,062;42,984;1;14;on_time
+PAXG;2026-03-01;Bear;Nouveau délai avec mémoire;2026-03-15;14;-8,062;42,984;1;14;on_time
+PAXG;2026-03-01;Bear;Validation rapide avec mémoire;2026-03-15;14;-8,062;42,984;1;14;on_time
+PAXG;2026-03-01;Bear;Règle choisie sur 2021–2023;2026-03-15;14;-8,062;42,984;1;14;on_time
+PAXG;2026-03-01;Bear;Dès la SMA sans mémoire;2026-03-15;14;-8,062;42,984;1;14;on_time
+PAXG;2026-03-01;Bear;Dès la SMA avec mémoire;2026-03-15;14;-8,062;42,984;1;14;on_time
+PAXG;2026-03-26;Bull;Trend Mix;;;;100,0;0;19;miss
+PAXG;2026-03-26;Bull;SMA 50/30 du premier benchmark;;;;100,0;0;19;miss
+PAXG;2026-03-26;Bull;Mèche immédiate;;;;100,0;0;19;miss
+PAXG;2026-03-26;Bull;Clôtures seules;;;;100,0;0;19;miss
+PAXG;2026-03-26;Bull;Délai précédent R5;;;;100,0;0;19;miss
+PAXG;2026-03-26;Bull;Seuil précédent D5;;;;100,0;0;19;miss
+PAXG;2026-03-26;Bull;Un jour fixe après mèche;;;;100,0;0;19;miss
+PAXG;2026-03-26;Bull;Demi-bande fixe après mèche;;;;100,0;0;19;miss
+PAXG;2026-03-26;Bull;Nouveau seuil avec mémoire;;;;100,0;0;19;miss
+PAXG;2026-03-26;Bull;Nouveau délai avec mémoire;;;;100,0;0;19;miss
+PAXG;2026-03-26;Bull;Validation rapide avec mémoire;;;;100,0;0;19;miss
+PAXG;2026-03-26;Bull;Règle choisie sur 2021–2023;;;;100,0;0;19;miss
+PAXG;2026-03-26;Bull;Dès la SMA sans mémoire;2026-04-07;12;8,86;91,286;0;12;on_time
+PAXG;2026-03-26;Bull;Dès la SMA avec mémoire;2026-04-07;12;8,86;91,286;0;12;on_time
+PAXG;2026-04-14;Bear;Trend Mix;2026-03-19;-26;0,0;-0,0;0;0;already
+PAXG;2026-04-14;Bear;SMA 50/30 du premier benchmark;2026-03-15;-30;0,0;-0,0;0;8;already
+PAXG;2026-04-14;Bear;Mèche immédiate;2026-04-28;14;-5,111;31,696;1;14;on_time
+PAXG;2026-04-14;Bear;Clôtures seules;2026-04-28;14;-5,111;31,696;1;14;on_time
+PAXG;2026-04-14;Bear;Délai précédent R5;2026-04-28;14;-5,111;31,696;1;14;on_time
+PAXG;2026-04-14;Bear;Seuil précédent D5;2026-04-28;14;-5,111;31,696;1;14;on_time
+PAXG;2026-04-14;Bear;Un jour fixe après mèche;2026-04-28;14;-5,111;31,696;1;14;on_time
+PAXG;2026-04-14;Bear;Demi-bande fixe après mèche;2026-04-28;14;-5,111;31,696;1;14;on_time
+PAXG;2026-04-14;Bear;Nouveau seuil avec mémoire;2026-04-28;14;-5,111;31,696;1;14;on_time
+PAXG;2026-04-14;Bear;Nouveau délai avec mémoire;2026-04-28;14;-5,111;31,696;1;14;on_time
+PAXG;2026-04-14;Bear;Validation rapide avec mémoire;2026-04-28;14;-5,111;31,696;1;14;on_time
+PAXG;2026-04-14;Bear;Règle choisie sur 2021–2023;2026-04-28;14;-5,111;31,696;1;14;on_time
+PAXG;2026-04-14;Bear;Dès la SMA sans mémoire;2026-04-28;14;-5,111;31,696;1;18;on_time
+PAXG;2026-04-14;Bear;Dès la SMA avec mémoire;2026-04-28;14;-5,111;31,696;1;18;on_time
+PAXG;2026-06-16;Bear;Trend Mix;2026-03-19;-89;0,0;-0,0;0;0;already
+PAXG;2026-06-16;Bear;SMA 50/30 du premier benchmark;2026-05-15;-32;0,0;-0,0;0;0;already
+PAXG;2026-06-16;Bear;Mèche immédiate;2026-04-28;-49;0,0;-0,0;0;0;already
+PAXG;2026-06-16;Bear;Clôtures seules;2026-04-28;-49;0,0;-0,0;0;0;already
+PAXG;2026-06-16;Bear;Délai précédent R5;2026-04-28;-49;0,0;-0,0;0;0;already
+PAXG;2026-06-16;Bear;Seuil précédent D5;2026-04-28;-49;0,0;-0,0;0;0;already
+PAXG;2026-06-16;Bear;Un jour fixe après mèche;2026-04-28;-49;0,0;-0,0;0;0;already
+PAXG;2026-06-16;Bear;Demi-bande fixe après mèche;2026-04-28;-49;0,0;-0,0;0;0;already
+PAXG;2026-06-16;Bear;Nouveau seuil avec mémoire;2026-04-28;-49;0,0;-0,0;0;0;already
+PAXG;2026-06-16;Bear;Nouveau délai avec mémoire;2026-04-28;-49;0,0;-0,0;0;0;already
+PAXG;2026-06-16;Bear;Validation rapide avec mémoire;2026-04-28;-49;0,0;-0,0;0;0;already
+PAXG;2026-06-16;Bear;Règle choisie sur 2021–2023;2026-04-28;-49;0,0;-0,0;0;0;already
+PAXG;2026-06-16;Bear;Dès la SMA sans mémoire;2026-05-15;-32;0,0;-0,0;0;0;already
+PAXG;2026-06-16;Bear;Dès la SMA avec mémoire;2026-05-15;-32;0,0;-0,0;0;0;already
+PAXG;2026-07-16;Bull;Trend Mix;2026-08-10;25;10,369;59,561;0;25;late
+PAXG;2026-07-16;Bull;SMA 50/30 du premier benchmark;2026-08-05;20;7,164;41,152;0;20;late
+PAXG;2026-07-16;Bull;Mèche immédiate;2026-07-22;6;3,556;20,428;1;6;on_time
+PAXG;2026-07-16;Bull;Clôtures seules;2026-08-05;20;7,164;41,152;0;20;late
+PAXG;2026-07-16;Bull;Délai précédent R5;2026-08-05;20;7,164;41,152;0;20;late
+PAXG;2026-07-16;Bull;Seuil précédent D5;2026-08-05;20;7,164;41,152;0;20;late
+PAXG;2026-07-16;Bull;Un jour fixe après mèche;2026-08-05;20;7,164;41,152;0;20;late
+PAXG;2026-07-16;Bull;Demi-bande fixe après mèche;2026-08-05;20;7,164;41,152;0;20;late
+PAXG;2026-07-16;Bull;Nouveau seuil avec mémoire;2026-08-05;20;7,164;41,152;0;20;late
+PAXG;2026-07-16;Bull;Nouveau délai avec mémoire;2026-08-05;20;7,164;41,152;0;20;late
+PAXG;2026-07-16;Bull;Validation rapide avec mémoire;2026-08-05;20;7,164;41,152;0;20;late
+PAXG;2026-07-16;Bull;Règle choisie sur 2021–2023;2026-08-05;20;7,164;41,152;0;20;late
+PAXG;2026-07-16;Bull;Dès la SMA sans mémoire;2026-07-22;6;3,556;20,428;1;6;on_time
+PAXG;2026-07-16;Bull;Dès la SMA avec mémoire;2026-07-22;6;3,556;20,428;1;6;on_time

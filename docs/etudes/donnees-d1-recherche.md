@@ -5,7 +5,7 @@ modifié_le: 2026-12-22
 ---
 # Réutiliser les bougies D1 dans les études
 
-Les chemins sont relatifs à la racine de TradeIO-5. Les séries suivies par Git sont utilisables dès le checkout. Les fichiers sous `target/` sont des sorties ou des entrées locales de benchmark à restaurer si le dossier a été nettoyé.
+Les chemins sont relatifs à la racine de TradeIO-5. Les séries suivies par Git sont utilisables dès le checkout. Les fichiers sous `target/` sont les copies de travail attendues par les scripts. Les données et résultats archivés dans `tools/research/artifacts/` peuvent être restaurés à ces chemins. [Index et commandes de restauration](../../tools/research/artifacts/README.md)
 
 ## Historiques suivis par Git
 
@@ -25,11 +25,11 @@ Le nom générique `d1.csv` est aussi utilisé par le banc de parité Pine. Le s
 
 | Jeu de données | Emplacement dans le dépôt de travail | Récupération |
 |---|---|---|
-| SOL/USDC Bitvavo, 805 bougies du 2024-07-11 au 2026-09-23 | `target/rainbow-bull-risk/d1_SOL.csv` | `data/d1_SOL.csv` dans `benchmark-rainbow-risque-bull-btc-sol.zip`. [Étude SOL](etude-rainbow-confirmation-risque-btc-sol.md) |
-| Extension de 88 jours par actif, du 2026-09-24 au 2026-12-20 | `target/rainbow-funded-daily/extension-{BTC,ETH,PAXG,SOL}.csv` | Les quatre fichiers `data/extension-*.csv` dans `benchmark-rainbow-wallet-investi.zip`. |
-| Séries assemblées jusqu'au 2026-12-20 pour le rejeu avec wallet investi | `target/rainbow-funded-daily/d1_{BTC,ETH,PAXG,SOL}.csv` | Remettre les extensions et le fichier SOL aux emplacements ci-dessus, puis lancer `python -m tools.research.rainbow_funded_daily export`. [Étude et protocole](etude-rainbow-candidat-fige-wallet-investi.md) |
+| SOL/USDC Bitvavo, 805 bougies du 2024-07-11 au 2026-09-23 | `target/rainbow-bull-risk/d1_SOL.csv` | [CSV Git](../../tools/research/artifacts/runs/rainbow-bull-risk/d1_SOL.csv) · [Étude SOL](etude-rainbow-confirmation-risque-btc-sol.md) |
+| Extension de 88 jours par actif, du 2026-09-24 au 2026-12-20 | `target/rainbow-funded-daily/extension-{BTC,ETH,PAXG,SOL}.csv` | Fichiers `extension-*.csv` dans le dossier archivé du rejeu. [Dossier Git](../../tools/research/artifacts/runs/rainbow-funded-daily/) |
+| Séries assemblées jusqu'au 2026-12-20 pour le rejeu avec wallet investi | `target/rainbow-funded-daily/d1_{BTC,ETH,PAXG,SOL}.csv` | Fichiers `d1_*.csv` dans le dossier archivé, ou commande `python -m tools.research.rainbow_funded_daily export` avec le fichier SOL et les extensions ci-dessus. [Dossier Git](../../tools/research/artifacts/runs/rainbow-funded-daily/) · [Étude et protocole](etude-rainbow-candidat-fige-wallet-investi.md) |
 
-Les archives sont les pièces jointes des études correspondantes. Elles ne sont pas suivies dans Git. Dans les séries assemblées, le préfixe s'arrête au 2026-09-23 avant la jonction. Les extensions proviennent de One Trading BTC/USDC et ETH/USDC, Kraken PAXG/USD et Bitvavo SOL/USDC. L'étude considère la clôture D1 comme le prix de décision à 23 h 55 UTC par convention. Ces colonnes ne contiennent aucun cours intrajournalier effectivement enregistré à 23 h 55. La paire et la source du premier segment peuvent donc différer de celles du second. Le fichier SOL sous `data-bench` est une autre série, en USDT et avec volume.
+Les ZIP d'origine sont aussi conservés avec les exports. Dans les séries assemblées, le préfixe s'arrête au 2026-09-23 avant la jonction. Les extensions proviennent de One Trading BTC/USDC et ETH/USDC, Kraken PAXG/USD et Bitvavo SOL/USDC. L'étude considère la clôture D1 comme le prix de décision à 23 h 55 UTC par convention. Ces colonnes ne contiennent aucun cours intrajournalier effectivement enregistré à 23 h 55. La paire et la source du premier segment peuvent donc différer de celles du second. Le fichier SOL sous `data-bench` est une autre série, en USDT et avec volume. [Exports et ZIP d'origine](../../tools/research/artifacts/exports/)
 
 ## Avant de lancer une autre étude
 

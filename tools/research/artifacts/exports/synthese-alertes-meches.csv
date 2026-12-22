@@ -1,0 +1,25 @@
+﻿Actif;Méthode;Réglage;Mouvements;Détections précoces;Bascules;Régimes courts;Jours à contresens (%);Délai médian Bull (j);Délai médian Bear (j);Variation médiane Bull (%);Variation médiane Bear (%);Alertes;Annulées
+BTC;Trend Mix;100-100_CL_1.25_F1;11;1;15;7;38,02;16,5;22;22,32;-10,06;0;0
+BTC;Précédent 50/30;50-30_CL_1.25_F1;11;5;31;19;35,16;13,0;8,0;17,35;-9,77;0;0
+BTC;Mèche immédiate;50-30_CL_1.25_F1;11;5;31;19;35,16;13,0;8,0;17,35;-9,77;0;0
+BTC;Clôtures seules;50-30_CC_1.25_F1;11;5;27;15;37,19;13,0;12,0;17,35;-12,65;0;0
+BTC;Délai adaptatif;50-30_CL_alertR5;11;5;29;17;36,11;13,0;11,0;17,35;-9,84;12;2
+BTC;Un jour fixe;50-30_CL_alertF1;11;5;29;17;35,88;13,0;11,0;17,35;-10,65;12;2
+BTC;Seuil adaptatif;50-30_CL_alertD5;11;5;29;17;35,16;13,0;11,0;17,35;-10,65;13;3
+BTC;Demi-bande fixe;50-30_CL_alertC5;11;5;29;17;35,52;13,0;11,0;17,35;-11,53;13;3
+ETH;Trend Mix;100-100_CL_1.25_F1;9;0;15;7;46,14;25;47;23,88;-20,13;0;0
+ETH;Précédent 50/30;50-30_CC_1.25_F1;9;0;15;5;31,46;24,0;22;25,49;-12,97;0;0
+ETH;Mèche immédiate;50-30_HL_1.25_F1;9;1;29;19;32,31;22,0;28;25,49;-12,97;0;0
+ETH;Clôtures seules;50-30_CC_1.25_F1;9;0;15;5;31,46;24,0;22;25,49;-12,97;0;0
+ETH;Délai adaptatif;50-30_HL_alertR5;9;0;27;17;32,56;22,5;22;25,49;-12,97;19;1
+ETH;Un jour fixe;50-30_HL_alertF1;9;1;27;17;32,31;22,5;22;25,49;-12,97;19;1
+ETH;Seuil adaptatif;50-30_HL_alertD5;9;1;25;15;32,19;22,5;22;25,49;-12,97;18;2
+ETH;Demi-bande fixe;50-30_HL_alertC5;9;1;21;11;30,97;22,5;22;25,49;-12,97;16;4
+PAXG;Trend Mix;100-100_CL_1.25_F1;15;1;12;7;24,15;16,0;18;7,41;-14,18;0;0
+PAXG;Précédent 50/30;50-30_HC_1.25_F1;15;5;22;13;29,99;8;10,5;4,63;-6,31;0;0
+PAXG;Mèche immédiate;30-30_HC_1.25_F1;15;7;22;14;29,75;9;14;5,24;-5,11;0;0
+PAXG;Clôtures seules;30-30_CC_1.25_F1;15;4;20;13;35,59;19;14;6,37;-5,11;0;0
+PAXG;Délai adaptatif;30-30_HC_alertR5;15;6;22;14;32,21;11;14;6,07;-5,11;8;1
+PAXG;Un jour fixe;30-30_HC_alertF1;15;6;22;14;32,21;11;14;6,07;-5,11;8;1
+PAXG;Seuil adaptatif;30-30_HC_alertD5;15;6;22;14;32,32;11;14;6,07;-5,11;8;1
+PAXG;Demi-bande fixe;30-30_HC_alertC5;15;6;22;14;32,32;11;14;6,07;-5,11;8;1

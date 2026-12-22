@@ -1,0 +1,5 @@
+# Garder les octets exacts des fichiers de recherche pour leur empreinte.
+runs/** -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+exports/** -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+*.zst binary
+*.zip binary

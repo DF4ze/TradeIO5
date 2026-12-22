@@ -1,0 +1,43 @@
+﻿Actif;Méthode;Variante;Mouvements;Détections précoces;Bascules;Régimes courts;Jours à contresens (%);Délai médian Bull (j);Délai médian Bear (j);Variation médiane Bull (%);Variation médiane Bear (%);Jours différents du seuil précédent
+BTC;Trend Mix;Mix;11;1;15;7;38,02;16,5;22;22,32;-10,06;164
+BTC;SMA 50/30 du premier benchmark;previous;11;5;31;19;35,16;13,0;8,0;17,35;-9,77;28
+BTC;Mèche immédiate;immediate;11;5;31;19;35,16;13,0;8,0;17,35;-9,77;28
+BTC;Clôtures seules;closes;11;5;27;15;37,19;13,0;12,0;17,35;-12,65;27
+BTC;Délai précédent R5;primary;11;5;29;17;36,11;13,0;11,0;17,35;-9,84;8
+BTC;Seuil précédent D5;distance;11;5;29;17;35,16;13,0;11,0;17,35;-10,65;0
+BTC;Demi-bande fixe après mèche;halfBand;11;5;29;17;35,52;13,0;11,0;17,35;-11,53;3
+BTC;Un jour fixe après mèche;fixed1;11;5;29;17;35,88;13,0;11,0;17,35;-10,65;8
+BTC;Dès la SMA avec mémoire;early_full;11;6;31;20;34,8;13,0;6,0;15,95;-10,05;41
+BTC;Dès la SMA sans mémoire;early_current;11;5;31;20;34,33;13,0;7,0;17,35;-10,66;31
+BTC;Nouveau seuil avec mémoire;price_10_full;11;5;29;17;35,04;13,0;11,0;17,35;-10,65;1
+BTC;Nouveau délai avec mémoire;time_10_full;11;5;29;17;36,0;13,0;11,0;17,35;-9,84;9
+BTC;Validation rapide avec mémoire;fast_10_full;11;5;29;17;35,04;13,0;11,0;17,35;-10,65;3
+BTC;Règle choisie sur 2021–2023;time_10_full;11;5;29;17;36,0;13,0;11,0;17,35;-9,84;9
+ETH;Trend Mix;Mix;9;0;15;7;46,14;25;47;23,88;-20,13;196
+ETH;SMA 50/30 du premier benchmark;previous;9;0;15;5;31,46;24,0;22;25,49;-12,97;26
+ETH;Mèche immédiate;immediate;9;1;29;19;32,31;22,0;28;25,49;-12,97;25
+ETH;Clôtures seules;closes;9;0;15;5;31,46;24,0;22;25,49;-12,97;26
+ETH;Délai précédent R5;primary;9;0;27;17;32,56;22,5;22;25,49;-12,97;9
+ETH;Seuil précédent D5;distance;9;1;25;15;32,19;22,5;22;25,49;-12,97;0
+ETH;Demi-bande fixe après mèche;halfBand;9;1;21;11;30,97;22,5;22;25,49;-12,97;10
+ETH;Un jour fixe après mèche;fixed1;9;1;27;17;32,31;22,5;22;25,49;-12,97;7
+ETH;Dès la SMA avec mémoire;early_full;9;1;47;37;31,95;19,0;24;21,34;-12,97;72
+ETH;Dès la SMA sans mémoire;early_current;9;1;45;35;32,19;19,0;25;21,34;-12,97;70
+ETH;Nouveau seuil avec mémoire;price_10_full;9;1;25;15;32,19;22,5;22;25,49;-12,97;0
+ETH;Nouveau délai avec mémoire;time_10_full;9;0;27;17;32,44;22,5;22;25,49;-12,97;8
+ETH;Validation rapide avec mémoire;fast_10_full;9;1;25;15;32,07;22,0;22;25,49;-12,97;1
+ETH;Règle choisie sur 2021–2023;fast_5_full;9;1;25;15;32,19;22,0;22;25,49;-12,97;2
+PAXG;Trend Mix;Mix;15;1;12;7;24,15;16,0;18;7,41;-14,18;126
+PAXG;SMA 50/30 du premier benchmark;previous;15;5;22;13;29,99;8;10,5;4,63;-6,31;40
+PAXG;Mèche immédiate;immediate;15;7;22;14;29,75;9;14;5,24;-5,11;22
+PAXG;Clôtures seules;closes;15;4;20;13;35,59;19;14;6,37;-5,11;28
+PAXG;Délai précédent R5;primary;15;6;22;14;32,21;11;14;6,07;-5,11;1
+PAXG;Seuil précédent D5;distance;15;6;22;14;32,32;11;14;6,07;-5,11;0
+PAXG;Demi-bande fixe après mèche;halfBand;15;6;22;14;32,32;11;14;6,07;-5,11;0
+PAXG;Un jour fixe après mèche;fixed1;15;6;22;14;32,21;11;14;6,07;-5,11;1
+PAXG;Dès la SMA avec mémoire;early_full;15;7;24;17;26,49;8,5;14;5,04;-5,11;58
+PAXG;Dès la SMA sans mémoire;early_current;15;7;24;17;27,07;8,5;14;5,04;-5,11;53
+PAXG;Nouveau seuil avec mémoire;price_10_full;15;6;22;14;32,32;11;14;6,07;-5,11;0
+PAXG;Nouveau délai avec mémoire;time_10_full;15;6;22;14;32,21;11;14;6,07;-5,11;1
+PAXG;Validation rapide avec mémoire;fast_10_full;15;6;22;14;32,32;11;14;6,07;-5,11;0
+PAXG;Règle choisie sur 2021–2023;time_10_full;15;6;22;14;32,21;11;14;6,07;-5,11;1
