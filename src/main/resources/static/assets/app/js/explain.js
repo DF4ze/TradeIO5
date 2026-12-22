@@ -25,7 +25,22 @@
   }
 
   const switchTitle = (m) => m.switch === 'FULL_EXIT' ? 'Switch Bull → Bear : vente de tout le bag' : 'Switch Bear → Bull : rachat d\'une part du cash';
-  const switchText = (m) => !TIO.isNum(m.finalAmountUsd) ? 'Bloqué par le plafond de bande' : F.usd(m.finalAmountUsd);
+  const switchText = (m) => !TIO.isNum(m.finalAmountUsd) ? (m.rebuy && !m.rebuy.demandedPct ? 'aucun rachat demandé' : 'Bloqué par le plafond de bande') : F.usd(m.finalAmountUsd);
+  /** Détail du rachat au retour Bull (absent des anciennes décisions) : référence, score, mode, demandé, calculé, retenu. */
+  function rebuyText(r) {
+    if (!r) return null;
+    const pct = (v) => F.num(v, 1) + ' %';
+    const parts = ['Rachat de référence ' + pct(r.basePct)];
+    if (r.mode === 'TREND_SCORE') {
+      parts.push(TIO.isNum(r.score) ? 'score ' + (r.score > 0 ? '+' : '') + F.num(r.score, 2) : 'score indisponible : part de référence utilisée', 'variation ± ' + pct(r.variationPct));
+    } else parts.push('mode fixe');
+    parts.push('rachat demandé ' + pct(r.demandedPct) + ' du cash');
+    if (TIO.isNum(r.cashUsd)) parts.push('cash du calcul ' + F.usd(r.cashUsd));
+    if (TIO.isNum(r.wantedUsd)) parts.push('montant demandé ' + F.usd(r.wantedUsd));
+    if (r.capped) parts.push('réduit par les limites');
+    if (r.blockReason && r.blockReason !== 'NONE') parts.push(TIO.blockLabel(r.blockReason));
+    return parts.join(' · ');
+  }
 
   const MACRO = { BRAKE: 'A · frein', BRAKE_SELL: 'B · frein + vente', SYMMETRIC: 'C · symétrique' };
   /** Ligne « macro » du journal : mode, score, multiplicateur du côté concerné ; en observation, rien n'est appliqué. */
@@ -45,7 +60,7 @@
     const reduced = m && buy && TIO.isNum(final) && final < m.modulatedBuyUsd - eps;
     const sw = m && m.switch;
 
-    const sSignal = sw ? stage('Signal', switchTitle(m), 'ok') : m ? stage('Signal', buy ? 'Achat de base ' + F.usd(m.signalBuyUsd) : sell ? 'Vente ' + F.qty(m.signalSellQty) + ' ' + sym : 'Aucun signal aujourd\'hui', buy || sell ? 'ok' : '') : stage('Signal', F.dash, 'unknown');
+    const sSignal = sw ? stage('Signal', switchTitle(m) + (m.rebuy ? ' · ' + rebuyText(m.rebuy) : ''), 'ok') : m ? stage('Signal', buy ? 'Achat de base ' + F.usd(m.signalBuyUsd) : sell ? 'Vente ' + F.qty(m.signalSellQty) + ' ' + sym : 'Aucun signal aujourd\'hui', buy || sell ? 'ok' : '') : stage('Signal', F.dash, 'unknown');
     const sMod = sw ? stage('Modulation', 'Non appliquée à un ordre de switch') : m ? (m.exposureStatus === 'UNKNOWN'
       ? stage('Modulation', 'Exposition inconnue : bande ignorée · × ' + F.num(m.sideBuy, 2) + ' = ' + F.usd(m.modulatedBuyUsd), 'warn')
       : stage('Modulation', '× ' + F.num(m.sideBuy, 2) + (m.macroApplied ? ' (puissance, biais, macro) × ' : ' (puissance) × ') + F.num(m.bandBuy, 2) + ' (bande) = ' + F.usd(m.modulatedBuyUsd) + (m.productCapped ? ' · produit plafonné' : ''), 'ok')) : stage('Modulation', F.dash, 'unknown');
@@ -78,7 +93,7 @@
     if (!m) return ui.empty('Pas de détail pour ce jour', 'Le détail du calcul est conservé à partir de la première passe.');
     if (d.blockReason === 'BAND_LIMIT') return [h('p', null, TIO.bandLimitText(d.modulation, where) || TIO.blockLabel('BAND_LIMIT'))];
     const final = TIO.isNum(m.finalAmountUsd) ? m.finalAmountUsd : m.modulatedBuyUsd;
-    if (m.switch) return [h('p', null, switchTitle(m) + ' : ' + switchText(m) + '. Ni puissance ni biais ne s\'appliquent.')];
+    if (m.switch) return [h('p', null, switchTitle(m) + ' : ' + switchText(m) + '. Ni puissance ni biais ne s\'appliquent.'), m.rebuy ? h('p', { class: 'muted' }, rebuyText(m.rebuy)) : null];
     const ret = m.return;
     if (ret && ret.applied) {
       const sell = ret.direction === 'SELL';

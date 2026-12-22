@@ -92,9 +92,29 @@ public class TrendPreset implements ExpertPreset {
     @Column(nullable = false, length = 16)
     private String rangeMapping;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "trend_type", nullable = false, length = 16)
+    @Builder.Default
+    private TrendMixCalculator.Type trendType = TrendMixCalculator.Type.MIX;
+
+    @Column(name = "atr_multiplier_bear")
+    private Double atrMultiplierBear;
+
+    @Column(name = "atr_multiplier_bull")
+    private Double atrMultiplierBull;
+
+    @Column(name = "confirm_bull", nullable = false)
+    @Builder.Default
+    private int confirmBull = 1;
+
+    @Column(name = "confirm_bear", nullable = false)
+    @Builder.Default
+    private int confirmBear = 1;
+
     public TrendMixCalculator.Params toParams() {
         return new TrendMixCalculator.Params(shortWindow, mediumWindow, longWindow, slopeScale, enterThreshold,
-                exitThreshold, confirmDays, smaPeriod, atrPeriod, atrMultiplier, wickDown, wickUp);
+                exitThreshold, confirmDays, smaPeriod, atrPeriod, atrMultiplier, wickDown, wickUp,
+                trendType, atrMultiplierBear, atrMultiplierBull, confirmBull, confirmBear);
     }
 
     public void applyParams(TrendMixCalculator.Params p) {
@@ -110,5 +130,10 @@ public class TrendPreset implements ExpertPreset {
         atrMultiplier = p.atrMultiplier();
         wickDown = p.wickDown();
         wickUp = p.wickUp();
+        trendType = p.type();
+        atrMultiplierBear = p.bearMultiplier();
+        atrMultiplierBull = p.bullMultiplier();
+        confirmBull = p.confirmBull();
+        confirmBear = p.confirmBear();
     }
 }

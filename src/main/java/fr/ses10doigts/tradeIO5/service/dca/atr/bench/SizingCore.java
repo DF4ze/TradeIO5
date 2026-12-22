@@ -1,5 +1,7 @@
 package fr.ses10doigts.tradeIO5.service.dca.atr.bench;
 
+import fr.ses10doigts.tradeIO5.service.dca.atr.RebuyPlan;
+
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.LiveBlockReason;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.RainbowLiveAction;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.ReturnDirection;
@@ -77,7 +79,7 @@ public final class SizingCore {
      */
     public static Decision decide(String assetSymbol, LiveDemand demand, double tradable, CashLedger ledger,
                                   LiveModulation modulation, ReturnCore.LinkOrder returnOrder) {
-        boolean switchOrder = demand.fullExit() || (demand.buyCashPct() > 0 && demand.sellQty(tradable) <= 0);
+        boolean switchOrder = demand.fullExit() || (demand.isRebuy() && demand.sellQty(tradable) <= 0);
         if (returnOrder == null || switchOrder) {
             return decideSignal(assetSymbol, demand, tradable, ledger, modulation);
         }
@@ -175,7 +177,7 @@ public final class SizingCore {
         if (demand.fullExit()) {
             return fullExit(assetSymbol, demand, tradable, modulation);
         }
-        if (demand.buyCashPct() > 0 && demand.sellQty(tradable) <= 0) {
+        if (demand.isRebuy() && demand.sellQty(tradable) <= 0) {
             return rebuy(assetSymbol, demand, ledger, modulation);
         }
         double buyAmount = demand.buyAmount();
@@ -253,25 +255,49 @@ public final class SizingCore {
 
     /** Rachat au switch : % du cash restant, sans puissance ni biais, plafonné par l'exposition max de l'utilisateur. */
     private static Decision rebuy(String assetSymbol, LiveDemand demand, CashLedger ledger, LiveModulation modulation) {
-        double wanted = ledger.remaining() * Math.min(demand.buyCashPct(), 100.0) / 100.0;
+        double cash = ledger.remaining();
+        if (demand.buyCashPct() <= 0) {
+            log.info("Bench Rainbow live : rachat au switch de {} ramené à 0 % par le score Trend", assetSymbol);
+            return rebuyDecision(demand, cash, RainbowLiveAction.NONE, LiveBlockReason.NONE, 0.0, null, null);
+        }
+        double wanted = cash * Math.min(demand.buyCashPct(), 100.0) / 100.0;
         if (wanted <= EPSILON) {
-            return new Decision(RainbowLiveAction.BLOCKED, LiveBlockReason.INSUFFICIENT_CASH, null, null, null);
+            return rebuyDecision(demand, cash, RainbowLiveAction.BLOCKED, LiveBlockReason.INSUFFICIENT_CASH, wanted, null, null);
         }
         double amount = modulation == null ? wanted : modulation.capBuyToBand(wanted);
         if (amount <= EPSILON) {
             log.info("Bench Rainbow live : rachat au switch de {} ramené à 0 par la bande d'exposition", assetSymbol);
-            return new Decision(RainbowLiveAction.NONE, LiveBlockReason.BAND_LIMIT, null, null,
-                    switchJournal("REBUY", RainbowLiveAction.NONE, null, null));
+            return rebuyDecision(demand, cash, RainbowLiveAction.NONE, LiveBlockReason.BAND_LIMIT, wanted, null, null);
         }
         double quantity = amount / demand.close();
         if (!ledger.tryReserve(amount)) {
-            return new Decision(RainbowLiveAction.BLOCKED, LiveBlockReason.INSUFFICIENT_CASH, amount, quantity, null);
+            return rebuyDecision(demand, cash, RainbowLiveAction.BLOCKED, LiveBlockReason.INSUFFICIENT_CASH, wanted, amount, quantity);
         }
         applyToExposure(modulation, RainbowLiveAction.BUY, amount);
         log.info("Bench Rainbow live : switch Bear -> Bull, rachat de {} : {} % du cash = {} USD", assetSymbol,
                 demand.buyCashPct(), amount);
-        return new Decision(RainbowLiveAction.BUY, LiveBlockReason.NONE, amount, quantity,
-                switchJournal("REBUY", RainbowLiveAction.BUY, amount, quantity));
+        return rebuyDecision(demand, cash, RainbowLiveAction.BUY, LiveBlockReason.NONE, wanted, amount, quantity);
+    }
+
+    private static Decision rebuyDecision(LiveDemand demand, double cash, RainbowLiveAction action, LiveBlockReason reason,
+                                          double wanted, Double amount, Double quantity) {
+        Map<String, Object> journal = switchJournal("REBUY", action, amount, quantity);
+        RebuyPlan plan = demand.rebuy();
+        if (plan != null) {
+            Map<String, Object> rebuy = new java.util.LinkedHashMap<>();
+            rebuy.put("mode", plan.modulated() ? "TREND_SCORE" : "FIXED");
+            rebuy.put("basePct", plan.basePct());
+            rebuy.put("variationPct", plan.variationPct());
+            rebuy.put("score", plan.score());
+            rebuy.put("scoreFallback", plan.scoreFallback());
+            rebuy.put("demandedPct", plan.demandedPct());
+            rebuy.put("cashUsd", cash);
+            rebuy.put("wantedUsd", wanted);
+            rebuy.put("blockReason", reason.name());
+            rebuy.put("capped", amount != null && amount < wanted - EPSILON);
+            journal.put("rebuy", rebuy);
+        }
+        return new Decision(action, reason, amount, quantity, journal);
     }
 
     private static Map<String, Object> switchJournal(String kind, RainbowLiveAction action, Double amount, Double quantity) {

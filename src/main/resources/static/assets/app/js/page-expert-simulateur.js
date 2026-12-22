@@ -246,13 +246,14 @@
     }
     // ------------------------------------------------------------ paramétrage rejoué (détail)
     const L = {
+      type: 'Type de Trend', bearMultiplier: 'Seuil ATR vers Bear', bullMultiplier: 'Seuil ATR vers Bull', confirmBull: 'Clôtures pour passer Bull', confirmBear: 'Clôtures pour passer Bear',
       shortWindow: 'Fenêtre courte (j)', mediumWindow: 'Fenêtre moyenne (j)', longWindow: 'Fenêtre longue (j)', slopeScale: 'Échelle de pente', enter: 'Seuil ENTER', exit: 'Seuil EXIT',
       confirm: 'Confirmation (jours)', smaPeriod: 'SMA (période)', atrPeriod: 'ATR (période)', atrMultiplier: 'k × ATR (SMA)', wickDown: 'Mèche basse', wickUp: 'Mèche haute',
       atrMultDown2: 'ATR × down2', atrMultDown1: 'ATR × down1', atrMultUp1: 'ATR × up1', atrMultUp2: 'ATR × up2', atrMultUp3: 'ATR × up3',
       buyReentryMode: 'Réarmement achat', sellReentryMode: 'Réarmement vente', trailingStopBuyPct: 'Stop suiveur achat (%)', trailingStopSellPct: 'Stop suiveur vente (%)',
       cooldownDays: 'Délai (jours)', fixedDelayDays: 'Délai fixe (jours)', sellFraction: 'Fraction vendue', allowSellDuringCooldown: 'Vente autorisée pendant le délai',
       cooldownAfterSellOn: 'Délai après vente', blockBuyAfterSellUntilDown2: 'Achat bloqué après vente jusqu’à down2',
-      sellAllOnBearSwitch: 'Bull → Bear : vendre tout', bearSwitchCooldownDays: 'Bull → Bear : jours sans achat', bullSwitchRebuyCashPct: 'Bear → Bull : rachat du cash (%)',
+      sellAllOnBearSwitch: 'Bull → Bear : vendre tout', bearSwitchCooldownDays: 'Bull → Bear : jours sans achat', bullSwitchRebuyCashPct: 'Bear → Bull : rachat du cash (%)', bullSwitchRebuyModulated: 'Rachat modulé par la Trend', bullSwitchRebuyVariationPct: 'Variation max. du rachat (%)',
       athOn: 'Modulation ATH', athRefDdBuyPct: 'ATH : drawdown de référence achat (%)', athRefDdSellPct: 'ATH : drawdown de référence vente (%)', athBuyMin: 'ATH : facteur achat min',
       athBuyMax: 'ATH : facteur achat max', athSellMax: 'ATH : facteur vente max', athSellMin: 'ATH : facteur vente min', moonOn: 'To the moon', moonReservePct: 'Réserve moon (%)',
       moonReserveRatchet: 'Réserve à cliquet', moonTrailingStopPct: 'Stop suiveur moon (%)', moonStopSellPct: 'Vente au stop moon (%)', multX2: 'Multiplicateur X2', multX1: 'Multiplicateur X1',

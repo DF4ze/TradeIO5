@@ -56,6 +56,8 @@ public class RainbowAtrConfig {
     private boolean sellAllOnBearSwitch;
     private int bearSwitchCooldownDays;
     private double bullSwitchRebuyCashPct;
+    private boolean bullSwitchRebuyModulated;
+    private double bullSwitchRebuyVariationPct;
 
     // --- Globals
     private boolean athOn;
@@ -88,6 +90,8 @@ public class RainbowAtrConfig {
                 .blockBuyAfterSellUntilDown2(t.blockBuyAfterSellUntilDown2())
                 .sellAllOnBearSwitch(t.sellAllOnBearSwitch()).bearSwitchCooldownDays(t.bearSwitchCooldownDays())
                 .bullSwitchRebuyCashPct(t.bullSwitchRebuyCashPct())
+                .bullSwitchRebuyModulated(t.bullSwitchRebuyModulated())
+                .bullSwitchRebuyVariationPct(t.bullSwitchRebuyVariationPct())
                 .athOn(g.athOn()).athRefDdBuyPct(g.athRefDdBuyPct()).athRefDdSellPct(g.athRefDdSellPct())
                 .athBuyMin(g.athBuyMin()).athBuyMax(g.athBuyMax()).athSellMax(g.athSellMax()).athSellMin(g.athSellMin())
                 .moonOn(g.moonOn()).moonReservePct(g.moonReservePct()).moonReserveRatchet(g.moonReserveRatchet())
@@ -102,7 +106,8 @@ public class RainbowAtrConfig {
                 buyReentryMode, sellReentryMode, trailingStopBuyPct, trailingStopSellPct,
                 cooldownDays, fixedDelayDays, sellFraction,
                 allowSellDuringCooldown, cooldownAfterSellOn, blockBuyAfterSellUntilDown2,
-                sellAllOnBearSwitch, bearSwitchCooldownDays, bullSwitchRebuyCashPct);
+                sellAllOnBearSwitch, bearSwitchCooldownDays, bullSwitchRebuyCashPct,
+                bullSwitchRebuyModulated, bullSwitchRebuyVariationPct);
     }
 
     public RainbowAtrGlobals toGlobals() {

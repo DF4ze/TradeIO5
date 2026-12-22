@@ -1,5 +1,7 @@
 package fr.ses10doigts.tradeIO5.service.expert.simulation;
 
+import fr.ses10doigts.tradeIO5.service.tree.trend.TrendConfirmation;
+import fr.ses10doigts.tradeIO5.service.tree.trend.TrendScore;
 import fr.ses10doigts.tradeIO5.model.dto.expert.ExpertSimulationDtos.ChartDto;
 import fr.ses10doigts.tradeIO5.model.dto.expert.ExpertSimulationDtos.EligibilityDto;
 import fr.ses10doigts.tradeIO5.model.dto.expert.ExpertSimulationDtos.MetaDto;
@@ -105,7 +107,7 @@ public final class SimulationEngine {
         List<ResultLineDto> lines = List.of();
         String rainbowLabel = null;
         if (in.type() == SimulationType.TREND) {
-            chart = trendChart(ds, regime, mix, sma, atr, tp.atrMultiplier(), tp, start, end);
+            chart = trendChart(ds, regime, mix, sma, atr, TrendScore.compute(in.assetSymbol(), candles), tp, start, end);
         } else {
             RainbowAtrParamSet[] sets;
             int[] setOfBar = new int[n];
@@ -125,7 +127,8 @@ public final class SimulationEngine {
                 rainbowLabel = chosen.name() + " sur " + in.signal();
             }
             RainbowSwitch[] rainbowSwitches = in.type() == SimulationType.AFFECTATION ? null : entrySwitches(regime, in.signal());
-            List<DayRow> rows = RainbowAtrReplay.runFull(ds, sets, setOfBar, start, end, null, rainbowSwitches).rows();
+            List<DayRow> rows = RainbowAtrReplay.runFull(ds, sets, setOfBar, start, end, null, rainbowSwitches,
+                    TrendScore.compute(in.assetSymbol(), candles)).rows();
             if (rows.isEmpty()) {
                 throw new ExpertValidationException("from", "aucune bougie rejouable dans la plage (SMA / ATR pas encore définis)");
             }
@@ -148,13 +151,14 @@ public final class SimulationEngine {
      * 1 UP, 2 DOWN, 3 RANGE (régression indécise, ou SMA sans bande encore franchie).
      */
     private static ChartDto trendChart(RainbowAtrDataset ds, TrendRegime[] regime, TrendMixCalculator.Result mix, double[] sma,
-                                       double[] atr, double k, TrendMixCalculator.Params tp, int start, int end) {
+                                       double[] atr, double[] direction, TrendMixCalculator.Params tp, int start, int end) {
         List<String> d = new ArrayList<>();
         List<Integer> trend = new ArrayList<>();
         List<Integer> active = new ArrayList<>();
         Map<String, List<Number>> cols = new LinkedHashMap<>();
         for (String c : new String[]{"o", "h", "l", "c", "tSma", "tUp", "tDn", "tReg", "tSmaReg", "tRaw", "tScore", "tSub0", "tSub1", "tSub2",
-                "tOlsS0", "tOlsE0", "tOlsS1", "tOlsE1", "tOlsS2", "tOlsE2"}) {
+                "tOlsS0", "tOlsE0", "tOlsS1", "tOlsE1", "tOlsS2", "tOlsE2",
+                "tComposed", "tPending", "tCount", "tNeed", "tConfirm", "tDir"}) {
             cols.put(c, new ArrayList<>());
         }
         for (int i = start; i <= end; i++) {
@@ -167,12 +171,19 @@ public final class SimulationEngine {
             cols.get("c").add(number(ds.close(i)));
             boolean banded = Double.isFinite(sma[i]) && Double.isFinite(atr[i]);
             cols.get("tSma").add(banded ? number(sma[i]) : null);
-            cols.get("tUp").add(banded ? number(sma[i] + k * atr[i]) : null);
-            cols.get("tDn").add(banded ? number(sma[i] - k * atr[i]) : null);
+            cols.get("tUp").add(banded ? number(sma[i] + tp.bullK() * atr[i]) : null);
+            cols.get("tDn").add(banded ? number(sma[i] - tp.bearK() * atr[i]) : null);
             cols.get("tReg").add(stateCode(mix.regression()[i]));
             cols.get("tSmaReg").add(stateCode(mix.sma()[i]));
             cols.get("tRaw").add(stateCode(mix.rawRegression()[i]));
             cols.get("tScore").add(number(mix.score()[i]));
+            TrendConfirmation.Result conf = mix.confirmation();
+            cols.get("tComposed").add(stateCode(mix.composed()[i]));
+            cols.get("tPending").add(stateCode(conf.pending()[i]));
+            cols.get("tCount").add(conf.count()[i]);
+            cols.get("tNeed").add(conf.required()[i]);
+            cols.get("tConfirm").add(conf.confirmedAt()[i] ? 1 : 0);
+            cols.get("tDir").add(number(direction[i]));
             int[] windows = {tp.shortWindow(), tp.mediumWindow(), tp.longWindow()};
             for (int w = 0; w < 3; w++) {
                 cols.get("tSub" + w).add(number(mix.windowScores()[w][i]));
@@ -181,9 +192,17 @@ public final class SimulationEngine {
                 cols.get("tOlsE" + w).add(ends == null ? null : number(ends[1]));
             }
         }
-        return new ChartDto(d, trend, active, cols, null, List.of(), Map.<String, Number>of("shortWindow", tp.shortWindow(), "mediumWindow", tp.mediumWindow(),
-                "longWindow", tp.longWindow(), "enter", tp.enter(), "exit", tp.exit(), "confirm", tp.confirm(),
-                "atrMultiplier", tp.atrMultiplier()));
+        return new ChartDto(d, trend, active, cols, null, List.of(), Map.<String, Number>ofEntries(Map.entry("shortWindow", tp.shortWindow()),
+                Map.entry("mediumWindow", tp.mediumWindow()),
+                Map.entry("longWindow", tp.longWindow()),
+                Map.entry("enter", tp.enter()),
+                Map.entry("exit", tp.exit()),
+                Map.entry("confirm", tp.confirm()),
+                Map.entry("confirmBull", tp.confirmBull()),
+                Map.entry("confirmBear", tp.confirmBear()),
+                Map.entry("atrMultiplier", tp.atrMultiplier()),
+                Map.entry("bearK", tp.bearK()),
+                Map.entry("bullK", tp.bullK())));
     }
 
     /** Jeu unique : seul le switch d'ENTRÉE dans le régime testé s'applique (options du preset simulé). */

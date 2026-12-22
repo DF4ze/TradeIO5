@@ -1,5 +1,5 @@
 /* Espace Expert · Rainbow : simulation de référence (📌). Un seul emplacement (réglages + résultats globaux), conservé dans localStorage.
-   La référence n'est comparable que si l'en-tête (actif, provider, Trend, régime, plage) est identique ; sinon elle est inactive
+   La référence mémorise aussi le Trend joué (ses écarts sont listés) ; elle n'est comparable que si l'en-tête (actif, provider, régime, plage) est identique ; sinon elle est inactive
    et la prochaine simulation l'efface. Bandeau d'indicateurs collant, restauration des réglages, marquage des champs différents. */
 (function (g) {
   'use strict';
@@ -11,8 +11,29 @@
   const isNum = (v) => typeof v === 'number' && isFinite(v);
   const fmt = (v, unit) => (!isNum(v) ? F.dash : unit === '$' ? F.usd(v, Math.abs(v) >= 1000 ? 0 : 2) : unit === '%' ? F.pct(v, 1) : F.num(v, 2));
 
+  /** Écarts du preset Trend { id, name, settings: { trend, rangeMapping } } par rapport à celui de la référence. */
+  function trendDiffs(old, cur) {
+    if (!old || !cur) return [];
+    const at = (o, path) => path.reduce((v, k) => (v === null || v === undefined ? v : v[k]), o);
+    const show = (f, v) => (v === null || v === undefined || v === '' ? F.dash : f.type === 'bool' ? (v ? 'oui' : 'non')
+      : f.options ? (f.options.find((op) => op[0] === String(v)) || [v, v])[1] : String(v));
+    const out = old.id === cur.id ? [] : [{ label: 'Preset Trend', ref: old.name, cur: cur.name }];
+    X.TREND_FIELDS.forEach((f) => {
+      if (f.showIf && !f.showIf(old.settings) && !f.showIf(cur.settings)) return;
+      const a = show(f, at(old.settings, f.path)), b = show(f, at(cur.settings, f.path));
+      if (a !== b) out.push({ label: 'Trend · ' + f.label, ref: a, cur: b });
+    });
+    return out;
+  }
+
   X.reference = function (cfg) {
-    const load = () => { try { return JSON.parse(g.localStorage.getItem(KEY)); } catch (e) { return null; } };
+    const load = () => {
+      try {
+        const r = JSON.parse(g.localStorage.getItem(KEY));
+        if (r && r.header) delete r.header.trendId; // ancien format : le Trend faisait partie de l'en-tête
+        return r;
+      } catch (e) { return null; }
+    };
     let ref = load();
     const store = () => { try { if (ref) g.localStorage.setItem(KEY, JSON.stringify(ref)); else g.localStorage.removeItem(KEY); } catch (e) { /* ignoré */ } };
     const matches = () => !!ref && JSON.stringify(ref.header) === JSON.stringify(cfg.header());
@@ -26,13 +47,16 @@
       pin(result) {
         const settings = cfg.snapshot();
         if (!result || !settings) return;
-        ref = { header: cfg.header(), at: Date.now(), lines: result.lines || [], settings };
+        ref = { header: cfg.header(), at: Date.now(), lines: result.lines || [], settings, trend: cfg.trend() };
         store();
       },
       clear() { ref = null; store(); },
-      restore: () => (ref ? cfg.restore(ref.settings) : null),
+      restore: () => (ref ? cfg.restore(ref.settings, ref.trend) : null),
       /** Marque les champs qui diffèrent de la référence ; retourne [{ label, ref, cur }]. */
-      mark: () => cfg.mark(matches() ? ref.settings : null),
+      mark: () => {
+        const diffs = cfg.mark(matches() ? ref.settings : null);
+        return matches() ? trendDiffs(ref.trend, cfg.trend()).concat(diffs) : diffs;
+      },
     };
 
     /** Écart actuel − référence : « +12,30 $ » ou « +2,1 pt ». */

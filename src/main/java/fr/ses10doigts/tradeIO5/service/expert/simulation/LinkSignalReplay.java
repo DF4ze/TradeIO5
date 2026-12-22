@@ -1,5 +1,7 @@
 package fr.ses10doigts.tradeIO5.service.expert.simulation;
 
+import fr.ses10doigts.tradeIO5.service.dca.atr.RebuyPlan;
+import fr.ses10doigts.tradeIO5.service.tree.trend.TrendScore;
 import fr.ses10doigts.tradeIO5.model.dto.market.MarketData;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.RainbowLiveAction;
 import fr.ses10doigts.tradeIO5.service.dca.atr.AthCap;
@@ -177,11 +179,7 @@ public final class LinkSignalReplay {
         TrendRegime decRegime = regime[i];
         if (override != null && override > 0 && Math.abs(override - dayClose) > EPSILON) {
             List<MarketData> partial = new ArrayList<>(cfg.candles().subList(0, i + 1));
-            MarketData last = partial.get(i);
-            partial.set(i, MarketData.builder().timeFrame(last.getTimeFrame()).timestamp(last.getTimestamp())
-                    .pair(last.getPair()).open(last.getOpen()).high(last.getHigh().max(BigDecimal.valueOf(override)))
-                    .low(last.getLow().min(BigDecimal.valueOf(override))).close(BigDecimal.valueOf(override))
-                    .volume(last.getVolume()).build());
+            partial.set(i, withPrice(partial.get(i), override));
             RainbowAtrDataset pds = RainbowAtrDataset.fromMarketData(partial);
             TrendRegime[] preg = TrendMixCalculator.compute(partial, pds.sma(tp.smaPeriod()), pds.atr(tp.atrPeriod()), tp)
                     .regime();
@@ -195,14 +193,18 @@ public final class LinkSignalReplay {
         }
         RainbowSignal signal = decStep.signal();
         double base = decSet.globals().baseAmount();
+        RebuyPlan rebuy = signal.switchRebuyPct() > 0
+                ? RebuyPlan.of(signal.switchRebuyPct(), decSet.tuning(), trendScore(i, decData != ds ? override : null))
+                : null;
         ReferenceSizer sizer = new ReferenceSizer(BigDecimal.valueOf(base), cfg.athCap());
         Sizer.Order order = sizer.size(signal, BigDecimal.valueOf(price), BigDecimal.valueOf(virtual), state.remainingCash(virtual, price));
         LiveDemand demand = new LiveDemand(order.buyAmount().doubleValue(),
                 tradable -> sizer.size(signal, BigDecimal.valueOf(price), BigDecimal.valueOf(tradable)).sellQuantity().doubleValue(),
-                price, base).withLinkBaseAmount(cfg.linkBaseAmount()).withSwitch(signal.switchSell(), signal.switchRebuyPct());
+                price, base).withLinkBaseAmount(cfg.linkBaseAmount()).withRebuy(signal.switchSell(), rebuy);
         double wantedSell = order.sellQuantity().doubleValue();
         RainbowLiveAction wanted = wantedSell > EPSILON || signal.switchSell() ? RainbowLiveAction.SELL
-                : order.buyAmount().doubleValue() > EPSILON || signal.switchRebuyPct() > 0 ? RainbowLiveAction.BUY
+                : rebuy != null ? (rebuy.demandedPct() > 0 ? RainbowLiveAction.BUY : RainbowLiveAction.NONE)
+                : order.buyAmount().doubleValue() > EPSILON ? RainbowLiveAction.BUY
                 : RainbowLiveAction.NONE;
         double wantedAmount = wanted == RainbowLiveAction.SELL ? wantedSell * price : order.buyAmount().doubleValue();
         Double fixedOverride = cfg.fixedBaseAmount();
@@ -223,6 +225,15 @@ public final class LinkSignalReplay {
     }
 
     /** Avance l'état du lien à la bougie finale du jour préparé. */
+    /** Score Trend de la bougie {@code i} ; {@code override} = cours de décision substitué à la clôture. */
+    private double trendScore(int i, Double override) {
+        List<MarketData> upTo = new ArrayList<>(cfg.candles().subList(0, i + 1));
+        if (override != null) {
+            upTo.set(i, withPrice(upTo.get(i), override));
+        }
+        return TrendScore.compute(cfg.candles().get(i).getPair(), upTo)[i];
+    }
+
     void commit() {
         if (pendingIdx < 0) {
             throw new IllegalStateException("commit() sans prepare()");
@@ -234,6 +245,13 @@ public final class LinkSignalReplay {
     }
 
     /** Bornes ATR de la bougie {@code i} au cours {@code close} avec le jeu {@code set} ; {@code null} si SMA / ATR non définis. */
+    private static MarketData withPrice(MarketData last, double price) {
+        return MarketData.builder().timeFrame(last.getTimeFrame()).timestamp(last.getTimestamp())
+                .pair(last.getPair()).open(last.getOpen()).high(last.getHigh().max(BigDecimal.valueOf(price)))
+                .low(last.getLow().min(BigDecimal.valueOf(price))).close(BigDecimal.valueOf(price))
+                .volume(last.getVolume()).build();
+    }
+
     private static RainbowAtrBand bandOf(RainbowAtrDataset data, int i, RainbowAtrParamSet set, double close) {
         double sma = data.sma(set.tuning().smaPeriod())[i];
         double atr = data.atr(set.tuning().atrPeriod())[i];

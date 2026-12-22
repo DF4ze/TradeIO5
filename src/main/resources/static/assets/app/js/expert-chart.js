@@ -276,11 +276,14 @@
     }
     const price = panel('price', 'Cours', 360), score = panel('score', 'Score de régression [−1 ; +1] (seuils ENTER / EXIT)', 130),
       rawT = track('rawT', 'Régime de régression · brut (avant confirmation)'), regT = track('regT', 'Régime de régression · appliqué'),
-      smaT = track('smaT', 'Régime SMA (prix vs SMA ± k × ATR)'), bag = panel('bag', 'Taille du bag : quantité et réserve moon (axe droit) · valeur $ et coût de revient $ (axe gauche) : valeur au-dessus du coût = gain latent', 150),
+      smaT = track('smaT', 'Régime SMA (prix vs SMA ± k × ATR)'), compT = track('compT', 'Verdict composé · brut (avant confirmation Bull / Bear)'),
+      dirT = panel('dirT', 'Score directionnel Trend [−1 ; +1]', 110), bag = panel('bag', 'Taille du bag : quantité et réserve moon (axe droit) · valeur $ et coût de revient $ (axe gauche) : valeur au-dessus du coût = gain latent', 150),
       pnl = panel('pnl', 'PnL ($ à gauche, % du capital à droite)', 170), expo = panel('expo', 'Exposition ($ à gauche, % du capital à droite)', 160),
       wal = panel('wallet', 'Wallet stratégie vs DCA fixe (USDC)', 200), ddp = panel('dd', 'Drawdown (%) · signalement seul, aucun effet sur les ordres', 140),
       mac = panel('macro', 'Score macro [−1 défavorable ; +1 favorable]', 120),
       epi = track('epi', 'Épisodes (couleur = PnL · survol = détail de la zone)');
+    dirT.series.hist = dirT.chart.addHistogramSeries({ priceLineVisible: false, lastValueVisible: false, priceFormat: { type: 'price', precision: 2, minMove: 0.01 },
+      autoscaleInfoProvider: () => ({ priceRange: { minValue: -1, maxValue: 1 } }) });
     mac.series.hist = mac.chart.addHistogramSeries({ priceLineVisible: false, lastValueVisible: false, priceFormat: { type: 'price', precision: 2, minMove: 0.01 },
       autoscaleInfoProvider: () => ({ priceRange: { minValue: -1, maxValue: 1 } }) });
     (function scoreInfo() {
@@ -497,6 +500,8 @@
         sw('Afficher', () => state.panels.score, (v) => { state.panels.score = v; }, 'tb'));
       place(rawT, sw('Afficher', () => state.panels.raw, (v) => { state.panels.raw = v; }, 'tb'));
       place(smaT, sw('Afficher', () => state.panels.sma, (v) => { state.panels.sma = v; }, 'tb'));
+      place(compT, sw('Afficher', () => state.panels.comp, (v) => { state.panels.comp = v; }, 'tb'));
+      place(dirT, sw('Afficher', () => state.panels.dir, (v) => { state.panels.dir = v; }, 'tb'));
       place(bag,
         sw('Bag', () => state.bagQty, (v) => { state.bagQty = v; }, 'rb'),
         sw('Réserve moon', () => state.reserve, (v) => { state.reserve = v; }, 'rb'),
@@ -518,7 +523,7 @@
         dot(C.up, 'achat zone'), dot(C.sim, 'achat déclenché'), dot(C.down, 'vente'), dot(C.warn, 'To the moon'), dot(C.s1, 'stop moon'),
         h('span', { class: 'row' }, h('i', { class: 'xc-dot xc-diamond', style: { background: ARM_COLORS.buy } }), 'trailing-stop achat armé'),
         h('span', { class: 'row' }, h('i', { class: 'xc-dot xc-diamond', style: { background: ARM_COLORS.sell } }), 'trailing-stop vente armé'));
-      if (data && data.cols && data.cols.tSma) items.push(dot(C.muted, 'SMA'), dot(C.up, 'SMA + k × ATR'), dot(C.down, 'SMA − k × ATR'), dot(C.up, 'régime UP'), dot(C.down, 'régime DOWN'), dot(rgba(C.muted, 0.6), 'RANGE / indécis'),
+      if (data && data.cols && data.cols.tSma) items.push(dot(C.muted, 'SMA'), dot(C.up, 'SMA + k Bull × ATR'), dot(C.down, 'SMA − k Bear × ATR'), dot(C.muted, '? = bascule en attente'), dot(C.up, 'régime UP'), dot(C.down, 'régime DOWN'), dot(rgba(C.muted, 0.6), 'RANGE / indécis'),
         ...(data.trendParams && data.trendParams.shortWindow ? [dot(WIN_COLORS[0], 'droite ' + data.trendParams.shortWindow + ' j'), dot(WIN_COLORS[1], 'droite ' + data.trendParams.mediumWindow + ' j'), dot(WIN_COLORS[2], 'droite ' + data.trendParams.longWindow + ' j')] : []));
       items.push(dot(rgba(C.up, 0.5), 'phase UP'), dot(rgba(C.down, 0.5), 'phase DOWN'), dot(rgba(C.muted, 0.6), 'inactif (hors régime)'));
       if (data && data.sets && data.sets.length > 1) data.sets.forEach((s, i) => items.push(h('span', null, (i ? 'Bull' : 'Bear') + ' : ' + s.name)));
@@ -532,6 +537,10 @@
         const t = d.d[i];
         if (cols.set && i > 0 && cols.set[i] !== cols.set[i - 1]) out.push({ time: t, position: 'belowBar', shape: 'square', color: cols.set[i] ? C.up : C.down, text: cols.set[i] ? 'Bull' : 'Bear', size: 0.6 });
         if (!cols.set && i > 0 && d.trend[i] !== d.trend[i - 1] && d.trend[i]) out.push({ time: t, position: 'belowBar', shape: 'square', color: d.trend[i] === 1 ? C.up : C.down, text: TRENDS[d.trend[i]], size: 0.6 });
+        // début d'un signal en attente de confirmation (la confirmation réelle est marquée par la bascule du régime)
+        if (cols.tPending && cols.tPending[i] && cols.tCount[i] === 1 && cols.tNeed[i] > 1) {
+          out.push({ time: t, position: 'aboveBar', shape: 'circle', color: C.muted, text: '? ' + STATES[cols.tPending[i]], size: 0.5 });
+        }
         if (!cols.buyKind) continue;
         const sw = cols.sw ? cols.sw[i] : 0;
         if (sw) {
@@ -590,6 +599,7 @@
       show(wal, !!walletX, P.wallet); show(ddp, !!(walletX && walletX.drawdown), P.dd); show(epi, !!walletX && epiList.length > 0, P.epi);
       show(mac, !!(walletX && walletX.macro), P.macro);
       show(score, hasTb, P.score); show(rawT, hasTb, P.raw); show(smaT, hasTb, P.sma);
+      show(compT, hasTb, !!P.comp); show(dirT, hasTb, !!P.dir);
       regT.box.hidden = !(hasTb && (P.score || P.raw));
       score.series.sub.forEach((q) => q.applyOptions({ visible: hasTb && P.sub }));
       S.pru.applyOptions({ visible: hasRb && !!state.pru });
@@ -628,7 +638,10 @@
         const fx = (v) => (v === null || v === undefined ? '—' : F.num(v, 2));
         rows.push(row('Régression (appliqué / brut)', STATES[cl('tReg')] + ' / ' + STATES[cl('tRaw')]), row('Score de régression', fx(cl('tScore'))),
           row('Sous-scores 14 / 30 / 60', fx(cl('tSub0')) + ' / ' + fx(cl('tSub1')) + ' / ' + fx(cl('tSub2'))), row('SMA (état)', STATES[cl('tSmaReg')]), row('SMA', F.num(cl('tSma'), 2)),
-          row('Bande basse / haute', F.num(cl('tDn'), 2) + ' / ' + F.num(cl('tUp'), 2)));
+          row('Bande basse / haute', F.num(cl('tDn'), 2) + ' / ' + F.num(cl('tUp'), 2)),
+          row('Verdict composé (brut)', STATES[cl('tComposed')] || '—'),
+          row('En attente de confirmation', cl('tPending') ? STATES[cl('tPending')] + ' ' + cl('tCount') + '/' + cl('tNeed') : '—'),
+          row('Score directionnel', cl('tDir') === null ? 'indisponible' : (cl('tDir') > 0 ? '+' : '') + F.num(cl('tDir'), 2)));
       }
       if (c.sma) {
         const set = data.sets && data.sets[cl('set')];
@@ -814,6 +827,8 @@
           ['tSma', 'tUp', 'tDn'].forEach((k) => S[k].setData(series(c[k])));
           const bars = (arr) => data.d.map((t, i) => ({ time: t, value: 1, color: arr[i] === 1 ? rgba(C.up, 0.85) : arr[i] === 2 ? rgba(C.down, 0.85) : arr[i] === 3 ? rgba(C.muted, 0.45) : 'rgba(0,0,0,0)' }));
           regT.series.bar.setData(bars(c.tReg)); rawT.series.bar.setData(bars(c.tRaw)); smaT.series.bar.setData(bars(c.tSmaReg));
+          compT.series.bar.setData(bars(c.tComposed));
+          dirT.series.hist.setData(data.d.map((t, i) => (c.tDir[i] === null ? { time: t } : { time: t, value: c.tDir[i], color: c.tDir[i] >= 0 ? rgba(C.up, 0.85) : rgba(C.down, 0.85) })));
           score.series.hist.setData(data.d.map((t, i) => (c.tScore[i] === null ? { time: t } : { time: t, value: c.tScore[i], color: c.tReg[i] === 1 ? rgba(C.up, 0.85) : c.tReg[i] === 2 ? rgba(C.down, 0.85) : rgba(C.muted, 0.55) })));
           score.series.sub.forEach((q, k) => q.setData(series(c['tSub' + k])));
           scoreLines.forEach((l) => score.series.hist.removePriceLine(l)); scoreLines = [];
@@ -825,7 +840,7 @@
           scoreRange = Math.min(1, Math.max(0.2, Math.ceil(Math.max((tp.enter || 0) * 1.4, maxAbs * 1.08) * 20) / 20));
           const ttl = score.box.querySelector('.xc-title');
           if (ttl) (ttl.querySelector('.xc-ttext') || ttl).textContent = 'Score de régression · seuils ENTER ±' + F.num(tp.enter, 2) + ' (tirets), EXIT ±' + F.num(tp.exit, 2) + ' (pointillés)';
-        } else { ['tSma', 'tUp', 'tDn'].forEach((k) => S[k].setData([])); regT.series.bar.setData([]); rawT.series.bar.setData([]); smaT.series.bar.setData([]); score.series.hist.setData([]); score.series.sub.forEach((q) => q.setData([])); }
+        } else { ['tSma', 'tUp', 'tDn'].forEach((k) => S[k].setData([])); regT.series.bar.setData([]); rawT.series.bar.setData([]); smaT.series.bar.setData([]); compT.series.bar.setData([]); dirT.series.hist.setData([]); score.series.hist.setData([]); score.series.sub.forEach((q) => q.setData([])); }
         S.pru.setData(c.pos ? pruSeries(c) : []);
         if (c.pos) {
           bag.series.pos.setData(series(c.pos)); bag.series.reserve.setData(series(c.reserve)); bag.series.value.setData(series(c.bagValue));

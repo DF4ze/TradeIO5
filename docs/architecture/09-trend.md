@@ -27,10 +27,22 @@ Constantes par défaut : définies une seule fois dans `RegressiveTrendStrategy.
 Calculateur pur, portage Java de la méthode « Mix » de `tools/pine/rainbow_trend_dca_v1.pine` (source de vérité ; réglages par défaut = `Params.defaults()`). SMA et ATR sont fournies par l'appelant (mêmes séries que le Rainbow : `RainbowAtrDataset#sma/atr`).
 
 - **Régression** : 3 fenêtres (14 / 30 / 60), échelle de pente 400, poids égaux, score borné [-1,1] ; hystérésis ENTER 0,30 / EXIT 0,10 en chaîne `else if` (pas de sortie + entrée sur la même bougie, contrairement à `RegressionHysteresisCalculator`), puis confirmation de 10 jours consécutifs.
-- **Prix vs SMA ± k × ATR** : SMA 100, ATR 5, k 1,25 ; DOWN sur la mèche basse sous SMA − k×ATR, UP sur la clôture au-dessus de SMA + k×ATR ; état conservé entre deux franchissements.
+- **Prix vs SMA ± k × ATR** : SMA 100, ATR 5, k 1,25 ; DOWN sur la mèche basse sous SMA − k×ATR, UP sur la clôture au-dessus de SMA + k×ATR ; état conservé entre deux franchissements. Type `MIX_ASYMMETRIC` : bande basse SMA − `bearMultiplier` × ATR, bande haute SMA + `bullMultiplier` × ATR (égaux ⇒ identique à `MIX`).
 - **Composition** : la régression UP/DOWN donne le régime ; en RANGE c'est le régime de la SMA. Le 1er des deux à changer de côté fait basculer (RANGE n'est pas un switch : la dernière direction décisive de la régression est mémorisée). Régime `null` avant `Params.warmup()` bougies (le sélecteur reste alors sur Bear).
 
-Sortie `Result` : `regime`, `regression`, `sma`, `source` (régression / SMA) par bougie. Utilisé par le rejeu comparatif (mode `TREND_MIX`) et par `RainbowTrendLiveService`.
+- **Confirmation du régime** (`TrendConfirmation`, après la composition) : `confirmBull` / `confirmBear` clôtures consécutives (défaut 1 = immédiat). La 1re bougie du candidat compte, un signal opposé annule, la bascule est datée de la bougie qui confirme (jamais antidatée). Le premier signal décisif (amorçage) s'applique tout de suite. Distincte des `confirm` jours de la régression. La composition ne revient pas en `RANGE` après amorçage : le `RangeMapping` de l'Affectation n'agit qu'avant.
+
+Sortie `Result` : `regime` (confirmé), `composed` (brut), `confirmation` (candidat en attente, compteur, requis, jour de confirmation), `regression`, `sma`, `source` (régression / SMA) par bougie. Utilisé par le rejeu comparatif (mode `TREND_MIX`) et par `RainbowTrendLiveService`.
+
+## Score directionnel (`TrendScore`)
+
+Score signé [−1 ; +1] par bougie, `NaN` = indisponible (historique insuffisant). Indicateur seul : n'entre pas dans la confirmation ; consommé par le rachat au retour Bull ([`08e`](08e-rainbow-switch.md)) et le graphique Trend. Calculé depuis les bougies D1, causal.
+
+- Référence : régime du Trend Mix **standard** (`Params.defaults()`) de la veille, même si le preset joué diffère.
+- Soutien : moyenne du score de régression signé / 0,6 et de la distance signée à la SMA de soutien en ATR / 2,5 (bornés 0..1), lissée sur 5 j. SMA de soutien : 30 contre un Bull, 50 contre un Bear (PAXG : 30 / 30).
+- Pression : 40 % régression rapide opposée / 0,5 + 35 % efficiency ratio de Kaufman 10 signé / 0,5 + 25 % cassure Donchian 20 opposée.
+- Attaque : résistance = (0,5 + 0,5 × soutien) × (1 − déclin) × (1 − pression) ; amplitude = (1 − résistance) × distance opposée en ATR / 1,25 (max 1), signe opposé à la référence. Sans attaque : signe de la référence × soutien lissé.
+- Portage de `tools/research/` ; parité ETH figée dans `TrendPresetTypesTest` (`src/test/resources/trend-parity/`).
 
 ## Calculateurs en évaluation (Donchian, Supertrend, Efficiency Ratio)
 

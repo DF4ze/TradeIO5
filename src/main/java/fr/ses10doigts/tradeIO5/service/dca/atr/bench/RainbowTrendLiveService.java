@@ -1,5 +1,7 @@
 package fr.ses10doigts.tradeIO5.service.dca.atr.bench;
 
+import fr.ses10doigts.tradeIO5.service.dca.atr.RebuyPlan;
+import fr.ses10doigts.tradeIO5.service.tree.trend.TrendScore;
 import fr.ses10doigts.tradeIO5.model.dto.market.MarketData;
 import fr.ses10doigts.tradeIO5.model.entity.admin.AdminAction;
 import fr.ses10doigts.tradeIO5.model.entity.admin.AdminActionOutcome;
@@ -113,12 +115,21 @@ public class RainbowTrendLiveService {
         Sizer.Order order = new ReferenceSizer(BigDecimal.valueOf(base))
                 .size(signal, BigDecimal.valueOf(close), BigDecimal.valueOf(position), state.remainingCash(position, close));
         RainbowLivePassBlock block = buildBlock(band, close, signal, step.state());
+        // Score calculé seulement le jour d'un rachat demandé (mêmes bougies que la décision, provisoire incluse).
+        RebuyPlan rebuy = signal.switchRebuyPct() > 0
+                ? RebuyPlan.of(signal.switchRebuyPct(), set.tuning(), TrendScore.compute(asset, candles.subList(0, dayIdx + 1))[dayIdx])
+                : null;
         applyWanted(block, signal, order, close);
+        if (rebuy != null && rebuy.demandedPct() <= 0 && block.getActionType() == RainbowLiveAction.BUY) {
+            block.setActionType(RainbowLiveAction.NONE);
+            block.setActionAmountUsdc(null);
+            block.setActionQuantity(null);
+        }
         // vente live = fraction du signal x position TRADABLE réelle du lien (bagPercent x réelle), pas la position virtuelle du moteur
         LiveDemand demand = new LiveDemand(order.buyAmount().doubleValue(),
                 tradable -> new ReferenceSizer(BigDecimal.valueOf(base))
                         .size(signal, BigDecimal.valueOf(close), BigDecimal.valueOf(tradable)).sellQuantity().doubleValue(),
-                close, base).withSwitch(signal.switchSell(), signal.switchRebuyPct());
+                close, base).withRebuy(signal.switchSell(), rebuy);
 
         long candleTime = ds.time(dayIdx);
         RainbowAtrState next = step.state()

@@ -112,6 +112,15 @@ public final class RainbowAtrReplay {
      */
     public static Result runFull(RainbowAtrDataset ds, RainbowAtrParamSet[] sets, int[] setOfBar,
                                  int startIdx, int endIdx, AthCap athCap, RainbowSwitch[] switches) {
+        return runFull(ds, sets, setOfBar, startIdx, endIdx, athCap, switches, null);
+    }
+
+    /**
+     * @param rebuyScore score Trend par bougie pour les vues économiques : module le rachat au switch ; {@code null} =
+     *                   part de référence (état virtuel du moteur, jamais modulé)
+     */
+    public static Result runFull(RainbowAtrDataset ds, RainbowAtrParamSet[] sets, int[] setOfBar,
+                                 int startIdx, int endIdx, AthCap athCap, RainbowSwitch[] switches, double[] rebuyScore) {
         if (setOfBar.length != ds.size()) {
             throw new IllegalArgumentException("setOfBar doit couvrir tout le dataset");
         }
@@ -166,6 +175,11 @@ public final class RainbowAtrReplay {
 
             boolean trade = sig.sellKind() != RainbowSignal.SellKind.NONE || sig.buyKind() != RainbowSignal.BuyKind.NONE;
             Sizer.Order order = trade ? sizer.size(sig, BigDecimal.valueOf(vp), BigDecimal.valueOf(pos), st.remainingCash(pos, vp)) : Sizer.Order.NONE;
+            if (rebuyScore != null && sig.switchRebuyPct() > 0) {
+                RebuyPlan plan = RebuyPlan.of(sig.switchRebuyPct(), t, rebuyScore[i]);
+                order = new Sizer.Order(BigDecimal.valueOf(st.remainingCash(pos, vp) * plan.demandedPct() / 100.0),
+                        order.sellQuantity());
+            }
             double posBefore = pos;
 
             double sellQty = order.sellQuantity().doubleValue();

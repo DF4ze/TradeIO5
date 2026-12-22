@@ -96,10 +96,26 @@
     T('exit', 'Seuil de sortie', '', 'Score sous lequel on quitte le régime.', 'num'),
     T('confirm', 'Jours de confirmation', 'j', 'Durée de confirmation avant de valider un changement.'),
   ];
+  const isAsym = (v) => !!v.trend && v.trend.type === 'MIX_ASYMMETRIC';
+  X.TREND_TYPE_FIELDS = [
+    Object.assign(T('type', 'Type de Trend', '', 'Trend Mix : un seul multiplicateur ATR. Asymétrique : un seuil vers Bear et un vers Bull.', 'enum'), {
+      options: [['MIX', 'Trend Mix'], ['MIX_ASYMMETRIC', 'Trend Mix asymétrique']], rebuild: true,
+      // premier passage en asymétrique : les deux seuils reprennent le multiplicateur commun
+      onSet: (v) => {
+        if (!isAsym(v)) return;
+        ['bearMultiplier', 'bullMultiplier'].forEach((k) => { if (v.trend[k] === null || v.trend[k] === undefined) v.trend[k] = v.trend.atrMultiplier; });
+      } }),
+  ];
+  X.TREND_CONFIRM_FIELDS = [
+    T('confirmBull', 'Clôtures consécutives pour passer Bull', 'j', 'Appliqué après la composition SMA + régression (indépendant des « jours de confirmation » de la régression). 1 = immédiat.'),
+    T('confirmBear', 'Clôtures consécutives pour passer Bear', 'j', 'La première clôture du candidat compte ; un signal opposé annule. 1 = immédiat.'),
+  ];
   X.TREND_SMA_FIELDS = [
     T('smaPeriod', 'Période SMA', 'j', 'Moyenne mobile de référence du Trend.'),
     T('atrPeriod', 'Période ATR', 'j', "Volatilité utilisée pour le stop suiveur."),
-    T('atrMultiplier', 'Multiplicateur ATR', '×', 'Distance du stop suiveur, en multiples d’ATR.', 'num'),
+    Object.assign(T('atrMultiplier', 'Multiplicateur ATR', '×', 'Distance des bandes à la SMA, en multiples d’ATR.', 'num'), { showIf: (v) => !isAsym(v) }),
+    Object.assign(T('bearMultiplier', 'Seuil ATR vers Bear', '×', 'Bande basse = SMA − valeur × ATR.', 'num'), { showIf: isAsym }),
+    Object.assign(T('bullMultiplier', 'Seuil ATR vers Bull', '×', 'Bande haute = SMA + valeur × ATR.', 'num'), { showIf: isAsym }),
     T('wickDown', 'Mèches baissières', '', 'Les mèches basses comptent dans le stop.', 'bool'),
     T('wickUp', 'Mèches haussières', '', 'Les mèches hautes comptent dans le stop.', 'bool'),
   ];
@@ -109,8 +125,10 @@
   ];
   /** Groupes du formulaire Trend : régression et SMA séparés, chacun repliable ; `tone` colore le titre. */
   X.TREND_GROUPS = [
+    [null, X.TREND_TYPE_FIELDS],
     ['Régression linéaire', X.TREND_REGRESSION_FIELDS, { fold: 'trend.reg', tone: 'reg' }],
     ['SMA et bandes ATR', X.TREND_SMA_FIELDS, { fold: 'trend.sma', tone: 'sma' }],
+    ['Confirmation du régime Trend', X.TREND_CONFIRM_FIELDS, { fold: 'trend.confirm', tone: 'mix' }],
     ['Composition', X.TREND_MIX_FIELDS, { fold: 'trend.mix', tone: 'mix' }],
   ];
   X.TREND_FIELDS = X.TREND_GROUPS.flatMap((grp) => grp[1]);
@@ -143,7 +161,16 @@
     ['Switch de tendance', [
       R('tuning', 'sellAllOnBearSwitch', 'Bull → Bear : vendre tout le bag', '', 'Vend 100 % de la position du lien (réserve moon comprise).', 'bool', { only: 'DOWN' }),
       R('tuning', 'bearSwitchCooldownDays', 'Bull → Bear : jours sans achat', 'j', 'Aucun achat pendant ce délai, annulé si retour en Bull. 0 = aucun.', 'int', { only: 'DOWN' }),
-      R('tuning', 'bullSwitchRebuyCashPct', 'Bear → Bull : rachat du cash', '%', 'Achète ce % du cash restant. En simulation sans wallet : plus haute valeur atteinte (cash + actif) moins l’actif du jour. 0 = désactivé.', 'num', { only: 'UP' })]],
+      R('tuning', 'bullSwitchRebuyCashPct', 'Bear → Bull : part du cash de référence', '%', 'Achète ce % du cash restant. En simulation sans wallet : plus haute valeur atteinte (cash + actif) moins l’actif du jour. 0 = désactivé.', 'num', { only: 'UP' }),
+      R('tuning', 'bullSwitchRebuyModulated', 'Mode de rachat', '', 'Modulé : le score directionnel du Trend (−1 à +1) ajuste la part de référence au moment du switch.', 'boolenum',
+        { only: 'UP', def: false, options: [['false', 'Fixe'], ['true', 'Modulé par la Trend']] }),
+      R('tuning', 'bullSwitchRebuyVariationPct', 'Variation maximale par rapport au rachat de référence', '%', 'En % du rachat de référence (ex. 50). 0 = rachat fixe.', 'num', {
+        only: 'UP', def: 0, showIf: (v) => !!(v.tuning && v.tuning.bullSwitchRebuyModulated),
+        hintFn: (v) => {
+          const p = Number(v.tuning && v.tuning.bullSwitchRebuyCashPct), a = Number(v.tuning && v.tuning.bullSwitchRebuyVariationPct);
+          const clip = (x) => F.num(Math.min(100, Math.max(0, x)), 1);
+          return p > 0 && a >= 0 ? 'Cash demandé : ' + clip(p * (1 - a / 100)) + ' à ' + clip(p * (1 + a / 100)) + ' % (score indisponible : ' + clip(p) + ' %).' : '';
+        } })]],
     ['Modulation ATH', [
       R('globals', 'athOn', 'Modulation ATH', '', 'Active les facteurs selon la distance à l’ATH.', 'bool'),
       R('globals', 'athRefDdBuyPct', 'Drawdown de référence achat', '%', 'Distance à l’ATH où le facteur d’achat est maximal.'),
@@ -186,7 +213,17 @@
     const isOpen = (k) => { try { return g.localStorage.getItem(foldKey(k)) === '1'; } catch (e) { return false; } };
     const remember = (k, open) => { try { g.localStorage.setItem(foldKey(k), open ? '1' : '0'); } catch (e) { /* ignoré */ } };
     const body = h('div', { class: 'stack' }), summary = h('div');
-    const notify = () => { if (o.onChange) o.onChange(); };
+    const notify = () => { paintDynamic(); if (o.onChange) o.onChange(); };
+    function paintDynamic() {
+      inputs.forEach(({ f, input }) => {
+        if (!f || (!f.showIf && !f.hintFn)) return;
+        const box = input.closest('.xfield');
+        if (!box) return;
+        if (f.showIf) box.style.display = f.showIf(values) ? '' : 'none';
+        const dyn = f.hintFn && box.querySelector('.xfield__dyn');
+        if (dyn) dyn.textContent = f.hintFn(values);
+      });
+    }
 
     function control(f) {
       const cur = getAt(values, f.path);
@@ -194,10 +231,15 @@
       if (f.type === 'bool') {
         input = h('input', { type: 'checkbox' }); input.checked = !!cur;
         input.addEventListener('change', () => { setAt(values, f.path, input.checked); notify(); });
-      } else if (f.type === 'enum') {
+      } else if (f.type === 'enum' || f.type === 'boolenum') {
         input = h('select', null, f.options.map(([v, l]) => h('option', { value: v }, l)));
-        input.value = cur === null || cur === undefined ? '' : String(cur);
-        input.addEventListener('change', () => { setAt(values, f.path, input.value); notify(); });
+        input.value = cur === null || cur === undefined ? (f.type === 'boolenum' ? 'false' : '') : String(cur);
+        input.addEventListener('change', () => {
+          setAt(values, f.path, f.type === 'boolenum' ? input.value === 'true' : input.value);
+          if (f.onSet) f.onSet(values);
+          if (f.rebuild) build();
+          notify();
+        });
       } else {
         input = h('input', { type: 'number', step: f.type === 'int' ? '1' : 'any', inputmode: 'decimal' });
         input.value = cur === null || cur === undefined ? '' : cur;
@@ -209,7 +251,7 @@
       const err = h('div', { class: 'err', role: 'alert' });
       errBoxes.set(f.path.join('.'), err);
       const label = h('label', { for: id }, f.label, f.unit ? h('span', { class: 'muted' }, ' (' + f.unit + ')') : null);
-      return h('div', { class: 'field xfield' + (f.type === 'bool' ? ' xfield--bool' : '') }, label, input, f.help ? h('div', { class: 'hint' }, f.help) : null, err);
+      return h('div', { class: 'field xfield' + (f.type === 'bool' ? ' xfield--bool' : '') }, label, input, f.help ? h('div', { class: 'hint' }, f.help) : null, f.hintFn ? h('div', { class: 'hint xfield__dyn' }) : null, err);
     }
     /** Groupe de champs : fieldset simple, ou section repliable (<details>, état mémorisé) si `opts.fold`. */
     function group([title, fields, gopts]) {
@@ -251,6 +293,7 @@
       }
       TIO.mount(body, head, groups.map(group), summary);
       applyReadOnly();
+      paintDynamic();
     }
     function applyReadOnly() { inputs.forEach(({ input }) => { input.disabled = readOnly; }); }
     build();
@@ -261,11 +304,14 @@
       setReference(refValues) {
         const diffs = [];
         const show = (f, v) => (v === null || v === undefined || v === '' ? F.dash : f.type === 'bool' ? (v ? 'oui' : 'non')
-          : f.type === 'enum' ? (f.options.find((op) => op[0] === v) || [v, v])[1] : String(v));
+          : f.type === 'enum' || f.type === 'boolenum' ? (f.options.find((op) => op[0] === String(v)) || [v, v])[1] : String(v));
         inputs.forEach(({ f, input }) => {
           if (!f) return;
-          const field = input.closest('.xfield'), cur = getAt(values, f.path), old = refValues ? getAt(refValues, f.path) : undefined;
-          const differs = !!refValues && (old === undefined ? null : old) !== (cur === undefined ? null : cur);
+          const field = input.closest('.xfield'), cur = getAt(values, f.path);
+          // référence mémorisée avant l'ajout d'un réglage : sa valeur par défaut
+          let old = refValues ? getAt(refValues, f.path) : undefined;
+          if (old === undefined && refValues && f.def !== undefined) old = f.def;
+          const differs = !!refValues && (!f.showIf || f.showIf(values) || f.showIf(refValues)) && (old === undefined ? null : old) !== (cur === undefined ? null : cur);
           field.classList.toggle('xfield--diff', differs);
           let tag = field.querySelector('.xfield__ref');
           if (!differs) { if (tag) tag.remove(); return; }

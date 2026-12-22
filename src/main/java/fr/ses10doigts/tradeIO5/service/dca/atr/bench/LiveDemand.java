@@ -1,5 +1,7 @@
 package fr.ses10doigts.tradeIO5.service.dca.atr.bench;
 
+import fr.ses10doigts.tradeIO5.service.dca.atr.RebuyPlan;
+
 import java.util.function.DoubleUnaryOperator;
 
 /**
@@ -8,11 +10,11 @@ import java.util.function.DoubleUnaryOperator;
  * Calculée une fois par preset (signal partagé), dimensionnée ensuite par lien ({@link LiveSizing}).
  */
 public record LiveDemand(double buyAmount, DoubleUnaryOperator sellQtyOfTradable, double close, double baseAmount,
-                         boolean fullExit, double buyCashPct) {
+                         boolean fullExit, double buyCashPct, RebuyPlan rebuy) {
 
     /** Demande ordinaire (sans option de switch). */
     public LiveDemand(double buyAmount, DoubleUnaryOperator sellQtyOfTradable, double close, double baseAmount) {
-        this(buyAmount, sellQtyOfTradable, close, baseAmount, false, 0.0);
+        this(buyAmount, sellQtyOfTradable, close, baseAmount, false, 0.0, null);
     }
 
     /**
@@ -20,10 +22,23 @@ public record LiveDemand(double buyAmount, DoubleUnaryOperator sellQtyOfTradable
      * % du cash restant du wallet (le montant d'achat du signal est alors ignoré). Ni puissance ni biais ne s'y appliquent.
      */
     public LiveDemand withSwitch(boolean exit, double cashPct) {
-        return new LiveDemand(cashPct > 0 ? 0.0 : buyAmount, sellQtyOfTradable, close, baseAmount, exit, cashPct);
+        return new LiveDemand(cashPct > 0 ? 0.0 : buyAmount, sellQtyOfTradable, close, baseAmount, exit, cashPct, null);
     }
 
     /** Demande dont la vente ne dépend pas de la position tradable (quantité voulue donnée). */
+    /** Comme {@link #withSwitch} avec le détail du rachat ; une part demandée nulle ne laisse aucun achat de remplacement. */
+    public LiveDemand withRebuy(boolean exit, RebuyPlan plan) {
+        if (plan == null) {
+            return withSwitch(exit, 0.0);
+        }
+        return new LiveDemand(0.0, sellQtyOfTradable, close, baseAmount, exit, plan.demandedPct(), plan);
+    }
+
+    /** Un rachat au retour Bull est demandé (même ramené à 0 % par le score). */
+    public boolean isRebuy() {
+        return rebuy != null || buyCashPct > 0;
+    }
+
     public static LiveDemand fixed(double buyAmount, double sellQty, double close, double baseAmount) {
         return new LiveDemand(buyAmount, tradable -> sellQty, close, baseAmount);
     }
@@ -37,7 +52,7 @@ public record LiveDemand(double buyAmount, DoubleUnaryOperator sellQtyOfTradable
             return this;
         }
         return new LiveDemand(buyAmount * linkBaseAmount / baseAmount, sellQtyOfTradable, close, linkBaseAmount,
-                fullExit, buyCashPct);
+                fullExit, buyCashPct, rebuy);
     }
 
     /** Quantité à vendre pour une position tradable donnée. */

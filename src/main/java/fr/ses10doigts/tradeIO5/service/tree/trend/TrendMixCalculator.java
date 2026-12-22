@@ -1,5 +1,7 @@
 package fr.ses10doigts.tradeIO5.service.tree.trend;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+import fr.ses10doigts.tradeIO5.service.dca.atr.RainbowSetSelector.RangeMapping;
 import fr.ses10doigts.tradeIO5.model.dto.market.MarketData;
 
 import java.util.List;
@@ -34,9 +36,47 @@ public final class TrendMixCalculator {
      * Réglages. Défauts = réglages retenus par Clem (2026-10-07) : régression 14/30/60, échelle 400, ENTER 0,3,
      * EXIT 0,1, confirmation 10 j ; SMA 100, ATR 5, k 1,25, mèche basse oui / haute non.
      */
+    /** Type de preset Trend. Une valeur inconnue est refusée à la désérialisation. */
+    public enum Type { MIX, MIX_ASYMMETRIC }
+
+    /**
+     * Réglages d'un preset. {@code atrMultiplier} = bande commune (MIX) ; {@code bearMultiplier} / {@code bullMultiplier} =
+     * seuils bas / haut (MIX_ASYMMETRIC uniquement, {@code null} sinon). {@code confirmBull} / {@code confirmBear} =
+     * clôtures consécutives avant bascule du régime composé. Absents d'un ancien JSON ⇒ MIX 1 / 1.
+     */
     public record Params(int shortWindow, int mediumWindow, int longWindow, double slopeScale, double enter,
                          double exit, int confirm, int smaPeriod, int atrPeriod, double atrMultiplier,
-                         boolean wickDown, boolean wickUp) {
+                         boolean wickDown, boolean wickUp,
+                         Type type, @JsonInclude(JsonInclude.Include.NON_NULL) Double bearMultiplier,
+                         @JsonInclude(JsonInclude.Include.NON_NULL) Double bullMultiplier,
+                         Integer confirmBull, Integer confirmBear) {
+
+        public Params {
+            type = type == null ? Type.MIX : type;
+            confirmBull = confirmBull == null ? 1 : confirmBull;
+            confirmBear = confirmBear == null ? 1 : confirmBear;
+            if (type == Type.MIX) {
+                bearMultiplier = null;
+                bullMultiplier = null;
+            }
+        }
+
+        /** Mix historique : bande symétrique, confirmation 1 / 1. */
+        public Params(int shortWindow, int mediumWindow, int longWindow, double slopeScale, double enter, double exit,
+                      int confirm, int smaPeriod, int atrPeriod, double atrMultiplier, boolean wickDown, boolean wickUp) {
+            this(shortWindow, mediumWindow, longWindow, slopeScale, enter, exit, confirm, smaPeriod, atrPeriod,
+                    atrMultiplier, wickDown, wickUp, Type.MIX, null, null, 1, 1);
+        }
+
+        /** Multiplicateur ATR de la bande basse (seuil vers Bear). */
+        public double bearK() {
+            return type == Type.MIX_ASYMMETRIC && bearMultiplier != null ? bearMultiplier : atrMultiplier;
+        }
+
+        /** Multiplicateur ATR de la bande haute (seuil vers Bull). */
+        public double bullK() {
+            return type == Type.MIX_ASYMMETRIC && bullMultiplier != null ? bullMultiplier : atrMultiplier;
+        }
 
         public static Params defaults() {
             return new Params(14, 30, 60, 400.0, 0.30, 0.10, 10, 100, 5, 1.25, true, false);
@@ -55,8 +95,13 @@ public final class TrendMixCalculator {
      * moyenne ; {@code rawRegression} : régime de l'hystérésis avant confirmation (RANGE / UP / DOWN), {@code regression}
      * étant le régime après confirmation.
      */
+    /**
+     * {@code regime} = régime <b>confirmé</b> (celui que pilotent les jeux et les switchs) ; {@code composed} = verdict
+     * SMA + régression avant confirmation ; {@code confirmation} = compteur d'attente par bougie.
+     */
     public record Result(TrendRegime[] regime, TrendRegime[] regression, TrendRegime[] sma, Source[] source,
-                         double[] score, double[][] windowScores, TrendRegime[] rawRegression) {
+                         double[] score, double[][] windowScores, TrendRegime[] rawRegression,
+                         TrendRegime[] composed, TrendConfirmation.Result confirmation) {
     }
 
     private TrendMixCalculator() {
@@ -75,7 +120,7 @@ public final class TrendMixCalculator {
         double[][] scores = regressionScores(candles, p);
         double[] score = scores[0];
 
-        TrendRegime[] regime = new TrendRegime[n];
+        TrendRegime[] composed = new TrendRegime[n];
         TrendRegime[] regOut = new TrendRegime[n];
         TrendRegime[] smaOut = new TrendRegime[n];
         TrendRegime[] rawOut = new TrendRegime[n];
@@ -114,8 +159,8 @@ public final class TrendMixCalculator {
                 double dnPx = p.wickDown() ? candles.get(i).getLow().doubleValue() : candles.get(i).getClose().doubleValue();
                 double upPx = p.wickUp() ? candles.get(i).getHigh().doubleValue() : candles.get(i).getClose().doubleValue();
                 double cl = candles.get(i).getClose().doubleValue();
-                boolean dnHit = dnPx < sma[i] - p.atrMultiplier() * atr[i];
-                boolean upHit = upPx > sma[i] + p.atrMultiplier() * atr[i];
+                boolean dnHit = dnPx < sma[i] - p.bearK() * atr[i];
+                boolean upHit = upPx > sma[i] + p.bullK() * atr[i];
                 if (dnHit && upHit) {
                     smaCur = cl >= sma[i] ? 1 : -1;
                 } else if (upHit) {
@@ -154,14 +199,17 @@ public final class TrendMixCalculator {
             prevSma = maReg;
 
             if (i >= ready) {
-                regime[i] = of(outMix);
+                composed[i] = of(outMix);
                 regOut[i] = of(fastReg);
                 rawOut[i] = of(raw);
                 smaOut[i] = of(maReg);
                 source[i] = mixSrc == 1 ? Source.REGRESSION : mixSrc == 2 ? Source.SMA : Source.NONE;
             }
         }
-        return new Result(regime, regOut, smaOut, source, score, new double[][]{scores[1], scores[2], scores[3]}, rawOut);
+        TrendConfirmation.Result confirmation = TrendConfirmation.apply(composed, p.confirmBull(), p.confirmBear(),
+                RangeMapping.KEEP_PREVIOUS);
+        return new Result(confirmation.confirmed(), regOut, smaOut, source, score,
+                new double[][]{scores[1], scores[2], scores[3]}, rawOut, composed, confirmation);
     }
 
     /**

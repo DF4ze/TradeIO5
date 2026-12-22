@@ -320,16 +320,34 @@
     const rangeHeader = (r) => ({ mode: r.mode, from: r.mode === 'custom' ? r.from : null, to: r.mode === 'custom' ? r.to : null });
     const paired = (settings) => insts.map((i, n) => ({ inst: i, snap: settings ? settings[n] : null }));
     ctx.reference = X.reference({
-      header: () => ({ asset: ctx.asset, provider: ctx.provider || '', view: ctx.view, trendId: ctx.trendId || null, range: rangeHeader(ctx.range) }),
+      header: () => ({ asset: ctx.asset, provider: ctx.provider || '', view: ctx.view, range: rangeHeader(ctx.range) }),
+      trend: () => ctx.trendInfo,
       snapshot: () => { const all = insts.map((i) => i.snapshot()); return all.length && all.every(Boolean) ? all : null; },
-      restore: async (settings) => { for (const p of paired(settings)) if (p.snap) await p.inst.restore(p.snap); },
+      restore: async (settings, trend) => {
+        for (const p of paired(settings)) if (p.snap) await p.inst.restore(p.snap);
+        if (!trend) return;
+        if (!ctx.trendInfo || ctx.trendInfo.id !== trend.id) {
+          if (!ctx.trends.some((t) => t.id === trend.id)) { TIO.toast('Preset Trend de la référence introuvable', true); return; }
+          ctx.trendId = trend.id; X.setParam('trend', String(trend.id)); paintSel(); await loadTrendInfo(); touchAll();
+        }
+        if (ctx.trendInfo && JSON.stringify(ctx.trendInfo.settings) !== JSON.stringify(trend.settings)) TIO.toast('Preset Trend modifié depuis la référence : ses réglages ne sont pas restaurés');
+      },
       mark: (settings) => paired(settings).flatMap((p) => p.inst.mark(p.snap).map((d) => (insts.length > 1 ? Object.assign(d, { label: (p.snap.regime === 'UP' ? 'Bull · ' : 'Bear · ') + d.label }) : d))),
     });
     const touchAll = () => insts.forEach((i) => i.touch && i.touch());
     async function loadTrends() {
       try { ctx.trends = await X.presets('trend', ctx.asset); } catch (e) { ctx.trends = []; }
-      try { const affs = await X.req('GET', '/api/expert/affectations?asset=' + encodeURIComponent(ctx.asset)); const a = (affs || []).find((x) => x.system); ctx.affTrend = a && a.trend ? a.trend.name : null; } catch (e) { ctx.affTrend = null; }
+      try { const affs = await X.req('GET', '/api/expert/affectations?asset=' + encodeURIComponent(ctx.asset)); const a = (affs || []).find((x) => x.system); ctx.affTrend = a && a.trend ? a.trend.name : null; ctx.affTrendId = a && a.trend ? a.trend.id : null; } catch (e) { ctx.affTrend = null; ctx.affTrendId = null; }
       if (ctx.trendId && !ctx.trends.some((t) => t.id === ctx.trendId)) { ctx.trendId = null; X.setParam('trend', ''); }
+      await loadTrendInfo();
+    }
+    /** Réglages du Trend réellement joué (menu, sinon Affectation Système, sinon preset de base), pour la référence 📌. */
+    async function loadTrendInfo() {
+      ctx.trendInfo = null;
+      const base = ctx.trends.find((t) => t.baseRole === 'TREND');
+      const id = ctx.trendId || ctx.affTrendId || (base && base.id);
+      if (!id) return;
+      try { const d = await X.preset('trend', id); ctx.trendInfo = { id, name: d.header.name, settings: { trend: d.trend, rangeMapping: d.rangeMapping } }; } catch (e) { /* sans écarts Trend */ }
     }
     function trendSelect() {
       const mk = (list) => list.map((t) => h('option', { value: String(t.id) }, t.name));
@@ -337,7 +355,7 @@
       const sel = h('select', null, h('option', { value: '' }, ctx.affTrend ? ctx.affTrend + ' (Affectation, défaut)' : 'Trend de mon Affectation (défaut)'),
         sys.length ? h('optgroup', { label: 'Système' }, mk(sys)) : null, mine.length ? h('optgroup', { label: 'Mes presets' }, mk(mine)) : null);
       sel.value = ctx.trendId ? String(ctx.trendId) : '';
-      sel.addEventListener('change', () => { ctx.trendId = Number(sel.value) || null; X.setParam('trend', sel.value); touchAll(); });
+      sel.addEventListener('change', async () => { ctx.trendId = Number(sel.value) || null; X.setParam('trend', sel.value); await loadTrendInfo(); touchAll(); });
       return ui.field('Trend', sel, 'Trend qui donne le régime Up / Down (simulation seule, ne change pas ton Affectation)');
     }
     ctx.saveRange = () => store.set(RANGE_KEY, JSON.stringify(ctx.range));

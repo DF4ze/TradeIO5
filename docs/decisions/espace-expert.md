@@ -44,6 +44,8 @@ Binance est proposé dans « Provider de référence » des presets (et dans le 
 - Portées par les presets Rainbow, désactivées par défaut ; simulateur et live.
 - Bull -> Bear : option vente de tout le bag ; option délai sans achat en jours. Le délai bloque tous les achats et s'arrête sur un switch inverse Bear -> Bull.
 - Bear -> Bull : option rachat de X % du cash, base = cash du wallet entier. Sans wallet réel (simulation) : cash restant = plus haute valeur atteinte par le wallet (cash + actif au cours du jour) − actif du jour.
+- Part du rachat au choix : fixe (défaut) ou modulée par le score directionnel du Trend, variation max en % de la part de référence.
+- Types de preset Trend : Trend Mix, Trend Mix asymétrique (seuils ATR Bear / Bull distincts) ; confirmation Bull / Bear en clôtures consécutives, défaut 1/1.
 - Remplacent l'option « coupure au switch » (fraction vendue, ré-entrée en % du capital initial).
 
 Mécanisme : [`../architecture/08e-rainbow-switch.md`](../architecture/08e-rainbow-switch.md).

@@ -51,7 +51,11 @@ public final class RainbowLiveTrendConfigs {
      * états moteur persistés restent valides).
      */
     static String toHashJson(TrendConfigDto dto) {
-        return toJson(dto).replace(",\"sellAllOnBearSwitch\":false,\"bearSwitchCooldownDays\":0,\"bullSwitchRebuyCashPct\":0.0", "");
+        // Réglages ajoutés après coup et laissés à leur défaut : retirés pour ne pas changer l'empreinte historique.
+        return toJson(dto)
+                .replaceAll(",\"bullSwitchRebuyModulated\":false,\"bullSwitchRebuyVariationPct\":[0-9.E]+", "")
+                .replace(",\"type\":\"MIX\",\"confirmBull\":1,\"confirmBear\":1}", "}")
+                .replace(",\"sellAllOnBearSwitch\":false,\"bearSwitchCooldownDays\":0,\"bullSwitchRebuyCashPct\":0.0", "");
     }
 
     public static TrendConfigDto fromJson(String json) {
@@ -108,10 +112,10 @@ public final class RainbowLiveTrendConfigs {
         if (!(p.longWindow() >= 2)) {
             errors.put("longWindow", "fenêtre longue ≥ 2");
         }
-        if (!(p.slopeScale() > 0)) {
+        if (!(p.slopeScale() > 0 && Double.isFinite(p.slopeScale()))) {
             errors.put("slopeScale", "slopeScale > 0");
         }
-        if (!(p.enter() > 0)) {
+        if (!(p.enter() > 0 && Double.isFinite(p.enter()))) {
             errors.put("enter", "seuil d'entrée > 0");
         }
         if (!(p.exit() >= 0 && p.exit() <= p.enter())) {
@@ -126,8 +130,22 @@ public final class RainbowLiveTrendConfigs {
         if (!(p.atrPeriod() >= 1)) {
             errors.put("atrPeriod", "période ATR ≥ 1");
         }
-        if (!(p.atrMultiplier() >= 0)) {
+        if (!(p.atrMultiplier() >= 0 && Double.isFinite(p.atrMultiplier()))) {
             errors.put("atrMultiplier", "multiplicateur ATR ≥ 0");
+        }
+        if (p.type() == TrendMixCalculator.Type.MIX_ASYMMETRIC) {
+            if (p.bearMultiplier() == null || !(p.bearMultiplier() >= 0 && Double.isFinite(p.bearMultiplier()))) {
+                errors.put("bearMultiplier", "seuil ATR vers Bear obligatoire, ≥ 0");
+            }
+            if (p.bullMultiplier() == null || !(p.bullMultiplier() >= 0 && Double.isFinite(p.bullMultiplier()))) {
+                errors.put("bullMultiplier", "seuil ATR vers Bull obligatoire, ≥ 0");
+            }
+        }
+        if (!(p.confirmBull() >= 1)) {
+            errors.put("confirmBull", "clôtures pour passer Bull ≥ 1");
+        }
+        if (!(p.confirmBear() >= 1)) {
+            errors.put("confirmBear", "clôtures pour passer Bear ≥ 1");
         }
         return errors;
     }
