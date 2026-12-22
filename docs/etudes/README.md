@@ -30,6 +30,8 @@ empreinte: 865ffec795
 | [`donnees-d1-recherche.md`](donnees-d1-recherche.md) | Emplacements, formats et périodes des séries D1 réutilisables | 2026-12-22 |
 | [`etude-calibration-trend-six-actifs.md`](etude-calibration-trend-six-actifs.md) | Calibration chronologique du Trend avec Rainbow sur BTC, ETH, PAXG, SOL, XRP et TAO | 2026-12-22 |
 | [`etude-rainbow-switches-forces.md`](etude-rainbow-switches-forces.md) | Calibration Trend et coût des switches Rainbow forcés sur six actifs avec TAO Binance | 2026-12-22 |
+| [`etude-rainbow-confirmation-retour-bull.md`](etude-rainbow-confirmation-retour-bull.md) | Confirmation du retour Bull avant changement de jeu Rainbow : rechutes, retard, coût par actif | 2026-12-22 |
+| [`etude-bench-configuration-actifs.md`](etude-bench-configuration-actifs.md) | Bench relançable Trend x jeux Rainbow par actif (BTC, ETH, PAXG, TAO, SOL, XRP) : relance et premiers résultats | 2026-12-22 |
 | [`etude-chemin-achat-execution.md`](etude-chemin-achat-execution.md) | Étude — chemin d'achat via API (passerelle USDT), plan d'ordres, Fee Test, exécution réelle |  |
 | [`etude-console-admin-multi-users.md`](etude-console-admin-multi-users.md) | Étude — Console admin multi-utilisateurs (filtres + actions groupées) |  |
 | [`etude-dca-tool-mcp.md`](etude-dca-tool-mcp.md) | Étude — Tool MCP de suivi DCA (prix moyen, total investi, PnL) |  |

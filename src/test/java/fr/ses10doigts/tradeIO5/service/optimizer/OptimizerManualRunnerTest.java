@@ -2,6 +2,11 @@ package fr.ses10doigts.tradeIO5.service.optimizer;
 
 import fr.ses10doigts.tradeIO5.model.dto.expert.FullSimulationDtos.FullRequest;
 import fr.ses10doigts.tradeIO5.model.dto.expert.FullSimulationDtos.LinkOverride;
+import fr.ses10doigts.tradeIO5.repository.dca.bench.AssetAffectationRepository;
+import fr.ses10doigts.tradeIO5.service.dca.atr.bench.AffectationConfigResolver;
+import fr.ses10doigts.tradeIO5.service.modulation.AssetBaseRateService;
+import fr.ses10doigts.tradeIO5.service.modulation.RainbowModulationControlService;
+import org.springframework.transaction.annotation.Transactional;
 import fr.ses10doigts.tradeIO5.security.model.User;
 import fr.ses10doigts.tradeIO5.security.repository.UserRepository;
 import fr.ses10doigts.tradeIO5.service.UserTradingSettingsService;
@@ -49,7 +54,7 @@ import java.util.concurrent.Executors;
         "spring.jpa.hibernate.ddl-auto=none",
         "spring.flyway.enabled=false"
 })
-@EnabledIfSystemProperty(named = "optimizer.manual", matches = "repro|l2|policy|policy-variants|preset|preset-cadences|sensitivity|tune|recent-tune|exposure-parity|exposure-frontier|exposure-policy|exposure-calibration|exposure-production|base-rate-replay|switch-diagnostic|switch-cut|switch-robustness|transfer")
+@EnabledIfSystemProperty(named = "optimizer.manual", matches = "repro|l2|policy|policy-variants|preset|preset-cadences|sensitivity|tune|recent-tune|exposure-parity|exposure-frontier|exposure-policy|exposure-calibration|exposure-production|base-rate-replay|switch-diagnostic|switch-cut|switch-robustness|transfer|asset-config")
 class OptimizerManualRunnerTest {
 
     private static final String USER = "OKlm";
@@ -77,9 +82,31 @@ class OptimizerManualRunnerTest {
     private UserTradingSettingsService settingsService;
     @Autowired
     private UserRepository users;
+    @Autowired
+    private RainbowModulationControlService controlService;
 
     private static boolean mode(String m) {
         return m.equals(System.getProperty("optimizer.manual"));
+    }
+
+    // ---------------------------------------------------------------- configuration par actif
+
+    @Autowired
+    private AssetAffectationRepository affectations;
+    @Autowired
+    private AffectationConfigResolver affectationConfigs;
+    @Autowired
+    private AssetBaseRateService assetRates;
+
+    @Test
+    @Transactional(readOnly = true)
+    @DisplayName("Bench de mesure : Trend x jeux Rainbow par actif (BTC, ETH, PAXG, TAO, SOL, XRP), presets relus en base")
+    void assetConfig() throws Exception {
+        Assumptions.assumeTrue(mode("asset-config"));
+        User user = users.findByUsername(USER).orElseThrow();
+        AssetConfigBench.run(affectations.findByUser(user), affectationConfigs,
+                asset -> assetRates.rates(asset).rates().rate(fr.ses10doigts.tradeIO5.model.entity.user.StartingProfile.BALANCED).doubleValue(),
+                controlService.current(), POOL);
     }
 
     // ---------------------------------------------------------------- repro
