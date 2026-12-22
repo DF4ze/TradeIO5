@@ -27,6 +27,7 @@ empreinte: 865ffec795
 | [`etude-rainbow-confirmation-risque-btc-sol.md`](etude-rainbow-confirmation-risque-btc-sol.md) | Confirmation de deux clôtures Bull prolongée sous pression sur BTC et rejeu SOL | 2026-12-22 |
 | [`etude-rainbow-candidat-fige-wallet-investi.md`](etude-rainbow-candidat-fige-wallet-investi.md) | Candidat Trend figé, wallet déjà investi et validation sur les clôtures suivantes | 2026-12-22 |
 | [`etude-types-presets-trend.md`](etude-types-presets-trend.md) | Types de presets Trend configurables, compatibilité et mise en service Rainbow | 2026-12-22 |
+| [`donnees-d1-recherche.md`](donnees-d1-recherche.md) | Emplacements, formats et périodes des séries D1 réutilisables | 2026-12-22 |
 | [`etude-chemin-achat-execution.md`](etude-chemin-achat-execution.md) | Étude — chemin d'achat via API (passerelle USDT), plan d'ordres, Fee Test, exécution réelle |  |
 | [`etude-console-admin-multi-users.md`](etude-console-admin-multi-users.md) | Étude — Console admin multi-utilisateurs (filtres + actions groupées) |  |
 | [`etude-dca-tool-mcp.md`](etude-dca-tool-mcp.md) | Étude — Tool MCP de suivi DCA (prix moyen, total investi, PnL) |  |
