@@ -501,7 +501,7 @@
       place(rawT, sw('Afficher', () => state.panels.raw, (v) => { state.panels.raw = v; }, 'tb'));
       place(smaT, sw('Afficher', () => state.panels.sma, (v) => { state.panels.sma = v; }, 'tb'));
       place(compT, sw('Afficher', () => state.panels.comp, (v) => { state.panels.comp = v; }, 'tb'));
-      place(dirT, sw('Afficher', () => state.panels.dir, (v) => { state.panels.dir = v; }, 'tb'));
+      place(dirT, sw('Afficher', () => dirOn(), (v) => { state.panels.dir = v; }, 'dir'));
       place(bag,
         sw('Bag', () => state.bagQty, (v) => { state.bagQty = v; }, 'rb'),
         sw('Réserve moon', () => state.reserve, (v) => { state.reserve = v; }, 'rb'),
@@ -583,6 +583,9 @@
       return out;
     }
 
+    // score directionnel : masqué par défaut sur Trend, affiché sur Rainbow
+    function dirOn() { return data && data.cols.tSma ? !!state.panels.dir : state.panels.dir !== false; }
+
     function apply() {
       if (!data) return;
       const cols = data.cols, hasRb = !!cols.sma, hasWallet = !!data.wallet, hasTb = !!cols.tSma;
@@ -599,14 +602,14 @@
       show(wal, !!walletX, P.wallet); show(ddp, !!(walletX && walletX.drawdown), P.dd); show(epi, !!walletX && epiList.length > 0, P.epi);
       show(mac, !!(walletX && walletX.macro), P.macro);
       show(score, hasTb, P.score); show(rawT, hasTb, P.raw); show(smaT, hasTb, P.sma);
-      show(compT, hasTb, !!P.comp); show(dirT, hasTb, !!P.dir);
+      show(compT, hasTb, !!P.comp); show(dirT, !!cols.tDir, dirOn());
       regT.box.hidden = !(hasTb && (P.score || P.raw));
       score.series.sub.forEach((q) => q.applyOptions({ visible: hasTb && P.sub }));
       S.pru.applyOptions({ visible: hasRb && !!state.pru });
       bag.series.pos.applyOptions({ visible: !!state.bagQty }); bag.series.reserve.applyOptions({ visible: !!state.reserve });
       pnl.series.fixed.applyOptions({ visible: !!state.fixed }); pnl.series.fixedPct.applyOptions({ visible: !!state.fixed });
       drawOls(olsIdx);
-      const has = { band: hasRb || hasTb, rb: hasRb, wallet: hasWallet, tb: hasTb, sim: !!walletX };
+      const has = { band: hasRb || hasTb, rb: hasRb, wallet: hasWallet, tb: hasTb, dir: !!cols.tDir, sim: !!walletX };
       panelsBox.querySelectorAll('label[data-need]').forEach((l) => { const nd = l.dataset.need; l.hidden = !!nd && !has[nd]; });
       all.forEach((p) => { if (!p.box.hidden) p.chart.applyOptions({}); });
       // forcer le redessin des primitives
@@ -643,6 +646,7 @@
           row('En attente de confirmation', cl('tPending') ? STATES[cl('tPending')] + ' ' + cl('tCount') + '/' + cl('tNeed') : '—'),
           row('Score directionnel', cl('tDir') === null ? 'indisponible' : (cl('tDir') > 0 ? '+' : '') + F.num(cl('tDir'), 2)));
       }
+      if (c.tDir && !c.tSma) rows.push(row('Score directionnel', cl('tDir') === null ? 'indisponible' : (cl('tDir') > 0 ? '+' : '') + F.num(cl('tDir'), 2)));
       if (c.sma) {
         const set = data.sets && data.sets[cl('set')];
         const sig = [];
@@ -841,6 +845,7 @@
           const ttl = score.box.querySelector('.xc-title');
           if (ttl) (ttl.querySelector('.xc-ttext') || ttl).textContent = 'Score de régression · seuils ENTER ±' + F.num(tp.enter, 2) + ' (tirets), EXIT ±' + F.num(tp.exit, 2) + ' (pointillés)';
         } else { ['tSma', 'tUp', 'tDn'].forEach((k) => S[k].setData([])); regT.series.bar.setData([]); rawT.series.bar.setData([]); smaT.series.bar.setData([]); compT.series.bar.setData([]); dirT.series.hist.setData([]); score.series.hist.setData([]); score.series.sub.forEach((q) => q.setData([])); }
+        if (c.tDir && !c.tSma) dirT.series.hist.setData(data.d.map((t, i) => (c.tDir[i] === null ? { time: t } : { time: t, value: c.tDir[i], color: c.tDir[i] >= 0 ? rgba(C.up, 0.85) : rgba(C.down, 0.85) })));
         S.pru.setData(c.pos ? pruSeries(c) : []);
         if (c.pos) {
           bag.series.pos.setData(series(c.pos)); bag.series.reserve.setData(series(c.reserve)); bag.series.value.setData(series(c.bagValue));

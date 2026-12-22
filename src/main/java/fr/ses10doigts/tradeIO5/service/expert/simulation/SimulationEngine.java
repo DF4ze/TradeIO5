@@ -127,12 +127,13 @@ public final class SimulationEngine {
                 rainbowLabel = chosen.name() + " sur " + in.signal();
             }
             RainbowSwitch[] rainbowSwitches = in.type() == SimulationType.AFFECTATION ? null : entrySwitches(regime, in.signal());
+            double[] direction = TrendScore.compute(in.assetSymbol(), candles);
             List<DayRow> rows = RainbowAtrReplay.runFull(ds, sets, setOfBar, start, end, null, rainbowSwitches,
-                    TrendScore.compute(in.assetSymbol(), candles)).rows();
+                    direction).rows();
             if (rows.isEmpty()) {
                 throw new ExpertValidationException("from", "aucune bougie rejouable dans la plage (SMA / ATR pas encore définis)");
             }
-            chart = rainbowChart(rows, regime, sets);
+            chart = rainbowChart(rows, regime, sets, direction);
             lines = lines(in, rows, sets, rainbowLabel, effectiveFrom, effectiveTo);
         }
 
@@ -192,7 +193,11 @@ public final class SimulationEngine {
                 cols.get("tOlsE" + w).add(ends == null ? null : number(ends[1]));
             }
         }
-        return new ChartDto(d, trend, active, cols, null, List.of(), Map.<String, Number>ofEntries(Map.entry("shortWindow", tp.shortWindow()),
+        return new ChartDto(d, trend, active, cols, null, List.of(), trendParams(tp));
+    }
+
+    private static Map<String, Number> trendParams(TrendMixCalculator.Params tp) {
+        return Map.<String, Number>ofEntries(Map.entry("shortWindow", tp.shortWindow()),
                 Map.entry("mediumWindow", tp.mediumWindow()),
                 Map.entry("longWindow", tp.longWindow()),
                 Map.entry("enter", tp.enter()),
@@ -202,7 +207,7 @@ public final class SimulationEngine {
                 Map.entry("confirmBear", tp.confirmBear()),
                 Map.entry("atrMultiplier", tp.atrMultiplier()),
                 Map.entry("bearK", tp.bearK()),
-                Map.entry("bullK", tp.bullK())));
+                Map.entry("bullK", tp.bullK()));
     }
 
     /** Jeu unique : seul le switch d'ENTRÉE dans le régime testé s'applique (options du preset simulé). */
@@ -215,7 +220,8 @@ public final class SimulationEngine {
         return out;
     }
 
-    private static ChartDto rainbowChart(List<DayRow> rows, TrendRegime[] regime, RainbowAtrParamSet[] sets) {
+    /** Colonnes du rejeu Rainbow + score directionnel de la Trend ({@code tDir}, comme le graphique Trend). */
+    private static ChartDto rainbowChart(List<DayRow> rows, TrendRegime[] regime, RainbowAtrParamSet[] sets, double[] direction) {
         List<String> d = new ArrayList<>();
         List<Integer> trend = new ArrayList<>();
         List<Integer> active = new ArrayList<>();
@@ -236,6 +242,11 @@ public final class SimulationEngine {
         for (RainbowAtrParamSet s : sets) {
             setDtos.add(new SetDto(s.name(), s.tuning(), s.globals()));
         }
+        List<Number> tDir = new ArrayList<>(rows.size());
+        for (DayRow r : rows) {
+            tDir.add(number(direction[r.index()]));
+        }
+        cols.put("tDir", tDir);
         return new ChartDto(d, trend, active, cols, wallet(rows), setDtos, Map.of());
     }
 

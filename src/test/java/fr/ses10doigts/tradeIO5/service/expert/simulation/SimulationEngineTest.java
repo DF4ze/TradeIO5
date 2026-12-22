@@ -112,7 +112,10 @@ class SimulationEngineTest {
     void affectationResultIsComplete() {
         SimulationResultDto r = run(input(SimulationType.AFFECTATION, SimulationFixtures.synthetic(900, TODAY), null, null, null));
         assertEquals(14, r.lines().size());
-        assertEquals(RainbowReplayColumns.COLS.keySet(), r.chart().cols().keySet());
+        var expected = new java.util.HashSet<>(RainbowReplayColumns.COLS.keySet());
+        expected.addAll(List.of("tDir")); // score directionnel Trend
+        assertEquals(expected, r.chart().cols().keySet());
+        assertEquals(r.chart().d().size(), r.chart().cols().get("tDir").size());
         assertTrue(r.chart().cols().containsKey("reserve"));
         assertEquals(r.chart().d().size(), r.chart().wallet().total().size());
         assertEquals(r.chart().d().size(), r.chart().active().size());

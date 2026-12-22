@@ -77,6 +77,7 @@ button, input, select { font: inherit; color: inherit; }
 }
 .tio-nav::-webkit-scrollbar { display: none; }
 .tio-nav .logo, .tio-nav .me, .tio-nav .side-only { display: none; }
+.tio-nav .nav-build { display: none; }
 .tio-nav a.tab.pc-only { display: none; }
 .tio-nav a.tab {
   display: flex; flex-direction: column; align-items: center; gap: 2px; flex: 1 0 auto; min-width: 52px; padding: 7px 6px; white-space: nowrap;
@@ -919,4 +920,5 @@ body[data-page="help"] .tio-head h1 { font-size: 28px; letter-spacing: -.01em; b
   .tio-nav a.tab.tab-help { margin-top: auto; }
   .tio-nav .ks + a.tab.tab-help { margin-top: 8px; }
   .tio-nav a.tab.tab-help + .me { margin-top: 8px; }
+  .tio-nav .nav-build { display: block; text-align: center; font-size: 11px; color: var(--muted); }
 }

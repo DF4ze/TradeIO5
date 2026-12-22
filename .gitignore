@@ -61,7 +61,8 @@ tools/calibration/*_view*.html
 
 # Rejeu Rainbow : sorties générées (entrées d1_*.csv versionnées)
 tools/rainbow-replay/data*
-# tools/research/artifacts/runs*
+tools/research/artifacts/runs*
+tools/research/artifacts/exports*
 
 # Prompts d'implémentation/calibration : locaux, non versionnés
 docs/**/prompt-*.md

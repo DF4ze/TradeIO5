@@ -33,6 +33,7 @@
   <a class="tab tab-help side-only" th:href="@{/app/help}" th:attr="aria-current=${page == 'help'} ? 'page' : null">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/></svg><span>Aide</span></a>
   <button type="button" id="tio-me" class="me" aria-haspopup="menu" aria-expanded="false" aria-controls="tio-user-menu"><span class="avatar" aria-hidden="true" th:text="${initial}">C</span><span class="me-name" th:text="${username}">clem</span><span class="tab-count me-count" id="tio-notif-count-pc" data-sev="warn" hidden aria-live="polite"></span></button>
+  <span class="nav-build" th:if="${admin and !#strings.isEmpty(buildLabel)}" th:text="'Build ' + ${buildLabel}"></span>
 </nav>
 <th:block th:fragment="topbar">
 <header class="tio-top">
