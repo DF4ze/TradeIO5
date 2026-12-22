@@ -1,7 +1,0 @@
-﻿Actif;Plateforme;Gagnant classement;Réglage retenu;Décision;Gain moyen natif (pct);Gain moyen gagnant (pct);Drawdown moyen natif (pct);Drawdown moyen gagnant (pct);Gain natif après sélection (pct);Gain gagnant après sélection (pct);Gain réglage retenu après sélection (pct)
-BTC;ONE;G75_125_175_1_W;SMA 75 | ATR 5 | 1,25 Bear / 1,75 Bull | mèche basse | 1 Bull / 1 Bear;Candidat à comparer à la SMA 75 avec deux clôtures Bull;3,804112;4,821813;3,753393;3,120783;-2,817569;-2,083851;-2,083851
-ETH;ONE;G50_340_340_2_W;SMA 100 | ATR 5 | 1,25 Bear / 1,75 Bull | mèche basse | 1 Bull / 1 Bear;Candidat précédemment étudié conservé;6,990222;10,829992;10,032694;6,497205;-2,681877;-2,681877;-2,681877
-PAXG;KRA;G100_250_250_1_C;SMA 100 | ATR 5 | 2,50 / 2,50 | clôtures | 1 Bull / 1 Bear;Candidat de stabilité à essayer;2,593702;2,60439;2,928226;2,928226;-4,674642;-4,674642;-4,674642
-SOL;BIT;G50_125_175_1_W;SMA 50 | ATR 5 | 3,40 / 3,40 | clôtures | 1 Bull / 1 Bear | régressions 20/40/80, confirmation 8;Preset natif conservé, asymétrie en simulation;2,675728;6,354216;5,469762;3,830766;0,983778;0,088072;0,983778
-XRP;XRV;G75_125_225_1_W;SMA 100 | ATR 5 | 1,25 / 1,25 | mèche basse | 1 Bull / 1 Bear;Mix natif conservé;-1,683685;-1,391946;15,42259;14,969436;-16,33227;-16,33227;-16,33227
-TAO;OKX;Native;SMA 50 | ATR 3 | 1 / 1 | mèche basse | 1 Bull / 1 Bear;Preset natif conservé, historique natif court;1,65356;1,65356;12,714055;12,714055;-13,604963;-13,604963;-13,604963
