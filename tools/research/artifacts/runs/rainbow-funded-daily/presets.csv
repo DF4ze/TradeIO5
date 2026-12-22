@@ -1,9 +1,0 @@
-asset_symbol,id,revision,sma_period,atr_period,atr_mult_down2,atr_mult_down1,atr_mult_up1,atr_mult_up2,atr_mult_up3,buy_reentry_mode,sell_reentry_mode,trailing_stop_buy_pct,trailing_stop_sell_pct,cooldown_days,fixed_delay_days,sell_fraction,allowSell,afterSell,lockBuy,sellAll,bear_switch_cooldown_days,bull_switch_rebuy_cash_pct,ath,ath_ref_dd_buy_pct,ath_ref_dd_sell_pct,ath_buy_min,ath_buy_max,ath_sell_max,ath_sell_min,moon,moon_reserve_pct,ratchet,moon_trailing_stop_pct,moon_stop_sell_pct,multx2,multx1,multx0_5,mult_triggered,base_amount
-BTC,15,2,36,14,1.0,0.0,0.0,0.0,2.5,TRAILING_STOP,TRAILING_STOP,3.0,5.0,10,15,0.2,0,1,1,0,0,20.0,1,60.0,30.0,0.5,4.0,2.0,1.0,1,30.0,0,9.0,100.0,2.0,1.0,0.5,3.0,1.0
-BTC,16,3,36,14,2.5,0.0,0.0,0.0,2.5,TRAILING_STOP,TRAILING_STOP,3.0,5.0,10,15,0.3,0,1,1,1,10,0.0,1,60.0,30.0,0.5,4.0,4.0,1.0,1,30.0,0,9.0,100.0,2.0,1.0,0.5,3.0,1.0
-ETH,17,1,26,14,2.0,0.0,0.0,0.0,2.5,TRAILING_STOP,TRAILING_STOP,3.0,5.0,10,3,0.2,0,1,1,0,0,20.0,1,60.0,30.0,0.5,4.0,4.0,1.0,1,30.0,0,9.0,100.0,2.0,1.0,0.5,3.0,1.0
-ETH,18,2,26,14,2.7,0.0,0.0,0.0,1.7,TRAILING_STOP,TRAILING_STOP,3.0,5.0,10,3,0.2,0,1,1,1,30,0.0,1,60.0,30.0,0.5,4.0,4.0,1.0,0,50.0,0,10.0,50.0,2.0,1.0,0.5,3.0,1.0
-PAXG,5,1,40,30,0.0,0.0,2.0,2.0,5.0,TRAILING_STOP,TRAILING_STOP,3.0,5.0,3,10,0.2,0,1,1,0,0,0.0,1,15.0,10.0,1.0,1.0,3.0,0.5,1,75.0,0,8.0,50.0,2.0,1.0,0.5,3.0,1.0
-PAXG,6,1,24,14,2.7,0.0,0.0,0.0,1.7,TRAILING_STOP,TRAILING_STOP,3.0,5.0,1,10,0.2,0,0,1,0,0,0.0,1,30.0,99.0,0.5,5.0,3.0,1.0,0,75.0,0,8.0,50.0,2.0,1.0,0.5,3.0,1.0
-SOL,22,1,36,14,2.0,0.0,0.0,0.0,2.5,TRAILING_STOP,TRAILING_STOP,3.0,5.0,20,15,1.0,1,1,1,1,30,0.0,1,60.0,30.0,0.5,4.0,4.0,1.0,1,30.0,0,9.0,100.0,2.0,1.0,0.5,3.0,1.0
-SOL,23,1,36,14,1.0,0.0,0.0,0.0,2.5,TRAILING_STOP,TRAILING_STOP,3.0,5.0,5,15,0.5,0,1,0,0,0,20.0,1,60.0,30.0,0.5,4.0,2.0,1.0,1,30.0,0,9.0,100.0,2.0,1.0,0.5,3.0,1.0
