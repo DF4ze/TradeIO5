@@ -15,6 +15,7 @@ Ce dossier conserve les données, réglages figés et résultats produits par le
 | [`runs/rainbow-bull-risk/`](runs/rainbow-bull-risk/) | Prolongation de l'attente selon le risque, historique SOL/USDC, réglages et résultats |
 | [`runs/rainbow-funded-daily/`](runs/rainbow-funded-daily/) | Candidat figé en wallet investi, bougies D1 assemblées et extensions, ventes et coûts par actif |
 | [`runs/rainbow-per-asset-calibration/`](runs/rainbow-per-asset-calibration/) | Grille sur six actifs, séries de marché, candidats figés, tests chronologiques et décisions |
+| [`runs/rainbow-forced-switch/`](runs/rainbow-forced-switch/) | Grille avec liquidation Bear et rachat Bull forcés, contrôles ON/OFF et bougies TAO spot Binance |
 
 Les CSV de synthèse et les bougies D1 sont directement lisibles. Les CSV à partir de 4 Mio sont stockés en `.csv.zst` dans les dossiers de rejeu. La compression est sans perte. Le [manifeste](manifest.json) donne la taille et l'empreinte SHA-256 du CSV d'origine. Les archives ZIP déjà produites sont conservées avec leurs noms. Les fichiers de compilation Java et les caches Maven restent des sorties de build.
 

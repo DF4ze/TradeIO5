@@ -33,6 +33,8 @@ Les ZIP d'origine sont aussi conservés avec les exports. Dans les séries assem
 
 La calibration sur six actifs conserve aussi [XRP/USDC Bitvavo](../../tools/research/artifacts/runs/rainbow-per-asset-calibration/native-XRP.csv) et [TAO/USDC OKX](../../tools/research/artifacts/runs/rainbow-per-asset-calibration/native-TAO.csv). Les fichiers `d1_XRP.csv` et `d1_TAO.csv` du même dossier ajoutent un préfixe Binance USDT. Les sources natives démarrent respectivement le 2024-12-22 et le 2026-06-30. [Calibration sur six actifs](etude-calibration-trend-six-actifs.md)
 
+Le rejeu avec switches forcés archive [TAO/USDC Binance](../../tools/research/artifacts/runs/rainbow-forced-switch/d1_TAO_binance_usdc.csv), 758 journées complètes du 2024-11-23 au 2026-12-20, et [TAO/USDT Binance](../../tools/research/artifacts/runs/rainbow-forced-switch/d1_TAO_binance_usdt.csv), 983 journées complètes du 2024-04-12 au 2026-12-20. Les deux CSV ont cinq colonnes OHLC. Les réponses JSON incluent la première bougie de cotation partielle. Le [flux assemblé TAO](../../tools/research/artifacts/runs/rainbow-forced-switch/d1_TAO.csv) emploie la série USDT pour l'amorçage puis USDC dès le 23 novembre 2024. [Étude avec switches forcés](etude-rainbow-switches-forces.md)
+
 ## Avant de lancer une autre étude
 
 1. Choisir la série selon la paire, la place de cotation et la période souhaitées. Documenter le fichier, le fournisseur, la devise de cotation, les bornes retenues et les éventuelles jonctions. Conserver le CSV brut ou son empreinte avec le résultat.

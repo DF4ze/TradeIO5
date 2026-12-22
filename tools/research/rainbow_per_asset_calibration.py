@@ -47,7 +47,7 @@ def inputs():
         csv.writer(out).writerows((d,r) for a,m,d,r in csv.reader(src) if (a,m)==("PAXG","Guard"))
 
 
-def generate():
+def generate(runner=None):
     src=Path("src/main/java")/setup.PACKAGE
     rep=bands.replace
     sig=committed((src/"LinkSignalReplay.java").as_posix()).replace("LinkSignalReplay",FILES[0])
@@ -61,7 +61,8 @@ def generate():
     trend=rep(trend,info,"Params p, double down, double up) {\n        int n = candles.size();")
     trend=rep(trend,"sma[i] - p.atrMultiplier() * atr[i]","sma[i] - down * atr[i]")
     trend=rep(trend,"sma[i] + p.atrMultiplier() * atr[i]","sma[i] + up * atr[i]")
-    runner=Path("tools/research/PerAssetCalibrationTest.java.in").read_text(encoding="utf-8")
+    if runner is None:
+        runner=Path("tools/research/PerAssetCalibrationTest.java.in").read_text(encoding="utf-8")
     setup.write(TREND_TEST,trend)
     for name,source in zip(FILES,(sig,engine,runner)):
         setup.write(setup.TEST/(name+".java"),source)
@@ -87,10 +88,10 @@ def clean():
         setup.write(path)
 
 
-def market_series():
+def market_series(tao_file="d1_TAO.csv"):
     prices={}
     for asset in ASSETS:
-        with (ROOT/f"d1_{asset}.csv").open(newline="") as file:
+        with (ROOT/(tao_file if asset=="TAO" else f"d1_{asset}.csv")).open(newline="") as file:
             prices[asset]={day_of(r[0]):float(r[4]) for r in csv.reader(file)}
     return prices
 
@@ -103,11 +104,11 @@ def legs(prices, asset, start, end):
     return [(dates[p],dates[q],side,amplitude) for (p,side,_),(q,_,_) in zip(pivots,pivots[1:]) if q-p>=7]
 
 
-def analyze(stage):
+def analyze(stage, tao_file="d1_TAO.csv"):
     eco.ROOT=ROOT
     raw,events=eco.compute(stage+"-path")
     runs=eco.enrich(raw,events)
-    prices=market_series()
+    prices=market_series(tao_file)
     by_event={}
     for e in events:
         by_event.setdefault(eco.key(e),[]).append(e)

@@ -29,6 +29,7 @@ empreinte: 865ffec795
 | [`etude-types-presets-trend.md`](etude-types-presets-trend.md) | Types de presets Trend configurables, compatibilité et mise en service Rainbow | 2026-12-22 |
 | [`donnees-d1-recherche.md`](donnees-d1-recherche.md) | Emplacements, formats et périodes des séries D1 réutilisables | 2026-12-22 |
 | [`etude-calibration-trend-six-actifs.md`](etude-calibration-trend-six-actifs.md) | Calibration chronologique du Trend avec Rainbow sur BTC, ETH, PAXG, SOL, XRP et TAO | 2026-12-22 |
+| [`etude-rainbow-switches-forces.md`](etude-rainbow-switches-forces.md) | Calibration Trend et coût des switches Rainbow forcés sur six actifs avec TAO Binance | 2026-12-22 |
 | [`etude-chemin-achat-execution.md`](etude-chemin-achat-execution.md) | Étude — chemin d'achat via API (passerelle USDT), plan d'ordres, Fee Test, exécution réelle |  |
 | [`etude-console-admin-multi-users.md`](etude-console-admin-multi-users.md) | Étude — Console admin multi-utilisateurs (filtres + actions groupées) |  |
 | [`etude-dca-tool-mcp.md`](etude-dca-tool-mcp.md) | Étude — Tool MCP de suivi DCA (prix moyen, total investi, PnL) |  |
