@@ -2853,6 +2853,438 @@
       "original_bytes": 30236,
       "stored_bytes": 30236,
       "sha256": "7a21e99727643fc9ceb80cc1f9dc905c8b3a9ebed0a31346cc2756e2244daf1d"
+    },
+    {
+      "group": "exports",
+      "path": "exports/benchmark-rainbow-optimisation-six-actifs.zip",
+      "restore": "benchmark-rainbow-optimisation-six-actifs.zip",
+      "encoding": "identity",
+      "original_bytes": 91587,
+      "stored_bytes": 91587,
+      "sha256": "99805dde7b9191ada7c10ea96be9b6ae5039e7943e4838bd9fef2f026a88fe33"
+    },
+    {
+      "group": "exports",
+      "path": "exports/trend-six-actifs-synthese.csv",
+      "restore": "trend-six-actifs-synthese.csv",
+      "encoding": "identity",
+      "original_bytes": 1505,
+      "stored_bytes": 1505,
+      "sha256": "c3da2c3efa925ed9ac3505648889edaa139100cfcf40a09afeaeb08d12609375"
+    },
+    {
+      "group": "rainbow-per-asset-calibration",
+      "path": "runs/rainbow-per-asset-calibration/d1_BTC.csv",
+      "restore": "d1_BTC.csv",
+      "encoding": "identity",
+      "original_bytes": 169895,
+      "stored_bytes": 169895,
+      "sha256": "1a723dd1ec9df6e260894776728b3ed18e1a70a6bcd44204be9fd5a5eb1a42cd"
+    },
+    {
+      "group": "rainbow-per-asset-calibration",
+      "path": "runs/rainbow-per-asset-calibration/d1_ETH.csv",
+      "restore": "d1_ETH.csv",
+      "encoding": "identity",
+      "original_bytes": 155311,
+      "stored_bytes": 155311,
+      "sha256": "bb605d697e2b349e5617e91ffe0de4926d8b80f077102819d193d0e6b11fe285"
+    },
+    {
+      "group": "rainbow-per-asset-calibration",
+      "path": "runs/rainbow-per-asset-calibration/d1_PAXG.csv",
+      "restore": "d1_PAXG.csv",
+      "encoding": "identity",
+      "original_bytes": 104980,
+      "stored_bytes": 104980,
+      "sha256": "9bcc2409f77d6aeda7fa4cc54652123b5342bab3d0c9e6462bc16a2e889092d9"
+    },
+    {
+      "group": "rainbow-per-asset-calibration",
+      "path": "runs/rainbow-per-asset-calibration/d1_SOL.csv",
+      "restore": "d1_SOL.csv",
+      "encoding": "identity",
+      "original_bytes": 65925,
+      "stored_bytes": 65925,
+      "sha256": "26bdabb9fa711f34e6346ede0cf4f4190220e6520c0566f726537807ad6a7c33"
+    },
+    {
+      "group": "rainbow-per-asset-calibration",
+      "path": "runs/rainbow-per-asset-calibration/d1_TAO.csv",
+      "restore": "d1_TAO.csv",
+      "encoding": "identity",
+      "original_bytes": 67321,
+      "stored_bytes": 67321,
+      "sha256": "d226a7c9153bd424e103f83296b5fdf7e3ec69e903c7ea3f74e92c70e4ceeb17"
+    },
+    {
+      "group": "rainbow-per-asset-calibration",
+      "path": "runs/rainbow-per-asset-calibration/d1_XRP.csv",
+      "restore": "d1_XRP.csv",
+      "encoding": "identity",
+      "original_bytes": 191859,
+      "stored_bytes": 191859,
+      "sha256": "e2b6615774f821d02cf3791d6b6cc1cbcd17ae1e11a6322b93de2590e8b68fd6"
+    },
+    {
+      "group": "rainbow-per-asset-calibration",
+      "path": "runs/rainbow-per-asset-calibration/finalists-market-timing.csv",
+      "restore": "finalists-market-timing.csv",
+      "encoding": "identity",
+      "original_bytes": 47752,
+      "stored_bytes": 47752,
+      "sha256": "95be3cc644d40cc1c97c3a7ad526ae0aa5c90ee5ecfa4c729a79685fc4445176"
+    },
+    {
+      "group": "rainbow-per-asset-calibration",
+      "path": "runs/rainbow-per-asset-calibration/finalists-path-cf.csv",
+      "restore": "finalists-path-cf.csv",
+      "encoding": "identity",
+      "original_bytes": 1321302,
+      "stored_bytes": 1321302,
+      "sha256": "536a3e0b5388ba371d49de7727fe9b0601046992e60f533f2d0fd33c44b2bb75"
+    },
+    {
+      "group": "rainbow-per-asset-calibration",
+      "path": "runs/rainbow-per-asset-calibration/finalists-path-events.csv",
+      "restore": "finalists-path-events.csv",
+      "encoding": "identity",
+      "original_bytes": 21143,
+      "stored_bytes": 21143,
+      "sha256": "cd770c576f2f61eaa21c86f4163d20c073888e62f6d398593bcf529adb7cead0"
+    },
+    {
+      "group": "rainbow-per-asset-calibration",
+      "path": "runs/rainbow-per-asset-calibration/finalists-path-summary.csv",
+      "restore": "finalists-path-summary.csv",
+      "encoding": "identity",
+      "original_bytes": 23702,
+      "stored_bytes": 23702,
+      "sha256": "d55bb339edb239cd52c358a611a78bbde674bb4cf66d5eb2833921c232d55af5"
+    },
+    {
+      "group": "rainbow-per-asset-calibration",
+      "path": "runs/rainbow-per-asset-calibration/finalists-path.csv.zst",
+      "restore": "finalists-path.csv",
+      "encoding": "zstd",
+      "original_bytes": 5687247,
+      "stored_bytes": 324293,
+      "sha256": "a7b17f16bce9a5224858ab0b3b7b83775c04eab0bb4e9f003351ac2915a35965"
+    },
+    {
+      "group": "rainbow-per-asset-calibration",
+      "path": "runs/rainbow-per-asset-calibration/finalists-ranking.csv",
+      "restore": "finalists-ranking.csv",
+      "encoding": "identity",
+      "original_bytes": 5456,
+      "stored_bytes": 5456,
+      "sha256": "1d437c4cdf0fbaf5d443412d7b1e29a164799f57a54c92c350282952041ea52c"
+    },
+    {
+      "group": "rainbow-per-asset-calibration",
+      "path": "runs/rainbow-per-asset-calibration/finalists-results.csv",
+      "restore": "finalists-results.csv",
+      "encoding": "identity",
+      "original_bytes": 36195,
+      "stored_bytes": 36195,
+      "sha256": "af2564f1dee252bbaa36579ddefba3b85ea4add4afd40dae9119ab5555d0eefe"
+    },
+    {
+      "group": "rainbow-per-asset-calibration",
+      "path": "runs/rainbow-per-asset-calibration/finalists.csv",
+      "restore": "finalists.csv",
+      "encoding": "identity",
+      "original_bytes": 8250,
+      "stored_bytes": 8250,
+      "sha256": "1013c3476e7c1ab0717492c94f247b571c7a5fdc1de31f6650796e84f96bca4d"
+    },
+    {
+      "group": "rainbow-per-asset-calibration",
+      "path": "runs/rainbow-per-asset-calibration/holdout-market-timing.csv",
+      "restore": "holdout-market-timing.csv",
+      "encoding": "identity",
+      "original_bytes": 573,
+      "stored_bytes": 573,
+      "sha256": "ca73c032b875a8a1d7b23da60cfad04a3624adcd7cd42dbe518feafb3c82c19a"
+    },
+    {
+      "group": "rainbow-per-asset-calibration",
+      "path": "runs/rainbow-per-asset-calibration/holdout-observed-declines.csv",
+      "restore": "holdout-observed-declines.csv",
+      "encoding": "identity",
+      "original_bytes": 4416,
+      "stored_bytes": 4416,
+      "sha256": "79e15a2abff4ab81aff24d17c4a0eb2f07a1ac18fb443c54873b2501fbdd50e9"
+    },
+    {
+      "group": "rainbow-per-asset-calibration",
+      "path": "runs/rainbow-per-asset-calibration/holdout-path-cf.csv",
+      "restore": "holdout-path-cf.csv",
+      "encoding": "identity",
+      "original_bytes": 216544,
+      "stored_bytes": 216544,
+      "sha256": "69015eab0da8bbbe60f9d2a40e62739a1029cefae077c53033b30e3c1d25323a"
+    },
+    {
+      "group": "rainbow-per-asset-calibration",
+      "path": "runs/rainbow-per-asset-calibration/holdout-path-events.csv",
+      "restore": "holdout-path-events.csv",
+      "encoding": "identity",
+      "original_bytes": 4289,
+      "stored_bytes": 4289,
+      "sha256": "2ef774cfe2415e39d15a99befa2998f3feecff47355a011082b067ec522c6320"
+    },
+    {
+      "group": "rainbow-per-asset-calibration",
+      "path": "runs/rainbow-per-asset-calibration/holdout-path-summary.csv",
+      "restore": "holdout-path-summary.csv",
+      "encoding": "identity",
+      "original_bytes": 5378,
+      "stored_bytes": 5378,
+      "sha256": "4c5b62a0cf87c71d9b5288aa2db1491ba8131e71f996fa013d9c2b818bfb3cf8"
+    },
+    {
+      "group": "rainbow-per-asset-calibration",
+      "path": "runs/rainbow-per-asset-calibration/holdout-path.csv",
+      "restore": "holdout-path.csv",
+      "encoding": "identity",
+      "original_bytes": 633081,
+      "stored_bytes": 633081,
+      "sha256": "98fb2aa03ac4796a0e01191f28339bb27d2262238daba927494c03b2b9610b36"
+    },
+    {
+      "group": "rainbow-per-asset-calibration",
+      "path": "runs/rainbow-per-asset-calibration/holdout-results.csv",
+      "restore": "holdout-results.csv",
+      "encoding": "identity",
+      "original_bytes": 7882,
+      "stored_bytes": 7882,
+      "sha256": "e0ae0349714d273733d9628ff125fea5dec1fedb011d109ca9da62a183ba9b94"
+    },
+    {
+      "group": "rainbow-per-asset-calibration",
+      "path": "runs/rainbow-per-asset-calibration/holdout.csv",
+      "restore": "holdout.csv",
+      "encoding": "identity",
+      "original_bytes": 1735,
+      "stored_bytes": 1735,
+      "sha256": "e12ee6bf5d86f0f85c6d7bf9bb7fbceb638003c231cfcd8bafc331f9eba4d7f4"
+    },
+    {
+      "group": "rainbow-per-asset-calibration",
+      "path": "runs/rainbow-per-asset-calibration/java/CalibrationEngine.java",
+      "restore": "java/CalibrationEngine.java",
+      "encoding": "identity",
+      "original_bytes": 48388,
+      "stored_bytes": 48388,
+      "sha256": "ef9de03d081ac282a90ce81fb6a5e9c084514aed1dfe7a168615f6318c2fdceb"
+    },
+    {
+      "group": "rainbow-per-asset-calibration",
+      "path": "runs/rainbow-per-asset-calibration/java/CalibrationMix.java",
+      "restore": "java/CalibrationMix.java",
+      "encoding": "identity",
+      "original_bytes": 9978,
+      "stored_bytes": 9978,
+      "sha256": "d1f433fe07b5fc332c00a8fa71073f8cfb77a7e4696acfbdeb4ddf581693d020"
+    },
+    {
+      "group": "rainbow-per-asset-calibration",
+      "path": "runs/rainbow-per-asset-calibration/java/CalibrationSignalReplay.java",
+      "restore": "java/CalibrationSignalReplay.java",
+      "encoding": "identity",
+      "original_bytes": 16014,
+      "stored_bytes": 16014,
+      "sha256": "b802bbb4e4b57ef144fb2bff4babb147eb3a5bb674e7bf9a551ebe2c83dab2ff"
+    },
+    {
+      "group": "rainbow-per-asset-calibration",
+      "path": "runs/rainbow-per-asset-calibration/java/RainbowPerAssetCalibrationTest.java",
+      "restore": "java/RainbowPerAssetCalibrationTest.java",
+      "encoding": "identity",
+      "original_bytes": 13224,
+      "stored_bytes": 13224,
+      "sha256": "409c8c08cc8f39016e31f06f0740de4e0c60d68ee60e5c090e3e97f92baf3b86"
+    },
+    {
+      "group": "rainbow-per-asset-calibration",
+      "path": "runs/rainbow-per-asset-calibration/jobs-market-timing.csv",
+      "restore": "jobs-market-timing.csv",
+      "encoding": "identity",
+      "original_bytes": 663105,
+      "stored_bytes": 663105,
+      "sha256": "36df3dc34f08a762ca205915e1fb68998567e09d9d296182b16aa19ad1101e7f"
+    },
+    {
+      "group": "rainbow-per-asset-calibration",
+      "path": "runs/rainbow-per-asset-calibration/jobs-path-cf.csv",
+      "restore": "jobs-path-cf.csv",
+      "encoding": "identity",
+      "original_bytes": 89,
+      "stored_bytes": 89,
+      "sha256": "0328495fe3c5eb46b23c03bae25a9b0033b1026d0dad3cbd65085b4229e5beb5"
+    },
+    {
+      "group": "rainbow-per-asset-calibration",
+      "path": "runs/rainbow-per-asset-calibration/jobs-path-events.csv",
+      "restore": "jobs-path-events.csv",
+      "encoding": "identity",
+      "original_bytes": 176353,
+      "stored_bytes": 176353,
+      "sha256": "1d4bc6f0473c12ab5e91392c32959ca9c55cec7b0b387b6adb52fa13e3631249"
+    },
+    {
+      "group": "rainbow-per-asset-calibration",
+      "path": "runs/rainbow-per-asset-calibration/jobs-path-summary.csv",
+      "restore": "jobs-path-summary.csv",
+      "encoding": "identity",
+      "original_bytes": 304787,
+      "stored_bytes": 304787,
+      "sha256": "d2814678d75b22b9f754f99c123204d0a76329039abe56225af503dd7507e589"
+    },
+    {
+      "group": "rainbow-per-asset-calibration",
+      "path": "runs/rainbow-per-asset-calibration/jobs-path.csv.zst",
+      "restore": "jobs-path.csv",
+      "encoding": "zstd",
+      "original_bytes": 74250710,
+      "stored_bytes": 2346677,
+      "sha256": "0e5dcf1dac85efcae84fda0f6965f122d2c6becbd9d2af821a85cff40d1e57ca"
+    },
+    {
+      "group": "rainbow-per-asset-calibration",
+      "path": "runs/rainbow-per-asset-calibration/jobs-ranking.csv",
+      "restore": "jobs-ranking.csv",
+      "encoding": "identity",
+      "original_bytes": 68943,
+      "stored_bytes": 68943,
+      "sha256": "a2e81a08d06cfd0264ef993b3c61dae5848b3faa1dadb4a5efa4e580bb9bda69"
+    },
+    {
+      "group": "rainbow-per-asset-calibration",
+      "path": "runs/rainbow-per-asset-calibration/jobs-results.csv",
+      "restore": "jobs-results.csv",
+      "encoding": "identity",
+      "original_bytes": 429505,
+      "stored_bytes": 429505,
+      "sha256": "0a9da9ec4a7196acc907e158e3da9ac7cf1a4612be511c672e3a6e6319c739bc"
+    },
+    {
+      "group": "rainbow-per-asset-calibration",
+      "path": "runs/rainbow-per-asset-calibration/jobs.csv",
+      "restore": "jobs.csv",
+      "encoding": "identity",
+      "original_bytes": 111351,
+      "stored_bytes": 111351,
+      "sha256": "7f59aeabb9c6cb981c84469123f7194f01f419c5a4773dc537320d39a920c834"
+    },
+    {
+      "group": "rainbow-per-asset-calibration",
+      "path": "runs/rainbow-per-asset-calibration/native-TAO.csv",
+      "restore": "native-TAO.csv",
+      "encoding": "identity",
+      "original_bytes": 12879,
+      "stored_bytes": 12879,
+      "sha256": "132a7df16e0ed774c5b44613cafeef33fabddabe5ae6f645658c1c1f40ef1443"
+    },
+    {
+      "group": "rainbow-per-asset-calibration",
+      "path": "runs/rainbow-per-asset-calibration/native-XRP.csv",
+      "restore": "native-XRP.csv",
+      "encoding": "identity",
+      "original_bytes": 48125,
+      "stored_bytes": 48125,
+      "sha256": "cfc7f6d557eed0a05b3590a8d79da3c12442f924030be36af3e267a16c709428"
+    },
+    {
+      "group": "rainbow-per-asset-calibration",
+      "path": "runs/rainbow-per-asset-calibration/paxg-guard.csv",
+      "restore": "paxg-guard.csv",
+      "encoding": "identity",
+      "original_bytes": 31531,
+      "stored_bytes": 31531,
+      "sha256": "0cdab58e594b1d1dda63b47906c91f784b08c8ef3f7afd11b5b441420f26e4a9"
+    },
+    {
+      "group": "rainbow-per-asset-calibration",
+      "path": "runs/rainbow-per-asset-calibration/presets.csv",
+      "restore": "presets.csv",
+      "encoding": "identity",
+      "original_bytes": 2489,
+      "stored_bytes": 2489,
+      "sha256": "8a51bded78569c626d4dc6471c1982ee709e859029612b3ab830f41bd97c0a91"
+    },
+    {
+      "group": "rainbow-per-asset-calibration",
+      "path": "runs/rainbow-per-asset-calibration/selection.csv",
+      "restore": "selection.csv",
+      "encoding": "identity",
+      "original_bytes": 166,
+      "stored_bytes": 166,
+      "sha256": "da5a4859acf8d0ff751ab5bcb0eb001aca96b4c82a209872841477d90f62ae6f"
+    },
+    {
+      "group": "rainbow-per-asset-calibration",
+      "path": "runs/rainbow-per-asset-calibration/stress-market-timing.csv",
+      "restore": "stress-market-timing.csv",
+      "encoding": "identity",
+      "original_bytes": 33116,
+      "stored_bytes": 33116,
+      "sha256": "e94645213f4423feca910fd2627f2bfc20a011520aacc286867f5630c0fef9fe"
+    },
+    {
+      "group": "rainbow-per-asset-calibration",
+      "path": "runs/rainbow-per-asset-calibration/stress-path-cf.csv",
+      "restore": "stress-path-cf.csv",
+      "encoding": "identity",
+      "original_bytes": 1058475,
+      "stored_bytes": 1058475,
+      "sha256": "661ca3d8254d5ecaa2bdd5f81b56ad86528ddf0adb9f2b791e15c9ccd18f726a"
+    },
+    {
+      "group": "rainbow-per-asset-calibration",
+      "path": "runs/rainbow-per-asset-calibration/stress-path-events.csv",
+      "restore": "stress-path-events.csv",
+      "encoding": "identity",
+      "original_bytes": 16765,
+      "stored_bytes": 16765,
+      "sha256": "a3a5e92d7eb2ffa4fe38596632105e9ba0aa4958f6fa1e00488256ff4a003df9"
+    },
+    {
+      "group": "rainbow-per-asset-calibration",
+      "path": "runs/rainbow-per-asset-calibration/stress-path-summary.csv",
+      "restore": "stress-path-summary.csv",
+      "encoding": "identity",
+      "original_bytes": 4695,
+      "stored_bytes": 4695,
+      "sha256": "5ffc6db0b46b6afdff69c1ef4088078cdc34e0566bbae1e6510acbd341f14ea7"
+    },
+    {
+      "group": "rainbow-per-asset-calibration",
+      "path": "runs/rainbow-per-asset-calibration/stress-path.csv",
+      "restore": "stress-path.csv",
+      "encoding": "identity",
+      "original_bytes": 3891019,
+      "stored_bytes": 3891019,
+      "sha256": "23d3c9895f30d13362dcb371cecc96406b17f0707d5390b1a832dab770442418"
+    },
+    {
+      "group": "rainbow-per-asset-calibration",
+      "path": "runs/rainbow-per-asset-calibration/stress-results.csv",
+      "restore": "stress-results.csv",
+      "encoding": "identity",
+      "original_bytes": 7951,
+      "stored_bytes": 7951,
+      "sha256": "8d68b4c5ee49dfaf535d6887ae22f6ee8c27d05abdaef802d7fb975fad541c66"
+    },
+    {
+      "group": "rainbow-per-asset-calibration",
+      "path": "runs/rainbow-per-asset-calibration/stress.csv",
+      "restore": "stress.csv",
+      "encoding": "identity",
+      "original_bytes": 1452,
+      "stored_bytes": 1452,
+      "sha256": "5bae8fe24d1dcac0cbf1fd4f68123d81ef3c3419cf858b5cb2d8b758007dcd7e"
     }
   ]
 }

@@ -31,6 +31,8 @@ Le nom générique `d1.csv` est aussi utilisé par le banc de parité Pine. Le s
 
 Les ZIP d'origine sont aussi conservés avec les exports. Dans les séries assemblées, le préfixe s'arrête au 2026-09-23 avant la jonction. Les extensions proviennent de One Trading BTC/USDC et ETH/USDC, Kraken PAXG/USD et Bitvavo SOL/USDC. L'étude considère la clôture D1 comme le prix de décision à 23 h 55 UTC par convention. Ces colonnes ne contiennent aucun cours intrajournalier effectivement enregistré à 23 h 55. La paire et la source du premier segment peuvent donc différer de celles du second. Le fichier SOL sous `data-bench` est une autre série, en USDT et avec volume. [Exports et ZIP d'origine](../../tools/research/artifacts/exports/)
 
+La calibration sur six actifs conserve aussi [XRP/USDC Bitvavo](../../tools/research/artifacts/runs/rainbow-per-asset-calibration/native-XRP.csv) et [TAO/USDC OKX](../../tools/research/artifacts/runs/rainbow-per-asset-calibration/native-TAO.csv). Les fichiers `d1_XRP.csv` et `d1_TAO.csv` du même dossier ajoutent un préfixe Binance USDT. Les sources natives démarrent respectivement le 2024-12-22 et le 2026-06-30. [Calibration sur six actifs](etude-calibration-trend-six-actifs.md)
+
 ## Avant de lancer une autre étude
 
 1. Choisir la série selon la paire, la place de cotation et la période souhaitées. Documenter le fichier, le fournisseur, la devise de cotation, les bornes retenues et les éventuelles jonctions. Conserver le CSV brut ou son empreinte avec le résultat.
