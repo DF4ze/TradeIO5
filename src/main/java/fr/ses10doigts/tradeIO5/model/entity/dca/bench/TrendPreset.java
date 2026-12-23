@@ -119,11 +119,15 @@ public class TrendPreset implements ExpertPreset {
     @Builder.Default
     private int confirmSmaBear = 1;
 
+    /** SMA suivie en Bull ({@code DOUBLE_SMA} uniquement ; {@code smaPeriod} = SMA suivie en Bear). */
+    @Column(name = "sma_period_bull")
+    private Integer smaPeriodBull;
+
     public TrendMixCalculator.Params toParams() {
         return new TrendMixCalculator.Params(shortWindow, mediumWindow, longWindow, slopeScale, enterThreshold,
                 exitThreshold, confirmDays, smaPeriod, atrPeriod, atrMultiplier, wickDown, wickUp,
                 trendType, atrMultiplierBear, atrMultiplierBull, confirmBull, confirmBear,
-                confirmSmaBull, confirmSmaBear);
+                confirmSmaBull, confirmSmaBear, smaPeriodBull);
     }
 
     public void applyParams(TrendMixCalculator.Params p) {
@@ -146,5 +150,6 @@ public class TrendPreset implements ExpertPreset {
         confirmBear = p.confirmBear();
         confirmSmaBull = p.confirmSmaBull();
         confirmSmaBear = p.confirmSmaBear();
+        smaPeriodBull = p.smaPeriodBull();
     }
 }

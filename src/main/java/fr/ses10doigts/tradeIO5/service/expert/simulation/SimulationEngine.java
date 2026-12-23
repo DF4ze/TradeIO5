@@ -68,7 +68,7 @@ public final class SimulationEngine {
         TrendMixCalculator.Params tp = in.trend();
         double[] sma = ds.sma(tp.smaPeriod());
         double[] atr = ds.atr(tp.atrPeriod());
-        TrendMixCalculator.Result mix = TrendMixCalculator.compute(candles, sma, atr, tp);
+        TrendMixCalculator.Result mix = TrendMixCalculator.compute(candles, ds::sma, atr, tp);
         TrendRegime[] raw = mix.regime();
         TrendRegime[] regime = SimulationRegimes.resolve(raw, in.rangeMapping());
 
@@ -153,6 +153,7 @@ public final class SimulationEngine {
      */
     private static ChartDto trendChart(RainbowAtrDataset ds, TrendRegime[] regime, TrendMixCalculator.Result mix, double[] sma,
                                        double[] atr, double[] direction, TrendMixCalculator.Params tp, int start, int end) {
+        double[] smaBull = tp.smaPeriodBull() == null ? null : ds.sma(tp.smaPeriodBull());
         List<String> d = new ArrayList<>();
         List<Integer> trend = new ArrayList<>();
         List<Integer> active = new ArrayList<>();
@@ -161,6 +162,9 @@ public final class SimulationEngine {
                 "tOlsS0", "tOlsE0", "tOlsS1", "tOlsE1", "tOlsS2", "tOlsE2",
                 "tSmaRaw", "tSmaPending", "tSmaCount", "tSmaNeed", "tComposed", "tPending", "tCount", "tNeed", "tConfirm", "tDir"}) {
             cols.put(c, new ArrayList<>());
+        }
+        if (smaBull != null) {
+            cols.put("tSmaBull", new ArrayList<>());
         }
         for (int i = start; i <= end; i++) {
             d.add(day(ds.time(i)).toString());
@@ -173,7 +177,13 @@ public final class SimulationEngine {
             boolean banded = Double.isFinite(sma[i]) && Double.isFinite(atr[i]);
             cols.get("tSma").add(banded ? number(sma[i]) : null);
             cols.get("tUp").add(banded ? number(sma[i] + tp.bullK() * atr[i]) : null);
-            cols.get("tDn").add(banded ? number(sma[i] - tp.bearK() * atr[i]) : null);
+            if (smaBull == null) {
+                cols.get("tDn").add(banded ? number(sma[i] - tp.bearK() * atr[i]) : null);
+            } else {
+                boolean bullBanded = Double.isFinite(smaBull[i]) && Double.isFinite(atr[i]);
+                cols.get("tSmaBull").add(bullBanded ? number(smaBull[i]) : null);
+                cols.get("tDn").add(bullBanded ? number(smaBull[i] - tp.bearK() * atr[i]) : null);
+            }
             cols.get("tReg").add(stateCode(mix.regression()[i]));
             cols.get("tSmaReg").add(stateCode(mix.sma()[i]));
             cols.get("tRaw").add(stateCode(mix.rawRegression()[i]));
@@ -202,7 +212,7 @@ public final class SimulationEngine {
     }
 
     private static Map<String, Number> trendParams(TrendMixCalculator.Params tp) {
-        return Map.<String, Number>ofEntries(Map.entry("shortWindow", tp.shortWindow()),
+        Map<String, Number> out = new LinkedHashMap<>(Map.<String, Number>ofEntries(Map.entry("shortWindow", tp.shortWindow()),
                 Map.entry("mediumWindow", tp.mediumWindow()),
                 Map.entry("longWindow", tp.longWindow()),
                 Map.entry("enter", tp.enter()),
@@ -214,7 +224,11 @@ public final class SimulationEngine {
                 Map.entry("confirmSmaBear", tp.confirmSmaBear()),
                 Map.entry("atrMultiplier", tp.atrMultiplier()),
                 Map.entry("bearK", tp.bearK()),
-                Map.entry("bullK", tp.bullK()));
+                Map.entry("bullK", tp.bullK())));
+        if (tp.smaPeriodBull() != null) {
+            out.put("smaPeriodBull", tp.smaPeriodBull());
+        }
+        return out;
     }
 
     /** Jeu unique : seul le switch d'ENTRÉE dans le régime testé s'applique (options du preset simulé). */

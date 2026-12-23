@@ -313,7 +313,7 @@
     score.series.sub = WIN_COLORS.map((c) => line(score, c, 1, 0));
     let scoreLines = [];
     // Trend seul : SMA et bandes SMA ± k × ATR
-    const trendBandSpec = [['tSma', C.muted, 2, 0], ['tUp', rgba(C.up, 0.8), 1, 0], ['tDn', rgba(C.down, 0.8), 1, 0]];
+    const trendBandSpec = [['tSma', C.muted, 2, 0], ['tSmaBull', C.muted, 1, 2], ['tUp', rgba(C.up, 0.8), 1, 0], ['tDn', rgba(C.down, 0.8), 1, 0]];
     trendBandSpec.forEach(([k, c, w, st]) => { S[k] = line(price, c, w, st); });
     bag.chart.applyOptions({ leftPriceScale: { visible: true, borderVisible: true, borderColor: C.line, minimumWidth: SIDE_MIN } });
     bag.series.value = bag.chart.addLineSeries({ priceScaleId: 'left', color: C.up, lineWidth: 1, lineStyle: 0, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, title: 'valeur $', priceFormat: { type: 'price', precision: 0, minMove: 1 } });
@@ -519,11 +519,11 @@
     function buildLegend() {
       const rb = data && data.cols && data.cols.sma;
       const items = [];
-      if (rb) items.push(dot(C.muted, 'SMA'), dot(C.s3, 'DOWN2 / DOWN1'), dot(C.s1, 'UP1'), dot(C.s0, 'UP2 / UP3'), dot(C.warn, 'ATH'), dot(C.text, 'prix de revient moyen'),
+      if (rb) items.push(dot(C.muted, data.cols.tSmaBull ? 'SMA Bear (pleine) / SMA Bull (tirets)' : 'SMA'), dot(C.s3, 'DOWN2 / DOWN1'), dot(C.s1, 'UP1'), dot(C.s0, 'UP2 / UP3'), dot(C.warn, 'ATH'), dot(C.text, 'prix de revient moyen'),
         dot(C.up, 'achat zone'), dot(C.sim, 'achat déclenché'), dot(C.down, 'vente'), dot(C.warn, 'To the moon'), dot(C.s1, 'stop moon'),
         h('span', { class: 'row' }, h('i', { class: 'xc-dot xc-diamond', style: { background: ARM_COLORS.buy } }), 'trailing-stop achat armé'),
         h('span', { class: 'row' }, h('i', { class: 'xc-dot xc-diamond', style: { background: ARM_COLORS.sell } }), 'trailing-stop vente armé'));
-      if (data && data.cols && data.cols.tSma) items.push(dot(C.muted, 'SMA'), dot(C.up, 'SMA + k Bull × ATR'), dot(C.down, 'SMA − k Bear × ATR'), dot(C.muted, '? = bascule en attente'), dot(C.up, 'régime UP'), dot(C.down, 'régime DOWN'), dot(rgba(C.muted, 0.6), 'RANGE / indécis'),
+      if (data && data.cols && data.cols.tSma) items.push(dot(C.muted, data.cols.tSmaBull ? 'SMA Bear (pleine) / SMA Bull (tirets)' : 'SMA'), dot(C.up, 'SMA + k Bull × ATR'), dot(C.down, 'SMA − k Bear × ATR'), dot(C.muted, '? = bascule en attente'), dot(C.up, 'régime UP'), dot(C.down, 'régime DOWN'), dot(rgba(C.muted, 0.6), 'RANGE / indécis'),
         ...(data.trendParams && data.trendParams.shortWindow ? [dot(WIN_COLORS[0], 'droite ' + data.trendParams.shortWindow + ' j'), dot(WIN_COLORS[1], 'droite ' + data.trendParams.mediumWindow + ' j'), dot(WIN_COLORS[2], 'droite ' + data.trendParams.longWindow + ' j')] : []));
       items.push(dot(rgba(C.up, 0.5), 'phase UP'), dot(rgba(C.down, 0.5), 'phase DOWN'), dot(rgba(C.muted, 0.6), 'inactif (hors régime)'));
       if (data && data.sets && data.sets.length > 1) data.sets.forEach((s, i) => items.push(h('span', null, (i ? 'Bull' : 'Bear') + ' : ' + s.name)));
@@ -832,7 +832,7 @@
         S.candle.setData(data.d.map((t, i) => ({ time: t, open: c.o[i], high: c.h[i], low: c.l[i], close: c.c[i] })));
         bandSpec.forEach(([k]) => { if (c[k]) S[k].setData(series(c[k])); else S[k].setData([]); });
         if (c.tSma) {
-          ['tSma', 'tUp', 'tDn'].forEach((k) => S[k].setData(series(c[k])));
+          ['tSma', 'tSmaBull', 'tUp', 'tDn'].forEach((k) => S[k].setData(c[k] ? series(c[k]) : []));
           const bars = (arr) => data.d.map((t, i) => ({ time: t, value: 1, color: arr[i] === 1 ? rgba(C.up, 0.85) : arr[i] === 2 ? rgba(C.down, 0.85) : arr[i] === 3 ? rgba(C.muted, 0.45) : 'rgba(0,0,0,0)' }));
           regT.series.bar.setData(bars(c.tReg)); rawT.series.bar.setData(bars(c.tRaw)); smaT.series.bar.setData(bars(c.tSmaReg)); smaRawT.series.bar.setData(bars(c.tSmaRaw));
           compT.series.bar.setData(bars(c.tComposed));
@@ -848,7 +848,7 @@
           scoreRange = Math.min(1, Math.max(0.2, Math.ceil(Math.max((tp.enter || 0) * 1.4, maxAbs * 1.08) * 20) / 20));
           const ttl = score.box.querySelector('.xc-title');
           if (ttl) (ttl.querySelector('.xc-ttext') || ttl).textContent = 'Score de régression · seuils ENTER ±' + F.num(tp.enter, 2) + ' (tirets), EXIT ±' + F.num(tp.exit, 2) + ' (pointillés)';
-        } else { ['tSma', 'tUp', 'tDn'].forEach((k) => S[k].setData([])); regT.series.bar.setData([]); rawT.series.bar.setData([]); smaT.series.bar.setData([]); smaRawT.series.bar.setData([]); compT.series.bar.setData([]); dirT.series.hist.setData([]); score.series.hist.setData([]); score.series.sub.forEach((q) => q.setData([])); }
+        } else { ['tSma', 'tSmaBull', 'tUp', 'tDn'].forEach((k) => S[k].setData([])); regT.series.bar.setData([]); rawT.series.bar.setData([]); smaT.series.bar.setData([]); smaRawT.series.bar.setData([]); compT.series.bar.setData([]); dirT.series.hist.setData([]); score.series.hist.setData([]); score.series.sub.forEach((q) => q.setData([])); }
         if (c.tDir && !c.tSma) dirT.series.hist.setData(data.d.map((t, i) => (c.tDir[i] === null ? { time: t } : { time: t, value: c.tDir[i], color: c.tDir[i] >= 0 ? rgba(C.up, 0.85) : rgba(C.down, 0.85) })));
         S.pru.setData(c.pos ? pruSeries(c) : []);
         if (c.pos) {

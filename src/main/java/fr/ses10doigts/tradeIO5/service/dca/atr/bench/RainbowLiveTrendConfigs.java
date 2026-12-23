@@ -136,6 +136,9 @@ public final class RainbowLiveTrendConfigs {
         if (!(p.smaPeriod() >= 2)) {
             errors.put("smaPeriod", "période SMA ≥ 2");
         }
+        if (p.type() == TrendMixCalculator.Type.DOUBLE_SMA && !(p.smaPeriodBull() != null && p.smaPeriodBull() >= 2)) {
+            errors.put("smaPeriodBull", "période SMA en Bull obligatoire, ≥ 2");
+        }
         if (!(p.atrPeriod() >= 1)) {
             errors.put("atrPeriod", "période ATR ≥ 1");
         }

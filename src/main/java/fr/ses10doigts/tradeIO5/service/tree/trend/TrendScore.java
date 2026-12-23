@@ -31,7 +31,7 @@ public final class TrendScore {
         }
         RainbowAtrDataset ds = RainbowAtrDataset.fromMarketData(candles);
         double[] atr = ds.atr(p.atrPeriod());
-        TrendMixCalculator.Result mix = TrendMixCalculator.compute(candles, ds.sma(p.smaPeriod()), atr, p);
+        TrendMixCalculator.Result mix = TrendMixCalculator.compute(candles, ds::sma, atr, p);
         var er = KaufmanEfficiencyRatioCalculator.computeTimeline(candles, 10);
         var don = DonchianCalculator.computeTimeline(candles, 20);
         var fast = new TrendAnalyzer().analyzeTimeline(candles, RegressiveTrendStrategy.DEFAULT_SLOPE_SCALE_FACTOR,

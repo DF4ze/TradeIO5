@@ -37,7 +37,7 @@ Vos liens peuvent utiliser une affectation **Système** (fournie par TradeIO, co
 Choisissez un **actif**, un **exchange** (qui fournit les bougies) et un jeu de réglages Trend. Vous voyez la liste des jeux (Système et les vôtres), le formulaire de réglages et le graphique avec le régime détecté.
 
 Les réglages Trend :
-- **Type de Trend** : SMA uniquement (prix contre les bandes, distances Bear et Bull séparées), Régression uniquement, ou Mix des 2 ;
+- **Type de Trend** : SMA uniquement (prix contre les bandes, distances Bear et Bull séparées), Régression uniquement, Mix des 2, ou Double SMA (une moyenne suivie en Bear, plutôt lente, une autre suivie en Bull, plutôt rapide ; pas de bascule tant que le signal inverse reste vrai) ;
 - **Régression linéaire** : fenêtres courte, moyenne et longue, échelle de pente, niveau d'entrée et de sortie d'un régime, jours de confirmation ;
 - **SMA et bandes ATR** : période de la moyenne et de la volatilité, distance du stop suiveur, prise en compte des mèches ;
 - **Confirmation du régime Trend** : nombre de clôtures consécutives avant de basculer, soit sur le seul signal SMA (le prix doit rester hors de la bande ce nombre de jours, sinon pas de bascule), soit sur le verdict final (SMA et régression) ;

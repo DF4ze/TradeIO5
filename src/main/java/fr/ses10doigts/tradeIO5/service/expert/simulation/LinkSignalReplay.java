@@ -131,7 +131,7 @@ public final class LinkSignalReplay {
     /** Régime de Trend (Mix, confirmation et retard inclus) de chaque bougie du lien : source unique du rejeu et des diagnostics. */
     public static TrendRegime[] regimes(Config cfg) {
         TrendMixCalculator.Params tp = cfg.trend();
-        return TrendMixCalculator.compute(cfg.candles(), cfg.ds().sma(tp.smaPeriod()), cfg.ds().atr(tp.atrPeriod()), tp).regime();
+        return TrendMixCalculator.compute(cfg.candles(), cfg.ds()::sma, cfg.ds().atr(tp.atrPeriod()), tp).regime();
     }
 
     /** Jeu actif (Bear / Bull) de chaque bougie, à partir des régimes de {@link #regimes(Config)}. */
@@ -181,7 +181,7 @@ public final class LinkSignalReplay {
             List<MarketData> partial = new ArrayList<>(cfg.candles().subList(0, i + 1));
             partial.set(i, withPrice(partial.get(i), override));
             RainbowAtrDataset pds = RainbowAtrDataset.fromMarketData(partial);
-            TrendRegime[] preg = TrendMixCalculator.compute(partial, pds.sma(tp.smaPeriod()), pds.atr(tp.atrPeriod()), tp)
+            TrendRegime[] preg = TrendMixCalculator.compute(partial, pds::sma, pds.atr(tp.atrPeriod()), tp)
                     .regime();
             int[] pset = RainbowSetSelector.select(preg, cfg.range());
             decSet = sets[RainbowAtrReplay.setIndex(pset[i])];

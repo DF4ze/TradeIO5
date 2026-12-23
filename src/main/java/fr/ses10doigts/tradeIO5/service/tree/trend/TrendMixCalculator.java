@@ -5,6 +5,7 @@ import fr.ses10doigts.tradeIO5.service.dca.atr.RainbowSetSelector.RangeMapping;
 import fr.ses10doigts.tradeIO5.model.dto.market.MarketData;
 
 import java.util.List;
+import java.util.function.IntFunction;
 
 /**
  * Trend « Mix » (régression multi-fenêtres + prix vs SMA ± k × ATR), portage de la méthode
@@ -27,6 +28,10 @@ import java.util.List;
  * sa dernière direction décisive mémorisée — RANGE n'est pas un switch) ou un changement d'état de la SMA tant que la
  * régression est décisive. Tant qu'aucune source n'a tranché, le régime est celui de la régression.
  * Types {@code SMA_ONLY} / {@code REGRESSION_ONLY} : le verdict est celui de la seule source (l'autre reste calculée).
+ * Type {@code DOUBLE_SMA} : verdict du seul signal SMA, avec la SMA {@code smaPeriod} pour passer Bull (suivie en Bear)
+ * et la SMA {@code smaPeriodBull} pour passer Bear (suivie en Bull). Double condition : un franchissement n'est retenu
+ * que si le franchissement inverse n'est pas vrai le même jour (sinon état conservé) => pas d'aller-retour au
+ * changement de SMA.
  */
 public final class TrendMixCalculator {
 
@@ -41,7 +46,7 @@ public final class TrendMixCalculator {
      * Type de preset Trend. {@code MIX} (bande symétrique) n'est plus proposé : lu dans un ancien réglage, il devient
      * {@code MIX_ASYMMETRIC} avec les deux seuils égaux. Une valeur inconnue est refusée à la désérialisation.
      */
-    public enum Type { MIX, SMA_ONLY, REGRESSION_ONLY, MIX_ASYMMETRIC }
+    public enum Type { MIX, SMA_ONLY, REGRESSION_ONLY, MIX_ASYMMETRIC, DOUBLE_SMA }
 
     /**
      * Réglages d'un preset. {@code atrMultiplier} = bande commune (MIX) ; {@code bearMultiplier} / {@code bullMultiplier} =
@@ -54,7 +59,8 @@ public final class TrendMixCalculator {
                          Type type, @JsonInclude(JsonInclude.Include.NON_NULL) Double bearMultiplier,
                          @JsonInclude(JsonInclude.Include.NON_NULL) Double bullMultiplier,
                          Integer confirmBull, Integer confirmBear,
-                         Integer confirmSmaBull, Integer confirmSmaBear) {
+                         Integer confirmSmaBull, Integer confirmSmaBear,
+                         @JsonInclude(JsonInclude.Include.NON_NULL) Integer smaPeriodBull) {
 
         public Params {
             if (type == null || type == Type.MIX) {
@@ -66,6 +72,19 @@ public final class TrendMixCalculator {
             confirmBear = confirmBear == null ? 1 : confirmBear;
             confirmSmaBull = confirmSmaBull == null ? 1 : confirmSmaBull;
             confirmSmaBear = confirmSmaBear == null ? 1 : confirmSmaBear;
+            if (type != Type.DOUBLE_SMA) {
+                smaPeriodBull = null;
+            }
+        }
+
+        /** Une seule SMA (tous les types sauf {@code DOUBLE_SMA}). */
+        public Params(int shortWindow, int mediumWindow, int longWindow, double slopeScale, double enter, double exit,
+                      int confirm, int smaPeriod, int atrPeriod, double atrMultiplier, boolean wickDown, boolean wickUp,
+                      Type type, Double bearMultiplier, Double bullMultiplier, Integer confirmBull,
+                      Integer confirmBear, Integer confirmSmaBull, Integer confirmSmaBear) {
+            this(shortWindow, mediumWindow, longWindow, slopeScale, enter, exit, confirm, smaPeriod, atrPeriod,
+                    atrMultiplier, wickDown, wickUp, type, bearMultiplier, bullMultiplier, confirmBull, confirmBear,
+                    confirmSmaBull, confirmSmaBear, null);
         }
 
         /** Sans confirmation du signal SMA (1 / 1). */
@@ -101,7 +120,8 @@ public final class TrendMixCalculator {
 
         /** Bougies nécessaires avant que le Mix soit défini (pine {@code ready}). */
         public int warmup() {
-            return Math.max(Math.max(Math.max(shortWindow, mediumWindow), longWindow), Math.max(smaPeriod, atrPeriod));
+            int sma = smaPeriodBull == null ? smaPeriod : Math.max(smaPeriod, smaPeriodBull);
+            return Math.max(Math.max(Math.max(shortWindow, mediumWindow), longWindow), Math.max(sma, atrPeriod));
         }
     }
 
@@ -133,7 +153,21 @@ public final class TrendMixCalculator {
      * @param atr     ATR({@code params.atrPeriod}), NaN avant son warmup
      */
     public static Result compute(List<MarketData> candles, double[] sma, double[] atr, Params p) {
+        return compute(candles, sma, null, atr, p);
+    }
+
+    /** Même calcul, la ou les SMA étant demandées par période (obligatoire pour {@code DOUBLE_SMA}). */
+    public static Result compute(List<MarketData> candles, IntFunction<double[]> smaOf, double[] atr, Params p) {
+        double[] smaBull = p.type() == Type.DOUBLE_SMA ? smaOf.apply(p.smaPeriodBull()) : null;
+        return compute(candles, smaOf.apply(p.smaPeriod()), smaBull, atr, p);
+    }
+
+    /** {@code smaBull} : SMA de clôture {@code smaPeriodBull}, {@code null} hors {@code DOUBLE_SMA}. */
+    private static Result compute(List<MarketData> candles, double[] sma, double[] smaBull, double[] atr, Params p) {
         int n = candles.size();
+        if (p.type() == Type.DOUBLE_SMA && (smaBull == null || smaBull.length != n)) {
+            throw new IllegalArgumentException("DOUBLE_SMA : SMA Bull obligatoire");
+        }
         if (sma.length != n || atr.length != n) {
             throw new IllegalArgumentException("sma/atr doivent avoir la longueur des bougies");
         }
@@ -147,7 +181,8 @@ public final class TrendMixCalculator {
         TrendRegime[] rawSmaOut = new TrendRegime[n];
         Source[] source = new Source[n];
 
-        TrendRegime[] smaHits = smaHits(candles, sma, atr, p);
+        TrendRegime[] smaHits = smaBull == null ? smaHits(candles, sma, atr, p)
+                : doubleSmaHits(candles, sma, smaBull, atr, p);
         TrendRegime[] smaRaw = TrendConfirmation.apply(smaHits, 1, 1, RangeMapping.KEEP_PREVIOUS).confirmed();
         TrendConfirmation.Result smaConfirmation = TrendConfirmation.apply(smaHits, p.confirmSmaBull(),
                 p.confirmSmaBear(), RangeMapping.KEEP_PREVIOUS);
@@ -209,7 +244,7 @@ public final class TrendMixCalculator {
             }
             prevRegDir = regDir;
             prevSma = maReg;
-            if (p.type() == Type.SMA_ONLY) {
+            if (p.type() == Type.SMA_ONLY || p.type() == Type.DOUBLE_SMA) {
                 outMix = maReg;
                 mixSrc = 2;
             } else if (p.type() == Type.REGRESSION_ONLY) {
@@ -253,6 +288,29 @@ public final class TrendMixCalculator {
                     hit = 1;
                 } else if (dnHit) {
                     hit = -1;
+                }
+            }
+            out[i] = of(hit);
+        }
+        return out;
+    }
+
+    /**
+     * UP : au-dessus de la bande haute de la SMA Bear sans être sous la bande basse de la SMA Bull ; DOWN : l'inverse ;
+     * RANGE (état conservé) si aucun ou les deux.
+     */
+    private static TrendRegime[] doubleSmaHits(List<MarketData> candles, double[] smaBear, double[] smaBull,
+                                               double[] atr, Params p) {
+        TrendRegime[] out = new TrendRegime[candles.size()];
+        for (int i = 0; i < out.length; i++) {
+            int hit = 0;
+            if (!Double.isNaN(smaBear[i]) && !Double.isNaN(smaBull[i]) && !Double.isNaN(atr[i])) {
+                double dnPx = p.wickDown() ? candles.get(i).getLow().doubleValue() : candles.get(i).getClose().doubleValue();
+                double upPx = p.wickUp() ? candles.get(i).getHigh().doubleValue() : candles.get(i).getClose().doubleValue();
+                boolean dnHit = dnPx < smaBull[i] - p.bearK() * atr[i];
+                boolean upHit = upPx > smaBear[i] + p.bullK() * atr[i];
+                if (upHit != dnHit) {
+                    hit = upHit ? 1 : -1;
                 }
             }
             out[i] = of(hit);

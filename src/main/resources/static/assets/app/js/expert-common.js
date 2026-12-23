@@ -96,11 +96,12 @@
     T('exit', 'Seuil de sortie', '', 'Score sous lequel on quitte le régime.', 'num'),
     T('confirm', 'Jours de confirmation', 'j', 'Durée de confirmation avant de valider un changement.'),
   ];
-  const usesReg = (v) => !v.trend || v.trend.type !== 'SMA_ONLY';
+  const usesReg = (v) => !v.trend || (v.trend.type !== 'SMA_ONLY' && v.trend.type !== 'DOUBLE_SMA');
+  const usesDoubleSma = (v) => !!v.trend && v.trend.type === 'DOUBLE_SMA';
   const usesSma = (v) => !v.trend || v.trend.type !== 'REGRESSION_ONLY';
   X.TREND_TYPE_FIELDS = [
     Object.assign(T('type', 'Type de Trend', '', 'Signal qui décide du régime : prix vs bandes SMA ± ATR, régression linéaire, ou les deux.', 'enum'), {
-      options: [['SMA_ONLY', 'SMA uniquement (asymétrique)'], ['REGRESSION_ONLY', 'Régression uniquement'], ['MIX_ASYMMETRIC', 'Mix des 2 (SMA asymétrique)']], rebuild: true }),
+      options: [['SMA_ONLY', 'SMA uniquement (asymétrique)'], ['REGRESSION_ONLY', 'Régression uniquement'], ['MIX_ASYMMETRIC', 'Mix des 2 (SMA asymétrique)'], ['DOUBLE_SMA', 'Double SMA (Bear / Bull)']], rebuild: true }),
   ];
   X.TREND_CONFIRM_FIELDS = [
     Object.assign(T('confirmSmaBull', 'Signal SMA : jours hors bande pour passer Bull', 'j', "Le prix doit rester au-dessus de la bande haute pendant ce nombre de clôtures consécutives, sinon pas de bascule. Appliqué avant la composition avec la régression. 1 = immédiat."), { showIf: usesSma }),
@@ -109,7 +110,8 @@
     T('confirmBear', 'Clôtures consécutives pour passer Bear', 'j', 'La première clôture du candidat compte ; un signal opposé annule. 1 = immédiat.'),
   ];
   X.TREND_SMA_FIELDS = [
-    T('smaPeriod', 'Période SMA', 'j', 'Moyenne mobile de référence du Trend.'),
+    T('smaPeriod', 'Période SMA', 'j', 'Moyenne mobile de référence du Trend. En Double SMA : celle suivie en Bear (lente), pour repasser Bull.'),
+    Object.assign(T('smaPeriodBull', 'Période SMA en Bull', 'j', "Double SMA : moyenne suivie en Bull (rapide), pour repasser Bear. Pas de bascule tant que le signal inverse reste vrai."), { showIf: usesDoubleSma }),
     T('atrPeriod', 'Période ATR', 'j', "Volatilité utilisée pour le stop suiveur."),
     T('bearMultiplier', 'Seuil ATR vers Bear', '×', 'Bande basse = SMA − valeur × ATR.', 'num'),
     T('bullMultiplier', 'Seuil ATR vers Bull', '×', 'Bande haute = SMA + valeur × ATR.', 'num'),

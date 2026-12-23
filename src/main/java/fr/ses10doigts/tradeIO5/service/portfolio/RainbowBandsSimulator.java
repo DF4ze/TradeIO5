@@ -67,7 +67,7 @@ public class RainbowBandsSimulator {
                                                  LocalDate from) {
         RainbowLiveTrendConfigs.Resolved cfg = configResolver.trendConfig(affectation);
         TrendMixCalculator.Params tp = cfg.trend();
-        TrendRegime[] regime = TrendMixCalculator.compute(candles, ds.sma(tp.smaPeriod()), ds.atr(tp.atrPeriod()), tp).regime();
+        TrendRegime[] regime = TrendMixCalculator.compute(candles, ds::sma, ds.atr(tp.atrPeriod()), tp).regime();
         int[] setOfBar = RainbowSetSelector.select(regime, cfg.range());
         RainbowAtrParamSet[] sets = cfg.sets();
         Map<Integer, String> actions = actions(ds, sets, setOfBar, firstIndex(candles, from));

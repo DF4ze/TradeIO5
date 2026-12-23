@@ -78,7 +78,7 @@ public final class SensitivityEvaluator {
         LinkSignalReplay.Config t = link.template();
         RainbowAtrDataset ds = t.ds();
         TrendMixCalculator.Params tp = t.trend();
-        TrendRegime[] raw = TrendMixCalculator.compute(t.candles(), ds.sma(tp.smaPeriod()), ds.atr(tp.atrPeriod()), tp).regime();
+        TrendRegime[] raw = TrendMixCalculator.compute(t.candles(), ds::sma, ds.atr(tp.atrPeriod()), tp).regime();
         this.setOfBar = RainbowSetSelector.select(raw, t.range());
         this.resolved = SimulationRegimes.resolve(raw, t.range());
     }
