@@ -34,7 +34,8 @@ Cadre, périmètre et sorties : [`../etudes/etude-optimisation-mode-autonome.md`
 - Une seule Affectation Système par actif (ex. « TAO Système »), **commune à tous les utilisateurs** ; l'admin peut changer son **nom**, son **Trend**, son **Rainbow Up** et son **Rainbow Down**, **même si des utilisateurs l'utilisent déjà** (avertissement avec le nombre d'utilisateurs et de liens actifs touchés). Un changement de preset réinitialise le moteur de chacun ; un simple renommage non.
 - Une Affectation créée par ailleurs (Espace Expert) est **utilisateur seulement**.
 - Édition aussi possible dans l'onglet Expert « Affectation » par l'admin (presets seulement, nom figé) (2026-12-08).
-- Tag de régime (2026-12-08) : un preset Rainbow est tagué **UP ou DOWN** à l'enregistrement ; les menus UP / DOWN (Affectation, simulateur, admin) ne proposent que le bon tag, le serveur refuse l'inverse (remplace « preset neutre, le même sur UP et DOWN »).
+- Tag de régime (2026-12-08) : un preset Rainbow est tagué **UP ou DOWN** à l'enregistrement ; les menus UP / DOWN (Affectation, simulateur, admin) ne proposent que le bon tag, le serveur refuse l'inverse ; un preset **Unique** (sans tag) est accepté en UP et en DOWN.
+- 1 ou 2 Rainbows (2026-12-23) : au choix dans l'onglet Rainbow et l'Affectation (live compris). « 1 Rainbow » = le même preset en UP et en DOWN (aucune duplication de réglages), la Trend reste suivie pour les options de switch. Comparable à 2 Rainbows avec la référence 📌.
 - Écran : onglet Admin « Affectations » ; détail : [`../architecture/13-espace-expert.md`](../architecture/13-espace-expert.md).
 
 ## Simulation sur les candles d'un autre provider (2026-11-24)

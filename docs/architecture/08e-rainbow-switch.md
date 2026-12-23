@@ -20,6 +20,8 @@ Suite de [`08-rainbow-live.md`](08-rainbow-live.md). Décisions : [`../decisions
 
 Absents du pine : le Java ne s'en écarte que si une option est activée. Empreintes (`RainbowAtrConfig#hash` via `RainbowAtrTuning#hashForm`, config effective via `RainbowLiveTrendConfigs#toHashJson`) inchangées options désactivées ; en activer une ré-amorce l'état moteur (aucun ordre rétroactif).
 
+Avec un preset unique (même preset en UP et en DOWN), les cinq champs sont lus dans ce preset. Options désactivées, le rejeu équivaut à un Rainbow sans Trend (hors barres de chauffe de la Trend).
+
 ## Mécanique
 
 - Détection : `RainbowSwitch.at(setOfBar, i)` (jeu de la veille ≠ jeu du jour), passée à `RainbowAtrStrategy#step`.
@@ -47,7 +49,7 @@ Preset seul : seul le switch d'entrée dans le régime testé s'applique. Affect
 
 ## Interface
 
-- Onglet Rainbow : chaque panneau n'affiche que les champs lus par son régime (attribut `only` de `X.RAINBOW_GROUPS`).
+- Onglet Rainbow : chaque panneau UP / DOWN n'affiche que les champs lus par son régime (attribut `only` de `X.RAINBOW_GROUPS`) ; en « 1 Rainbow », le panneau unique les affiche tous.
 - Graphique de simulation Rainbow / Affectation : un ordre de switch a son marqueur (`-x` / `+x`, `bag vide`, `cash 0`, sans le mot « SWITCH »), colonne `sw` (`DayRow#switchOrder`) : 0 aucun, 1 vente, 2 vente sans bag, 3 rachat, 4 rachat sans cash.
 
 ## Limites

@@ -45,7 +45,7 @@ Les réglages Trend :
 
 ### Rainbow
 
-Choisissez actif, exchange, **régime simulé** (UP, DOWN, ou les deux) et un jeu de réglages Rainbow. Les familles de réglages :
+Choisissez actif, exchange, **régime simulé** (UP, DOWN, 1 Rainbow ou 2 Rainbows) et un jeu de réglages Rainbow. Les familles de réglages :
 - **Général** : fenêtre d'analyse, périodes de la moyenne et de la volatilité, montant de base ;
 - **Bornes ATR** : l'écartement des bornes basses et hautes ;
 - **Ré-entrée et stops** : comment on ré-arme un achat ou une vente (stop suiveur, immédiat, délai fixe) et les % de rebond/repli qui déclenchent ;
@@ -57,7 +57,7 @@ Choisissez actif, exchange, **régime simulé** (UP, DOWN, ou les deux) et un je
 
 ### Affectation
 
-Assemblez un Trend, un Rainbow UP et un Rainbow DOWN pour un actif : nommez-la, **Créer**, **Enregistrer** ou **Supprimer**. Vous l'appliquez ensuite à un lien depuis [Actifs gérés](#actifs-geres). L'affectation Système est en lecture seule (seul l'administrateur la modifie).
+Assemblez un Trend, un Rainbow UP et un Rainbow DOWN pour un actif : nommez-la, **Créer**, **Enregistrer** ou **Supprimer**. Avec **1 Rainbow**, le même jeu de réglages sert en hausse et en baisse : il faut un jeu de réglages dont le régime est « Unique ». Vous l'appliquez ensuite à un lien depuis [Actifs gérés](#actifs-geres). L'affectation Système est en lecture seule (seul l'administrateur la modifie).
 
 ### Simulateur
 

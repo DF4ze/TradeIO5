@@ -69,8 +69,12 @@ public class RainbowPresetService extends AbstractExpertPresetService<RainbowPre
                 }));
     }
 
-    /** Tag UP / DOWN de la requête (nul = inchangé) ; refus (400) si invalide. */
+    /** Tag UP / DOWN de la requête (nul = inchangé, {@code BOTH} = sans tag, jouable en UP et DOWN) ; refus (400) si invalide. */
     private static void applyRegime(RainbowPreset p, String regime) {
+        if (PresetRegime.UNTAG.equalsIgnoreCase(regime)) {
+            p.setRegime(null);
+            return;
+        }
         PresetRegime parsed = PresetRegime.parse(regime);
         if (parsed != null) {
             p.setRegime(parsed);

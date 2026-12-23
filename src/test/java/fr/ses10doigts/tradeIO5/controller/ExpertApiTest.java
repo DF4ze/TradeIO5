@@ -446,6 +446,22 @@ class ExpertApiTest {
     }
 
     @Test
+    @DisplayName("Régime BOTH : retire le tag, le même preset occupe alors UP et DOWN (1 Rainbow)")
+    void uniqueRainbowInBothSlots() throws Exception {
+        long bull = systemRainbowId("BTC", "RAINBOW_BULL");
+        long copy = created("/api/expert/rainbow-presets/" + bull + "/duplicate", java.util.Map.of("name", "Unique"));
+        AssetAffectation mine = editable(alice);
+        Long trend = mine.getTrendPreset().getId();
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> affectationService.update(alice, mine.getId(), null, trend, copy, copy));
+        ObjectNode body = rainbowUpdate(copy);
+        body.put("regime", "BOTH");
+        putJson("/api/expert/rainbow-presets/" + copy, body).andExpect(status().isOk());
+        assertTrue(getJson("/api/expert/rainbow-presets/" + copy).at("/header/regime").asText("").replace("null", "").isEmpty());
+        affectationService.update(alice, mine.getId(), null, trend, copy, copy);
+    }
+
+    @Test
     @DisplayName("Impact d'un preset SYSTEM : ADMIN seul, comptes sans identité ; usedBy porte enabled")
     void systemPresetImpact() throws Exception {
         long base = systemTrendId("BTC");

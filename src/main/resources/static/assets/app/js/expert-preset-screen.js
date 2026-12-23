@@ -16,7 +16,7 @@
   const RAINBOW_CFG = {
     kind: 'rainbow', tab: 'rainbow', simType: 'RAINBOW', title: 'Rainbow',
     groups: X.RAINBOW_GROUPS.map((grp, i) => [grp[0], grp[1], { fold: 'rainbow.' + i, tone: 'mix' }]),
-    toValues: (d) => ({ name: d.header.name, referenceProvider: d.header.referenceProvider || null, regime: d.header.regime || null, analysisWindowMonths: d.analysisWindowMonths, tuning: d.tuning, globals: d.globals }),
+    toValues: (d) => ({ name: d.header.name, referenceProvider: d.header.referenceProvider || null, regime: d.header.regime || 'BOTH', analysisWindowMonths: d.analysisWindowMonths, tuning: d.tuning, globals: d.globals }),
     toBody: (v, rev) => ({ name: v.name, referenceProvider: v.referenceProvider || null, regime: v.regime || null, analysisWindowMonths: v.analysisWindowMonths, tuning: v.tuning, globals: v.globals, revision: rev }),
     draftOf: (v) => ({ analysisWindowMonths: v.analysisWindowMonths, tuning: v.tuning, globals: v.globals }),
     refKey: 'rainbow', signal: true,
@@ -53,12 +53,13 @@
     return split;
   }
 
-  /** opts.regime ('UP' | 'DOWN') : instance figée sur un régime (liste filtrée, signal fixe) ; opts.embedded : retourne l'élément au lieu de monter la page. */
+  /** opts.regime ('UP' | 'DOWN') : instance figée sur un régime (liste filtrée, signal fixe) ; 'ONE' : preset unique joué en UP et DOWN (tous les champs) ; opts.embedded : retourne l'élément au lieu de monter la page. */
   X.presetScreen = function (cfg, root, opts) {
     opts = opts || {};
     const rg = opts.regime || null, rgSuffix = rg ? '.' + rg : '';
+    const one = rg === 'ONE';
     // champ « only » : réglage lu uniquement par le preset joué sur ce régime
-    const groups = rg ? cfg.groups.map(([title, fields, gopts]) => [title, fields.filter((f) => !f.only || f.only === rg), gopts]) : cfg.groups;
+    const groups = rg && !one ? cfg.groups.map(([title, fields, gopts]) => [title, fields.filter((f) => !f.only || f.only === rg), gopts]) : cfg.groups;
     const st = { assets: [], asset: null, provider: X.param('provider') || '', presets: [], header: null, baseline: null, form: null, range: (opts.ctx && opts.ctx.range) || { mode: '24m', from: null, to: null }, signal: rg || 'UP' };
     const selBox = h('div', { class: 'xgrid' }), presetBox = h('div', { class: 'stack' }), simBox = h('div', { class: 'stack' }), rangeBox = h('div');
     const url = (suffix) => API + '/' + cfg.kind + '-presets' + (suffix || '');
@@ -91,16 +92,14 @@
     const simBtn = sim.mirrorButton();
     function refresh() { renderActions(); sim.touch(); }
 
-    // régime d'un preset : rôle de base (système) ou installation dans l'Affectation ; sinon nom « … Bull / Bear » ; sans indice : visible partout
+    // régime d'un preset : son tag, sinon le rôle de base (système) ; sans tag = preset unique, visible partout
     function regimesOf(p) {
       const set = new Set();
       if (p.regime) { set.add(p.regime); return set; }
       if (p.baseRole === 'RAINBOW_BULL') set.add('UP'); else if (p.baseRole === 'RAINBOW_BEAR') set.add('DOWN');
-      (p.usedBy || []).forEach((u) => { if (u.role === 'RAINBOW_UP') set.add('UP'); else if (u.role === 'RAINBOW_DOWN') set.add('DOWN'); });
-      if (!set.size) { if (/\bbull\b/i.test(p.name)) set.add('UP'); else if (/\bbear\b/i.test(p.name)) set.add('DOWN'); }
       return set;
     }
-    const visible = () => (rg ? st.presets.filter((p) => { const r = regimesOf(p); return !r.size || r.has(rg); }) : st.presets);
+    const visible = () => (rg && !one ? st.presets.filter((p) => { const r = regimesOf(p); return !r.size || r.has(rg); }) : st.presets);
 
     // ---- chargement
     async function loadPresets(preferId) {
@@ -108,7 +107,7 @@
       let id = preferId;
       if (!id) { try { id = Number(g.localStorage.getItem('tio.expert.preset.' + cfg.kind + '.' + st.asset + rgSuffix)); } catch (e) { id = null; } }
       const list = visible();
-      const found = list.find((p) => p.id === id) || list.find((p) => p.origin === 'SYSTEM') || list[0];
+      const found = list.find((p) => p.id === id) || (one ? list.find((p) => !regimesOf(p).size) : null) || list.find((p) => p.origin === 'SYSTEM') || list[0];
       if (!found) { st.header = null; st.form = null; renderAll(); return; }
       await loadPreset(found.id);
     }
@@ -142,7 +141,7 @@
       const sel = h('select', null, sys.length ? h('optgroup', { label: 'Système' }, mk(sys)) : null, mine.length ? h('optgroup', { label: 'Mes presets' }, mk(mine)) : null);
       sel.value = st.header ? String(st.header.id) : '';
       sel.addEventListener('change', () => switchPreset(sel.value));
-      return ui.field(rg ? 'Preset ' + (rg === 'UP' ? 'Up (Bull)' : 'Down (Bear)') : 'Preset', sel, st.header && st.header.referenceProvider ? 'Provider de référence : ' + st.header.referenceProvider : null);
+      return ui.field(one ? 'Preset unique (Bull et Bear)' : rg ? 'Preset ' + (rg === 'UP' ? 'Up (Bull)' : 'Down (Bear)') : 'Preset', sel, st.header && st.header.referenceProvider ? 'Provider de référence : ' + st.header.referenceProvider : null);
     }
     function renderSelectors() {
       if (opts.ctx) { TIO.mount(selBox, [presetSelect()]); return; }   // actif / provider / régime : écran englobant
@@ -175,7 +174,10 @@
       const note = system && !hd.editable ? h('div', { class: 'banner' }, 'Preset système : duplique-le pour le modifier. Tu peux le simuler tel quel.')
         : system ? h('div', { class: 'banner banner--warn' }, 'Preset système (administrateur) : toute modification se propage à toutes les Affectations qui l’utilisent.') : null;
       const usage = (hd.usedBy || []).length ? h('div', { class: 'small muted' }, 'Installé dans ton Affectation : ' + hd.usedBy.map((u) => u.role.replace('RAINBOW_', 'Rainbow ').replace('TREND', 'Trend') + (u.enabled ? ' (moteur actif)' : '')).join(', ')) : null;
-      TIO.mount(presetBox, h('div', { class: 'row xactions' }), note, usage, st.form.el);
+      const tagged = one && regimesOf(hd).size
+        ? h('div', { class: 'banner' }, 'Preset rattaché à un seul régime : simulable ici sur les deux. Pour le jouer en live en unique, passe son régime sur « Unique »' + (hd.editable ? '.' : ' (après duplication).'))
+        : null;
+      TIO.mount(presetBox, h('div', { class: 'row xactions' }), note, tagged, usage, st.form.el);
       renderActions();
     }
     function renderAll() { renderSelectors(); renderPreset(); TIO.mount(rangeBox, X.rangeControl(st.range, () => { if (opts.ctx) opts.ctx.saveRange(); sim.touch(); })); sim.touch(); }
@@ -184,7 +186,6 @@
     function discard() { st.form.set(st.baseline); st.form.setErrors({}); st.form.setReadOnly(!st.header.editable); refresh(); }
     async function save() {
       const vals = st.form.get(), hd = st.header;
-      if (cfg.kind === 'rainbow' && !vals.regime) { st.form.setErrors({ regime: 'Choisis le régime (UP ou DOWN) auquel ce preset est rattaché.' }); return; }
       const settingsChanged = settingsOf(vals) !== settingsOf(st.baseline);
       const lines = [];
       if (settingsChanged && hd.origin === 'SYSTEM') {
@@ -257,7 +258,7 @@
     // ---- assemblage : graphique à gauche, réglages du preset à droite (largeur réglable), empilés sur écran étroit
     const HIDE_KEY = 'tio.expert.sidehidden';
     if (root) root.classList.add('tio-main--wide');
-    const sideCard = ui.card('Preset ' + cfg.title + (rg ? (rg === 'UP' ? ' · Bull' : ' · Bear') : ''), ...(opts.noSim ? [selBox] : []), presetBox);
+    const sideCard = ui.card('Preset ' + cfg.title + (rg ? (one ? ' · Bull + Bear' : rg === 'UP' ? ' · Bull' : ' · Bear') : ''), ...(opts.noSim ? [selBox] : []), presetBox);
     // « Les 2 » : le défilement est porté par la colonne englobante, pas par chaque carte (sinon ascenseurs imbriqués)
     if (!opts.noSim) sideCard.classList.add('xwork-side');
     const work = h('div', { class: opts.noSim ? 'stack' : 'xwork' });
@@ -310,20 +311,22 @@
     return work;
   };
 
-  /** Écran Rainbow par régime : sélection commune (actif, provider, régime simulé UP / DOWN / Les 2) puis, par régime, preset + formulaire + simulation.
-   *  « Les 2 » : deux colonnes (Up / Down), chacune avec son menu de preset. Paramètre d'URL « regime ». */
+  /** Écran Rainbow par régime : sélection commune (actif, provider, régime simulé UP / DOWN / 1 Rainbow / 2 Rainbows) puis, par régime, preset + formulaire + simulation.
+   *  « 1 Rainbow » : un preset joué en UP et en DOWN (simulation AFFECTATION). « 2 Rainbows » : deux colonnes (Up / Down), chacune avec son menu de preset. Paramètre d'URL « regime ». */
   X.regimeScreen = function (cfg, root) {
-    const VIEWS = { up: ['UP'], down: ['DOWN'], both: ['UP', 'DOWN'] };
+    const VIEWS = { up: ['UP'], down: ['DOWN'], one: ['ONE'], both: ['UP', 'DOWN'] };
     const ctx = { assets: [], asset: null, provider: X.param('provider') || '', view: VIEWS[X.param('regime')] ? X.param('regime') : 'up', trendId: Number(X.param('trend')) || null, trends: [], affTrend: null };
     let insts = [];
     const RANGE_KEY = 'tio.expert.range.rainbow';
     const rangeHeader = (r) => ({ mode: r.mode, from: r.mode === 'custom' ? r.from : null, to: r.mode === 'custom' ? r.to : null });
-    const paired = (settings) => insts.map((i, n) => ({ inst: i, snap: settings ? settings[n] : null }));
+    const sameShape = (settings) => !settings || settings.length === insts.length;
+    const paired = (settings) => insts.map((i, n) => ({ inst: i, snap: settings && sameShape(settings) ? settings[n] : null }));
     ctx.reference = X.reference({
-      header: () => ({ asset: ctx.asset, provider: ctx.provider || '', view: ctx.view, range: rangeHeader(ctx.range) }),
+      header: () => ({ asset: ctx.asset, provider: ctx.provider || '', view: ctx.view === 'one' ? 'both' : ctx.view, range: rangeHeader(ctx.range) }),
       trend: () => ctx.trendInfo,
       snapshot: () => { const all = insts.map((i) => i.snapshot()); return all.length && all.every(Boolean) ? all : null; },
       restore: async (settings, trend) => {
+        if (!sameShape(settings)) TIO.toast('Référence en ' + settings.length + ' Rainbow(s) : choisis ce mode pour restaurer ses réglages', true);
         for (const p of paired(settings)) if (p.snap) await p.inst.restore(p.snap);
         if (!trend) return;
         if (!ctx.trendInfo || ctx.trendInfo.id !== trend.id) {
@@ -332,7 +335,8 @@
         }
         if (ctx.trendInfo && JSON.stringify(ctx.trendInfo.settings) !== JSON.stringify(trend.settings)) TIO.toast('Preset Trend modifié depuis la référence : ses réglages ne sont pas restaurés');
       },
-      mark: (settings) => paired(settings).flatMap((p) => p.inst.mark(p.snap).map((d) => (insts.length > 1 ? Object.assign(d, { label: (p.snap.regime === 'UP' ? 'Bull · ' : 'Bear · ') + d.label }) : d))),
+      mark: (settings) => (sameShape(settings) ? [] : [{ label: 'Nombre de Rainbows', ref: settings.length, cur: insts.length }]).concat(
+        paired(settings).flatMap((p) => p.inst.mark(p.snap).map((d) => (insts.length > 1 ? Object.assign(d, { label: (p.snap.regime === 'UP' ? 'Bull · ' : 'Bear · ') + d.label }) : d)))),
     });
     const touchAll = () => insts.forEach((i) => i.touch && i.touch());
     async function loadTrends() {
@@ -377,19 +381,19 @@
         }),
         X.selectField('Provider', X.providerOptions(assetInfo()), ctx.provider, (v) => { ctx.provider = v; X.setParam('provider', v); insts.forEach((i) => i.setProvider(v)); }, 'Source des bougies de la simulation', (v) => X.foreignWarning(assetInfo(), v)),
         trendSelect(),
-        X.selectField('Régime simulé', [{ value: 'up', label: 'UP (Bull)' }, { value: 'down', label: 'DOWN (Bear)' }, { value: 'both', label: 'Les 2 (Bull et Bear)' }], ctx.view, async (v) => {
+        X.selectField('Régime simulé', [{ value: 'up', label: 'UP (Bull)' }, { value: 'down', label: 'DOWN (Bear)' }, { value: 'one', label: '1 Rainbow (Bull et Bear)' }, { value: 'both', label: '2 Rainbows (Bull et Bear)' }], ctx.view, async (v) => {
           if (!(await confirmDiscard())) { paintSel(); return; }
           ctx.view = v; X.setParam('regime', v); render();
-        }, 'Le preset ne joue que sur ce régime du Trend de ton Affectation'));
+        }, 'UP / DOWN : le preset ne joue que sur ce régime du Trend. 1 ou 2 Rainbows : les deux régimes, options de switch comprises'));
     }
     function render() {
       X.guard.dirty = () => false;
-      if (ctx.view !== 'both') {
+      if (ctx.view === 'up' || ctx.view === 'down') {
         insts = VIEWS[ctx.view].map((r) => X.presetScreen(cfg, null, { regime: r, embedded: true, ctx }));
         TIO.mount(body, insts);
         return;
       }
-      // Les 2 : une seule simulation (type AFFECTATION, preset Up + preset Down) et un seul graphique ; deux blocs de réglages (Up puis Down)
+      // 1 ou 2 Rainbows : une seule simulation (type AFFECTATION, preset Up + preset Down, identiques en mode unique) et un seul graphique
       const rangeBox = h('div');
       const sim = X.simPanel({
         type: 'AFFECTATION', kind: 'affectation', reference: ctx.reference,
@@ -397,15 +401,15 @@
           const refs = insts.map((i) => i.simRef());
           if (refs.some((r) => !r)) return null;
           const rp = X.rangeParams(ctx.range);
-          const bodyReq = { type: 'AFFECTATION', assetSymbol: ctx.asset, provider: ctx.provider || null, from: rp.from, to: rp.to, rainbowUp: refs[0], rainbowDown: refs[1] };
+          const bodyReq = { type: 'AFFECTATION', assetSymbol: ctx.asset, provider: ctx.provider || null, from: rp.from, to: rp.to, rainbowUp: refs[0], rainbowDown: refs[refs.length - 1] };
           if (ctx.trendId) bodyReq.trend = { id: ctx.trendId };
           return { body: bodyReq, key: JSON.stringify(bodyReq) };
         },
       });
-      insts = VIEWS.both.map((r) => X.presetScreen(cfg, null, { regime: r, embedded: true, ctx, noSim: true, onChange: () => sim.touch(), mirrorButton: () => sim.mirrorButton() }));
+      insts = VIEWS[ctx.view].map((r) => X.presetScreen(cfg, null, { regime: r, embedded: true, ctx, noSim: true, onChange: () => sim.touch(), mirrorButton: () => sim.mirrorButton() }));
       TIO.mount(rangeBox, X.rangeControl(ctx.range, () => { ctx.saveRange(); sim.touch(); }));
       const side = h('div', { class: 'xwork-side stack' }, insts);
-      const left = h('div', { class: 'xwork-left' }, ui.card('Simulation Bull + Bear', rangeBox, sim.el));
+      const left = h('div', { class: 'xwork-left' }, ui.card(ctx.view === 'one' ? 'Simulation 1 Rainbow' : 'Simulation Bull + Bear', rangeBox, sim.el));
       const work = h('div', { class: 'xwork xwork--mix' });
       const split = sideSplitter(work, side);
       TIO.mount(work, left, side, split);
@@ -425,7 +429,8 @@
         if (pinned && pinned.header.asset === ctx.asset) {
           const hd = pinned.header;
           if (!X.param('provider')) { ctx.provider = hd.provider; X.setParam('provider', hd.provider); }
-          if (!X.param('regime') && VIEWS[hd.view]) { ctx.view = hd.view; X.setParam('regime', hd.view); }
+          const view = hd.view === 'both' && pinned.settings.length === 1 ? 'one' : hd.view;
+          if (!X.param('regime') && VIEWS[view]) { ctx.view = view; X.setParam('regime', view); }
           if (!X.param('trend') && hd.trendId) { ctx.trendId = hd.trendId; X.setParam('trend', hd.trendId); }
         }
         if (!X.hasProvider(assetInfo(), ctx.provider)) ctx.provider = '';

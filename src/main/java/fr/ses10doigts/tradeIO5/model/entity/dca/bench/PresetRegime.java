@@ -3,11 +3,14 @@ package fr.ses10doigts.tradeIO5.model.entity.dca.bench;
 /**
  * Tag d'un preset Rainbow : le régime de Trend auquel il est rattaché ({@link #UP} = Bull, {@link #DOWN} = Bear). Les menus UP / DOWN des
  * Affectations et du simulateur ne proposent que les presets du bon tag ; un preset sans tag ({@code null}, antérieur au tag) reste
- * accepté partout jusqu'à sa prochaine modification.
+ * (« Unique » à l'écran) est accepté partout : un même preset peut alors occuper UP et DOWN.
  */
 public enum PresetRegime {
     UP,
     DOWN;
+
+    /** Valeur de requête qui retire le tag (preset unique) ; jamais persistée. */
+    public static final String UNTAG = "BOTH";
 
     /** Refuse un preset taggé de l'autre régime que l'emplacement visé ; sans tag = accepté. */
     public static void requireSlot(RainbowPreset preset, PresetRegime slot, String field) {

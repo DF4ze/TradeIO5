@@ -8,7 +8,7 @@
 
   TIO.start(function (root) {
     if (TIO.demo) { TIO.mount(root, ui.pageHeader('Espace Expert'), ui.empty('Pas de démo', "L'Espace Expert n'a pas de mode démo.")); return; }
-    const st = { assets: [], asset: null, provider: X.param('provider') || '', trends: [], rainbows: [], affs: [], name: '', saved: null, sel: { trend: null, up: null, down: null }, range: { mode: '24m', from: null, to: null } };
+    const st = { assets: [], asset: null, provider: X.param('provider') || '', trends: [], rainbows: [], affs: [], name: '', saved: null, sel: { trend: null, up: null, down: null }, range: { mode: '24m', from: null, to: null }, one: false };
     const selBox = h('div', { class: 'xgrid' }), affBox = h('div', { class: 'stack' }), rangeBox = h('div');
     const sameSel = () => !!st.saved && st.sel.trend === (st.saved.trend ? st.saved.trend.id : null) && st.sel.up === (st.saved.rainbowUp ? st.saved.rainbowUp.id : null) && st.sel.down === (st.saved.rainbowDown ? st.saved.rainbowDown.id : null);
     const isSystem = () => !!(st.saved && st.saved.system);
@@ -33,6 +33,8 @@
       onDone: () => X.memory.set('AFFECTATION', st.asset, '', { provider: st.provider, range: st.range }),
     });
 
+    const isOne = () => !!st.sel.up && st.sel.up === st.sel.down;
+
     function refresh() { renderAffectation(); sim.setEnabled(!!complete()); sim.touch(); }
 
     async function loadAsset() {
@@ -45,6 +47,7 @@
       st.trends = trends; st.rainbows = rainbows; st.saved = aff || { trend: null, rainbowUp: null, rainbowDown: null, enabled: false, complete: false, providerGaps: [] };
       st.name = st.saved.name || '';
       st.sel = { trend: st.saved.trend ? st.saved.trend.id : null, up: st.saved.rainbowUp ? st.saved.rainbowUp.id : null, down: st.saved.rainbowDown ? st.saved.rainbowDown.id : null };
+      st.one = isOne();
       const mem = X.memory.get('AFFECTATION', st.asset, '');
       if (mem) { st.range = mem.range || st.range; if (!X.param('provider') && mem.provider !== undefined) st.provider = mem.provider; sim.setLabel('Relancer'); } else sim.setLabel('Simuler');
       renderSelectors(); TIO.mount(rangeBox, X.rangeControl(st.range, () => sim.touch())); refresh();
@@ -60,16 +63,37 @@
         X.selectField('Provider', X.providerOptions(assetInfo()), st.provider, (v) => { st.provider = v; X.setParam('provider', v); sim.touch(); }, 'Source des bougies de la simulation', (v) => X.foreignWarning(assetInfo(), v)));
     }
     /** Rainbow : seuls les presets du bon régime (UP / DOWN, ou non tagués) ; Affectation Système : presets système seulement. */
-    const eligible = (list, key) => list.filter((p) => (key === 'trend' || !p.regime || p.regime === (key === 'up' ? 'UP' : 'DOWN')) && (!sysAdmin() || p.origin === 'SYSTEM'));
+    const eligible = (list, key) => list.filter((p) => (key === 'trend' || !p.regime || (key !== 'one' && p.regime === (key === 'up' ? 'UP' : 'DOWN'))) && (!sysAdmin() || p.origin === 'SYSTEM'));
     function presetField(label, all, key) {
       const list = eligible(all, key);
       const mk = (ps) => ps.map((p) => h('option', { value: String(p.id) }, p.name));
       const sys = list.filter((p) => p.origin === 'SYSTEM'), mine = list.filter((p) => p.origin !== 'SYSTEM');
       const sel = h('select', null, h('option', { value: '' }, '— à choisir —'), sys.length ? h('optgroup', { label: 'Système' }, mk(sys)) : null, mine.length ? h('optgroup', { label: 'Mes presets' }, mk(mine)) : null);
-      sel.value = st.sel[key] ? String(st.sel[key]) : '';
+      const cur = key === 'one' ? (isOne() ? st.sel.up : null) : st.sel[key];
+      sel.value = cur ? String(cur) : '';
       sel.disabled = isSystem() && !sysAdmin();
-      sel.addEventListener('change', () => { st.sel[key] = sel.value ? Number(sel.value) : null; refresh(); });
+      sel.addEventListener('change', () => {
+        const id = sel.value ? Number(sel.value) : null;
+        if (key === 'one') { st.sel.up = id; st.sel.down = id; } else st.sel[key] = id;
+        refresh();
+      });
       return ui.field(label, sel);
+    }
+    /** 1 Rainbow = le même preset (non tagué) en UP et en DOWN ; 2 Rainbows = un preset par régime. */
+    function countField() {
+      const sel = h('select', null, h('option', { value: '1' }, '1 Rainbow (Bull et Bear)'), h('option', { value: '2' }, '2 Rainbows (Bull / Bear)'));
+      sel.value = st.one ? '1' : '2';
+      sel.disabled = isSystem() && !sysAdmin();
+      sel.addEventListener('change', () => {
+        st.one = sel.value === '1';
+        const savedUp = st.saved.rainbowUp ? st.saved.rainbowUp.id : null, savedDown = st.saved.rainbowDown ? st.saved.rainbowDown.id : null;
+        if (st.one) {
+          const shared = eligible(st.rainbows, 'one').find((p) => p.id === st.sel.up || p.id === st.sel.down);
+          st.sel.up = st.sel.down = shared ? shared.id : null;
+        } else { st.sel.up = st.sel.up || savedUp; st.sel.down = st.sel.down || savedDown; }
+        refresh();
+      });
+      return ui.field('Nombre de Rainbows', sel);
     }
     function renderAffectation() {
       const s = st.saved;
@@ -87,8 +111,11 @@
         h('a', { class: 'small', href: TIO.href('/app/assets') }, 'Rattacher à l’actif (Actifs gérés)'),
         h('a', { class: 'small', href: '/app/assets/' + encodeURIComponent(st.asset) }, 'Fiche de l’actif'));
       TIO.mount(affBox, ui.field('Affectation', affSel), ui.field('Nom', nameInput), engine,
-        h('div', { class: 'xgrid' }, presetField('Trend', st.trends, 'trend'), presetField('Rainbow UP (Bull)', st.rainbows, 'up'), presetField('Rainbow DOWN (Bear)', st.rainbows, 'down')),
-        complete() ? null : h('div', { class: 'banner banner--warn' }, 'Affectation incomplète : choisis un preset Trend, un Rainbow UP et un Rainbow DOWN (le même preset peut occuper UP et DOWN).'),
+        h('div', { class: 'xgrid' }, presetField('Trend', st.trends, 'trend'), countField(),
+          st.one ? presetField('Rainbow (Bull et Bear)', st.rainbows, 'one')
+            : [presetField('Rainbow UP (Bull)', st.rainbows, 'up'), presetField('Rainbow DOWN (Bear)', st.rainbows, 'down')]),
+        st.one && !eligible(st.rainbows, 'one').length ? h('div', { class: 'banner' }, 'Aucun preset unique : dans l’onglet Rainbow, mets le régime d’un preset sur « Unique (Up et Down) ».') : null,
+        complete() ? null : h('div', { class: 'banner banner--warn' }, 'Affectation incomplète : choisis un preset Trend et le ou les presets Rainbow.'),
         gaps.length ? h('div', { class: 'banner' }, h('div', null, 'Écart de provider (information) :'), h('ul', null, gaps)) : null,
         sysAdmin() ? h('div', { class: 'banner banner--warn' }, 'Affectation Système (commune à tous) : tu peux changer ses presets (presets système uniquement) ; son nom reste fixe. Un changement réinitialise le moteur de chaque utilisateur concerné.') : null,
         isSystem() && !sysAdmin() ? h('div', { class: 'banner' }, 'Affectation Système : commune à tous, lecture seule ici (nom compris). ',
@@ -108,6 +135,7 @@
         st.affId = null;
         st.saved = { id: null, name: '', system: false, enabled: false, complete: false, trend: null, rainbowUp: null, rainbowDown: null, providerGaps: [] };
         st.name = ''; st.sel = { trend: base && base.trend ? base.trend.id : null, up: base && base.rainbowUp ? base.rainbowUp.id : null, down: base && base.rainbowDown ? base.rainbowDown.id : null };
+        st.one = isOne();
         refresh(); return;
       }
       st.affId = Number(v);
