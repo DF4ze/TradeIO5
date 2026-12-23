@@ -31,8 +31,8 @@ import java.util.function.IntFunction;
  * Option <b>2 SMA</b> ({@code dualSma}) : un jeu de réglages SMA complet par régime. Les champs SMA de base sont le jeu
  * Bear, {@code bull} le jeu Bull ; le jeu actif d'une bougie est celui du régime Trend <b>confirmé de la veille</b> (Bear
  * tant qu'aucun régime). Sans autre option, le jeu qui
- * prend la main peut contredire aussitôt. Avec {@code agreeSma}, le jeu actif ne compte plus : l'une ou l'autre SMA fait
- * basculer tant que l'autre n'est pas franchie à l'opposé.
+ * prend la main peut contredire aussitôt. Avec {@code agreeSma}, le jeu actif décide toujours, mais son franchissement
+ * est ignoré si l'autre SMA est franchie à l'opposé le même jour.
  */
 public final class TrendMixCalculator {
 
@@ -211,7 +211,6 @@ public final class TrendMixCalculator {
         TrendConfirmation.Tracker finalTracker = new TrendConfirmation.Tracker(n);
         boolean[] bullActive = new boolean[n];
         boolean useBull = false;                  // jeu Bull actif (régime confirmé de la veille)
-        SmaRun bearRun = new SmaRun(), bullRun = new SmaRun();   // option « d'accord »
 
         int raw = 0, applied = 0, diff = 0;       // machine régression (pine f_regime)
         int prevSma = 0;                          // signal SMA confirmé à la bougie précédente
@@ -245,19 +244,19 @@ public final class TrendMixCalculator {
             SmaSet set = useBull ? p.bull() : bearSet;
             Bands bands = useBull ? bull : base;
             bullActive[i] = useBull;
-            TrendRegime hit;
-            int needBull = set.confirmSmaBull(), needBear = set.confirmSmaBear();
-            if (p.agreeSma() == null) {
-                hit = smaHit(candles.get(i), bands.sma()[i], bands.atr()[i], set);
-            } else {
-                bearRun.add(smaHit(candles.get(i), base.sma()[i], base.atr()[i], bearSet));
-                bullRun.add(smaHit(candles.get(i), bull.sma()[i], bull.atr()[i], p.bull()));
-                hit = agreed(bearRun, bearSet, bullRun, p.bull());
-                needBull = 1;                     // les jours sont déjà comptés SMA par SMA
-                needBear = 1;
+            TrendRegime hit = smaHit(candles.get(i), bands.sma()[i], bands.atr()[i], set);
+            if (p.agreeSma() != null && hit != TrendRegime.RANGE) {
+                // L'autre SMA ne déclenche rien : elle bloque seulement si elle dit l'inverse ce jour-là.
+                Bands otherBands = useBull ? base : bull;
+                TrendRegime other = smaHit(candles.get(i), otherBands.sma()[i], otherBands.atr()[i],
+                        useBull ? bearSet : p.bull());
+                if (other != TrendRegime.RANGE && other != hit) {
+                    hit = TrendRegime.RANGE;
+                }
             }
             TrendRegime smaRaw = rawSmaTracker.step(i, hit, 1, 1, RangeMapping.KEEP_PREVIOUS);
-            int maReg = dir(smaTracker.step(i, hit, needBull, needBear, RangeMapping.KEEP_PREVIOUS));
+            int maReg = dir(smaTracker.step(i, hit, set.confirmSmaBull(), set.confirmSmaBear(),
+                    RangeMapping.KEEP_PREVIOUS));
 
             if (fastReg != 0) {
                 regDir = fastReg;
@@ -305,9 +304,7 @@ public final class TrendMixCalculator {
                     RangeMapping.KEEP_PREVIOUS);
             boolean nextBull = bull != null && confirmed == TrendRegime.UP;
             if (nextBull != useBull) {
-                if (p.agreeSma() == null) {
-                    smaTracker.resetStreak();    // la série en attente venait de l'autre jeu
-                }
+                smaTracker.resetStreak();        // la série en attente venait de l'autre jeu
                 useBull = nextBull;
             }
         }
@@ -321,35 +318,6 @@ public final class TrendMixCalculator {
      * Franchissement de bande d'une bougie (pine f_priceAtr) : UP / DOWN quand le prix est hors de la bande ce jour-là,
      * RANGE à l'intérieur. La confirmation exige donc N bougies consécutives hors bande.
      */
-    /** Jours consécutifs d'un même franchissement pour une SMA. */
-    private static final class SmaRun {
-        private TrendRegime hit = TrendRegime.RANGE;
-        private int days;
-
-        void add(TrendRegime today) {
-            days = today == hit ? days + 1 : 1;
-            hit = today;
-        }
-
-        boolean says(TrendRegime side, SmaSet set) {
-            return hit == side && days >= (side == TrendRegime.UP ? set.confirmSmaBull() : set.confirmSmaBear());
-        }
-    }
-
-    /**
-     * Option « d'accord » : une des SMA suffit à donner un sens (après ses jours de confirmation), sauf si l'autre est
-     * franchie dans l'autre sens ce jour-là. Sinon RANGE (le régime SMA est conservé).
-     */
-    private static TrendRegime agreed(SmaRun a, SmaSet setA, SmaRun b, SmaSet setB) {
-        for (TrendRegime side : new TrendRegime[]{TrendRegime.UP, TrendRegime.DOWN}) {
-            TrendRegime opposite = side == TrendRegime.UP ? TrendRegime.DOWN : TrendRegime.UP;
-            if ((a.says(side, setA) || b.says(side, setB)) && a.hit != opposite && b.hit != opposite) {
-                return side;
-            }
-        }
-        return TrendRegime.RANGE;
-    }
-
     private static TrendRegime smaHit(MarketData candle, double sma, double atr, SmaSet set) {
         int hit = 0;
         if (!Double.isNaN(sma) && !Double.isNaN(atr)) {

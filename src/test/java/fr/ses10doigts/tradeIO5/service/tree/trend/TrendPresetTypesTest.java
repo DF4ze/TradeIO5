@@ -184,12 +184,14 @@ class TrendPresetTypesTest {
             double low = candles.get(i).getLow().doubleValue();
             double slow = ds.sma(100)[i];
             double fast = ds.sma(50)[i];
+            double high = candles.get(i).getHigh().doubleValue();
+            double k = 1.25 * atr[i];
             if (r.regime()[i] == UP) {
-                assertTrue(close > Math.min(slow, fast) + 1.25 * atr[i], "passage Bull jour " + i);
-                assertTrue(low >= Math.max(slow, fast) - 1.25 * atr[i] || candles.get(i).getHigh().doubleValue()
-                        > Math.max(slow, fast) + 1.25 * atr[i], "veto Bear jour " + i);
+                assertTrue(close > slow + k, "le jeu Bear actif décide, jour " + i);
+                assertTrue(low >= fast - k || high > fast + k, "veto de l'autre SMA, jour " + i);
             } else {
-                assertTrue(low < Math.max(slow, fast) - 1.25 * atr[i], "passage Bear jour " + i);
+                assertTrue(low < fast - k, "le jeu Bull actif décide, jour " + i);
+                assertTrue(close <= slow + k || low < slow - k, "veto de l'autre SMA, jour " + i);
             }
         }
     }

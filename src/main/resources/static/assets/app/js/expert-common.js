@@ -118,7 +118,7 @@
     B('confirmSmaBull', 'Signal SMA : jours pour passer Bull (Bull)', 'j', '1 = immédiat.'),
     B('confirmSmaBear', 'Signal SMA : jours pour passer Bear (Bull)', 'j', '1 = immédiat.'),
   ];
-  X.TREND_TYPE_FIELDS.push(Object.assign(T('agreeSma', 'Bascule seulement si les 2 SMA sont d’accord', '', 'L’une ou l’autre SMA déclenche la bascule, sauf si l’autre dit l’inverse ce jour-là (neutre = pas d’opposition). Le choix du jeu actif n’a alors plus d’effet.', 'bool'), { def: false, showIf: usesDual }));
+  X.TREND_TYPE_FIELDS.push(Object.assign(T('agreeSma', 'Bascule seulement si les 2 SMA sont d’accord', '', 'La SMA du régime en cours décide ; sa bascule est bloquée si l’autre SMA dit l’inverse ce jour-là (neutre = pas d’opposition).', 'bool'), { def: false, showIf: usesDual }));
   X.TREND_CONFIRM_FIELDS = [
     Object.assign(T('confirmSmaBull', 'Signal SMA : jours hors bande pour passer Bull', 'j', "Le prix doit rester au-dessus de la bande haute pendant ce nombre de clôtures consécutives, sinon pas de bascule. Appliqué avant la composition avec la régression. 1 = immédiat."), { showIf: usesSma }),
     Object.assign(T('confirmSmaBear', 'Signal SMA : jours hors bande pour passer Bear', 'j', "Idem sous la bande basse (mèche basse si « Mèches baissières »). Un retour dans la bande annule. 1 = immédiat."), { showIf: usesSma }),
