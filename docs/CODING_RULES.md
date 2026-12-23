@@ -1,7 +1,7 @@
 ---
 statut: courant
-modifié_le: 2026-12-04
-empreinte: 43fb9b8306
+modifié_le: 2026-12-23
+empreinte: 7ef49e0f03
 ---
 # Coding rules
 
@@ -39,6 +39,15 @@ Règles de développement pour ce projet, à respecter par tout contributeur (hu
 - Conception : poser les briques avant de demander un choix fermé ; si un point de design est ouvert, demander à Clem avant de rédiger un prompt.
 
 <!-- Ajouter ici les futures règles, au fil des décisions prises avec Clem. -->
+
+## Écrire un test (garder la suite rapide)
+
+- **Sans Spring par défaut** (JUnit + mocks) ; contexte Spring seulement si le câblage, la JPA ou la sécurité est ce qu'on teste.
+- **Contexte Spring** : mis en cache entre classes de configuration identique. Reprendre une configuration existante (`@Import`, propriétés, `@MockitoBean`) plutôt qu'en créer une variante ; éviter `@DirtiesContext`.
+- **4 JVM en parallèle** : aucun fichier partagé en écriture (`@TempDir`), aucun port fixe, aucune base ou service externe (H2 mémoire).
+- **Test lourd** (> ~10 s par classe) : `@Tag("slow")` sur la classe.
+- **Asynchrone** : attendre un état avec un délai borné, jamais un `sleep` fixe comme synchronisation ; ne pas asserter un état transitoire qu'un autre thread peut déjà avoir dépassé.
+- **Logs** : aucune trace par bougie/itération dans une boucle de calcul.
 
 ## Git
 

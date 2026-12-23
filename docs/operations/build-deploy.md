@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-11-25
-modifié_le: 2026-12-17
-empreinte: 77a2831f7a
+modifié_le: 2026-12-23
+empreinte: f2b183abdf
 ---
 # Gateway d'abord : build, tests, recette, déploiement, VPS
 
@@ -51,7 +51,7 @@ Un step `remote` échoue si exit ≠ 0 et a un timeout (`timeoutSec`, défaut 30
 
 `deploy:*` : uniquement sur « go » explicite de Clem ([`../decisions/recette.md`](../decisions/recette.md)). Détail recette/déploiement/rollback : [`recette.md`](recette.md).
 
-Tests lourds (calcul > ~10 s par classe) : `@Tag("slow")`. Ils tournent partout par défaut (`test`, `test-class`, `build`) ; tout nouveau test lourd doit porter le tag.
+Les tests `@Tag("slow")` tournent partout sauf dans `test-fast`. Règles d'écriture des tests : [`../CODING_RULES.md`](../CODING_RULES.md).
 
 ## Compiler plus vite
 Le MCP JetBrains (`build_project`, JVM chaud) vérifie la compilation en quelques secondes ; Maven reste pour tests ciblés et package. Appli locale JetBrains : arrêter avant d'écrire une migration Flyway (voir `CLAUDE.md`).
