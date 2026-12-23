@@ -11,6 +11,7 @@ import fr.ses10doigts.tradeIO5.service.optimizer.ExposurePolicyStudy.ConstantPic
 import fr.ses10doigts.tradeIO5.service.optimizer.ExposurePolicyStudy.PolicyPick;
 import fr.ses10doigts.tradeIO5.service.optimizer.SensitivityEvaluator.Line;
 import fr.ses10doigts.tradeIO5.service.optimizer.TuneBlocks.Block;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -30,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Étape C2 : bornes hautes = base ⇒ constante exacte ; bloc de test jamais dans le réglage ; plafond appliqué aux blocs de réglage seulement ;
  * ×1 = chiffres de C1 / B' ; règle de verdict ; reproductibilité.
  */
+@Tag("slow")
 class ExposurePolicyTest {
 
     private static final LocalDate END = PresetOptimizerTestSupport.END;

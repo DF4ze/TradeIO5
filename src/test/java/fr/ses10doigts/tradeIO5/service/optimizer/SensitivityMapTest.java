@@ -5,6 +5,7 @@ import fr.ses10doigts.tradeIO5.service.dca.atr.RainbowAtrParamSet;
 import fr.ses10doigts.tradeIO5.service.dca.atr.RainbowAtrPresets;
 import fr.ses10doigts.tradeIO5.service.optimizer.SensitivityReport.ParamReport;
 import fr.ses10doigts.tradeIO5.service.optimizer.SensitivityReport.Point;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -19,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Carte de sensibilité : valeur en place = comparateur, ordre des bornes ATR, reproductibilité, grille de valeurs. */
+@Tag("slow")
 class SensitivityMapTest {
 
     private static ScorerInputs inputs;

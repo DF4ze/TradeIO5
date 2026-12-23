@@ -207,7 +207,6 @@ public final class SizingCore {
                 applyToExposure(modulation, RainbowLiveAction.SELL, qty * close);
             } else if (modulated != null) {
                 reason = LiveBlockReason.BAND_LIMIT;
-                log.debug("Bench Rainbow live : vente de {} ramenée à 0 par la modulation (bande ou plafond)", assetSymbol);
             }
         } else if (demand.buyAmount() > EPSILON) {
             if (buyAmount > EPSILON) {
@@ -219,12 +218,9 @@ public final class SizingCore {
                 } else {
                     action = RainbowLiveAction.BLOCKED;
                     reason = LiveBlockReason.INSUFFICIENT_CASH;
-                    log.debug("Bench Rainbow live : achat {} USD de {} bloqué, cash restant {} USD", buyAmount, assetSymbol,
-                            ledger.remaining());
                 }
             } else if (modulated != null) {
                 reason = LiveBlockReason.BAND_LIMIT;
-                log.debug("Bench Rainbow live : achat de {} ramené à 0 par la modulation (bande ou plafond)", assetSymbol);
             }
         }
         Map<String, Object> journal = null;

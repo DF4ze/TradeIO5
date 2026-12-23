@@ -7,6 +7,7 @@ import fr.ses10doigts.tradeIO5.service.optimizer.TransferStudy.BlockDelta;
 import fr.ses10doigts.tradeIO5.service.optimizer.TransferStudy.PairResult;
 import fr.ses10doigts.tradeIO5.service.optimizer.TransferStudy.Source;
 import fr.ses10doigts.tradeIO5.service.optimizer.TransferStudy.Target;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -32,6 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Étape D1a : étiquette source posée et propagée, bougies bench jamais lues par le live, paire dans l'échantillon exclue du verdict,
  * actif court = provisoire sans blocage, règle 3 sans donnée de test, reproductibilité (série contre pool).
  */
+@Tag("slow")
 class TransferStudyTest {
 
     private static final Path BENCH = Path.of(BenchCandleStore.DEFAULT_DIR);

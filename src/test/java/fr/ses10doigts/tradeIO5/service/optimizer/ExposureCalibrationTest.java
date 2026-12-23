@@ -11,6 +11,7 @@ import fr.ses10doigts.tradeIO5.service.optimizer.ExposurePolicyStudy.ConstantPic
 import fr.ses10doigts.tradeIO5.service.optimizer.FrontierReport.AssetFrontier;
 import fr.ses10doigts.tradeIO5.service.optimizer.FrontierReport.ProfileLevel;
 import fr.ses10doigts.tradeIO5.service.optimizer.SensitivityEvaluator.Parity;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -33,6 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Étape C3 : aucune donnée postérieure à T dans le calage, niveau sans marge = interpolation de C1 sur les 4 blocs, k = 1 = plafond brut,
  * fenêtres glissantes complètes, reproductibilité. Config réduite (6 niveaux, pas de 120 jours, 6 dates T) : même code que le run réel.
  */
+@Tag("slow")
 class ExposureCalibrationTest {
 
     private static final LocalDate END = PresetOptimizerTestSupport.END;

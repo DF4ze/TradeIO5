@@ -16,6 +16,7 @@ import fr.ses10doigts.tradeIO5.service.optimizer.PolicyCalibrationReport.Verdict
 import fr.ses10doigts.tradeIO5.service.optimizer.PolicyVerdict.FoldScore;
 import fr.ses10doigts.tradeIO5.service.optimizer.ScoreReport.WindowReport;
 import fr.ses10doigts.tradeIO5.service.tree.trend.TrendMixCalculator;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -35,6 +36,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Étape 4 : référence commune du gain, plis walk-forward, règle de décision, candidats invalides. Données : CSV D1 du repo. */
+@Tag("slow")
 class PolicyCalibrationTest {
 
     private static final LocalDate END = LocalDate.parse("2026-09-01");

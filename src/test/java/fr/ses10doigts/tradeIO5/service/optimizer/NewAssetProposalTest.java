@@ -14,6 +14,7 @@ import fr.ses10doigts.tradeIO5.service.market.DomainClock;
 import fr.ses10doigts.tradeIO5.service.market.dataset.DailyDataset;
 import fr.ses10doigts.tradeIO5.service.modulation.ModulationDefaults;
 import fr.ses10doigts.tradeIO5.service.optimizer.ExposureCalibrationStudy.Level;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -41,6 +42,7 @@ import static org.mockito.Mockito.when;
  * D1b, lot 1 : chaîne complète sur un actif de test (BTC rejoué comme « nouvel actif »), historique court = « provisoire » sans blocage,
  * source indisponible = proposition dégradée sans exception, étiquette source propagée, rien d'appliqué, déclenchement asynchrone.
  */
+@Tag("slow")
 class NewAssetProposalTest {
 
     private static final NewAssetConfig CFG = NewAssetConfig.defaults();

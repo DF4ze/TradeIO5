@@ -11,6 +11,7 @@ import fr.ses10doigts.tradeIO5.service.optimizer.RecentTuneReport.Forward;
 import fr.ses10doigts.tradeIO5.service.optimizer.RecentTuneReport.TPoint;
 import fr.ses10doigts.tradeIO5.service.optimizer.SensitivityEvaluator.Line;
 import fr.ses10doigts.tradeIO5.service.optimizer.SensitivityEvaluator.Reading;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -32,6 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Étape D0 : dates T, aucune donnée postérieure à T, ordre des bornes ATR, preset inchangé = comparateur, garde-fou, perturbations, verdict, reproductibilité. */
+@Tag("slow")
 class RecentTuneTest {
 
     private static final LocalDate END = PresetOptimizerTestSupport.END;

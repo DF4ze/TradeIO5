@@ -14,6 +14,7 @@ import fr.ses10doigts.tradeIO5.service.optimizer.ExposureProductionStudy.FSearch
 import fr.ses10doigts.tradeIO5.service.optimizer.ExposureProductionStudy.Rig;
 import fr.ses10doigts.tradeIO5.service.optimizer.SensitivityEvaluator.Line;
 import fr.ses10doigts.tradeIO5.service.optimizer.TuneBlocks.Block;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -33,6 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Étape C4 : le capital de C3 redonne C3 (taux de base → niveau), la configuration A = C3, le wallet à un lien = l'évaluateur d'un actif,
  * le facteur f rend le wallet conforme, reproductibilité (série contre pool). Configuration réduite : même code que le run réel.
  */
+@Tag("slow")
 class ExposureProductionTest {
 
     private static final LocalDate END = PresetOptimizerTestSupport.END;

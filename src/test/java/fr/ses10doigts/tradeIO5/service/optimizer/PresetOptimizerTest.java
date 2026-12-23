@@ -9,6 +9,7 @@ import fr.ses10doigts.tradeIO5.service.dca.atr.RainbowAtrPresets;
 import fr.ses10doigts.tradeIO5.service.optimizer.PresetOptimizationReport.AssetReport;
 import fr.ses10doigts.tradeIO5.service.optimizer.PresetOptimizationReport.FoldResult;
 import fr.ses10doigts.tradeIO5.service.optimizer.PresetVerdict.FoldScore;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 
@@ -35,6 +36,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Étape 5 : veto d'exposition, reproductibilité, NON_OPTIMISABLE, GARDER_PRESET, règle de verdict, cadences et budget. Données : CSV D1 du repo. */
+@Tag("slow")
 class PresetOptimizerTest {
 
     private static final ExecutorService POOL = Executors.newFixedThreadPool(2);

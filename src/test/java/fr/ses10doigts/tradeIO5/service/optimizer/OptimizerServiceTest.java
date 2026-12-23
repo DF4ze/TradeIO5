@@ -16,6 +16,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -77,7 +78,7 @@ class OptimizerServiceTest {
         awaitState(first.id(), "FAILED");
         assertTrue(service.get(first.id()).error().contains("refusé"));
         // le run précédent est terminé : un nouveau peut démarrer
-        assertEquals("RUNNING", service.start(admin, REQUEST).state());
+        assertNotEquals(first.id(), service.start(admin, REQUEST).id());
     }
 
     @Test

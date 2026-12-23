@@ -37,7 +37,8 @@ Un step `remote` échoue si exit ≠ 0 et a un timeout (`timeoutSec`, défaut 30
 |---|---|---|
 | `compile:tradeio-5` | `mvn test-compile` offline | ~10 s |
 | `test-class:tradeio-5` `FooTest,Bar*Test` | tests ciblés | 15 s – 2 min |
-| `test:tradeio-5` | toute la suite (long) | minutes |
+| `test:tradeio-5` | toute la suite, 4 JVM en parallèle (`forkCount`, `pom.xml`) | ~5 min 30 |
+| `test-fast:tradeio-5` | suite sans les tests `@Tag("slow")` ; ne remplace pas `test` avant prod | ~2 min 30 |
 | `build:tradeio-5` | `clean package` avec tests | minutes |
 | `manual:tradeio-5` `<mode> [-Dopt=…]` | benchs/études (`OptimizerManualRunnerTest`) ; **demander avant les benchs coûteux** | variable |
 | `package:tradeio-5` | jar sans tests -> `target\TradeIO5-deploy.jar` | ~30 s |
@@ -49,6 +50,8 @@ Un step `remote` échoue si exit ≠ 0 et a un timeout (`timeoutSec`, défaut 30
 | `commit-push:tradeio-5` | `git add` (liste `.git/CLAUDE_FILES`) + commit (`.git/CLAUDE_MSG`) + push `master` ; purge les 2 fichiers | secondes |
 
 `deploy:*` : uniquement sur « go » explicite de Clem ([`../decisions/recette.md`](../decisions/recette.md)). Détail recette/déploiement/rollback : [`recette.md`](recette.md).
+
+Tests lourds (calcul > ~10 s par classe) : `@Tag("slow")`. Ils tournent partout par défaut (`test`, `test-class`, `build`) ; tout nouveau test lourd doit porter le tag.
 
 ## Compiler plus vite
 Le MCP JetBrains (`build_project`, JVM chaud) vérifie la compilation en quelques secondes ; Maven reste pour tests ciblés et package. Appli locale JetBrains : arrêter avant d'écrire une migration Flyway (voir `CLAUDE.md`).

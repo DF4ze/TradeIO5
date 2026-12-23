@@ -275,6 +275,7 @@
 				<configuration>
 					<argLine>-Djdk.net.URLClassPath.disableClassPathURLCheck=true</argLine>
 					<useManifestOnlyJar>false</useManifestOnlyJar>
+					<forkCount>4</forkCount>
 					<includes>
 						<include>**/*Test.java</include>
 						<include>**/*Tests.java</include>

@@ -10,6 +10,7 @@ import fr.ses10doigts.tradeIO5.service.optimizer.FrontierReport.Range;
 import fr.ses10doigts.tradeIO5.service.optimizer.FrontierReport.Summary;
 import fr.ses10doigts.tradeIO5.service.optimizer.ParityReport.BlockResult;
 import fr.ses10doigts.tradeIO5.service.optimizer.SensitivityEvaluator.Parity;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -24,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Étape C1 : ×1 = étape B' (preset et DCA égal), exposition croissante, niveau par profil depuis ModulationDefaults, reproductibilité. */
+@Tag("slow")
 class ExposureFrontierTest {
 
     private static final LocalDate END = PresetOptimizerTestSupport.END;

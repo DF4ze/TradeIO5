@@ -10,6 +10,7 @@ import fr.ses10doigts.tradeIO5.service.optimizer.TuneBlocks.Block;
 import fr.ses10doigts.tradeIO5.service.optimizer.TuneReport.Change;
 import fr.ses10doigts.tradeIO5.service.optimizer.TuneReport.Compare;
 import fr.ses10doigts.tradeIO5.service.optimizer.TuneReport.Rotation;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -29,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Étape B : blocs, plateau, garde-fou, jeu inchangé, bloc de test hors réglage, reproductibilité, verdict. */
+@Tag("slow")
 class BlockTuningTest {
 
     private static ScorerInputs inputs;

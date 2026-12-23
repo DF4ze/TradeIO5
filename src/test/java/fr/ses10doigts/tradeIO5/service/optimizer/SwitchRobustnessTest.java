@@ -16,6 +16,7 @@ import fr.ses10doigts.tradeIO5.service.optimizer.SwitchCutReport.Point;
 import fr.ses10doigts.tradeIO5.service.optimizer.SwitchRobustnessReport.AssetRobustness;
 import fr.ses10doigts.tradeIO5.service.optimizer.SwitchRobustnessReport.Rule1;
 import fr.ses10doigts.tradeIO5.service.optimizer.SwitchRobustnessReport.WalletResult;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -41,6 +42,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Étape E2 : taille de ré-entrée respectée (série synthétique), ablation d'un bloc = recalcul sans ce bloc, décalages de départ sans donnée future,
  * wallet à un lien = évaluateur d'un actif (avec coupure), reproductibilité (série contre pool), décalage 0 = E1.
  */
+@Tag("slow")
 class SwitchRobustnessTest {
 
     private static final LocalDate END = PresetOptimizerTestSupport.END;

@@ -7,6 +7,7 @@ import fr.ses10doigts.tradeIO5.service.dca.atr.binding.RainbowLiveOnboardingServ
 import fr.ses10doigts.tradeIO5.service.modulation.ModulationDefaults;
 import fr.ses10doigts.tradeIO5.service.optimizer.ExposureCalibrationStudy.Window;
 import fr.ses10doigts.tradeIO5.service.optimizer.SensitivityEvaluator.Line;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -28,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * de calage à +-1 pt et reste au plafond du profil ; mêmes chiffres à un autre capital (invariance).
  */
 @DisplayName("C5 : proposition au taux de profil rejouée (pire drawdown vs table de calage vs plafond)")
+@Tag("slow")
 class BaseRateReplayTest {
 
     private static final LocalDate END = PresetOptimizerTestSupport.END;
