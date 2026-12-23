@@ -3,8 +3,8 @@ statut: decision
 sujet: espace-expert
 cree_le: 2026-11-10
 origine: memoire-claude-migree
-modifié_le: 2026-12-21
-empreinte: bf9e54e605
+modifié_le: 2026-12-22
+empreinte: 5f40a585c8
 ---
 # espace-expert
 
@@ -45,7 +45,7 @@ Binance est proposé dans « Provider de référence » des presets (et dans le 
 - Bull -> Bear : option vente de tout le bag ; option délai sans achat en jours. Le délai bloque tous les achats et s'arrête sur un switch inverse Bear -> Bull.
 - Bear -> Bull : option rachat de X % du cash, base = cash du wallet entier. Sans wallet réel (simulation) : cash restant = plus haute valeur atteinte par le wallet (cash + actif au cours du jour) − actif du jour.
 - Part du rachat au choix : fixe (défaut) ou modulée par le score directionnel du Trend, variation max en % de la part de référence.
-- Types de preset Trend : Trend Mix, Trend Mix asymétrique (seuils ATR Bear / Bull distincts) ; confirmation Bull / Bear en clôtures consécutives, défaut 1/1.
+- Types de preset Trend : SMA uniquement, Régression uniquement, Mix des 2 ; SMA toujours asymétrique (seuils ATR Bear / Bull), plus de Mix symétrique ; confirmation Bull / Bear en clôtures consécutives, défaut 1/1. S'y ajoute une confirmation du seul signal SMA (avant composition : prix hors bande N jours consécutifs, sinon pas de bascule), défaut 1/1 ; les deux options coexistent.
 - Remplacent l'option « coupure au switch » (fraction vendue, ré-entrée en % du capital initial).
 
 Mécanisme : [`../architecture/08e-rainbow-switch.md`](../architecture/08e-rainbow-switch.md).

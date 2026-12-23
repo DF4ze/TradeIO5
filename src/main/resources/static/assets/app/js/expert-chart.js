@@ -276,7 +276,7 @@
     }
     const price = panel('price', 'Cours', 360), score = panel('score', 'Score de régression [−1 ; +1] (seuils ENTER / EXIT)', 130),
       rawT = track('rawT', 'Régime de régression · brut (avant confirmation)'), regT = track('regT', 'Régime de régression · appliqué'),
-      smaT = track('smaT', 'Régime SMA (prix vs SMA ± k × ATR)'), compT = track('compT', 'Verdict composé · brut (avant confirmation Bull / Bear)'),
+      smaRawT = track('smaRawT', 'Régime SMA · brut (prix vs SMA ± k × ATR, avant confirmation)'), smaT = track('smaT', 'Régime SMA · appliqué'), compT = track('compT', 'Verdict composé · brut (avant confirmation Bull / Bear)'),
       dirT = panel('dirT', 'Score directionnel Trend [−1 ; +1]', 110), bag = panel('bag', 'Taille du bag : quantité et réserve moon (axe droit) · valeur $ et coût de revient $ (axe gauche) : valeur au-dessus du coût = gain latent', 150),
       pnl = panel('pnl', 'PnL ($ à gauche, % du capital à droite)', 170), expo = panel('expo', 'Exposition ($ à gauche, % du capital à droite)', 160),
       wal = panel('wallet', 'Wallet stratégie vs DCA fixe (USDC)', 200), ddp = panel('dd', 'Drawdown (%) · signalement seul, aucun effet sur les ordres', 140),
@@ -541,6 +541,9 @@
         if (cols.tPending && cols.tPending[i] && cols.tCount[i] === 1 && cols.tNeed[i] > 1) {
           out.push({ time: t, position: 'aboveBar', shape: 'circle', color: C.muted, text: '? ' + STATES[cols.tPending[i]], size: 0.5 });
         }
+        if (cols.tSmaPending && cols.tSmaPending[i] && cols.tSmaCount[i] === 1 && cols.tSmaNeed[i] > 1) {
+          out.push({ time: t, position: 'aboveBar', shape: 'circle', color: C.muted, text: '? SMA ' + STATES[cols.tSmaPending[i]], size: 0.5 });
+        }
         if (!cols.buyKind) continue;
         const sw = cols.sw ? cols.sw[i] : 0;
         if (sw) {
@@ -601,7 +604,7 @@
       show(bag, hasRb, P.bag); show(pnl, hasRb, P.pnl); show(expo, hasWallet, P.expo);
       show(wal, !!walletX, P.wallet); show(ddp, !!(walletX && walletX.drawdown), P.dd); show(epi, !!walletX && epiList.length > 0, P.epi);
       show(mac, !!(walletX && walletX.macro), P.macro);
-      show(score, hasTb, P.score); show(rawT, hasTb, P.raw); show(smaT, hasTb, P.sma);
+      show(score, hasTb, P.score); show(rawT, hasTb, P.raw); show(smaRawT, hasTb, P.sma); show(smaT, hasTb, P.sma);
       show(compT, hasTb, !!P.comp); show(dirT, !!cols.tDir, dirOn());
       regT.box.hidden = !(hasTb && (P.score || P.raw));
       score.series.sub.forEach((q) => q.applyOptions({ visible: hasTb && P.sub }));
@@ -640,7 +643,8 @@
       if (c.tSma) {
         const fx = (v) => (v === null || v === undefined ? '—' : F.num(v, 2));
         rows.push(row('Régression (appliqué / brut)', STATES[cl('tReg')] + ' / ' + STATES[cl('tRaw')]), row('Score de régression', fx(cl('tScore'))),
-          row('Sous-scores 14 / 30 / 60', fx(cl('tSub0')) + ' / ' + fx(cl('tSub1')) + ' / ' + fx(cl('tSub2'))), row('SMA (état)', STATES[cl('tSmaReg')]), row('SMA', F.num(cl('tSma'), 2)),
+          row('Sous-scores 14 / 30 / 60', fx(cl('tSub0')) + ' / ' + fx(cl('tSub1')) + ' / ' + fx(cl('tSub2'))), row('SMA (appliqué / brut)', STATES[cl('tSmaReg')] + ' / ' + STATES[cl('tSmaRaw')]),
+          row('SMA en attente', cl('tSmaPending') ? STATES[cl('tSmaPending')] + ' ' + cl('tSmaCount') + '/' + cl('tSmaNeed') : '—'), row('SMA', F.num(cl('tSma'), 2)),
           row('Bande basse / haute', F.num(cl('tDn'), 2) + ' / ' + F.num(cl('tUp'), 2)),
           row('Verdict composé (brut)', STATES[cl('tComposed')] || '—'),
           row('En attente de confirmation', cl('tPending') ? STATES[cl('tPending')] + ' ' + cl('tCount') + '/' + cl('tNeed') : '—'),
@@ -830,7 +834,7 @@
         if (c.tSma) {
           ['tSma', 'tUp', 'tDn'].forEach((k) => S[k].setData(series(c[k])));
           const bars = (arr) => data.d.map((t, i) => ({ time: t, value: 1, color: arr[i] === 1 ? rgba(C.up, 0.85) : arr[i] === 2 ? rgba(C.down, 0.85) : arr[i] === 3 ? rgba(C.muted, 0.45) : 'rgba(0,0,0,0)' }));
-          regT.series.bar.setData(bars(c.tReg)); rawT.series.bar.setData(bars(c.tRaw)); smaT.series.bar.setData(bars(c.tSmaReg));
+          regT.series.bar.setData(bars(c.tReg)); rawT.series.bar.setData(bars(c.tRaw)); smaT.series.bar.setData(bars(c.tSmaReg)); smaRawT.series.bar.setData(bars(c.tSmaRaw));
           compT.series.bar.setData(bars(c.tComposed));
           dirT.series.hist.setData(data.d.map((t, i) => (c.tDir[i] === null ? { time: t } : { time: t, value: c.tDir[i], color: c.tDir[i] >= 0 ? rgba(C.up, 0.85) : rgba(C.down, 0.85) })));
           score.series.hist.setData(data.d.map((t, i) => (c.tScore[i] === null ? { time: t } : { time: t, value: c.tScore[i], color: c.tReg[i] === 1 ? rgba(C.up, 0.85) : c.tReg[i] === 2 ? rgba(C.down, 0.85) : rgba(C.muted, 0.55) })));
@@ -844,7 +848,7 @@
           scoreRange = Math.min(1, Math.max(0.2, Math.ceil(Math.max((tp.enter || 0) * 1.4, maxAbs * 1.08) * 20) / 20));
           const ttl = score.box.querySelector('.xc-title');
           if (ttl) (ttl.querySelector('.xc-ttext') || ttl).textContent = 'Score de régression · seuils ENTER ±' + F.num(tp.enter, 2) + ' (tirets), EXIT ±' + F.num(tp.exit, 2) + ' (pointillés)';
-        } else { ['tSma', 'tUp', 'tDn'].forEach((k) => S[k].setData([])); regT.series.bar.setData([]); rawT.series.bar.setData([]); smaT.series.bar.setData([]); compT.series.bar.setData([]); dirT.series.hist.setData([]); score.series.hist.setData([]); score.series.sub.forEach((q) => q.setData([])); }
+        } else { ['tSma', 'tUp', 'tDn'].forEach((k) => S[k].setData([])); regT.series.bar.setData([]); rawT.series.bar.setData([]); smaT.series.bar.setData([]); smaRawT.series.bar.setData([]); compT.series.bar.setData([]); dirT.series.hist.setData([]); score.series.hist.setData([]); score.series.sub.forEach((q) => q.setData([])); }
         if (c.tDir && !c.tSma) dirT.series.hist.setData(data.d.map((t, i) => (c.tDir[i] === null ? { time: t } : { time: t, value: c.tDir[i], color: c.tDir[i] >= 0 ? rgba(C.up, 0.85) : rgba(C.down, 0.85) })));
         S.pru.setData(c.pos ? pruSeries(c) : []);
         if (c.pos) {

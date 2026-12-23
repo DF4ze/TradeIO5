@@ -91,6 +91,45 @@ class TrendMixCalculatorTest {
     }
 
     @Test
+    void smaConfirmationFiltersABriefBandCrossing() {
+        // plat, chute d'une bougie, puis retour : hausse franche d'une seule bougie annulée avant 2 clôtures
+        double[] px = new double[205];
+        Arrays.fill(px, 100.0);
+        px[199] = 80.0;
+        px[202] = 120.0;
+        px[203] = 100.0;
+        px[204] = 100.0;
+        List<MarketData> c = candles(px);
+        TrendMixCalculator.Params p = new TrendMixCalculator.Params(14, 30, 60, 400, 0.30, 0.10, 10, 100, 5, 1.25, true,
+                false, TrendMixCalculator.Type.MIX, null, null, 1, 1, 2, 1);
+        TrendMixCalculator.Result r = TrendMixCalculator.compute(c, sma(c, 100), atr(c, 5, 2.0), p);
+        assertEquals(TrendRegime.UP, r.rawSma()[202]);
+        assertEquals(TrendRegime.UP, r.smaConfirmation().pending()[202]);
+        assertEquals(TrendRegime.DOWN, r.sma()[202]);
+        assertEquals(TrendRegime.DOWN, r.sma()[204]);
+        assertEquals(TrendRegime.UP, r.rawSma()[204]);
+    }
+
+    @Test
+    void singleSourceTypesIgnoreTheOtherSignal() {
+        double[] px = new double[200];
+        Arrays.fill(px, 100.0);
+        px[199] = 80.0;
+        List<MarketData> c = candles(px);
+        TrendMixCalculator.Result sma = TrendMixCalculator.compute(c, sma(c, 100), atr(c, 5, 2.0),
+                typed(TrendMixCalculator.Type.SMA_ONLY));
+        TrendMixCalculator.Result reg = TrendMixCalculator.compute(c, sma(c, 100), atr(c, 5, 2.0),
+                typed(TrendMixCalculator.Type.REGRESSION_ONLY));
+        assertEquals(TrendRegime.DOWN, sma.regime()[199]);
+        assertEquals(TrendRegime.RANGE, reg.regime()[199]);
+    }
+
+    private static TrendMixCalculator.Params typed(TrendMixCalculator.Type type) {
+        return new TrendMixCalculator.Params(14, 30, 60, 400, 0.30, 0.10, 10, 100, 5, 1.25, true, false, type,
+                1.25, 1.25, 1, 1);
+    }
+
+    @Test
     void rejectsMisalignedInputs() {
         List<MarketData> c = candles(series(10, 10));
         org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,

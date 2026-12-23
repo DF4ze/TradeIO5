@@ -52,8 +52,17 @@ public final class RainbowLiveTrendConfigs {
      */
     static String toHashJson(TrendConfigDto dto) {
         // Réglages ajoutés après coup et laissés à leur défaut : retirés pour ne pas changer l'empreinte historique.
-        return toJson(dto)
+        // Bande symétrique : forme d'avant la suppression du type MIX, les états moteur persistés restent valides.
+        TrendMixCalculator.Params t = dto.trend();
+        String json = toJson(dto);
+        if (t.type() == TrendMixCalculator.Type.MIX_ASYMMETRIC && t.bearK() == t.atrMultiplier()
+                && t.bullK() == t.atrMultiplier()) {
+            json = json.replace("\"type\":\"MIX_ASYMMETRIC\",\"bearMultiplier\":" + t.bearMultiplier()
+                    + ",\"bullMultiplier\":" + t.bullMultiplier(), "\"type\":\"MIX\"");
+        }
+        return json
                 .replaceAll(",\"bullSwitchRebuyModulated\":false,\"bullSwitchRebuyVariationPct\":[0-9.E]+", "")
+                .replace(",\"confirmSmaBull\":1,\"confirmSmaBear\":1}", "}")
                 .replace(",\"type\":\"MIX\",\"confirmBull\":1,\"confirmBear\":1}", "}")
                 .replace(",\"sellAllOnBearSwitch\":false,\"bearSwitchCooldownDays\":0,\"bullSwitchRebuyCashPct\":0.0", "");
     }
@@ -133,7 +142,7 @@ public final class RainbowLiveTrendConfigs {
         if (!(p.atrMultiplier() >= 0 && Double.isFinite(p.atrMultiplier()))) {
             errors.put("atrMultiplier", "multiplicateur ATR ≥ 0");
         }
-        if (p.type() == TrendMixCalculator.Type.MIX_ASYMMETRIC) {
+        if (p.type() != TrendMixCalculator.Type.REGRESSION_ONLY) {
             if (p.bearMultiplier() == null || !(p.bearMultiplier() >= 0 && Double.isFinite(p.bearMultiplier()))) {
                 errors.put("bearMultiplier", "seuil ATR vers Bear obligatoire, ≥ 0");
             }
@@ -146,6 +155,12 @@ public final class RainbowLiveTrendConfigs {
         }
         if (!(p.confirmBear() >= 1)) {
             errors.put("confirmBear", "clôtures pour passer Bear ≥ 1");
+        }
+        if (!(p.confirmSmaBull() >= 1)) {
+            errors.put("confirmSmaBull", "clôtures SMA pour passer Bull ≥ 1");
+        }
+        if (!(p.confirmSmaBear() >= 1)) {
+            errors.put("confirmSmaBear", "clôtures SMA pour passer Bear ≥ 1");
         }
         return errors;
     }

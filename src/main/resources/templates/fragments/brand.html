@@ -10,6 +10,8 @@
     <link rel="apple-touch-icon" th:href="@{/assets/img/logo/apple-touch-icon.png}">
     <link rel="manifest" th:href="@{/site.webmanifest}">
     <meta name="theme-color" content="#0f1119">
+    <!-- Profil dev : liseré rouge autour de la fenêtre, pour ne pas confondre avec la prod. -->
+    <link rel="stylesheet" th:if="${devFrame}" th:href="@{/assets/css/dev-frame.css}">
   </th:block>
 </head>
 <body>

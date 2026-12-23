@@ -26,6 +26,7 @@ import java.util.List;
  * SMA. Le 1er des deux à changer de côté fait basculer : un changement de direction de la régression (par rapport à
  * sa dernière direction décisive mémorisée — RANGE n'est pas un switch) ou un changement d'état de la SMA tant que la
  * régression est décisive. Tant qu'aucune source n'a tranché, le régime est celui de la régression.
+ * Types {@code SMA_ONLY} / {@code REGRESSION_ONLY} : le verdict est celui de la seule source (l'autre reste calculée).
  */
 public final class TrendMixCalculator {
 
@@ -36,8 +37,11 @@ public final class TrendMixCalculator {
      * Réglages. Défauts = réglages retenus par Clem (2026-10-07) : régression 14/30/60, échelle 400, ENTER 0,3,
      * EXIT 0,1, confirmation 10 j ; SMA 100, ATR 5, k 1,25, mèche basse oui / haute non.
      */
-    /** Type de preset Trend. Une valeur inconnue est refusée à la désérialisation. */
-    public enum Type { MIX, MIX_ASYMMETRIC }
+    /**
+     * Type de preset Trend. {@code MIX} (bande symétrique) n'est plus proposé : lu dans un ancien réglage, il devient
+     * {@code MIX_ASYMMETRIC} avec les deux seuils égaux. Une valeur inconnue est refusée à la désérialisation.
+     */
+    public enum Type { MIX, SMA_ONLY, REGRESSION_ONLY, MIX_ASYMMETRIC }
 
     /**
      * Réglages d'un preset. {@code atrMultiplier} = bande commune (MIX) ; {@code bearMultiplier} / {@code bullMultiplier} =
@@ -49,16 +53,29 @@ public final class TrendMixCalculator {
                          boolean wickDown, boolean wickUp,
                          Type type, @JsonInclude(JsonInclude.Include.NON_NULL) Double bearMultiplier,
                          @JsonInclude(JsonInclude.Include.NON_NULL) Double bullMultiplier,
-                         Integer confirmBull, Integer confirmBear) {
+                         Integer confirmBull, Integer confirmBear,
+                         Integer confirmSmaBull, Integer confirmSmaBear) {
 
         public Params {
-            type = type == null ? Type.MIX : type;
+            if (type == null || type == Type.MIX) {
+                type = Type.MIX_ASYMMETRIC;
+                bearMultiplier = atrMultiplier;
+                bullMultiplier = atrMultiplier;
+            }
             confirmBull = confirmBull == null ? 1 : confirmBull;
             confirmBear = confirmBear == null ? 1 : confirmBear;
-            if (type == Type.MIX) {
-                bearMultiplier = null;
-                bullMultiplier = null;
-            }
+            confirmSmaBull = confirmSmaBull == null ? 1 : confirmSmaBull;
+            confirmSmaBear = confirmSmaBear == null ? 1 : confirmSmaBear;
+        }
+
+        /** Sans confirmation du signal SMA (1 / 1). */
+        public Params(int shortWindow, int mediumWindow, int longWindow, double slopeScale, double enter, double exit,
+                      int confirm, int smaPeriod, int atrPeriod, double atrMultiplier, boolean wickDown, boolean wickUp,
+                      Type type, Double bearMultiplier, Double bullMultiplier, Integer confirmBull,
+                      Integer confirmBear) {
+            this(shortWindow, mediumWindow, longWindow, slopeScale, enter, exit, confirm, smaPeriod, atrPeriod,
+                    atrMultiplier, wickDown, wickUp, type, bearMultiplier, bullMultiplier, confirmBull, confirmBear,
+                    1, 1);
         }
 
         /** Mix historique : bande symétrique, confirmation 1 / 1. */
@@ -70,12 +87,12 @@ public final class TrendMixCalculator {
 
         /** Multiplicateur ATR de la bande basse (seuil vers Bear). */
         public double bearK() {
-            return type == Type.MIX_ASYMMETRIC && bearMultiplier != null ? bearMultiplier : atrMultiplier;
+            return bearMultiplier != null ? bearMultiplier : atrMultiplier;
         }
 
         /** Multiplicateur ATR de la bande haute (seuil vers Bull). */
         public double bullK() {
-            return type == Type.MIX_ASYMMETRIC && bullMultiplier != null ? bullMultiplier : atrMultiplier;
+            return bullMultiplier != null ? bullMultiplier : atrMultiplier;
         }
 
         public static Params defaults() {
@@ -97,11 +114,14 @@ public final class TrendMixCalculator {
      */
     /**
      * {@code regime} = régime <b>confirmé</b> (celui que pilotent les jeux et les switchs) ; {@code composed} = verdict
-     * SMA + régression avant confirmation ; {@code confirmation} = compteur d'attente par bougie.
+     * SMA + régression avant confirmation ; {@code confirmation} = compteur d'attente par bougie. {@code sma} = signal
+     * SMA <b>confirmé</b> (celui qui entre dans la composition) ; {@code rawSma} avant sa confirmation, avec son compteur
+     * dans {@code smaConfirmation}.
      */
     public record Result(TrendRegime[] regime, TrendRegime[] regression, TrendRegime[] sma, Source[] source,
                          double[] score, double[][] windowScores, TrendRegime[] rawRegression,
-                         TrendRegime[] composed, TrendConfirmation.Result confirmation) {
+                         TrendRegime[] composed, TrendConfirmation.Result confirmation,
+                         TrendRegime[] rawSma, TrendConfirmation.Result smaConfirmation) {
     }
 
     private TrendMixCalculator() {
@@ -124,10 +144,16 @@ public final class TrendMixCalculator {
         TrendRegime[] regOut = new TrendRegime[n];
         TrendRegime[] smaOut = new TrendRegime[n];
         TrendRegime[] rawOut = new TrendRegime[n];
+        TrendRegime[] rawSmaOut = new TrendRegime[n];
         Source[] source = new Source[n];
 
+        TrendRegime[] smaHits = smaHits(candles, sma, atr, p);
+        TrendRegime[] smaRaw = TrendConfirmation.apply(smaHits, 1, 1, RangeMapping.KEEP_PREVIOUS).confirmed();
+        TrendConfirmation.Result smaConfirmation = TrendConfirmation.apply(smaHits, p.confirmSmaBull(),
+                p.confirmSmaBear(), RangeMapping.KEEP_PREVIOUS);
+
         int raw = 0, applied = 0, diff = 0;       // machine régression (pine f_regime)
-        int smaCur = 0, prevSma = 0;              // machine SMA (pine f_priceAtr) et sa valeur à la bougie précédente
+        int prevSma = 0;                          // signal SMA confirmé à la bougie précédente
         int regDir = 0, prevRegDir = 0;           // dernière direction décisive de la régression
         int outMix = 0, mixSrc = 0;
         int ready = p.warmup() - 1;
@@ -155,21 +181,7 @@ public final class TrendMixCalculator {
             }
             int fastReg = applied;
 
-            if (!Double.isNaN(sma[i]) && !Double.isNaN(atr[i])) {
-                double dnPx = p.wickDown() ? candles.get(i).getLow().doubleValue() : candles.get(i).getClose().doubleValue();
-                double upPx = p.wickUp() ? candles.get(i).getHigh().doubleValue() : candles.get(i).getClose().doubleValue();
-                double cl = candles.get(i).getClose().doubleValue();
-                boolean dnHit = dnPx < sma[i] - p.bearK() * atr[i];
-                boolean upHit = upPx > sma[i] + p.bullK() * atr[i];
-                if (dnHit && upHit) {
-                    smaCur = cl >= sma[i] ? 1 : -1;
-                } else if (upHit) {
-                    smaCur = 1;
-                } else if (dnHit) {
-                    smaCur = -1;
-                }
-            }
-            int maReg = smaCur;
+            int maReg = dir(smaConfirmation.confirmed()[i]);
 
             if (fastReg != 0) {
                 regDir = fastReg;
@@ -197,19 +209,59 @@ public final class TrendMixCalculator {
             }
             prevRegDir = regDir;
             prevSma = maReg;
+            if (p.type() == Type.SMA_ONLY) {
+                outMix = maReg;
+                mixSrc = 2;
+            } else if (p.type() == Type.REGRESSION_ONLY) {
+                outMix = fastReg;
+                mixSrc = 1;
+            }
 
             if (i >= ready) {
                 composed[i] = of(outMix);
                 regOut[i] = of(fastReg);
                 rawOut[i] = of(raw);
                 smaOut[i] = of(maReg);
+                rawSmaOut[i] = smaRaw[i];
                 source[i] = mixSrc == 1 ? Source.REGRESSION : mixSrc == 2 ? Source.SMA : Source.NONE;
             }
         }
         TrendConfirmation.Result confirmation = TrendConfirmation.apply(composed, p.confirmBull(), p.confirmBear(),
                 RangeMapping.KEEP_PREVIOUS);
         return new Result(confirmation.confirmed(), regOut, smaOut, source, score,
-                new double[][]{scores[1], scores[2], scores[3]}, rawOut, composed, confirmation);
+                new double[][]{scores[1], scores[2], scores[3]}, rawOut, composed, confirmation,
+                rawSmaOut, smaConfirmation);
+    }
+
+    /**
+     * Franchissement de bande par bougie (pine f_priceAtr) : UP / DOWN quand le prix est hors de la bande ce jour-là,
+     * RANGE à l'intérieur. La confirmation exige donc N bougies consécutives hors bande.
+     */
+    private static TrendRegime[] smaHits(List<MarketData> candles, double[] sma, double[] atr, Params p) {
+        TrendRegime[] out = new TrendRegime[candles.size()];
+        for (int i = 0; i < out.length; i++) {
+            int hit = 0;
+            if (!Double.isNaN(sma[i]) && !Double.isNaN(atr[i])) {
+                double dnPx = p.wickDown() ? candles.get(i).getLow().doubleValue() : candles.get(i).getClose().doubleValue();
+                double upPx = p.wickUp() ? candles.get(i).getHigh().doubleValue() : candles.get(i).getClose().doubleValue();
+                double cl = candles.get(i).getClose().doubleValue();
+                boolean dnHit = dnPx < sma[i] - p.bearK() * atr[i];
+                boolean upHit = upPx > sma[i] + p.bullK() * atr[i];
+                if (dnHit && upHit) {
+                    hit = cl >= sma[i] ? 1 : -1;
+                } else if (upHit) {
+                    hit = 1;
+                } else if (dnHit) {
+                    hit = -1;
+                }
+            }
+            out[i] = of(hit);
+        }
+        return out;
+    }
+
+    private static int dir(TrendRegime r) {
+        return r == TrendRegime.UP ? 1 : r == TrendRegime.DOWN ? -1 : 0;
     }
 
     /**

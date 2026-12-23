@@ -1,12 +1,12 @@
 ---
 statut: courant
-vérifié_le: 2026-12-22
+vérifié_le: 2026-12-23
 modifié_le: 2026-12-22
-empreinte: 7c45385c87
+empreinte: ddf70bf915
 ---
 # Trend unifié (`service/tree/trend`)
 
-Vérifié le : 2026-12-22 (`service/tree/trend/**`, `TrendConfirmationStrategy`, `RegressiveTrendStrategy`, `LinearRegressionIndicator`).
+Vérifié le : 2026-12-23 (`service/tree/trend/**`, `TrendConfirmationStrategy`, `RegressiveTrendStrategy`, `LinearRegressionIndicator`).
 
 ## Rôle
 
@@ -27,12 +27,15 @@ Constantes par défaut : définies une seule fois dans `RegressiveTrendStrategy.
 Calculateur pur, portage Java de la méthode « Mix » de `tools/pine/rainbow_trend_dca_v1.pine` (source de vérité ; réglages par défaut = `Params.defaults()`). SMA et ATR sont fournies par l'appelant (mêmes séries que le Rainbow : `RainbowAtrDataset#sma/atr`).
 
 - **Régression** : 3 fenêtres (14 / 30 / 60), échelle de pente 400, poids égaux, score borné [-1,1] ; hystérésis ENTER 0,30 / EXIT 0,10 en chaîne `else if` (pas de sortie + entrée sur la même bougie, contrairement à `RegressionHysteresisCalculator`), puis confirmation de 10 jours consécutifs.
-- **Prix vs SMA ± k × ATR** : SMA 100, ATR 5, k 1,25 ; DOWN sur la mèche basse sous SMA − k×ATR, UP sur la clôture au-dessus de SMA + k×ATR ; état conservé entre deux franchissements. Type `MIX_ASYMMETRIC` : bande basse SMA − `bearMultiplier` × ATR, bande haute SMA + `bullMultiplier` × ATR (égaux ⇒ identique à `MIX`).
+- **Prix vs SMA ± k × ATR** : SMA 100, ATR 5, k 1,25 ; DOWN sur la mèche basse sous SMA − k×ATR, UP sur la clôture au-dessus de SMA + k×ATR ; état conservé entre deux franchissements. Bande basse SMA − `bearMultiplier` × ATR, bande haute SMA + `bullMultiplier` × ATR.
+- **Types** (`Params.type`) : `SMA_ONLY` (verdict = signal SMA confirmé), `REGRESSION_ONLY` (verdict = régression ; en RANGE le régime confirmé est conservé), `MIX_ASYMMETRIC` (composition ci-dessous). L'ancien `MIX` (bande symétrique) est lu comme `MIX_ASYMMETRIC` à seuils égaux (empreinte moteur inchangée).
 - **Composition** : la régression UP/DOWN donne le régime ; en RANGE c'est le régime de la SMA. Le 1er des deux à changer de côté fait basculer (RANGE n'est pas un switch : la dernière direction décisive de la régression est mémorisée). Régime `null` avant `Params.warmup()` bougies (le sélecteur reste alors sur Bear).
 
 - **Confirmation du régime** (`TrendConfirmation`, après la composition) : `confirmBull` / `confirmBear` clôtures consécutives (défaut 1 = immédiat). La 1re bougie du candidat compte, un signal opposé annule, la bascule est datée de la bougie qui confirme (jamais antidatée). Le premier signal décisif (amorçage) s'applique tout de suite. Distincte des `confirm` jours de la régression. La composition ne revient pas en `RANGE` après amorçage : le `RangeMapping` de l'Affectation n'agit qu'avant.
 
-Sortie `Result` : `regime` (confirmé), `composed` (brut), `confirmation` (candidat en attente, compteur, requis, jour de confirmation), `regression`, `sma`, `source` (régression / SMA) par bougie. Utilisé par le rejeu comparatif (mode `TREND_MIX`) et par `RainbowTrendLiveService`.
+- **Confirmation SMA** (même règle, appliquée au seul signal SMA **avant** la composition) : `confirmSmaBull` / `confirmSmaBear` (défaut 1). Le compteur porte sur le prix : N bougies consécutives hors bande (haute pour UP, basse pour DOWN ; même prix que le déclenchement, clôture ou mèche) ; un retour dans la bande annule.
+
+Sortie `Result` : `sma` (confirmé) / `rawSma` / `smaConfirmation`, `regime` (confirmé), `composed` (brut), `confirmation` (candidat en attente, compteur, requis, jour de confirmation), `regression`, `sma`, `source` (régression / SMA) par bougie. Utilisé par le rejeu comparatif (mode `TREND_MIX`) et par `RainbowTrendLiveService`.
 
 ## Score directionnel (`TrendScore`)
 

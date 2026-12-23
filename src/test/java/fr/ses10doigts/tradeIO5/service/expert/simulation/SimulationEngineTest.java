@@ -72,7 +72,7 @@ class SimulationEngineTest {
         assertTrue(r.lines().isEmpty());
         assertEquals(List.of("o", "h", "l", "c", "tSma", "tUp", "tDn", "tReg", "tSmaReg", "tRaw", "tScore", "tSub0", "tSub1", "tSub2",
                 "tOlsS0", "tOlsE0", "tOlsS1", "tOlsE1", "tOlsS2", "tOlsE2",
-                "tComposed", "tPending", "tCount", "tNeed", "tConfirm", "tDir"), List.copyOf(r.chart().cols().keySet()));
+                "tSmaRaw", "tSmaPending", "tSmaCount", "tSmaNeed", "tComposed", "tPending", "tCount", "tNeed", "tConfirm", "tDir"), List.copyOf(r.chart().cols().keySet()));
         assertEquals(r.chart().d().size(), r.chart().trend().size());
         assertFalse(r.phases().isEmpty());
     }

@@ -1,0 +1,9 @@
+/* Chargé uniquement en profil dev (fragments/brand :: icons). */
+html::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  border: 6px solid #ff1f1f;
+  pointer-events: none;
+  z-index: 2147483647;
+}

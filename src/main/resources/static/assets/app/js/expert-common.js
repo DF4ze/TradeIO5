@@ -96,26 +96,23 @@
     T('exit', 'Seuil de sortie', '', 'Score sous lequel on quitte le régime.', 'num'),
     T('confirm', 'Jours de confirmation', 'j', 'Durée de confirmation avant de valider un changement.'),
   ];
-  const isAsym = (v) => !!v.trend && v.trend.type === 'MIX_ASYMMETRIC';
+  const usesReg = (v) => !v.trend || v.trend.type !== 'SMA_ONLY';
+  const usesSma = (v) => !v.trend || v.trend.type !== 'REGRESSION_ONLY';
   X.TREND_TYPE_FIELDS = [
-    Object.assign(T('type', 'Type de Trend', '', 'Trend Mix : un seul multiplicateur ATR. Asymétrique : un seuil vers Bear et un vers Bull.', 'enum'), {
-      options: [['MIX', 'Trend Mix'], ['MIX_ASYMMETRIC', 'Trend Mix asymétrique']], rebuild: true,
-      // premier passage en asymétrique : les deux seuils reprennent le multiplicateur commun
-      onSet: (v) => {
-        if (!isAsym(v)) return;
-        ['bearMultiplier', 'bullMultiplier'].forEach((k) => { if (v.trend[k] === null || v.trend[k] === undefined) v.trend[k] = v.trend.atrMultiplier; });
-      } }),
+    Object.assign(T('type', 'Type de Trend', '', 'Signal qui décide du régime : prix vs bandes SMA ± ATR, régression linéaire, ou les deux.', 'enum'), {
+      options: [['SMA_ONLY', 'SMA uniquement (asymétrique)'], ['REGRESSION_ONLY', 'Régression uniquement'], ['MIX_ASYMMETRIC', 'Mix des 2 (SMA asymétrique)']], rebuild: true }),
   ];
   X.TREND_CONFIRM_FIELDS = [
+    Object.assign(T('confirmSmaBull', 'Signal SMA : jours hors bande pour passer Bull', 'j', "Le prix doit rester au-dessus de la bande haute pendant ce nombre de clôtures consécutives, sinon pas de bascule. Appliqué avant la composition avec la régression. 1 = immédiat."), { showIf: usesSma }),
+    Object.assign(T('confirmSmaBear', 'Signal SMA : jours hors bande pour passer Bear', 'j', "Idem sous la bande basse (mèche basse si « Mèches baissières »). Un retour dans la bande annule. 1 = immédiat."), { showIf: usesSma }),
     T('confirmBull', 'Clôtures consécutives pour passer Bull', 'j', 'Appliqué après la composition SMA + régression (indépendant des « jours de confirmation » de la régression). 1 = immédiat.'),
     T('confirmBear', 'Clôtures consécutives pour passer Bear', 'j', 'La première clôture du candidat compte ; un signal opposé annule. 1 = immédiat.'),
   ];
   X.TREND_SMA_FIELDS = [
     T('smaPeriod', 'Période SMA', 'j', 'Moyenne mobile de référence du Trend.'),
     T('atrPeriod', 'Période ATR', 'j', "Volatilité utilisée pour le stop suiveur."),
-    Object.assign(T('atrMultiplier', 'Multiplicateur ATR', '×', 'Distance des bandes à la SMA, en multiples d’ATR.', 'num'), { showIf: (v) => !isAsym(v) }),
-    Object.assign(T('bearMultiplier', 'Seuil ATR vers Bear', '×', 'Bande basse = SMA − valeur × ATR.', 'num'), { showIf: isAsym }),
-    Object.assign(T('bullMultiplier', 'Seuil ATR vers Bull', '×', 'Bande haute = SMA + valeur × ATR.', 'num'), { showIf: isAsym }),
+    T('bearMultiplier', 'Seuil ATR vers Bear', '×', 'Bande basse = SMA − valeur × ATR.', 'num'),
+    T('bullMultiplier', 'Seuil ATR vers Bull', '×', 'Bande haute = SMA + valeur × ATR.', 'num'),
     T('wickDown', 'Mèches baissières', '', 'Les mèches basses comptent dans le stop.', 'bool'),
     T('wickUp', 'Mèches haussières', '', 'Les mèches hautes comptent dans le stop.', 'bool'),
   ];
@@ -126,8 +123,8 @@
   /** Groupes du formulaire Trend : régression et SMA séparés, chacun repliable ; `tone` colore le titre. */
   X.TREND_GROUPS = [
     [null, X.TREND_TYPE_FIELDS],
-    ['Régression linéaire', X.TREND_REGRESSION_FIELDS, { fold: 'trend.reg', tone: 'reg' }],
-    ['SMA et bandes ATR', X.TREND_SMA_FIELDS, { fold: 'trend.sma', tone: 'sma' }],
+    ['Régression linéaire', X.TREND_REGRESSION_FIELDS, { fold: 'trend.reg', tone: 'reg', showIf: usesReg }],
+    ['SMA et bandes ATR', X.TREND_SMA_FIELDS, { fold: 'trend.sma', tone: 'sma', showIf: usesSma }],
     ['Confirmation du régime Trend', X.TREND_CONFIRM_FIELDS, { fold: 'trend.confirm', tone: 'mix' }],
     ['Composition', X.TREND_MIX_FIELDS, { fold: 'trend.mix', tone: 'mix' }],
   ];
@@ -208,13 +205,14 @@
   X.form = function (groups, initial, opts) {
     const o = opts || {};
     let values = clone(initial), readOnly = false;
-    const inputs = [], errBoxes = new Map();
+    const inputs = [], folds = [], errBoxes = new Map();
     const foldKey = (k) => 'tio.expert.fold.' + k;
     const isOpen = (k) => { try { return g.localStorage.getItem(foldKey(k)) === '1'; } catch (e) { return false; } };
     const remember = (k, open) => { try { g.localStorage.setItem(foldKey(k), open ? '1' : '0'); } catch (e) { /* ignoré */ } };
     const body = h('div', { class: 'stack' }), summary = h('div');
     const notify = () => { paintDynamic(); if (o.onChange) o.onChange(); };
     function paintDynamic() {
+      folds.forEach(({ det, showIf }) => { det.style.display = showIf(values) ? '' : 'none'; });
       inputs.forEach(({ f, input }) => {
         if (!f || (!f.showIf && !f.hintFn)) return;
         const box = input.closest('.xfield');
@@ -259,12 +257,13 @@
       if (!gopts || !gopts.fold) return h('fieldset', { class: 'xgroup' }, title ? h('legend', null, title) : null, grid);
       const det = h('details', { class: 'xgroup xgroup--fold xgroup--' + (gopts.tone || 'mix') }, h('summary', null, h('i', { class: 'xgroup-dot' }), title,
         h('span', { class: 'muted small xgroup-count' }, ' · ' + fields.length + ' réglage' + (fields.length > 1 ? 's' : ''))), grid);
+      if (gopts.showIf) folds.push({ det, showIf: gopts.showIf });
       det.open = isOpen(gopts.fold);
       det.addEventListener('toggle', () => remember(gopts.fold, det.open));
       return det;
     }
     function build() {
-      inputs.length = 0; errBoxes.clear();
+      inputs.length = 0; errBoxes.clear(); folds.length = 0;
       const head = h('div', { class: 'xgrid' });
       const name = h('input', { type: 'text', maxlength: '60' }); name.value = values.name || '';
       name.addEventListener('input', () => { values.name = name.value; notify(); });

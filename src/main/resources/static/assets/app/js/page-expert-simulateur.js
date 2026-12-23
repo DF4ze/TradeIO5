@@ -246,7 +246,7 @@
     }
     // ------------------------------------------------------------ paramétrage rejoué (détail)
     const L = {
-      type: 'Type de Trend', bearMultiplier: 'Seuil ATR vers Bear', bullMultiplier: 'Seuil ATR vers Bull', confirmBull: 'Clôtures pour passer Bull', confirmBear: 'Clôtures pour passer Bear',
+      type: 'Type de Trend', bearMultiplier: 'Seuil ATR vers Bear', bullMultiplier: 'Seuil ATR vers Bull', confirmBull: 'Clôtures pour passer Bull', confirmBear: 'Clôtures pour passer Bear', confirmSmaBull: 'Clôtures SMA pour passer Bull', confirmSmaBear: 'Clôtures SMA pour passer Bear',
       shortWindow: 'Fenêtre courte (j)', mediumWindow: 'Fenêtre moyenne (j)', longWindow: 'Fenêtre longue (j)', slopeScale: 'Échelle de pente', enter: 'Seuil ENTER', exit: 'Seuil EXIT',
       confirm: 'Confirmation (jours)', smaPeriod: 'SMA (période)', atrPeriod: 'ATR (période)', atrMultiplier: 'k × ATR (SMA)', wickDown: 'Mèche basse', wickUp: 'Mèche haute',
       atrMultDown2: 'ATR × down2', atrMultDown1: 'ATR × down1', atrMultUp1: 'ATR × up1', atrMultUp2: 'ATR × up2', atrMultUp3: 'ATR × up3',

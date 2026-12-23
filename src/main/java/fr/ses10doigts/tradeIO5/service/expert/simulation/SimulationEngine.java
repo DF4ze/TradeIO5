@@ -159,7 +159,7 @@ public final class SimulationEngine {
         Map<String, List<Number>> cols = new LinkedHashMap<>();
         for (String c : new String[]{"o", "h", "l", "c", "tSma", "tUp", "tDn", "tReg", "tSmaReg", "tRaw", "tScore", "tSub0", "tSub1", "tSub2",
                 "tOlsS0", "tOlsE0", "tOlsS1", "tOlsE1", "tOlsS2", "tOlsE2",
-                "tComposed", "tPending", "tCount", "tNeed", "tConfirm", "tDir"}) {
+                "tSmaRaw", "tSmaPending", "tSmaCount", "tSmaNeed", "tComposed", "tPending", "tCount", "tNeed", "tConfirm", "tDir"}) {
             cols.put(c, new ArrayList<>());
         }
         for (int i = start; i <= end; i++) {
@@ -177,6 +177,11 @@ public final class SimulationEngine {
             cols.get("tReg").add(stateCode(mix.regression()[i]));
             cols.get("tSmaReg").add(stateCode(mix.sma()[i]));
             cols.get("tRaw").add(stateCode(mix.rawRegression()[i]));
+            cols.get("tSmaRaw").add(stateCode(mix.rawSma()[i]));
+            TrendConfirmation.Result smaConf = mix.smaConfirmation();
+            cols.get("tSmaPending").add(stateCode(smaConf.pending()[i]));
+            cols.get("tSmaCount").add(smaConf.count()[i]);
+            cols.get("tSmaNeed").add(smaConf.required()[i]);
             cols.get("tScore").add(number(mix.score()[i]));
             TrendConfirmation.Result conf = mix.confirmation();
             cols.get("tComposed").add(stateCode(mix.composed()[i]));
@@ -205,6 +210,8 @@ public final class SimulationEngine {
                 Map.entry("confirm", tp.confirm()),
                 Map.entry("confirmBull", tp.confirmBull()),
                 Map.entry("confirmBear", tp.confirmBear()),
+                Map.entry("confirmSmaBull", tp.confirmSmaBull()),
+                Map.entry("confirmSmaBear", tp.confirmSmaBear()),
                 Map.entry("atrMultiplier", tp.atrMultiplier()),
                 Map.entry("bearK", tp.bearK()),
                 Map.entry("bullK", tp.bullK()));
