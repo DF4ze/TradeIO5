@@ -483,6 +483,7 @@
    */
   X.simPanel = function (cfg) {
     const status = h('div', { class: 'stack' }), results = h('div', { class: 'stack' }), chartBox = h('div', { class: 'xchart' });
+    const counters = h('div'); // Trend : compteurs au-dessus des graphiques
     const btn = h('button', { type: 'button', class: 'btn btn--primary' }, 'Simuler');
     const cancel = h('button', { type: 'button', class: 'btn', hidden: true }, 'Annuler');
     const staleChip = h('span', { class: 'chip chip--warn', hidden: true }, 'Résultat périmé : entrées modifiées depuis la simulation');
@@ -501,6 +502,12 @@
       return b;
     }
     const stripPin = reference ? pinButton() : null;
+    /** Résultats sous les graphiques ; les compteurs Trend remontent au-dessus. */
+    function paintResults(res) {
+      const view = X.resultsWindow(res, cfg.type === 'TREND', reference);
+      TIO.mount(counters, view.querySelector(':scope > .stats'));
+      TIO.mount(results, view);
+    }
     function paintReference() {
       if (!reference) return;
       const ok = !!fresh();
@@ -513,7 +520,7 @@
       });
       TIO.mount(stripBox, strip);
       const sig = reference.active() ? String(reference.get().at) : '';
-      if (lastRes && sig !== paintedRef) TIO.mount(results, X.resultsWindow(lastRes, false, reference));
+      if (lastRes && sig !== paintedRef) paintResults(lastRes);
       paintedRef = sig;
     }
     function ensureChart() { if (!chart) chart = TIO.expertChart(chartBox, { kind: cfg.kind, summary: cfg.type === 'TREND' ? null : results }); return chart; }
@@ -532,7 +539,7 @@
           job = null; setIdle(); TIO.mount(status);
           lastKey = req.key; hasResult = true; staleChip.hidden = true; btn.textContent = 'Simuler'; syncMirrors();
           lastRes = res; paintedRef = reference && reference.active() ? String(reference.get().at) : '';
-          TIO.mount(results, X.resultsWindow(res, cfg.type === 'TREND', reference));
+          paintResults(res);
           const c = ensureChart();
           if (c) {
             const zk = [req.body.assetSymbol, req.body.from, req.body.to].join('|'); // même actif et période ⇒ zoom conservé
@@ -551,7 +558,7 @@
     btn.addEventListener('click', run);
     cancel.addEventListener('click', () => { if (job) { job.cancel(); job = null; } setIdle(); TIO.mount(status, h('div', { class: 'small muted' }, 'Simulation annulée.')); });
     return {
-      el: h('div', { class: 'stack' }, bar, status, reference ? stripBox : null, chartBox, results),
+      el: h('div', { class: 'stack' }, bar, status, reference ? stripBox : null, counters, chartBox, results),
       run,
       touch() { const req = cfg.build(); staleChip.hidden = !(hasResult && (!req || req.key !== lastKey)); paintReference(); },
       setLabel(t) { btn.textContent = t; syncMirrors(); },
