@@ -133,7 +133,7 @@ public final class SimulationEngine {
             if (rows.isEmpty()) {
                 throw new ExpertValidationException("from", "aucune bougie rejouable dans la plage (SMA / ATR pas encore définis)");
             }
-            chart = rainbowChart(rows, regime, sets, direction);
+            chart = rainbowChart(ds, rows, regime, sets, direction);
             lines = lines(in, rows, sets, rainbowLabel, effectiveFrom, effectiveTo);
         }
 
@@ -166,7 +166,9 @@ public final class SimulationEngine {
             cols.put(c, new ArrayList<>());
         }
         if (smaBull != null) {
-            cols.put("tSmaBull", new ArrayList<>());
+            for (String c : new String[]{"tSmaOff", "tUpOff", "tDnOff"}) {
+                cols.put(c, new ArrayList<>());
+            }
         }
         for (int i = start; i <= end; i++) {
             d.add(day(ds.time(i)).toString());
@@ -176,17 +178,13 @@ public final class SimulationEngine {
             cols.get("h").add(number(ds.high(i)));
             cols.get("l").add(number(ds.low(i)));
             cols.get("c").add(number(ds.close(i)));
-            boolean banded = Double.isFinite(sma[i]) && Double.isFinite(atr[i]);
-            cols.get("tSma").add(banded ? number(sma[i]) : null);
+            // 2 SMA : la courbe principale suit le jeu éligible ce jour-là (elle saute au changement de régime), l'autre reste en retrait.
             boolean bullSide = smaBull != null && mix.bullActive()[i];
-            double mean = bullSide ? smaBull[i] : sma[i];
-            double range = bullSide ? atrBull[i] : atr[i];
-            boolean activeBand = Double.isFinite(mean) && Double.isFinite(range);
-            // Bandes du jeu actif ce jour-là (2 SMA : elles sautent au changement de régime).
-            cols.get("tUp").add(activeBand ? number(mean + (bullSide ? bullSet.bullMultiplier() : tp.bullK()) * range) : null);
-            cols.get("tDn").add(activeBand ? number(mean - (bullSide ? bullSet.bearMultiplier() : tp.bearK()) * range) : null);
+            addSmaBand(cols, "", i, bullSide ? smaBull : sma, bullSide ? atrBull : atr,
+                    bullSide ? bullSet.bearMultiplier() : tp.bearK(), bullSide ? bullSet.bullMultiplier() : tp.bullK());
             if (smaBull != null) {
-                cols.get("tSmaBull").add(Double.isFinite(smaBull[i]) ? number(smaBull[i]) : null);
+                addSmaBand(cols, "Off", i, bullSide ? sma : smaBull, bullSide ? atr : atrBull,
+                        bullSide ? tp.bearK() : bullSet.bearMultiplier(), bullSide ? tp.bullK() : bullSet.bullMultiplier());
             }
             cols.get("tReg").add(stateCode(mix.regression()[i]));
             cols.get("tSmaReg").add(stateCode(mix.sma()[i]));
@@ -215,6 +213,15 @@ public final class SimulationEngine {
         return new ChartDto(d, trend, active, cols, null, List.of(), trendParams(tp));
     }
 
+    /** SMA et bandes d'un jeu pour la bougie {@code i} (colonnes {@code tSma}, {@code tUp}, {@code tDn} suffixées). */
+    private static void addSmaBand(Map<String, List<Number>> cols, String suffix, int i, double[] sma, double[] atr,
+                                   double bearK, double bullK) {
+        boolean banded = Double.isFinite(sma[i]) && Double.isFinite(atr[i]);
+        cols.get("tSma" + suffix).add(banded ? number(sma[i]) : null);
+        cols.get("tUp" + suffix).add(banded ? number(sma[i] + bullK * atr[i]) : null);
+        cols.get("tDn" + suffix).add(banded ? number(sma[i] - bearK * atr[i]) : null);
+    }
+
     private static Map<String, Number> trendParams(TrendMixCalculator.Params tp) {
         return Map.<String, Number>ofEntries(Map.entry("shortWindow", tp.shortWindow()),
                 Map.entry("mediumWindow", tp.mediumWindow()),
@@ -228,7 +235,9 @@ public final class SimulationEngine {
                 Map.entry("confirmSmaBear", tp.confirmSmaBear()),
                 Map.entry("atrMultiplier", tp.atrMultiplier()),
                 Map.entry("bearK", tp.bearK()),
-                Map.entry("bullK", tp.bullK()));
+                Map.entry("bullK", tp.bullK()),
+                // SMA seule : la régression ne décide de rien, l'écran masque ses graphiques.
+                Map.entry("noRegression", tp.type() == TrendMixCalculator.Type.SMA_ONLY ? 1 : 0));
     }
 
     /** Jeu unique : seul le switch d'ENTRÉE dans le régime testé s'applique (options du preset simulé). */
@@ -242,7 +251,7 @@ public final class SimulationEngine {
     }
 
     /** Colonnes du rejeu Rainbow + score directionnel de la Trend ({@code tDir}, comme le graphique Trend). */
-    private static ChartDto rainbowChart(List<DayRow> rows, TrendRegime[] regime, RainbowAtrParamSet[] sets, double[] direction) {
+    private static ChartDto rainbowChart(RainbowAtrDataset ds, List<DayRow> rows, TrendRegime[] regime, RainbowAtrParamSet[] sets, double[] direction) {
         List<String> d = new ArrayList<>();
         List<Integer> trend = new ArrayList<>();
         List<Integer> active = new ArrayList<>();
@@ -268,6 +277,7 @@ public final class SimulationEngine {
             tDir.add(number(direction[r.index()]));
         }
         cols.put("tDir", tDir);
+        AssetChartBuilder.addOffBands(cols, ds, rows.stream().mapToInt(DayRow::index).toArray(), sets);
         return new ChartDto(d, trend, active, cols, wallet(rows), setDtos, Map.of());
     }
 

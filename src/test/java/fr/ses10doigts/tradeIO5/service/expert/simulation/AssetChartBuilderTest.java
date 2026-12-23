@@ -8,6 +8,7 @@ import fr.ses10doigts.tradeIO5.service.UserTradingSettingsService.ModulationSett
 import fr.ses10doigts.tradeIO5.service.dca.atr.RainbowAtrDataset;
 import fr.ses10doigts.tradeIO5.service.dca.atr.RainbowAtrParamSet;
 import fr.ses10doigts.tradeIO5.service.dca.atr.RainbowAtrPresets;
+import fr.ses10doigts.tradeIO5.service.dca.atr.RainbowAtrTuning;
 import fr.ses10doigts.tradeIO5.service.dca.atr.RainbowSetSelector.RangeMapping;
 import fr.ses10doigts.tradeIO5.service.dca.atr.bench.LiveSlot;
 import fr.ses10doigts.tradeIO5.service.tree.trend.TrendMixCalculator;
@@ -23,6 +24,7 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -118,5 +120,19 @@ class AssetChartBuilderTest {
                 u3 = c.cols().get("up3").get(last).doubleValue();
         assertTrue(d2 < d1 && d1 < u3);
         assertTrue(c.cols().get("ath").get(last).doubleValue() > 0);
+    }
+
+    @Test
+    @DisplayName("2 jeux : bandes du jeu non éligible en plus ; jeux identiques ou non fournis : aucune")
+    void offBandsOnlyForADistinctSecondSet() {
+        MultiLinkReplayEngine.Result r = run(100_000);
+        ChartDto c = AssetChartBuilder.build(1L, "BTC", ds, r, 100_000, 0.0, sets);
+        int last = c.d().size() - 1;
+        RainbowAtrTuning t = sets[1 - c.cols().get("set").get(last).intValue()].tuning();
+        assertEquals(ds.sma(t.smaPeriod())[candles.size() - 1], c.cols().get("offSma").get(last).doubleValue(), 1e-9);
+        assertEquals(c.d().size(), c.cols().get("offUp3").size());
+        RainbowAtrParamSet[] same = {sets[0], sets[0]};
+        assertFalse(AssetChartBuilder.build(1L, "BTC", ds, r, 100_000, 0.0, same).cols().containsKey("offSma"));
+        assertFalse(AssetChartBuilder.build(1L, "BTC", ds, r, 100_000, 0.0).cols().containsKey("offSma"));
     }
 }

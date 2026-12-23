@@ -785,7 +785,8 @@ public class FullSimulationService {
                 }
             }
             out.add(new FullAssetChartDto(link.slot().assetSymbol(), id, o, h, l, c, regime, active, zone, orders,
-                    AssetChartBuilder.build(id, link.slot().assetSymbol(), ds, result, result.cash0(), link.qty0())));
+                    AssetChartBuilder.build(id, link.slot().assetSymbol(), ds, result, result.cash0(), link.qty0(),
+                            link.signal().sets())));
         }
         return out;
     }

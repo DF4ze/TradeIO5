@@ -303,7 +303,9 @@
     const twin = (p, key) => { p.series[key + 'Pct'] = p.chart.addLineSeries({ color: 'rgba(0,0,0,0)', lineWidth: 1, priceScaleId: 'right', priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, priceFormat: pctFmt }); };
     const S = price.series;
     S.candle = price.chart.addCandlestickSeries({ upColor: C.up, downColor: C.down, borderVisible: false, wickUpColor: C.up, wickDownColor: C.down, priceLineVisible: false });
-    const bandSpec = [['sma', C.muted, 1, 0], ['down2', C.s3, 2, 0], ['down1', rgba(C.s3, 0.65), 1, 0], ['up1', rgba(C.s1, 0.7), 1, 0], ['up2', rgba(C.s0, 0.8), 1, 0], ['up3', C.s0, 2, 0], ['ath', C.warn, 1, 2]];
+    const bandSpec = [['sma', C.muted, 1, 0], ['down2', C.s3, 2, 0], ['down1', rgba(C.s3, 0.65), 1, 0], ['up1', rgba(C.s1, 0.7), 1, 0], ['up2', rgba(C.s0, 0.8), 1, 0], ['up3', C.s0, 2, 0], ['ath', C.warn, 1, 2],
+      // jeu non éligible : pointillés légers
+      ['offSma', rgba(C.muted, 0.45), 1, 1], ['offDown2', rgba(C.s3, 0.35), 1, 1], ['offDown1', rgba(C.s3, 0.35), 1, 1], ['offUp1', rgba(C.s1, 0.35), 1, 1], ['offUp2', rgba(C.s0, 0.35), 1, 1], ['offUp3', rgba(C.s0, 0.35), 1, 1]];
     bandSpec.forEach(([k, c, w, st]) => { S[k] = line(price, c, w, st); });
     S.pru = line(price, C.text, 2, 2); // prix de revient moyen de la position détenue
     const WIN_COLORS = ['#2a78d6', '#eb6834', '#6250d6'];
@@ -313,7 +315,9 @@
     score.series.sub = WIN_COLORS.map((c) => line(score, c, 1, 0));
     let scoreLines = [];
     // Trend seul : SMA et bandes SMA ± k × ATR
-    const trendBandSpec = [['tSma', C.muted, 2, 0], ['tSmaBull', C.muted, 1, 2], ['tUp', rgba(C.up, 0.8), 1, 0], ['tDn', rgba(C.down, 0.8), 1, 0]];
+    const trendBandSpec = [['tSma', C.muted, 2, 0], ['tUp', rgba(C.up, 0.8), 1, 0], ['tDn', rgba(C.down, 0.8), 1, 0],
+      // 2 SMA, jeu non éligible : pointillés légers
+      ['tSmaOff', rgba(C.muted, 0.45), 1, 1], ['tUpOff', rgba(C.up, 0.35), 1, 1], ['tDnOff', rgba(C.down, 0.35), 1, 1]];
     trendBandSpec.forEach(([k, c, w, st]) => { S[k] = line(price, c, w, st); });
     bag.chart.applyOptions({ leftPriceScale: { visible: true, borderVisible: true, borderColor: C.line, minimumWidth: SIDE_MIN } });
     bag.series.value = bag.chart.addLineSeries({ priceScaleId: 'left', color: C.up, lineWidth: 1, lineStyle: 0, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, title: 'valeur $', priceFormat: { type: 'price', precision: 0, minMove: 1 } });
@@ -494,7 +498,7 @@
         sw('Prix de revient', () => state.pru, (v) => { state.pru = v; }, 'rb'),
         sw('Marqueurs', () => state.markers, (v) => { state.markers = v; }),
         sw('Phases UP / DOWN', () => state.phases, (v) => { state.phases = v; }),
-        sw('Droites de régression au survol', () => state.ols, (v) => { state.ols = v; }, 'tb'));
+        sw('Droites de régression au survol', () => state.ols, (v) => { state.ols = v; }, 'reg'));
       place(score,
         sw('Sous-scores 14 / 30 / 60', () => state.panels.sub, (v) => { state.panels.sub = v; }, 'tb'),
         sw('Afficher', () => state.panels.score, (v) => { state.panels.score = v; }, 'tb'));
@@ -515,16 +519,18 @@
       place(wal, sw('Afficher', () => state.panels.wallet, (v) => { state.panels.wallet = v; }, 'sim'));
       place(ddp, profSel, ddInfo, sw('Afficher', () => state.panels.dd, (v) => { state.panels.dd = v; }, 'sim'));
     }
+    /** Graphique Trend dont la régression participe au verdict (masquée en SMA seule). */
+    function hasReg() { return !!(data && data.cols.tSma) && !(data.trendParams && data.trendParams.noRegression); }
     function dot(color, label) { return h('span', { class: 'row' }, h('i', { class: 'xc-dot', style: { background: color } }), label); }
     function buildLegend() {
       const rb = data && data.cols && data.cols.sma;
       const items = [];
-      if (rb) items.push(dot(C.muted, data.cols.tSmaBull ? 'SMA Bear (pleine) / SMA Bull (tirets) · bandes = seuils actifs' : 'SMA'), dot(C.s3, 'DOWN2 / DOWN1'), dot(C.s1, 'UP1'), dot(C.s0, 'UP2 / UP3'), dot(C.warn, 'ATH'), dot(C.text, 'prix de revient moyen'),
+      if (rb) items.push(dot(C.muted, data.cols.offSma ? 'jeu actif (plein) / autre jeu (pointillés) · SMA' : 'SMA'), dot(C.s3, 'DOWN2 / DOWN1'), dot(C.s1, 'UP1'), dot(C.s0, 'UP2 / UP3'), dot(C.warn, 'ATH'), dot(C.text, 'prix de revient moyen'),
         dot(C.up, 'achat zone'), dot(C.sim, 'achat déclenché'), dot(C.down, 'vente'), dot(C.warn, 'To the moon'), dot(C.s1, 'stop moon'),
         h('span', { class: 'row' }, h('i', { class: 'xc-dot xc-diamond', style: { background: ARM_COLORS.buy } }), 'trailing-stop achat armé'),
         h('span', { class: 'row' }, h('i', { class: 'xc-dot xc-diamond', style: { background: ARM_COLORS.sell } }), 'trailing-stop vente armé'));
-      if (data && data.cols && data.cols.tSma) items.push(dot(C.muted, data.cols.tSmaBull ? 'SMA Bear (pleine) / SMA Bull (tirets) · bandes = seuils actifs' : 'SMA'), dot(C.up, 'SMA + k Bull × ATR'), dot(C.down, 'SMA − k Bear × ATR'), dot(C.muted, '? = bascule en attente'), dot(C.up, 'régime UP'), dot(C.down, 'régime DOWN'), dot(rgba(C.muted, 0.6), 'RANGE / indécis'),
-        ...(data.trendParams && data.trendParams.shortWindow ? [dot(WIN_COLORS[0], 'droite ' + data.trendParams.shortWindow + ' j'), dot(WIN_COLORS[1], 'droite ' + data.trendParams.mediumWindow + ' j'), dot(WIN_COLORS[2], 'droite ' + data.trendParams.longWindow + ' j')] : []));
+      if (data && data.cols && data.cols.tSma) items.push(dot(C.muted, data.cols.tSmaOff ? 'SMA active (pleine) / autre SMA (pointillés)' : 'SMA'), dot(C.up, 'SMA + k Bull × ATR'), dot(C.down, 'SMA − k Bear × ATR'), dot(C.muted, '? = bascule en attente'), dot(C.up, 'régime UP'), dot(C.down, 'régime DOWN'), dot(rgba(C.muted, 0.6), 'RANGE / indécis'),
+        ...(hasReg() && data.trendParams && data.trendParams.shortWindow ? [dot(WIN_COLORS[0], 'droite ' + data.trendParams.shortWindow + ' j'), dot(WIN_COLORS[1], 'droite ' + data.trendParams.mediumWindow + ' j'), dot(WIN_COLORS[2], 'droite ' + data.trendParams.longWindow + ' j')] : []));
       items.push(dot(rgba(C.up, 0.5), 'phase UP'), dot(rgba(C.down, 0.5), 'phase DOWN'), dot(rgba(C.muted, 0.6), 'inactif (hors régime)'));
       if (data && data.sets && data.sets.length > 1) data.sets.forEach((s, i) => items.push(h('span', null, (i ? 'Bull' : 'Bear') + ' : ' + s.name)));
       TIO.mount(legend, items);
@@ -604,15 +610,16 @@
       show(bag, hasRb, P.bag); show(pnl, hasRb, P.pnl); show(expo, hasWallet, P.expo);
       show(wal, !!walletX, P.wallet); show(ddp, !!(walletX && walletX.drawdown), P.dd); show(epi, !!walletX && epiList.length > 0, P.epi);
       show(mac, !!(walletX && walletX.macro), P.macro);
-      show(score, hasTb, P.score); show(rawT, hasTb, P.raw); show(smaRawT, hasTb, P.sma); show(smaT, hasTb, P.sma);
+      const reg = hasReg();
+      show(score, reg, P.score); show(rawT, reg, P.raw); show(smaRawT, hasTb, P.sma); show(smaT, hasTb, P.sma);
       show(compT, hasTb, !!P.comp); show(dirT, !!cols.tDir, dirOn());
-      regT.box.hidden = !(hasTb && (P.score || P.raw));
-      score.series.sub.forEach((q) => q.applyOptions({ visible: hasTb && P.sub }));
+      regT.box.hidden = !(reg && (P.score || P.raw));
+      score.series.sub.forEach((q) => q.applyOptions({ visible: reg && P.sub }));
       S.pru.applyOptions({ visible: hasRb && !!state.pru });
       bag.series.pos.applyOptions({ visible: !!state.bagQty }); bag.series.reserve.applyOptions({ visible: !!state.reserve });
       pnl.series.fixed.applyOptions({ visible: !!state.fixed }); pnl.series.fixedPct.applyOptions({ visible: !!state.fixed });
       drawOls(olsIdx);
-      const has = { band: hasRb || hasTb, rb: hasRb, wallet: hasWallet, tb: hasTb, dir: !!cols.tDir, sim: !!walletX };
+      const has = { band: hasRb || hasTb, rb: hasRb, wallet: hasWallet, tb: hasTb, reg, dir: !!cols.tDir, sim: !!walletX };
       panelsBox.querySelectorAll('label[data-need]').forEach((l) => { const nd = l.dataset.need; l.hidden = !!nd && !has[nd]; });
       all.forEach((p) => { if (!p.box.hidden) p.chart.applyOptions({}); });
       // forcer le redessin des primitives
@@ -624,7 +631,7 @@
     function drawOls(i) {
       olsIdx = i;
       olsState = { lines: [] };
-      if (data && data.cols.tSma && state.ols && i !== null && i !== undefined) {
+      if (hasReg() && state.ols && i !== null && i !== undefined) {
         const c = data.cols, tp = data.trendParams || {}, wins = [tp.shortWindow, tp.mediumWindow, tp.longWindow];
         wins.forEach((w, k) => {
           const a = c['tOlsS' + k][i], b = c['tOlsE' + k][i];
@@ -642,8 +649,11 @@
       const rows = [row('Jour', F.dayLong(d[i])), row('Régime Trend', TRENDS[data.trend[i]] + (data.active[i] ? '' : ' · inactif')), row('Clôture', F.price(cl('c')))];
       if (c.tSma) {
         const fx = (v) => (v === null || v === undefined ? '—' : F.num(v, 2));
-        rows.push(row('Régression (appliqué / brut)', STATES[cl('tReg')] + ' / ' + STATES[cl('tRaw')]), row('Score de régression', fx(cl('tScore'))),
-          row('Sous-scores 14 / 30 / 60', fx(cl('tSub0')) + ' / ' + fx(cl('tSub1')) + ' / ' + fx(cl('tSub2'))), row('SMA (appliqué / brut)', STATES[cl('tSmaReg')] + ' / ' + STATES[cl('tSmaRaw')]),
+        if (hasReg()) {
+          rows.push(row('Régression (appliqué / brut)', STATES[cl('tReg')] + ' / ' + STATES[cl('tRaw')]), row('Score de régression', fx(cl('tScore'))),
+            row('Sous-scores 14 / 30 / 60', fx(cl('tSub0')) + ' / ' + fx(cl('tSub1')) + ' / ' + fx(cl('tSub2'))));
+        }
+        rows.push(row('SMA (appliqué / brut)', STATES[cl('tSmaReg')] + ' / ' + STATES[cl('tSmaRaw')]),
           row('SMA en attente', cl('tSmaPending') ? STATES[cl('tSmaPending')] + ' ' + cl('tSmaCount') + '/' + cl('tSmaNeed') : '—'), row('SMA', F.num(cl('tSma'), 2)),
           row('Bande basse / haute', F.num(cl('tDn'), 2) + ' / ' + F.num(cl('tUp'), 2)),
           row('Verdict composé (brut)', STATES[cl('tComposed')] || '—'),
@@ -832,7 +842,7 @@
         S.candle.setData(data.d.map((t, i) => ({ time: t, open: c.o[i], high: c.h[i], low: c.l[i], close: c.c[i] })));
         bandSpec.forEach(([k]) => { if (c[k]) S[k].setData(series(c[k])); else S[k].setData([]); });
         if (c.tSma) {
-          ['tSma', 'tSmaBull', 'tUp', 'tDn'].forEach((k) => S[k].setData(c[k] ? series(c[k]) : []));
+          trendBandSpec.forEach(([k]) => S[k].setData(c[k] ? series(c[k]) : []));
           const bars = (arr) => data.d.map((t, i) => ({ time: t, value: 1, color: arr[i] === 1 ? rgba(C.up, 0.85) : arr[i] === 2 ? rgba(C.down, 0.85) : arr[i] === 3 ? rgba(C.muted, 0.45) : 'rgba(0,0,0,0)' }));
           regT.series.bar.setData(bars(c.tReg)); rawT.series.bar.setData(bars(c.tRaw)); smaT.series.bar.setData(bars(c.tSmaReg)); smaRawT.series.bar.setData(bars(c.tSmaRaw));
           compT.series.bar.setData(bars(c.tComposed));
@@ -848,7 +858,7 @@
           scoreRange = Math.min(1, Math.max(0.2, Math.ceil(Math.max((tp.enter || 0) * 1.4, maxAbs * 1.08) * 20) / 20));
           const ttl = score.box.querySelector('.xc-title');
           if (ttl) (ttl.querySelector('.xc-ttext') || ttl).textContent = 'Score de régression · seuils ENTER ±' + F.num(tp.enter, 2) + ' (tirets), EXIT ±' + F.num(tp.exit, 2) + ' (pointillés)';
-        } else { ['tSma', 'tSmaBull', 'tUp', 'tDn'].forEach((k) => S[k].setData([])); regT.series.bar.setData([]); rawT.series.bar.setData([]); smaT.series.bar.setData([]); smaRawT.series.bar.setData([]); compT.series.bar.setData([]); dirT.series.hist.setData([]); score.series.hist.setData([]); score.series.sub.forEach((q) => q.setData([])); }
+        } else { trendBandSpec.forEach(([k]) => S[k].setData([])); regT.series.bar.setData([]); rawT.series.bar.setData([]); smaT.series.bar.setData([]); smaRawT.series.bar.setData([]); compT.series.bar.setData([]); dirT.series.hist.setData([]); score.series.hist.setData([]); score.series.sub.forEach((q) => q.setData([])); }
         if (c.tDir && !c.tSma) dirT.series.hist.setData(data.d.map((t, i) => (c.tDir[i] === null ? { time: t } : { time: t, value: c.tDir[i], color: c.tDir[i] >= 0 ? rgba(C.up, 0.85) : rgba(C.down, 0.85) })));
         S.pru.setData(c.pos ? pruSeries(c) : []);
         if (c.pos) {

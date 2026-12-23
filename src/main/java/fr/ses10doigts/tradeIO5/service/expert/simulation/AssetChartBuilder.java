@@ -4,6 +4,8 @@ import fr.ses10doigts.tradeIO5.model.dto.expert.ExpertSimulationDtos.ChartDto;
 import fr.ses10doigts.tradeIO5.model.dto.expert.ExpertSimulationDtos.WalletDto;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.RainbowLiveAction;
 import fr.ses10doigts.tradeIO5.service.dca.atr.RainbowAtrBand;
+import fr.ses10doigts.tradeIO5.service.dca.atr.RainbowAtrParamSet;
+import fr.ses10doigts.tradeIO5.service.dca.atr.RainbowAtrTuning;
 import fr.ses10doigts.tradeIO5.service.dca.atr.RainbowAtrDataset;
 import fr.ses10doigts.tradeIO5.service.dca.atr.RainbowSignal;
 import fr.ses10doigts.tradeIO5.service.expert.simulation.MultiLinkReplayEngine.CostDay;
@@ -62,6 +64,40 @@ public final class AssetChartBuilder {
         }
     }
 
+    /**
+     * Bandes du jeu <b>non éligible</b> ce jour-là (colonnes {@code off*}), tracées en retrait. Rien si le graphique n'a qu'un
+     * jeu ou si les deux jeux donnent les mêmes bandes.
+     *
+     * @param cols  colonnes du graphique ({@code set} : jeu actif par jour, déjà remplie)
+     * @param index bougie de {@code ds} de chaque jour du graphique
+     */
+    static void addOffBands(Map<String, List<Number>> cols, RainbowAtrDataset ds, int[] index, RainbowAtrParamSet[] sets) {
+        if (sets == null || sets.length < 2 || sameBands(sets[0].tuning(), sets[1].tuning())) {
+            return;
+        }
+        Cols off = new Cols();
+        for (int j = 0; j < index.length; j++) {
+            int i = index[j];
+            RainbowAtrTuning t = sets[1 - cols.get("set").get(j).intValue()].tuning();
+            double sma = ds.sma(t.smaPeriod())[i];
+            double atr = ds.atr(t.atrPeriod())[i];
+            RainbowAtrBand b = Double.isNaN(sma) || Double.isNaN(atr) ? null : RainbowAtrBand.of(ds.close(i), sma, atr, t);
+            off.add("offSma", b == null ? Double.NaN : b.sma());
+            off.add("offDown2", b == null ? Double.NaN : b.down2());
+            off.add("offDown1", b == null ? Double.NaN : b.down1());
+            off.add("offUp1", b == null ? Double.NaN : b.up1());
+            off.add("offUp2", b == null ? Double.NaN : b.up2());
+            off.add("offUp3", b == null ? Double.NaN : b.up3());
+        }
+        cols.putAll(off.m);
+    }
+
+    private static boolean sameBands(RainbowAtrTuning a, RainbowAtrTuning b) {
+        return a.smaPeriod() == b.smaPeriod() && a.atrPeriod() == b.atrPeriod()
+                && a.atrMultDown2() == b.atrMultDown2() && a.atrMultDown1() == b.atrMultDown1()
+                && a.atrMultUp1() == b.atrMultUp1() && a.atrMultUp2() == b.atrMultUp2() && a.atrMultUp3() == b.atrMultUp3();
+    }
+
     /** Prix de revient moyen de la position ; NaN (courbe coupée) sans position, résidu compris. */
     static double avgCost(double qty, double basis, double close) {
         return qty > EPSILON && qty * close >= DUST_USD ? basis / qty : Double.NaN;
@@ -77,6 +113,12 @@ public final class AssetChartBuilder {
      */
     public static ChartDto build(Long bindingId, String asset, RainbowAtrDataset ds, MultiLinkReplayEngine.Result result,
                                  double cash0, double qty0) {
+        return build(bindingId, asset, ds, result, cash0, qty0, null);
+    }
+
+    /** Comme ci-dessus, avec les jeux Bear / Bull du lien pour tracer aussi les bandes du jeu non éligible. */
+    public static ChartDto build(Long bindingId, String asset, RainbowAtrDataset ds, MultiLinkReplayEngine.Result result,
+                                 double cash0, double qty0, RainbowAtrParamSet[] sets) {
         List<LinkDay> days = result.linkDays().stream().filter(x -> x.bindingId().equals(bindingId)).toList();
         if (days.isEmpty()) {
             return null;
@@ -201,6 +243,7 @@ public final class AssetChartBuilder {
             wStable.add(w == null ? null : w.cash());
             wTotal.add(w == null ? null : w.totalValue());
         }
+        addOffBands(c.m, ds, days.stream().mapToInt(LinkDay::index).toArray(), sets);
         return new ChartDto(d, trend, active, c.m, new WalletDto(cash0, wAsset, wStable, wTotal), List.of(), Map.of());
     }
 }

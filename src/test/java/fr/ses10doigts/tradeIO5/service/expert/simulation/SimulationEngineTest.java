@@ -114,6 +114,7 @@ class SimulationEngineTest {
         assertEquals(14, r.lines().size());
         var expected = new java.util.HashSet<>(RainbowReplayColumns.COLS.keySet());
         expected.addAll(List.of("tDir")); // score directionnel Trend
+        expected.addAll(List.of("offSma", "offDown2", "offDown1", "offUp1", "offUp2", "offUp3")); // jeu non éligible
         assertEquals(expected, r.chart().cols().keySet());
         assertEquals(r.chart().d().size(), r.chart().cols().get("tDir").size());
         assertTrue(r.chart().cols().containsKey("reserve"));
