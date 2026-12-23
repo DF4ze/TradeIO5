@@ -186,9 +186,11 @@ public final class SimulationEngine {
             double up = mean + (bullSide ? bullSet.bullMultiplier() : tp.bullK()) * range;
             double dn = mean - (bullSide ? bullSet.bearMultiplier() : tp.bearK()) * range;
             if (tp.agreeSma() != null) {
-                // Seuils réellement déclencheurs : la 1re bande haute atteinte, la 1re bande basse atteinte.
-                up = Math.min(sma[i] + tp.bullK() * atr[i], smaBull[i] + bullSet.bullMultiplier() * atrBull[i]);
-                dn = Math.max(sma[i] - tp.bearK() * atr[i], smaBull[i] - bullSet.bearMultiplier() * atrBull[i]);
+                // Seuils réellement déclencheurs : une bande franchie ET aucune franchie à l'opposé (ils ne se croisent pas).
+                double firstUp = Math.min(sma[i] + tp.bullK() * atr[i], smaBull[i] + bullSet.bullMultiplier() * atrBull[i]);
+                double firstDn = Math.max(sma[i] - tp.bearK() * atr[i], smaBull[i] - bullSet.bearMultiplier() * atrBull[i]);
+                up = Math.max(firstUp, firstDn);
+                dn = Math.min(firstUp, firstDn);
                 activeBand = Double.isFinite(up) && Double.isFinite(dn);
             }
             cols.get("tUp").add(activeBand ? number(up) : null);
