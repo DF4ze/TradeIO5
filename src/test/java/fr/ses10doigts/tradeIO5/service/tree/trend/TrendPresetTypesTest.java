@@ -123,7 +123,7 @@ class TrendPresetTypesTest {
         TrendMixCalculator.Params d = TrendMixCalculator.Params.defaults();
         return new TrendMixCalculator.Params(d.shortWindow(), d.mediumWindow(), d.longWindow(), d.slopeScale(), d.enter(),
                 d.exit(), d.confirm(), bearPeriod, d.atrPeriod(), d.atrMultiplier(), d.wickDown(), d.wickUp(),
-                TrendMixCalculator.Type.SMA_ONLY, 1.25, 1.25, 1, 1, 1, 1, true, bull);
+                TrendMixCalculator.Type.SMA_ONLY, 1.25, 1.25, 1, 1, 1, 1, true, bull, null);
     }
 
     private static TrendMixCalculator.SmaSet set(int period) {
@@ -163,6 +163,46 @@ class TrendPresetTypesTest {
                 }
             }
         }
+    }
+
+    @Test
+    void agreeingSmaNeverSwitchesAgainstTheOtherOne() throws IOException {
+        List<MarketData> candles = eth();
+        TrendMixCalculator.Params p = twoSma(100, set(50));
+        TrendMixCalculator.Params agree = new TrendMixCalculator.Params(p.shortWindow(), p.mediumWindow(), p.longWindow(),
+                p.slopeScale(), p.enter(), p.exit(), p.confirm(), p.smaPeriod(), p.atrPeriod(), p.atrMultiplier(),
+                p.wickDown(), p.wickUp(), p.type(), 1.25, 1.25, 1, 1, 1, 1, true, p.bull(), true);
+        RainbowAtrDataset ds = RainbowAtrDataset.fromMarketData(candles);
+        TrendMixCalculator.Result r = runTwo(candles, agree);
+        double[] atr = ds.atr(p.atrPeriod());
+
+        for (int i = p.warmup(); i < candles.size(); i++) {
+            if (r.regime()[i] == r.regime()[i - 1] || r.regime()[i - 1] == RANGE) {
+                continue;
+            }
+            double close = candles.get(i).getClose().doubleValue();
+            double low = candles.get(i).getLow().doubleValue();
+            double slow = ds.sma(100)[i];
+            double fast = ds.sma(50)[i];
+            if (r.regime()[i] == UP) {
+                assertTrue(close > Math.min(slow, fast) + 1.25 * atr[i], "passage Bull jour " + i);
+                assertTrue(low >= Math.max(slow, fast) - 1.25 * atr[i] || candles.get(i).getHigh().doubleValue()
+                        > Math.max(slow, fast) + 1.25 * atr[i], "veto Bear jour " + i);
+            } else {
+                assertTrue(low < Math.max(slow, fast) - 1.25 * atr[i], "passage Bear jour " + i);
+            }
+        }
+    }
+
+    @Test
+    void agreeingIdenticalSetsReproduceOneSma() throws IOException {
+        List<MarketData> candles = eth();
+        TrendMixCalculator.Params one = params(TrendMixCalculator.Type.SMA_ONLY, 1.25, 1.25);
+        TrendMixCalculator.Params p = twoSma(one.smaPeriod(), set(one.smaPeriod()));
+        TrendMixCalculator.Params agree = new TrendMixCalculator.Params(p.shortWindow(), p.mediumWindow(), p.longWindow(),
+                p.slopeScale(), p.enter(), p.exit(), p.confirm(), p.smaPeriod(), p.atrPeriod(), p.atrMultiplier(),
+                p.wickDown(), p.wickUp(), p.type(), 1.25, 1.25, 1, 1, 1, 1, true, p.bull(), true);
+        assertArrayEquals(run(candles, one).regime(), runTwo(candles, agree).regime());
     }
 
     @Test

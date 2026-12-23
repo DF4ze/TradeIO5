@@ -183,8 +183,16 @@ public final class SimulationEngine {
             double range = bullSide ? atrBull[i] : atr[i];
             boolean activeBand = Double.isFinite(mean) && Double.isFinite(range);
             // Bandes du jeu actif ce jour-là (2 SMA : elles sautent au changement de régime).
-            cols.get("tUp").add(activeBand ? number(mean + (bullSide ? bullSet.bullMultiplier() : tp.bullK()) * range) : null);
-            cols.get("tDn").add(activeBand ? number(mean - (bullSide ? bullSet.bearMultiplier() : tp.bearK()) * range) : null);
+            double up = mean + (bullSide ? bullSet.bullMultiplier() : tp.bullK()) * range;
+            double dn = mean - (bullSide ? bullSet.bearMultiplier() : tp.bearK()) * range;
+            if (tp.agreeSma() != null) {
+                // Seuils réellement déclencheurs : la 1re bande haute atteinte, la 1re bande basse atteinte.
+                up = Math.min(sma[i] + tp.bullK() * atr[i], smaBull[i] + bullSet.bullMultiplier() * atrBull[i]);
+                dn = Math.max(sma[i] - tp.bearK() * atr[i], smaBull[i] - bullSet.bearMultiplier() * atrBull[i]);
+                activeBand = Double.isFinite(up) && Double.isFinite(dn);
+            }
+            cols.get("tUp").add(activeBand ? number(up) : null);
+            cols.get("tDn").add(activeBand ? number(dn) : null);
             if (smaBull != null) {
                 cols.get("tSmaBull").add(Double.isFinite(smaBull[i]) ? number(smaBull[i]) : null);
             }

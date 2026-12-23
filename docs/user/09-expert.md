@@ -38,7 +38,7 @@ Choisissez un **actif**, un **exchange** (qui fournit les bougies) et un jeu de 
 
 Les réglages Trend :
 - **Type de Trend** : SMA uniquement (prix contre les bandes, distances Bear et Bull séparées), Régression uniquement, ou Mix des 2 ;
-- **Nombre de SMA** : une seule, ou deux avec chacune ses réglages : l'une suivie tant que la Trend est Bear, l'autre tant qu'elle est Bull. Aucun amortisseur au changement : des allers-retours sont possibles, les jours de confirmation les limitent ;
+- **Nombre de SMA** : une seule, ou deux avec chacune ses réglages : l'une suivie tant que la Trend est Bear, l'autre tant qu'elle est Bull. Aucun amortisseur au changement : des allers-retours sont possibles, les jours de confirmation les limitent. L'option « les 2 SMA d'accord » les supprime : l'une ou l'autre peut déclencher la bascule, mais jamais quand l'autre dit l'inverse (le retour ou le départ peut alors être plus tardif) ;
 - **Régression linéaire** : fenêtres courte, moyenne et longue, échelle de pente, niveau d'entrée et de sortie d'un régime, jours de confirmation ;
 - **SMA et bandes ATR** : période de la moyenne et de la volatilité, distance du stop suiveur, prise en compte des mèches ;
 - **Confirmation du régime Trend** : nombre de clôtures consécutives avant de basculer, soit sur le seul signal SMA (le prix doit rester hors de la bande ce nombre de jours, sinon pas de bascule), soit sur le verdict final (SMA et régression) ;

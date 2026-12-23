@@ -125,11 +125,16 @@ public class TrendPreset implements ExpertPreset {
     @Column(name = "bull_sma", length = 400)
     private TrendMixCalculator.SmaSet bullSma;
 
+    /** 2 SMA : pas de bascule si les deux SMA se contredisent. */
+    @Column(name = "sma_agree", nullable = false)
+    private boolean smaAgree;
+
     public TrendMixCalculator.Params toParams() {
         return new TrendMixCalculator.Params(shortWindow, mediumWindow, longWindow, slopeScale, enterThreshold,
                 exitThreshold, confirmDays, smaPeriod, atrPeriod, atrMultiplier, wickDown, wickUp,
                 trendType, atrMultiplierBear, atrMultiplierBull, confirmBull, confirmBear,
-                confirmSmaBull, confirmSmaBear, bullSma == null ? null : Boolean.TRUE, bullSma);
+                confirmSmaBull, confirmSmaBear, bullSma == null ? null : Boolean.TRUE, bullSma,
+                smaAgree);
     }
 
     public void applyParams(TrendMixCalculator.Params p) {
@@ -153,5 +158,6 @@ public class TrendPreset implements ExpertPreset {
         confirmSmaBull = p.confirmSmaBull();
         confirmSmaBear = p.confirmSmaBear();
         bullSma = p.bull();
+        smaAgree = p.agreeSma() != null;
     }
 }
