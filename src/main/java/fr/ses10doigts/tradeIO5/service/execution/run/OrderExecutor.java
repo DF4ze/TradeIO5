@@ -843,12 +843,23 @@ public class OrderExecutor {
         }
     }
 
+    /** Étape dont tous les actifs correspondants (symbole, wallet) du plan sont en simulation. */
+    private static boolean isSimulatedStep(RainbowLiveOrderPlan plan, RainbowLiveOrderStep step) {
+        List<RainbowLiveOrderPlanAsset> owners = plan.getAssets().stream()
+                .filter(a -> a.getAssetSymbol().equals(step.getAssetSymbol())
+                        && (step.getWalletId() == null || step.getWalletId().equals(a.getWalletId())))
+                .toList();
+        return !owners.isEmpty() && owners.stream().allMatch(RainbowLiveOrderPlanAsset::isSimulated);
+    }
+
     /** Statut du plan d'après ses étapes ; relit la base (les étapes ont été mises à jour par le runner). */
     private ExecutionResult finish(Long planId, Run run) {
         recordTransitStock(planId);
         PlanStatus status = tx.execute(txStatus -> {
             RainbowLiveOrderPlan plan = plans.findById(planId).orElseThrow();
-            List<StepStatus> statuses = plan.getSteps().stream().map(RainbowLiveOrderStep::getStatus).toList();
+            // les étapes d'actifs simulés ne partent jamais (restent PLANNED) : elles ne comptent pas dans le statut
+            List<StepStatus> statuses = plan.getSteps().stream().filter(s -> !isSimulatedStep(plan, s))
+                    .map(RainbowLiveOrderStep::getStatus).toList();
             PlanStatus next;
             if (statuses.stream().anyMatch(StepStatus::inFlight)) {
                 next = PlanStatus.EXECUTING;

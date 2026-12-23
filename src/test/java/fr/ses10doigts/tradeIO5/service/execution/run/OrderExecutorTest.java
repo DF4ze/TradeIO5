@@ -422,6 +422,20 @@ class OrderExecutorTest {
     }
 
     @Test
+    @DisplayName("Actif simulé à côté d'un actif réel : jamais envoyé, plan EXECUTED")
+    void simulatedStepsDoNotMakeThePlanPartial() {
+        addAsset("BTC", 10L, btcUsdc, "4", 100L);
+        addAsset("ETH", 11L, ethUsdc, "4", 101L);
+        plan.getAssets().getLast().setSimulated(true);
+
+        ExecutionResult r = runLive();
+
+        assertEquals(PlanStatus.EXECUTED, r.status());
+        assertEquals(1, exchange.submitCount());
+        assertEquals(StepStatus.PLANNED, stepsById.get(101L).getStatus());
+    }
+
+    @Test
     @DisplayName("Remplissage partiel : plan PARTIAL, aucun ordre compensatoire")
     void partial() {
         addAsset("BTC", btcUsdc, "4", 100L);
