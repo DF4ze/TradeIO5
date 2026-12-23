@@ -39,7 +39,8 @@ import java.util.regex.Pattern;
  *   <li>Pas de lecture par identifiant client : {@code GET /1.0/orders/active} puis {@code GET /1.0/orders/historical}
  *       (2 derniers jours, symbole de l'ordre) sont parcourus pour retrouver {@code client_order_id}.
  *       {@code DELETE /1.0/orders/{id}} annule ; {@code GET /1.0/orders/fills/{id}} + {@code GET /1.0/orders/{id}} (frais) lisent les
- *       remplissages.</li>
+ *       remplissages. Si {@code orders/fills} est vide, repli sur {@code GET /1.0/trades/private/{symbol}}
+ *       filtré par {@code oid}.</li>
  * </ul>
  * Le {@code client_order_id} est un UUID dérivé de façon déterministe du {@code clOrdId} interne ({@link #clientId}) : on peut relire
  * et annuler sans rien stocker. Erreurs : rejet métier certain (HTTP 400) {@link OrderRejectedException}, clé refusée (401 / 403)
@@ -55,11 +56,14 @@ public class RevolutXSpotOrderClient implements SpotOrderPort {
     static final String ACTIVE_PATH = RevolutXRequests.ACTIVE_ORDERS_PATH;
     static final String HISTORICAL_PATH = "/1.0/orders/historical";
     static final String FILLS_PATH = "/1.0/orders/fills/";
+    static final String PRIVATE_TRADES_PATH = "/1.0/trades/private/";
 
     private static final String CLIENT_ID_SEED = "t5:";
     private static final Pattern PLAIN_ID = Pattern.compile("[A-Za-z0-9-]+");
     private static final Pattern SYMBOL = Pattern.compile("[A-Z0-9]+-[A-Z0-9]+");
     private static final Duration LOOKBACK = Duration.ofDays(2);
+    private static final Duration TRADES_WINDOW = Duration.ofDays(7);
+    private static final Duration TRADES_MARGIN = Duration.ofMinutes(5);
     private static final int ACTIVE_PAGE = 300;
     private static final int HISTORY_PAGE = 1900;
     private static final int MAX_PAGES = 5;
@@ -164,7 +168,11 @@ public class RevolutXSpotOrderClient implements SpotOrderPort {
         List<Fill> out = new ArrayList<>();
         boolean first = true;
         try {
-            for (RevolutXTrades.Trade trade : RevolutXTrades.parse(RevolutXRequests.dataOf(parse(fillsReply.body())))) {
+            List<RevolutXTrades.Trade> trades = RevolutXTrades.parse(RevolutXRequests.dataOf(parse(fillsReply.body())));
+            if (trades.isEmpty()) {
+                trades = privateTrades(credential, symbolOf(instId), ordId, details.path("created_date").asLong(0));
+            }
+            for (RevolutXTrades.Trade trade : trades) {
                 String side = trade.side().isBlank() ? details.path("side").asText() : trade.side();
                 out.add(new Fill(trade.tradeId(), ordId, clOrdId, instId, "sell".equalsIgnoreCase(side) ? StepSide.SELL : StepSide.BUY,
                         trade.price(), trade.quantity(), first ? fee : BigDecimal.ZERO, feeCcy, trade.time()));
@@ -232,6 +240,31 @@ public class RevolutXSpotOrderClient implements SpotOrderPort {
             cursor = next;
         }
         throw new ExchangeUnavailableException("Revolut X : trop de pages pour retrouver l'ordre");
+    }
+
+    /** Repli quand {@code orders/fills} est vide : trades du compte sur la paire, filtrés par {@code oid}. */
+    private List<RevolutXTrades.Trade> privateTrades(ApiCredential credential, String symbol, String ordId, long createdMillis) {
+        long now = clock.now().toEpochMilli();
+        long start = createdMillis > 0 ? createdMillis - TRADES_MARGIN.toMillis() : now - LOOKBACK.toMillis();
+        long end = Math.min(now, start + TRADES_WINDOW.toMillis());
+        List<RevolutXTrades.Trade> out = new ArrayList<>();
+        String cursor = null;
+        for (int page = 0; page < MAX_PAGES; page++) {
+            String query = "start_date=" + start + "&end_date=" + end + (cursor == null ? "" : "&cursor=" + cursor);
+            Reply reply = call(HttpMethod.GET, credential, PRIVATE_TRADES_PATH + symbol, query, null, "lecture des trades");
+            requireReadable(reply, "lecture des trades");
+            JsonNode root = parse(reply.body());
+            RevolutXTrades.parse(RevolutXRequests.dataOf(root)).stream().filter(t -> ordId.equals(t.orderId())).forEach(out::add);
+            String next = root.path("metadata").path("next_cursor").asText("");
+            if (next.isBlank()) {
+                if (!out.isEmpty()) {
+                    log.info("Revolut X : fills de l'ordre {} lus via trades/private ({})", ordId, out.size());
+                }
+                return out;
+            }
+            cursor = next;
+        }
+        throw new ExchangeUnavailableException("Revolut X : trop de pages de trades");
     }
 
     // ------------------------------------------------------------------ transport

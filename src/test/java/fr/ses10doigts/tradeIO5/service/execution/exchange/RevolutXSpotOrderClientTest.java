@@ -197,6 +197,19 @@ class RevolutXSpotOrderClientTest {
     }
 
     @Test
+    @DisplayName("fills vides : repli sur trades/private, filtré par oid")
+    void fillsFallbackOnPrivateTrades() {
+        routes.put("/api/1.0/orders/v-1", "{\"data\":{\"client_order_id\":\"c\",\"side\":\"buy\",\"total_fee\":\"0.10\",\"fee_currency\":\"USD\"}}");
+        routes.put("/api/1.0/trades/private/BTC-USD", """
+                {"data":[{"tdt":1762000000000,"aid":"BTC","pc":"USD","p":"90000","q":"0.001","tid":"t-1","oid":"v-1"},
+                         {"tdt":1762000001000,"aid":"BTC","pc":"USD","p":"90010","q":"0.002","tid":"t-9","oid":"autre"}],"metadata":{}}""");
+        List<Fill> fills = client.fills(cred(), "BTC-USD", "v-1");
+        assertEquals(1, fills.size());
+        assertEquals("t-1", fills.getFirst().tradeId());
+        assertEquals(0, new BigDecimal("0.10").compareTo(fills.getFirst().fee()));
+    }
+
+    @Test
     @DisplayName("phaseOf : statuts documentés, quantité complète = rempli, inconnu = UNKNOWN")
     void phases() {
         assertEquals(OrderPhase.FILLED, RevolutXSpotOrderClient.phaseOf("filled", BigDecimal.ONE, BigDecimal.ONE));
