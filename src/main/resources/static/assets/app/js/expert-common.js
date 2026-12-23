@@ -96,12 +96,27 @@
     T('exit', 'Seuil de sortie', '', 'Score sous lequel on quitte le régime.', 'num'),
     T('confirm', 'Jours de confirmation', 'j', 'Durée de confirmation avant de valider un changement.'),
   ];
-  const usesReg = (v) => !v.trend || (v.trend.type !== 'SMA_ONLY' && v.trend.type !== 'DOUBLE_SMA');
-  const usesDoubleSma = (v) => !!v.trend && v.trend.type === 'DOUBLE_SMA';
+  const usesReg = (v) => !v.trend || v.trend.type !== 'SMA_ONLY';
   const usesSma = (v) => !v.trend || v.trend.type !== 'REGRESSION_ONLY';
   X.TREND_TYPE_FIELDS = [
     Object.assign(T('type', 'Type de Trend', '', 'Signal qui décide du régime : prix vs bandes SMA ± ATR, régression linéaire, ou les deux.', 'enum'), {
-      options: [['SMA_ONLY', 'SMA uniquement (asymétrique)'], ['REGRESSION_ONLY', 'Régression uniquement'], ['MIX_ASYMMETRIC', 'Mix des 2 (SMA asymétrique)'], ['DOUBLE_SMA', 'Double SMA (Bear / Bull)']], rebuild: true }),
+      options: [['SMA_ONLY', 'SMA uniquement (asymétrique)'], ['REGRESSION_ONLY', 'Régression uniquement'], ['MIX_ASYMMETRIC', 'Mix des 2 (SMA asymétrique)']], rebuild: true }),
+  ];
+  const usesDual = (v) => usesSma(v) && !!v.trend && !!v.trend.dualSma;
+  const BULL_KEYS = ['smaPeriod', 'atrPeriod', 'bearMultiplier', 'bullMultiplier', 'wickDown', 'wickUp', 'confirmSmaBull', 'confirmSmaBear'];
+  X.TREND_TYPE_FIELDS.push(Object.assign(T('dualSma', 'Nombre de SMA', '', '2 SMA : un réglage SMA complet par régime. « SMA et bandes ATR » et les confirmations SMA deviennent ceux du Bear ; le groupe « SMA en Bull » prend la main tant que la Trend est Bull.', 'boolenum'), {
+    options: [['false', '1 SMA'], ['true', '2 SMA (Bear / Bull)']], def: false, rebuild: true, showIf: usesSma,
+    onSet: (v) => { if (v.trend.dualSma && !v.trend.bull) v.trend.bull = Object.fromEntries(BULL_KEYS.map((k) => [k, v.trend[k]])); } }));
+  const B = (k, label, unit, help, type) => ({ path: ['trend', 'bull', k], k, label, unit, help, type: type || 'int' });
+  X.TREND_BULL_FIELDS = [
+    B('smaPeriod', 'Période SMA (Bull)', 'j', 'Moyenne suivie tant que la Trend est Bull.'),
+    B('atrPeriod', 'Période ATR (Bull)', 'j', 'Volatilité des bandes en Bull.'),
+    B('bearMultiplier', 'Seuil ATR vers Bear (Bull)', '×', 'Bande basse = SMA − valeur × ATR.', 'num'),
+    B('bullMultiplier', 'Seuil ATR vers Bull (Bull)', '×', 'Bande haute = SMA + valeur × ATR.', 'num'),
+    B('wickDown', 'Mèches baissières (Bull)', '', 'Les mèches basses comptent.', 'bool'),
+    B('wickUp', 'Mèches haussières (Bull)', '', 'Les mèches hautes comptent.', 'bool'),
+    B('confirmSmaBull', 'Signal SMA : jours pour passer Bull (Bull)', 'j', '1 = immédiat.'),
+    B('confirmSmaBear', 'Signal SMA : jours pour passer Bear (Bull)', 'j', '1 = immédiat.'),
   ];
   X.TREND_CONFIRM_FIELDS = [
     Object.assign(T('confirmSmaBull', 'Signal SMA : jours hors bande pour passer Bull', 'j', "Le prix doit rester au-dessus de la bande haute pendant ce nombre de clôtures consécutives, sinon pas de bascule. Appliqué avant la composition avec la régression. 1 = immédiat."), { showIf: usesSma }),
@@ -110,8 +125,7 @@
     T('confirmBear', 'Clôtures consécutives pour passer Bear', 'j', 'La première clôture du candidat compte ; un signal opposé annule. 1 = immédiat.'),
   ];
   X.TREND_SMA_FIELDS = [
-    T('smaPeriod', 'Période SMA', 'j', 'Moyenne mobile de référence du Trend. En Double SMA : celle suivie en Bear (lente), pour repasser Bull.'),
-    Object.assign(T('smaPeriodBull', 'Période SMA en Bull', 'j', "Double SMA : moyenne suivie en Bull (rapide), pour repasser Bear. Pas de bascule tant que le signal inverse reste vrai."), { showIf: usesDoubleSma }),
+    T('smaPeriod', 'Période SMA', 'j', 'Moyenne mobile de référence du Trend.'),
     T('atrPeriod', 'Période ATR', 'j', "Volatilité utilisée pour le stop suiveur."),
     T('bearMultiplier', 'Seuil ATR vers Bear', '×', 'Bande basse = SMA − valeur × ATR.', 'num'),
     T('bullMultiplier', 'Seuil ATR vers Bull', '×', 'Bande haute = SMA + valeur × ATR.', 'num'),
@@ -127,6 +141,7 @@
     [null, X.TREND_TYPE_FIELDS],
     ['Régression linéaire', X.TREND_REGRESSION_FIELDS, { fold: 'trend.reg', tone: 'reg', showIf: usesReg }],
     ['SMA et bandes ATR', X.TREND_SMA_FIELDS, { fold: 'trend.sma', tone: 'sma', showIf: usesSma }],
+    ['SMA en Bull (2 SMA)', X.TREND_BULL_FIELDS, { fold: 'trend.smaBull', tone: 'sma', showIf: usesDual }],
     ['Confirmation du régime Trend', X.TREND_CONFIRM_FIELDS, { fold: 'trend.confirm', tone: 'mix' }],
     ['Composition', X.TREND_MIX_FIELDS, { fold: 'trend.mix', tone: 'mix' }],
   ];

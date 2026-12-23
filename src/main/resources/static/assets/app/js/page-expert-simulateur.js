@@ -248,7 +248,7 @@
     const L = {
       type: 'Type de Trend', bearMultiplier: 'Seuil ATR vers Bear', bullMultiplier: 'Seuil ATR vers Bull', confirmBull: 'Clôtures pour passer Bull', confirmBear: 'Clôtures pour passer Bear', confirmSmaBull: 'Clôtures SMA pour passer Bull', confirmSmaBear: 'Clôtures SMA pour passer Bear',
       shortWindow: 'Fenêtre courte (j)', mediumWindow: 'Fenêtre moyenne (j)', longWindow: 'Fenêtre longue (j)', slopeScale: 'Échelle de pente', enter: 'Seuil ENTER', exit: 'Seuil EXIT',
-      confirm: 'Confirmation (jours)', smaPeriod: 'SMA (période)', smaPeriodBull: 'SMA en Bull (période)', atrPeriod: 'ATR (période)', atrMultiplier: 'k × ATR (SMA)', wickDown: 'Mèche basse', wickUp: 'Mèche haute',
+      confirm: 'Confirmation (jours)', smaPeriod: 'SMA (période)', dualSma: '2 SMA', atrPeriod: 'ATR (période)', atrMultiplier: 'k × ATR (SMA)', wickDown: 'Mèche basse', wickUp: 'Mèche haute',
       atrMultDown2: 'ATR × down2', atrMultDown1: 'ATR × down1', atrMultUp1: 'ATR × up1', atrMultUp2: 'ATR × up2', atrMultUp3: 'ATR × up3',
       buyReentryMode: 'Réarmement achat', sellReentryMode: 'Réarmement vente', trailingStopBuyPct: 'Stop suiveur achat (%)', trailingStopSellPct: 'Stop suiveur vente (%)',
       cooldownDays: 'Délai (jours)', fixedDelayDays: 'Délai fixe (jours)', sellFraction: 'Fraction vendue', allowSellDuringCooldown: 'Vente autorisée pendant le délai',
@@ -262,7 +262,7 @@
     const fv = (v) => (v === null || v === undefined ? F.dash : typeof v === 'boolean' ? (v ? 'oui' : 'non') : typeof v === 'number' ? String(Math.round(v * 10000) / 10000) : typeof v === 'object' ? JSON.stringify(v) : String(v));
     /** Tableau libellé / valeur(s) : une colonne par objet (ex. jeu UP, jeu DOWN), lignes = union des clés. */
     function kvTable(cols) {
-      const keys = []; cols.forEach((c) => Object.keys(c.obj || {}).forEach((k) => { if (!keys.includes(k)) keys.push(k); }));
+      const keys = []; cols.forEach((c) => Object.keys(c.obj || {}).forEach((k) => { if (c.obj[k] !== undefined && !keys.includes(k)) keys.push(k); }));
       return h('div', { class: 'scroll-x' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, [''].concat(cols.map((c) => c.title)).map((t) => h('th', null, t)))),
         h('tbody', null, keys.map((k) => h('tr', null, h('td', { class: 'muted' }, L[k] || k), cols.map((c) => h('td', { class: 'num' }, fv((c.obj || {})[k]))))))));
     }
@@ -276,7 +276,9 @@
           const pr = l.params; if (!pr) return null;
           return h('div', { class: 'stack' }, h('h4', null, l.asset + ' · ' + (l.affectationName || '—') + ' · ' + l.usedSource + (l.substituted ? ' (substitué)' : '')),
             h('div', { class: 'small muted' }, 'Priorité ' + l.priority + ' · bag ' + l.bagPercent + ' % · montant de base ' + (l.baseAmount === null || l.baseAmount === undefined ? 'du jeu' : l.baseAmount) + ' · fenêtre d’analyse ' + pr.analysisWindowMonths + ' mois · correspondance régime → jeu : ' + fv(pr.rangeMapping)),
-            kvTable([{ title: 'Trend Mix', obj: pr.trend }]),
+            kvTable(pr.trend && pr.trend.bull
+              ? [{ title: 'Trend Mix · SMA Bear', obj: Object.assign({}, pr.trend, { bull: undefined }) }, { title: 'SMA Bull', obj: pr.trend.bull }]
+              : [{ title: 'Trend Mix', obj: pr.trend }]),
             kvTable((pr.sets || []).map((x) => ({ title: 'Jeu ' + x.name + ' · bornes / mécanisme', obj: x.tuning }))),
             kvTable((pr.sets || []).map((x) => ({ title: 'Jeu ' + x.name + ' · ATH / moon / multiplicateurs', obj: x.globals }))));
         }));

@@ -119,53 +119,58 @@ class TrendPresetTypesTest {
         }
     }
 
-    private static TrendMixCalculator.Params doubleSma(int bearPeriod, Integer bullPeriod) {
+    private static TrendMixCalculator.Params twoSma(int bearPeriod, TrendMixCalculator.SmaSet bull) {
         TrendMixCalculator.Params d = TrendMixCalculator.Params.defaults();
         return new TrendMixCalculator.Params(d.shortWindow(), d.mediumWindow(), d.longWindow(), d.slopeScale(), d.enter(),
                 d.exit(), d.confirm(), bearPeriod, d.atrPeriod(), d.atrMultiplier(), d.wickDown(), d.wickUp(),
-                TrendMixCalculator.Type.DOUBLE_SMA, 1.25, 1.25, 1, 1, 1, 1, bullPeriod);
+                TrendMixCalculator.Type.SMA_ONLY, 1.25, 1.25, 1, 1, 1, 1, true, bull);
     }
 
-    private static TrendRegime[] runDouble(List<MarketData> c, TrendMixCalculator.Params p) {
+    private static TrendMixCalculator.SmaSet set(int period) {
+        TrendMixCalculator.Params d = TrendMixCalculator.Params.defaults();
+        return new TrendMixCalculator.SmaSet(period, d.atrPeriod(), 1.25, 1.25, d.wickDown(), d.wickUp(), 1, 1);
+    }
+
+    private static TrendMixCalculator.Result runTwo(List<MarketData> c, TrendMixCalculator.Params p) {
         RainbowAtrDataset ds = RainbowAtrDataset.fromMarketData(c);
-        return TrendMixCalculator.compute(c, ds::sma, ds.atr(p.atrPeriod()), p).regime();
+        return TrendMixCalculator.compute(c, ds::sma, ds::atr, p);
     }
 
     @Test
-    void doubleSmaWithEqualPeriodsIsSmaOnly() throws IOException {
+    void twoIdenticalSetsReproduceOneSma() throws IOException {
         List<MarketData> candles = eth();
-        TrendMixCalculator.Params single = params(TrendMixCalculator.Type.SMA_ONLY, 1.25, 1.25);
-        assertArrayEquals(run(candles, single).regime(), runDouble(candles, doubleSma(single.smaPeriod(), single.smaPeriod())));
+        TrendMixCalculator.Params one = params(TrendMixCalculator.Type.SMA_ONLY, 1.25, 1.25);
+        assertArrayEquals(run(candles, one).regime(), runTwo(candles, twoSma(one.smaPeriod(), set(one.smaPeriod()))).regime());
     }
 
     @Test
-    void doubleSmaSwitchesOnlyOnAnUnopposedCrossing() throws IOException {
+    void theSetOfTheDayBeforeRegimeDrivesTheSignal() throws IOException {
         List<MarketData> candles = eth();
-        TrendMixCalculator.Params p = doubleSma(150, 50);
+        TrendMixCalculator.Params p = twoSma(150, set(50));
         RainbowAtrDataset ds = RainbowAtrDataset.fromMarketData(candles);
-        double[] bear = ds.sma(150);
-        double[] bull = ds.sma(50);
+        TrendMixCalculator.Result r = runTwo(candles, p);
         double[] atr = ds.atr(p.atrPeriod());
-        TrendRegime[] regime = runDouble(candles, p);
 
-        int switches = 0;
         for (int i = p.warmup(); i < candles.size(); i++) {
-            if (regime[i] == regime[i - 1] || regime[i - 1] == RANGE) {
-                continue;
+            boolean bull = r.regime()[i - 1] == UP;
+            assertEquals(bull, r.bullActive()[i], "jeu actif jour " + i);
+            if (r.regime()[i] != r.regime()[i - 1] && r.regime()[i - 1] != RANGE) {
+                double mean = ds.sma(bull ? 50 : 150)[i];
+                if (bull) {
+                    assertTrue(candles.get(i).getLow().doubleValue() < mean - 1.25 * atr[i], "sortie Bull jour " + i);
+                } else {
+                    assertTrue(candles.get(i).getClose().doubleValue() > mean + 1.25 * atr[i], "sortie Bear jour " + i);
+                }
             }
-            switches++;
-            boolean up = candles.get(i).getClose().doubleValue() > bear[i] + p.bullK() * atr[i];
-            boolean down = candles.get(i).getLow().doubleValue() < bull[i] - p.bearK() * atr[i];
-            assertTrue(regime[i] == UP ? up && !down : down && !up, "jour " + i);
         }
-        assertTrue(switches > 2);
     }
 
     @Test
-    void doubleSmaNeedsItsBullPeriod() {
-        assertTrue(RainbowLiveTrendConfigs.trendErrors(doubleSma(150, null)).containsKey("smaPeriodBull"));
-        assertTrue(RainbowLiveTrendConfigs.trendErrors(doubleSma(150, 50)).isEmpty());
-        assertEquals(150, doubleSma(150, 50).warmup());
+    void twoSmaDefaultsToACopyAndValidatesTheBullSet() {
+        assertEquals(set(150), twoSma(150, null).bull());
+        assertEquals(150, twoSma(150, set(50)).warmup());
+        assertTrue(RainbowLiveTrendConfigs.trendErrors(twoSma(150, set(50))).isEmpty());
+        assertTrue(RainbowLiveTrendConfigs.trendErrors(twoSma(150, set(1))).containsKey("bull.smaPeriod"));
     }
 
     @Test

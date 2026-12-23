@@ -68,7 +68,7 @@ public final class SimulationEngine {
         TrendMixCalculator.Params tp = in.trend();
         double[] sma = ds.sma(tp.smaPeriod());
         double[] atr = ds.atr(tp.atrPeriod());
-        TrendMixCalculator.Result mix = TrendMixCalculator.compute(candles, ds::sma, atr, tp);
+        TrendMixCalculator.Result mix = TrendMixCalculator.compute(candles, ds::sma, ds::atr, tp);
         TrendRegime[] raw = mix.regime();
         TrendRegime[] regime = SimulationRegimes.resolve(raw, in.rangeMapping());
 
@@ -153,7 +153,9 @@ public final class SimulationEngine {
      */
     private static ChartDto trendChart(RainbowAtrDataset ds, TrendRegime[] regime, TrendMixCalculator.Result mix, double[] sma,
                                        double[] atr, double[] direction, TrendMixCalculator.Params tp, int start, int end) {
-        double[] smaBull = tp.smaPeriodBull() == null ? null : ds.sma(tp.smaPeriodBull());
+        TrendMixCalculator.SmaSet bullSet = tp.bull();
+        double[] smaBull = bullSet == null ? null : ds.sma(bullSet.smaPeriod());
+        double[] atrBull = bullSet == null ? null : ds.atr(bullSet.atrPeriod());
         List<String> d = new ArrayList<>();
         List<Integer> trend = new ArrayList<>();
         List<Integer> active = new ArrayList<>();
@@ -176,13 +178,15 @@ public final class SimulationEngine {
             cols.get("c").add(number(ds.close(i)));
             boolean banded = Double.isFinite(sma[i]) && Double.isFinite(atr[i]);
             cols.get("tSma").add(banded ? number(sma[i]) : null);
-            cols.get("tUp").add(banded ? number(sma[i] + tp.bullK() * atr[i]) : null);
-            if (smaBull == null) {
-                cols.get("tDn").add(banded ? number(sma[i] - tp.bearK() * atr[i]) : null);
-            } else {
-                boolean bullBanded = Double.isFinite(smaBull[i]) && Double.isFinite(atr[i]);
-                cols.get("tSmaBull").add(bullBanded ? number(smaBull[i]) : null);
-                cols.get("tDn").add(bullBanded ? number(smaBull[i] - tp.bearK() * atr[i]) : null);
+            boolean bullSide = smaBull != null && mix.bullActive()[i];
+            double mean = bullSide ? smaBull[i] : sma[i];
+            double range = bullSide ? atrBull[i] : atr[i];
+            boolean activeBand = Double.isFinite(mean) && Double.isFinite(range);
+            // Bandes du jeu actif ce jour-là (2 SMA : elles sautent au changement de régime).
+            cols.get("tUp").add(activeBand ? number(mean + (bullSide ? bullSet.bullMultiplier() : tp.bullK()) * range) : null);
+            cols.get("tDn").add(activeBand ? number(mean - (bullSide ? bullSet.bearMultiplier() : tp.bearK()) * range) : null);
+            if (smaBull != null) {
+                cols.get("tSmaBull").add(Double.isFinite(smaBull[i]) ? number(smaBull[i]) : null);
             }
             cols.get("tReg").add(stateCode(mix.regression()[i]));
             cols.get("tSmaReg").add(stateCode(mix.sma()[i]));
@@ -212,7 +216,7 @@ public final class SimulationEngine {
     }
 
     private static Map<String, Number> trendParams(TrendMixCalculator.Params tp) {
-        Map<String, Number> out = new LinkedHashMap<>(Map.<String, Number>ofEntries(Map.entry("shortWindow", tp.shortWindow()),
+        return Map.<String, Number>ofEntries(Map.entry("shortWindow", tp.shortWindow()),
                 Map.entry("mediumWindow", tp.mediumWindow()),
                 Map.entry("longWindow", tp.longWindow()),
                 Map.entry("enter", tp.enter()),
@@ -224,11 +228,7 @@ public final class SimulationEngine {
                 Map.entry("confirmSmaBear", tp.confirmSmaBear()),
                 Map.entry("atrMultiplier", tp.atrMultiplier()),
                 Map.entry("bearK", tp.bearK()),
-                Map.entry("bullK", tp.bullK())));
-        if (tp.smaPeriodBull() != null) {
-            out.put("smaPeriodBull", tp.smaPeriodBull());
-        }
-        return out;
+                Map.entry("bullK", tp.bullK()));
     }
 
     /** Jeu unique : seul le switch d'ENTRÉE dans le régime testé s'applique (options du preset simulé). */

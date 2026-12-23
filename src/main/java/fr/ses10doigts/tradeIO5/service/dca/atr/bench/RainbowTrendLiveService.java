@@ -87,7 +87,7 @@ public class RainbowTrendLiveService {
         RainbowAtrParamSet[] sets = cfg.sets();
 
         TrendMixCalculator.Params tp = cfg.trend();
-        TrendRegime[] regime = TrendMixCalculator.compute(candles, ds::sma, ds.atr(tp.atrPeriod()), tp)
+        TrendRegime[] regime = TrendMixCalculator.compute(candles, ds::sma, ds::atr, tp)
                 .regime();
         int[] setOfBar = RainbowSetSelector.select(regime, cfg.range());
         RainbowAtrParamSet set = sets[setOfBar[dayIdx]];
@@ -201,7 +201,7 @@ public class RainbowTrendLiveService {
         }
         RainbowLiveTrendConfigs.Resolved cfg = configResolver.trendConfig(affectation);
         TrendMixCalculator.Params tp = cfg.trend();
-        TrendRegime[] regime = TrendMixCalculator.compute(candles, ds::sma, ds.atr(tp.atrPeriod()), tp).regime();
+        TrendRegime[] regime = TrendMixCalculator.compute(candles, ds::sma, ds::atr, tp).regime();
         int[] setOfBar = RainbowSetSelector.select(regime, cfg.range());
         // toute la chaîne est périmée (la passe suivante rejoue la veille depuis l'état d'avant : il doit être sain ou absent)
         stateRepository.deleteByAffectation(affectation);

@@ -23,25 +23,39 @@ public final class TrendConfirmation {
     }
 
     public static Result apply(TrendRegime[] composed, int confirmBull, int confirmBear, RangeMapping mapping) {
-        int n = composed.length;
-        TrendRegime[] out = new TrendRegime[n];
-        TrendRegime[] pending = new TrendRegime[n];
-        TrendRegime[] mapped = new TrendRegime[n];
-        int[] count = new int[n];
-        int[] required = new int[n];
-        boolean[] at = new boolean[n];
-        TrendRegime current = null;
-        int streak = 0;
-        for (int i = 0; i < n; i++) {
-            TrendRegime signal = composed[i];
+        Tracker tracker = new Tracker(composed.length);
+        for (int i = 0; i < composed.length; i++) {
+            tracker.step(i, composed[i], confirmBull, confirmBear, mapping);
+        }
+        return tracker.result();
+    }
+
+    /** Même confirmation, bougie par bougie : les N requis peuvent changer d'une bougie à l'autre. */
+    static final class Tracker {
+        private final Result out;
+        private TrendRegime current;
+        private int streak;
+
+        Tracker(int n) {
+            out = new Result(new TrendRegime[n], new TrendRegime[n], new int[n], new int[n], new boolean[n],
+                    new TrendRegime[n]);
+        }
+
+        /** Abandonne la série en cours (le signal change de source). */
+        void resetStreak() {
+            streak = 0;
+        }
+
+        /** Régime confirmé après la bougie {@code i} ({@code null} si elle n'a pas de signal). */
+        TrendRegime step(int i, TrendRegime signal, int confirmBull, int confirmBear, RangeMapping mapping) {
             if (signal == null) {
-                continue;
+                return null;
             }
             if (signal == TrendRegime.RANGE && current != null) {
                 signal = mapping == RangeMapping.TO_BEAR ? TrendRegime.DOWN
                         : mapping == RangeMapping.TO_BULL ? TrendRegime.UP : TrendRegime.RANGE;
             }
-            mapped[i] = signal;
+            out.mapped()[i] = signal;
             if (signal == TrendRegime.RANGE || signal == current) {
                 streak = 0;
             } else if (current == null) {
@@ -49,18 +63,22 @@ public final class TrendConfirmation {
             } else {
                 int need = Math.max(1, signal == TrendRegime.UP ? confirmBull : confirmBear);
                 streak++;
-                count[i] = streak;
-                required[i] = need;
+                out.count()[i] = streak;
+                out.required()[i] = need;
                 if (streak >= need) {
                     current = signal;
-                    at[i] = true;
+                    out.confirmedAt()[i] = true;
                     streak = 0;
                 } else {
-                    pending[i] = signal;
+                    out.pending()[i] = signal;
                 }
             }
-            out[i] = current == null ? TrendRegime.RANGE : current;
+            out.confirmed()[i] = current == null ? TrendRegime.RANGE : current;
+            return out.confirmed()[i];
         }
-        return new Result(out, pending, count, required, at, mapped);
+
+        Result result() {
+            return out;
+        }
     }
 }

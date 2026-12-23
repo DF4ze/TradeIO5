@@ -3,6 +3,7 @@ package fr.ses10doigts.tradeIO5.model.entity.dca.bench;
 import fr.ses10doigts.tradeIO5.security.model.User;
 import fr.ses10doigts.tradeIO5.service.tree.trend.TrendMixCalculator;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -119,15 +120,16 @@ public class TrendPreset implements ExpertPreset {
     @Builder.Default
     private int confirmSmaBear = 1;
 
-    /** SMA suivie en Bull ({@code DOUBLE_SMA} uniquement ; {@code smaPeriod} = SMA suivie en Bear). */
-    @Column(name = "sma_period_bull")
-    private Integer smaPeriodBull;
+    /** Jeu SMA du régime Bull (2 SMA) ; nul = 1 SMA. Les colonnes SMA de base sont alors le jeu Bear. */
+    @Convert(converter = SmaSetConverter.class)
+    @Column(name = "bull_sma", length = 400)
+    private TrendMixCalculator.SmaSet bullSma;
 
     public TrendMixCalculator.Params toParams() {
         return new TrendMixCalculator.Params(shortWindow, mediumWindow, longWindow, slopeScale, enterThreshold,
                 exitThreshold, confirmDays, smaPeriod, atrPeriod, atrMultiplier, wickDown, wickUp,
                 trendType, atrMultiplierBear, atrMultiplierBull, confirmBull, confirmBear,
-                confirmSmaBull, confirmSmaBear, smaPeriodBull);
+                confirmSmaBull, confirmSmaBear, bullSma == null ? null : Boolean.TRUE, bullSma);
     }
 
     public void applyParams(TrendMixCalculator.Params p) {
@@ -150,6 +152,6 @@ public class TrendPreset implements ExpertPreset {
         confirmBear = p.confirmBear();
         confirmSmaBull = p.confirmSmaBull();
         confirmSmaBear = p.confirmSmaBear();
-        smaPeriodBull = p.smaPeriodBull();
+        bullSma = p.bull();
     }
 }

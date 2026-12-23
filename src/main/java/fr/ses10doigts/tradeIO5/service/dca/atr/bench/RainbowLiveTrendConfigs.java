@@ -136,9 +136,6 @@ public final class RainbowLiveTrendConfigs {
         if (!(p.smaPeriod() >= 2)) {
             errors.put("smaPeriod", "période SMA ≥ 2");
         }
-        if (p.type() == TrendMixCalculator.Type.DOUBLE_SMA && !(p.smaPeriodBull() != null && p.smaPeriodBull() >= 2)) {
-            errors.put("smaPeriodBull", "période SMA en Bull obligatoire, ≥ 2");
-        }
         if (!(p.atrPeriod() >= 1)) {
             errors.put("atrPeriod", "période ATR ≥ 1");
         }
@@ -164,6 +161,27 @@ public final class RainbowLiveTrendConfigs {
         }
         if (!(p.confirmSmaBear() >= 1)) {
             errors.put("confirmSmaBear", "clôtures SMA pour passer Bear ≥ 1");
+        }
+        TrendMixCalculator.SmaSet b = p.bull();
+        if (b != null) {
+            if (b.smaPeriod() < 2) {
+                errors.put("bull.smaPeriod", "période SMA Bull ≥ 2");
+            }
+            if (b.atrPeriod() < 1) {
+                errors.put("bull.atrPeriod", "période ATR Bull ≥ 1");
+            }
+            if (!(b.bearMultiplier() >= 0 && Double.isFinite(b.bearMultiplier()))) {
+                errors.put("bull.bearMultiplier", "seuil ATR vers Bear (jeu Bull) ≥ 0");
+            }
+            if (!(b.bullMultiplier() >= 0 && Double.isFinite(b.bullMultiplier()))) {
+                errors.put("bull.bullMultiplier", "seuil ATR vers Bull (jeu Bull) ≥ 0");
+            }
+            if (b.confirmSmaBull() < 1) {
+                errors.put("bull.confirmSmaBull", "clôtures SMA pour passer Bull (jeu Bull) ≥ 1");
+            }
+            if (b.confirmSmaBear() < 1) {
+                errors.put("bull.confirmSmaBear", "clôtures SMA pour passer Bear (jeu Bull) ≥ 1");
+            }
         }
         return errors;
     }
