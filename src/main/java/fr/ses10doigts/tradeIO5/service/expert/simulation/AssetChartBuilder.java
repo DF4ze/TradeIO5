@@ -31,12 +31,16 @@ import java.util.Map;
  *       dans {@code blockedAmt} ;</li>
  *   <li>{@code pos} : quantité détenue en fin de jour ; PnL au prix moyen pondéré, frais inclus (même définition que
  *       {@link EpisodeTimeline}), position d'ouverture valorisée au cours du 1er jour ; DCA fixe de référence sans mise à l'échelle
- *       ({@code fixedInvested} nul : sa mise est déjà celle de la stratégie).</li>
+ *       ({@code fixedInvested} nul : sa mise est déjà celle de la stratégie) ;</li>
+ *   <li>{@code pru} : prix de revient moyen, nul sous {@code DUST_USD} de position (l'arrondi au lot laisse un résidu).</li>
  * </ul>
  */
 public final class AssetChartBuilder {
 
     private static final double EPSILON = 1e-12;
+
+    /** Position sous cette valeur (USD) = résidu d'arrondi au lot après une vente totale : pas de prix de revient. */
+    private static final double DUST_USD = 1.0;
 
     private AssetChartBuilder() {
     }
@@ -56,6 +60,11 @@ public final class AssetChartBuilder {
         void addNull(String name) {
             m.computeIfAbsent(name, k -> new ArrayList<>()).add(null);
         }
+    }
+
+    /** Prix de revient moyen de la position ; NaN (courbe coupée) sans position, résidu compris. */
+    static double avgCost(double qty, double basis, double close) {
+        return qty > EPSILON && qty * close >= DUST_USD ? basis / qty : Double.NaN;
     }
 
     /**
@@ -178,6 +187,7 @@ public final class AssetChartBuilder {
             c.add("pos", ld.qtyAfter());
             c.add("reserve", sd == null || sd.audit() == null || Double.isNaN(sd.audit().reserveQty()) ? 0.0 : sd.audit().reserveQty());
             c.add("bagValue", ld.qtyAfter() * ld.dayClose());
+            c.add("pru", avgCost(qty, basis, ld.dayClose()));
             c.add("invested", invested);
             c.add("proceeds", proceeds);
             c.add("realized", realized);

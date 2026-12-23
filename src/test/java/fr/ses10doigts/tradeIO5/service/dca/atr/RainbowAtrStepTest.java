@@ -7,6 +7,7 @@ import java.math.BigDecimal;
 import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -110,6 +111,26 @@ class RainbowAtrStepTest {
             }
         }
         assertTrue(moons > 0 && sells > 0, "le jeu de séries doit exercer moon et ventes (moons=" + moons + ", ventes=" + sells + ")");
+    }
+
+    @Test
+    @DisplayName("Verrou d'achat hérité : abandonné si le jeu actif n'a pas l'option, conservé sinon")
+    void inheritedBuyLockDependsOnActiveSet() {
+        RainbowAtrState locked = new RainbowAtrState(false, false, true, Double.NaN, Double.NaN, 0, 0, 0, 0.0,
+                RainbowMoon.State.INACTIVE);
+        RainbowAtrGlobals g = RainbowAtrGlobals.pineDefault();
+        RainbowAtrTuning on = RainbowAtrTuning.pineCustomDefault().toBuilder()
+                .set("atrMultDown2", 3.0).set("atrMultDown1", 0.0).build();
+        RainbowAtrTuning off = on.toBuilder().set("blockBuyAfterSellUntilDown2", false).build();
+        RainbowAtrBand band = RainbowAtrBand.of(90, 100, 10, on); // zone X2, au-dessus de Down2
+
+        RainbowAtrStrategy.StepResult kept = RainbowAtrStrategy.step(locked, band, 90, AthReference.NONE, 0, on, g);
+        assertTrue(kept.state().buyLocked());
+        assertEquals(RainbowSignal.BuyKind.NONE, kept.signal().buyKind());
+
+        RainbowAtrStrategy.StepResult freed = RainbowAtrStrategy.step(locked, band, 90, AthReference.NONE, 0, off, g);
+        assertFalse(freed.state().buyLocked());
+        assertEquals(RainbowSignal.BuyKind.ZONE, freed.signal().buyKind());
     }
 
     @Test

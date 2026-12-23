@@ -140,17 +140,17 @@ public final class SizingCore {
         journal.put("finalQuantity", quantity);
         if (sell) {
             applyToExposure(modulation, RainbowLiveAction.SELL, amount);
-            log.info("Bench Rainbow live : retour dans la bande, vente de {} : {} USD", assetSymbol, amount);
+            log.debug("Bench Rainbow live : retour dans la bande, vente de {} : {} USD", assetSymbol, amount);
             return withExposure(new Decision(RainbowLiveAction.SELL, LiveBlockReason.NONE, amount, quantity, journal), modulation);
         }
         if (!ledger.tryReserve(amount)) {
-            log.info("Bench Rainbow live : retour dans la bande, achat {} USD de {} bloqué, cash restant {} USD", amount, assetSymbol,
+            log.debug("Bench Rainbow live : retour dans la bande, achat {} USD de {} bloqué, cash restant {} USD", amount, assetSymbol,
                     ledger.remaining());
             journal.put("action", RainbowLiveAction.BLOCKED.name());
             return new Decision(RainbowLiveAction.BLOCKED, LiveBlockReason.INSUFFICIENT_CASH, amount, quantity, journal);
         }
         applyToExposure(modulation, RainbowLiveAction.BUY, amount);
-        log.info("Bench Rainbow live : retour dans la bande, achat de {} : {} USD", assetSymbol, amount);
+        log.debug("Bench Rainbow live : retour dans la bande, achat de {} : {} USD", assetSymbol, amount);
         return withExposure(new Decision(RainbowLiveAction.BUY, LiveBlockReason.NONE, amount, quantity, journal), modulation);
     }
 
@@ -207,7 +207,7 @@ public final class SizingCore {
                 applyToExposure(modulation, RainbowLiveAction.SELL, qty * close);
             } else if (modulated != null) {
                 reason = LiveBlockReason.BAND_LIMIT;
-                log.info("Bench Rainbow live : vente de {} ramenée à 0 par la modulation (bande ou plafond)", assetSymbol);
+                log.debug("Bench Rainbow live : vente de {} ramenée à 0 par la modulation (bande ou plafond)", assetSymbol);
             }
         } else if (demand.buyAmount() > EPSILON) {
             if (buyAmount > EPSILON) {
@@ -219,12 +219,12 @@ public final class SizingCore {
                 } else {
                     action = RainbowLiveAction.BLOCKED;
                     reason = LiveBlockReason.INSUFFICIENT_CASH;
-                    log.info("Bench Rainbow live : achat {} USD de {} bloqué, cash restant {} USD", buyAmount, assetSymbol,
+                    log.debug("Bench Rainbow live : achat {} USD de {} bloqué, cash restant {} USD", buyAmount, assetSymbol,
                             ledger.remaining());
                 }
             } else if (modulated != null) {
                 reason = LiveBlockReason.BAND_LIMIT;
-                log.info("Bench Rainbow live : achat de {} ramené à 0 par la modulation (bande ou plafond)", assetSymbol);
+                log.debug("Bench Rainbow live : achat de {} ramené à 0 par la modulation (bande ou plafond)", assetSymbol);
             }
         }
         Map<String, Object> journal = null;
@@ -248,7 +248,7 @@ public final class SizingCore {
         }
         double amount = tradable * demand.close();
         applyToExposure(modulation, RainbowLiveAction.SELL, amount);
-        log.info("Bench Rainbow live : switch Bull -> Bear, vente totale de {} ({})", assetSymbol, tradable);
+        log.debug("Bench Rainbow live : switch Bull -> Bear, vente totale de {} ({})", assetSymbol, tradable);
         return new Decision(RainbowLiveAction.SELL, LiveBlockReason.NONE, amount, tradable,
                 switchJournal("FULL_EXIT", RainbowLiveAction.SELL, amount, tradable));
     }
@@ -257,7 +257,7 @@ public final class SizingCore {
     private static Decision rebuy(String assetSymbol, LiveDemand demand, CashLedger ledger, LiveModulation modulation) {
         double cash = ledger.remaining();
         if (demand.buyCashPct() <= 0) {
-            log.info("Bench Rainbow live : rachat au switch de {} ramené à 0 % par le score Trend", assetSymbol);
+            log.debug("Bench Rainbow live : rachat au switch de {} ramené à 0 % par le score Trend", assetSymbol);
             return rebuyDecision(demand, cash, RainbowLiveAction.NONE, LiveBlockReason.NONE, 0.0, null, null);
         }
         double wanted = cash * Math.min(demand.buyCashPct(), 100.0) / 100.0;
@@ -266,7 +266,7 @@ public final class SizingCore {
         }
         double amount = modulation == null ? wanted : modulation.capBuyToBand(wanted);
         if (amount <= EPSILON) {
-            log.info("Bench Rainbow live : rachat au switch de {} ramené à 0 par la bande d'exposition", assetSymbol);
+            log.debug("Bench Rainbow live : rachat au switch de {} ramené à 0 par la bande d'exposition", assetSymbol);
             return rebuyDecision(demand, cash, RainbowLiveAction.NONE, LiveBlockReason.BAND_LIMIT, wanted, null, null);
         }
         double quantity = amount / demand.close();
@@ -274,7 +274,7 @@ public final class SizingCore {
             return rebuyDecision(demand, cash, RainbowLiveAction.BLOCKED, LiveBlockReason.INSUFFICIENT_CASH, wanted, amount, quantity);
         }
         applyToExposure(modulation, RainbowLiveAction.BUY, amount);
-        log.info("Bench Rainbow live : switch Bear -> Bull, rachat de {} : {} % du cash = {} USD", assetSymbol,
+        log.debug("Bench Rainbow live : switch Bear -> Bull, rachat de {} : {} % du cash = {} USD", assetSymbol,
                 demand.buyCashPct(), amount);
         return rebuyDecision(demand, cash, RainbowLiveAction.BUY, LiveBlockReason.NONE, wanted, amount, quantity);
     }

@@ -56,6 +56,14 @@ class AssetChartBuilderTest {
     }
 
     @Test
+    @DisplayName("Prix de revient : coupé sans position ou sur un résidu d'arrondi")
+    void avgCostIgnoresDust() {
+        assertEquals(50.0, AssetChartBuilder.avgCost(2.0, 100.0, 60.0), 1e-9);
+        assertTrue(Double.isNaN(AssetChartBuilder.avgCost(0.0, 0.0, 60.0)));
+        assertTrue(Double.isNaN(AssetChartBuilder.avgCost(1e-6, 5e-5, 60.0)));
+    }
+
+    @Test
     @DisplayName("Toutes les colonnes ont la longueur des jours du lien ; wallet aligné")
     void columnsAligned() {
         MultiLinkReplayEngine.Result r = run(100_000);

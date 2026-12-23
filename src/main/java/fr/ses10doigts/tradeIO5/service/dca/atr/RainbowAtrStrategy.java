@@ -21,7 +21,8 @@ package fr.ses10doigts.tradeIO5.service.dca.atr;
  *       annulation d'un armement achat antérieur si l'option est active ; désarmement + cooldown même si rien
  *       n'a été vendu) ; sinon armement en zone EXTREME_HAUT (cooldown = 0 OU vente autorisée pendant cooldown) ;</li>
  *   <li>levée du verrou d'achat : clôture &lt; DOWN2 une fois le cooldown terminé (cooldown = 0), pas sur une
- *       bougie vendue ; un passage sous DOWN2 pendant le cooldown ne lève pas le verrou ;</li>
+ *       bougie vendue ; un passage sous DOWN2 pendant le cooldown ne lève pas le verrou. Jeu actif sans l'option : un
+ *       verrou hérité d'un autre jeu (switch) est abandonné dès cette bougie ;</li>
  *   <li>achat (bloqué si vente armée, cooldown &gt; 0 ou verrou ; armement GELÉ alors) : armé => déclenchement
  *       (×multTriggered) ; sinon zone EXTREME_BAS arme ; sinon multiplicateur de zone ;</li>
  *   <li>décrément du cooldown.</li>
@@ -132,7 +133,9 @@ public final class RainbowAtrStrategy {
         double buyAthFac = athActive ? g.athBuyMin() + (g.athBuyMax() - g.athBuyMin()) * tBuy : 1.0;
         double sellAthFac = athActive ? g.athSellMax() + (g.athSellMin() - g.athSellMax()) * tSell : 1.0;
 
-        boolean buyArmed = s.buyArmed(), sellArmed = s.sellArmed(), buyLocked = s.buyLocked();
+        boolean buyArmed = s.buyArmed(), sellArmed = s.sellArmed();
+        // un verrou hérité d'un jeu précédent (switch Bull / Bear) tombe si le jeu actif n'a pas l'option
+        boolean buyLocked = s.buyLocked() && t.blockBuyAfterSellUntilDown2();
         double lowestSinceArmed = s.lowestSinceArmed(), highestSinceArmed = s.highestSinceArmed();
         int buyArmedDays = s.buyArmedDays(), sellArmedDays = s.sellArmedDays(), cooldown = s.cooldown();
         double reserve = s.reserveQty();
@@ -230,7 +233,7 @@ public final class RainbowAtrStrategy {
         }
 
         // 5) levée du verrou : clôture sous DOWN2 une fois le cooldown terminé (un passage sous DOWN2 pendant le cooldown ne lève rien)
-        if (t.blockBuyAfterSellUntilDown2() && buyLocked && !soldThisBar && cooldown == 0 && cl < eb) {
+        if (buyLocked && !soldThisBar && cooldown == 0 && cl < eb) {
             buyLocked = false;
         }
 
