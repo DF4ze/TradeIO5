@@ -469,7 +469,7 @@
     const ref = reference && reference.active();
     const compare = (l) => {
       const o = (ref.lines || []).find((x) => x.key === l.key);
-      const d = o && reference.delta(l.value, o.value, l.unit, /totalGain|realized|potentialPercent/.test(l.key));
+      const d = o && reference.delta(l.value, o.value, l.unit);
       return [h('td', { class: 'num muted' }, o ? lineValue(o) : F.dash), h('td', { class: 'num ' + (d ? d.cls : '') }, d ? d.text : '')];
     };
     const lines = h('div', { class: 'scroll-x' }, h('table', { class: 'tbl' },

@@ -5,9 +5,8 @@
   'use strict';
   const TIO = g.TIO, h = TIO.h, F = TIO.fmt, X = TIO.expert;
   const KEY = 'tio.expert.ref.rainbow';
-  /** Indicateurs du bandeau (clés des lignes de résultats) ; `better` : écart coloré seulement si « plus haut = mieux ». */
-  const KPIS = [['invested'], ['saleProceeds'], ['currentValue'], ['totalGain', true], ['realizedGain', true], ['realizedPercent', true], ['potentialPercent', true], ['fixedPnlPercent']]
-    .map(([key, better]) => ({ key, better: !!better }));
+  /** Indicateurs du bandeau (clés des lignes de résultats). */
+  const KPIS = ['invested', 'saleProceeds', 'currentValue', 'totalGain', 'realizedGain', 'realizedPercent', 'potentialPercent', 'fixedPnlPercent'];
   const isNum = (v) => typeof v === 'number' && isFinite(v);
   const fmt = (v, unit) => (!isNum(v) ? F.dash : unit === '$' ? F.usd(v, Math.abs(v) >= 1000 ? 0 : 2) : unit === '%' ? F.pct(v, 1) : F.num(v, 2));
 
@@ -60,11 +59,11 @@
     };
 
     /** Écart actuel − référence : « +12,30 $ » ou « +2,1 pt ». */
-    api.delta = function (cur, old, unit, better) {
+    api.delta = function (cur, old, unit) {
       if (!isNum(cur) || !isNum(old)) return null;
       const d = cur - old, flat = Math.abs(d) < 0.005;
       const text = flat ? '=' : (d > 0 ? '▲ +' : '▼ −') + (unit === '%' ? F.num(Math.abs(d), 1) + ' pt' : fmt(Math.abs(d), unit));
-      return { text, cls: better && !flat ? TIO.sign(d) : '' };
+      return { text, cls: flat ? '' : TIO.sign(d) };
     };
 
     /** Bandeau : indicateurs (actuel, écart, référence) et actions. `result` peut être nul (référence seule après rechargement). */
@@ -72,10 +71,10 @@
       if (!result && !ref) { api.mark(); return null; }
       const on = matches();
       const lines = (result && result.lines) || [], olds = (ref && ref.lines) || [];
-      const tiles = KPIS.map((k) => {
-        const l = lines.find((x) => x.key === k.key), o = olds.find((x) => x.key === k.key);
+      const tiles = KPIS.map((key) => {
+        const l = lines.find((x) => x.key === key), o = olds.find((x) => x.key === key);
         if (!l && !o) return null;
-        const unit = (l || o).unit, d = on && l && o ? api.delta(l.value, o.value, unit, k.better) : null;
+        const unit = (l || o).unit, d = on && l && o ? api.delta(l.value, o.value, unit) : null;
         return h('div', { class: 'xref__tile' }, h('div', { class: 'xref__label' }, (l || o).label), h('div', { class: 'xref__val' }, l ? fmt(l.value, unit) : F.dash),
           on && o ? h('div', { class: 'xref__old' }, h('span', { class: d ? d.cls : '' }, d ? d.text : ''), h('span', { class: 'muted' }, ' 📌 ' + fmt(o.value, unit))) : null);
       });
