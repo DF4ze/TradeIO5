@@ -16,11 +16,9 @@ import java.time.Instant;
 
 /**
  * Interrupteurs et plafonds <b>globaux</b> de l'exécution (une seule ligne, id {@value #SINGLETON_ID}), lus à chaque étape
- * sans cache : le kill switch agit sans redéploiement. Plafond d'un ordre = {@code maxOrderMultiplier} × {@code baseAmount}
- * du preset, plafond journalier par utilisateur = {@code maxDayMultiplier} × somme des {@code baseAmount} de ses bindings ;
- * dans tous les cas bornés par les plafonds ABSOLUS en USD ({@code absoluteMax*Usd}). Porte aussi les seuils du Fee Test
- * (% de coût total : avertissement / bloquant). Colonnes de plafonds et de seuils nullables : l'initializer les complète
- * (base d'abord, sinon valeur codée dans l'initializer). Ligne absente => comportement le plus sûr ({@link #failClosed()}).
+ * sans cache : le kill switch agit sans redéploiement. Les plafonds ne portent que sur les <b>achats</b> : plafond fixe par ordre
+ * ({@code absoluteMaxOrderUsd}) ; plafonds dédiés au retour dans la bande. Porte aussi les seuils du Fee Test (% de coût total :
+ * avertissement / bloquant). Colonnes de plafonds et de seuils nullables : l'initializer les complète. Ligne absente => comportement le plus sûr ({@link #failClosed()}).
  */
 @Entity
 @Table(name = "execution_control")
@@ -40,29 +38,19 @@ public class ExecutionControl {
     @Column(nullable = false)
     private boolean killSwitch;
 
-    @Column(nullable = false, precision = 10, scale = 4)
-    private BigDecimal maxOrderMultiplier;
-
-    @Column(nullable = false, precision = 10, scale = 4)
-    private BigDecimal maxDayMultiplier;
-
-    /** Plafond absolu d'un ordre (USD). */
+    /** Plafond fixe d'un ordre d'achat (USD). */
     @Column(precision = 19, scale = 4)
     private BigDecimal absoluteMaxOrderUsd;
-
-    /** Plafond absolu d'une journée par utilisateur (USD). */
-    @Column(precision = 19, scale = 4)
-    private BigDecimal absoluteMaxDayUsd;
 
     /** Interrupteur du retour dans la bande (défaut : coupé ; coupé ou sans demande ACTIVE => comportement inchangé). */
     @Column(nullable = false)
     private boolean returnEnabled;
 
-    /** Plafond absolu d'un ordre de retour (USD) ; nul => plafond absolu ordinaire. */
+    /** Plafond d'un ordre de retour (USD) ; nul => défaut applicatif. */
     @Column(precision = 19, scale = 4)
     private BigDecimal returnMaxOrderUsd;
 
-    /** Plafond absolu d'une journée d'ordres de retour par utilisateur (USD) ; nul => plafond absolu ordinaire. */
+    /** Plafond d'une journée d'ordres de retour par utilisateur (USD) ; nul => défaut applicatif. */
     @Column(precision = 19, scale = 4)
     private BigDecimal returnMaxDayUsd;
 
@@ -84,11 +72,9 @@ public class ExecutionControl {
     @Column(length = 64)
     private String updatedBy;
 
-    /** Ligne par défaut : kill switch engagé, multiplicateurs par défaut ; plafonds absolus et seuils laissés à l'initializer. */
+    /** Ligne par défaut : kill switch engagé ; plafonds et seuils laissés à l'initializer. */
     public static ExecutionControl initial(Instant now) {
-        return ExecutionControl.builder().id(SINGLETON_ID).killSwitch(true)
-                .maxOrderMultiplier(ExecutionDefaults.DEFAULT_MAX_ORDER_MULTIPLIER)
-                .maxDayMultiplier(ExecutionDefaults.DEFAULT_MAX_DAY_MULTIPLIER).updatedAt(now).updatedBy("initializer").build();
+        return ExecutionControl.builder().id(SINGLETON_ID).killSwitch(true).updatedAt(now).updatedBy("initializer").build();
     }
 
     /** Valeur à utiliser quand la ligne est absente : kill switch engagé. */

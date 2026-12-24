@@ -22,8 +22,8 @@ public class AdminStateService {
     public AdminStateDto state() {
         ExecutionControl c = control.current();
         return new AdminStateDto(settings.getMode().name(), settings.isLiveUnlocked(), settings.liveExecution(),
-                cipher.isConfigured(), c.isKillSwitch(), c.getUpdatedBy(), c.getUpdatedAt(), c.getMaxOrderMultiplier(),
-                c.getMaxDayMultiplier(), ExecutionControlService.absoluteMaxOrderUsd(c), ExecutionControlService.absoluteMaxDayUsd(c),
+                cipher.isConfigured(), c.isKillSwitch(), c.getUpdatedBy(), c.getUpdatedAt(), 
+                ExecutionControlService.absoluteMaxOrderUsd(c),
                 executor.orderProviders().stream().map(Enum::name).toList());
     }
 }

@@ -35,7 +35,8 @@ class DoctorCategoriesTest {
             Map.entry("TRANSIT_STOCK", AlarmCategory.SYSTEM),
             Map.entry("LINK_SUSPENDED", AlarmCategory.STRATEGY),
             Map.entry("PLAN_STRATEGY", AlarmCategory.STRATEGY),
-            Map.entry("CARRY", AlarmCategory.STRATEGY));
+            Map.entry("CARRY", AlarmCategory.STRATEGY),
+            Map.entry("BUY_CEILING", AlarmCategory.STRATEGY));
 
     @Test
     @DisplayName("tous les contrôles du Docteur sont dans la table de référence, avec la bonne catégorie")

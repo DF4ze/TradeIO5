@@ -1,10 +1,11 @@
 <div th:fragment="limits" class="tab-pane fade" id="adm-pane-limits" role="tabpanel">
-	<h5>Plafonds de dépense et frais</h5>
+	<h5>Plafond d'achat et frais</h5>
 	<div class="alert alert-warning small mb-0" role="note">
 		<strong>Ces réglages agissent en réel, tout de suite, pour tous les utilisateurs.</strong> Ils sont relus en base à chaque étape d'ordre : aucun redéploiement, aucun cache. Ils s'ajoutent au kill switch (onglet Console), qui reste l'arrêt d'urgence.
 	</div>
-	<p class="text-muted small">Plafond effectif d'un ordre = le plus petit de : <code>multiplicateur par ordre × baseAmount du preset</code>, plafond personnel de l'utilisateur, plafond absolu par ordre. Même logique par jour (multiplicateur par jour × somme des baseAmount de l'utilisateur). Un ordre qui dépasse est bloqué, jamais réduit.
-	Chaque champ est borné ; la sauvegarde est refusée hors bornes ou incohérente (jour &lt; ordre, avertissement &gt; bloquant). « Remettre les défauts » réécrit tous les champs aux valeurs codées par défaut, avec le même effet immédiat.</p>
+	<p class="text-muted small">Les plafonds ne portent que sur les <strong>achats</strong>. Achat DCA : bloqué au-delà du maximum calculé depuis le preset joué ou du plafond ci-dessous ; rachat au switch : limité au plafond. Le plafond personnel de l'utilisateur limite l'ordre (par jour : bloque).
+	Chaque champ est borné ; la sauvegarde est refusée hors bornes ou incohérente (avertissement &gt; bloquant). « Remettre les défauts » réécrit tous les champs aux valeurs codées par défaut, avec le même effet immédiat.</p>
+	<div id="adm-lim-proposal" class="alert alert-info small d-none" role="status"></div>
 	<form id="adm-lim-form" class="row g-3" novalidate>
 		<div id="adm-lim-fields" class="row g-3"></div>
 		<div class="col-12 d-flex flex-wrap align-items-center gap-2">
@@ -30,7 +31,7 @@
 		<div class="col-12 col-lg-6">
 			<label class="form-label" for="adm-ret-day">Plafond de retour par jour et par utilisateur (USD)</label>
 			<input type="number" class="form-control" id="adm-ret-day" step="1" min="1" required>
-			<div class="form-text">Doit rester ≥ plafond par ordre. Départ = plafonds absolus ci-dessus.</div>
+			<div class="form-text">Doit rester ≥ plafond par ordre. Défaut 100 USD.</div>
 		</div>
 		<div class="col-12 col-lg-6">
 			<label class="form-label" for="adm-ret-min">Seuil des petits montants (USD, valeur tradable d'un lien)</label>

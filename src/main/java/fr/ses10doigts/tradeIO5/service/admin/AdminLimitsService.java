@@ -64,10 +64,7 @@ public class AdminLimitsService {
 
     private static Map<String, Object> view(Limits l) {
         Map<String, Object> view = new LinkedHashMap<>();
-        view.put("maxOrderMultiplier", l.maxOrderMultiplier().doubleValue());
-        view.put("maxDayMultiplier", l.maxDayMultiplier().doubleValue());
         view.put("absoluteMaxOrderUsd", l.absoluteMaxOrderUsd().doubleValue());
-        view.put("absoluteMaxDayUsd", l.absoluteMaxDayUsd().doubleValue());
         view.put("feeWarnPct", l.feeWarnPct().doubleValue());
         view.put("feeRedPct", l.feeRedPct().doubleValue());
         return view;

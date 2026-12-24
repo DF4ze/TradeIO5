@@ -58,7 +58,7 @@ Vous réglez aussi l'**intensité** (bornée par l'administrateur) et voyez l'**
 
 ## Plafonds de dépense (Avancé)
 
-Vous pouvez fixer un **plafond par ordre** et un **plafond par jour**. Ils ne font que resserrer les plafonds absolus du serveur ; vide = pas de plafond personnel. Utile pour limiter ce qui peut partir en une journée, même si le marché est très favorable.
+Vous pouvez fixer un **plafond par ordre** et un **plafond par jour**. Ils ne portent que sur les **achats** (les ventes ne sont jamais limitées), y compris le rachat au retour en tendance haussière. Le plafond par ordre ne peut pas dépasser celui du serveur ; vide = pas de plafond personnel. Utile pour limiter ce qui peut partir en une journée, même si le marché est très favorable. Un avertissement s'affiche si votre plafond limiterait ou bloquerait un rachat au retour en tendance haussière.
 
 ## Carry (achats reportés)
 

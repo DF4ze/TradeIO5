@@ -126,12 +126,13 @@
       'Étapes 2 et 3 : armer, puis le propriétaire confirme.'],
     NO_BASE_AMOUNT: ['Montant de base introuvable pour calculer les plafonds.',
       'Vérifier le run du preset au jour du plan.'],
-    CAP_ORDER: ['Montant d\'un ordre (colonne Montant) > multiplicateur × baseAmount du preset au jour du plan.', 'Obsolète : l\'ordre est désormais limité au plafond (motif CAP_ORDER_CLAMPED), plus bloqué.'],
-    CAP_ORDER_CLAMPED: ['Ordre LIMITÉ au plafond par ordre (multiplicateur × baseAmount du preset).', 'Le montant acheté est inférieur à celui voulu par le signal ; relever le multiplicateur d\'ordre ou le baseAmount si ce n\'est pas voulu.'],
-    CAP_ABSOLUTE_ORDER_CLAMPED: ['Ordre LIMITÉ au plafond absolu par ordre.', 'Le montant acheté est inférieur à celui voulu par le signal ; relever le plafond absolu (page Admin) si ce n\'est pas voulu.'],
+    CAP_COMPUTED: ['Achat DCA au-dessus du maximum calculé depuis le preset joué : anomalie (montant de base, calcul ou donnée).', 'Ordre bloqué ; vérifier le preset, le montant de base du lien et le plan.'],
+    CAP_ORDER: ['Obsolète : l\'ordre est désormais limité au plafond (motif CAP_ORDER_CLAMPED).', 'Aucune action.'],
+    CAP_ORDER_CLAMPED: ['Achat LIMITÉ au plafond par ordre de l\'utilisateur.', 'Le montant acheté est inférieur à celui voulu par le signal ; l\'utilisateur peut relever son plafond.'],
+    CAP_ABSOLUTE_ORDER_CLAMPED: ['Ordre LIMITÉ au plafond admin par ordre (rachat au switch ou retour).', 'Le montant est inférieur à celui voulu ; relever le plafond (page Admin) si ce n\'est pas voulu.'],
     CAP_DAY: ['Plafond journalier dépassé.', 'Définitif pour ce plan : aucune action.'],
-    CAP_ABSOLUTE_ORDER: ['Plafond absolu par ordre dépassé.', 'Définitif pour ce plan : aucune action.'],
-    CAP_ABSOLUTE_DAY: ['Plafond absolu journalier dépassé.', 'Définitif pour ce plan : aucune action.'],
+    CAP_ABSOLUTE_ORDER: ['Achat au-dessus du plafond d\'achat admin.', 'Définitif pour ce plan : aucune action.'],
+    CAP_ABSOLUTE_DAY: ['Plafond journalier du retour dépassé.', 'Définitif pour ce plan : aucune action.'],
     COST_RED: ['Coût projeté de la chaîne au-dessus du seuil rouge du Fee Test : ordre non envoyé.',
       'Accepter ce coût (propriété tradeio.execution.fee-test.red-pct, redémarrage) ou renoncer ; puis réinitialiser le plan.'],
     COST_DRIFT: ['Coût re-devisé > coût du plan + 0,05 point : ordre non envoyé.', 'Réinitialiser le plan pour re-chiffrer, puis réexécuter.'],
@@ -257,8 +258,8 @@
     const toggle = $('adm-ks-toggle');
     toggle.textContent = s.killSwitch ? 'Lever' : 'Engager';
     toggle.className = 'btn btn-sm ' + (s.killSwitch ? 'btn-outline-danger' : 'btn-success');
-    $('adm-caps').textContent = 'Plafonds absolus : ' + s.absoluteMaxOrderUsd + ' USD / ordre, ' + s.absoluteMaxDayUsd
-      + ' USD / jour · exchanges : ' + (s.orderProviders.length ? s.orderProviders.join(', ') : 'aucun');
+    $('adm-caps').textContent = 'Plafond d\'achat : ' + s.absoluteMaxOrderUsd
+      + ' USD / ordre · exchanges : ' + (s.orderProviders.length ? s.orderProviders.join(', ') : 'aucun');
     $('adm-banner').className = 'alert d-flex flex-wrap align-items-center gap-3 py-2 '
       + (s.killSwitch ? 'alert-secondary' : 'alert-warning');
   }

@@ -8,7 +8,6 @@ import fr.ses10doigts.tradeIO5.service.execution.ExecutionSettings;
 import fr.ses10doigts.tradeIO5.service.execution.credential.SecretCipher;
 import fr.ses10doigts.tradeIO5.service.execution.run.OrderExecutor;
 import fr.ses10doigts.tradeIO5.configuration.initializer.ExecutionControlInitializer;
-import fr.ses10doigts.tradeIO5.service.market.instrument.ExecutionDefaults;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -41,13 +40,11 @@ class AdminStateServiceTest {
         assertTrue(locked.killSwitch());
         assertEquals("initializer", locked.killSwitchUpdatedBy());
         assertEquals(ExecutionControlInitializer.DEFAULT_ABSOLUTE_MAX_ORDER_USD, locked.absoluteMaxOrderUsd());
-        assertEquals(ExecutionControlInitializer.DEFAULT_ABSOLUTE_MAX_DAY_USD, locked.absoluteMaxDayUsd());
-        assertEquals(ExecutionDefaults.DEFAULT_MAX_ORDER_MULTIPLIER, locked.maxOrderMultiplier());
         assertTrue(locked.orderProviders().isEmpty());
 
         when(cipher.isConfigured()).thenReturn(true);
         when(executor.orderProviders()).thenReturn(List.of(WebProviderCode.OKX));
-        ExecutionSettings live = new ExecutionSettings("LIVE", ExecutionDefaults.PLAN_TTL, ExecutionDefaults.SLIPPAGE_TOLERANCE_PCT, true, true);
+        ExecutionSettings live = new ExecutionSettings("LIVE", java.time.Duration.ofHours(1), new java.math.BigDecimal("0.1"), true, true);
         AdminStateDto open = new AdminStateService(live, control, cipher, executor).state();
         assertEquals("LIVE", open.mode());
         assertTrue(open.liveUnlocked() && open.liveExecution() && open.masterKeyConfigured());

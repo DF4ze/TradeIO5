@@ -45,7 +45,7 @@ class AppExpertPagesTest {
         when(facade.getAuthentication()).thenReturn(new UsernamePasswordAuthenticationToken("clem", "x", List.of(new SimpleGrantedAuthority("ROLE_USER"))));
         when(facade.getConnectedUser()).thenReturn(mock(User.class));
         UserPreferencesService prefs = mock(UserPreferencesService.class);
-        when(prefs.get(any())).thenReturn(new Preferences(UiTheme.DARK, mode, null, new Caps(null, null, 30, 100), List.of()));
+        when(prefs.get(any())).thenReturn(new Preferences(UiTheme.DARK, mode, null, new Caps(null, null, 30), List.of()));
         ClassLoaderTemplateResolver resolver = new ClassLoaderTemplateResolver();
         resolver.setPrefix("templates/");
         resolver.setSuffix(".html");

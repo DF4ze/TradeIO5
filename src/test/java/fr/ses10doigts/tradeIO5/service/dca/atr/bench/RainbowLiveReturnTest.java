@@ -244,7 +244,6 @@ class RainbowLiveReturnTest {
         ExecutionControl control = ExecutionControl.initial(ASOF_2355);
         control.setReturnEnabled(enabled);
         control.setAbsoluteMaxOrderUsd(new BigDecimal("30"));
-        control.setAbsoluteMaxDayUsd(new BigDecimal("100"));
         control.setReturnMaxOrderUsd(new BigDecimal("30"));
         control.setReturnMaxDayUsd(new BigDecimal("100"));
         controlRepository.save(control);

@@ -39,8 +39,9 @@ class ExecutionControlInitializerTest {
 
         ExecutionControl row = repository.findById(ExecutionControl.SINGLETON_ID).orElseThrow();
         assertTrue(row.isKillSwitch());
-        assertDecimal("30", row.getAbsoluteMaxOrderUsd());
-        assertDecimal("100", row.getAbsoluteMaxDayUsd());
+        assertDecimal("500", row.getAbsoluteMaxOrderUsd());
+        assertDecimal("30", row.getReturnMaxOrderUsd());
+        assertDecimal("100", row.getReturnMaxDayUsd());
         assertDecimal("0.2", row.getFeeWarnPct());
         assertDecimal("0.8", row.getFeeRedPct());
     }
@@ -80,7 +81,6 @@ class ExecutionControlInitializerTest {
 
         ExecutionControl row = repository.findById(ExecutionControl.SINGLETON_ID).orElseThrow();
         assertDecimal("50", row.getAbsoluteMaxOrderUsd());
-        assertDecimal("100", row.getAbsoluteMaxDayUsd());
         assertDecimal("0.2", row.getFeeWarnPct());
         assertEquals("admin", row.getUpdatedBy());
         assertEquals(false, row.isKillSwitch());

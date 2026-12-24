@@ -148,7 +148,8 @@ class OrderExecutorTest {
         when(bindings.findByUserOrderByPriorityAscAssetSymbolAsc(any())).thenAnswer(i -> new ArrayList<>(bindingsByAsset.values()));
         RainbowLiveRunRepository runs = mock(RainbowLiveRunRepository.class);
         when(runs.findByAffectationAndDay(any(), any())).thenAnswer(i -> Optional.of(RainbowLiveRun.builder()
-                .config(RainbowAtrConfig.builder().baseAmount(baseAmount.doubleValue()).build()).build()));
+                .config(RainbowAtrConfig.builder().baseAmount(baseAmount.doubleValue())
+                        .multX2(2).multX1(1).multX0_5(0.5).multTriggered(1).build()).build()));
         InstrumentCatalog catalog = mock(InstrumentCatalog.class);
         when(catalog.liveInstruments(any())).thenReturn(List.of(btcUsdc, ethUsdc, paxgBtc));
         ExecutionControlService controlService = mock(ExecutionControlService.class);
@@ -256,21 +257,57 @@ class OrderExecutorTest {
         assertEquals(0, exchange.totalCalls());
     }
 
+    /** Plafond personnel par ordre de l'utilisateur. */
+    private void userCaps(String order, String day) {
+        when(preferences.caps(any())).thenReturn(new fr.ses10doigts.tradeIO5.service.preferences.UserPreferencesService.UserCaps(
+                order == null ? null : new BigDecimal(order), day == null ? null : new BigDecimal(day)));
+    }
+
     @Test
-    @DisplayName("Plafond par ordre (× baseAmount) dépassé : l'ordre est limité au plafond, pas bloqué ; motif CAP_ORDER_CLAMPED au plan")
-    void orderCapClampsInsteadOfBlocking() {
-        addAsset("BTC", btcUsdc, "6", 100L);
-        ExecutionResult r = runLive();
-        assertTrue(r.blocked().isEmpty(), "limité, pas bloqué");
+    @DisplayName("Achat DCA au-dessus du plafond calculé (base x zone x modulation) : bloqué, motif CAP_COMPUTED")
+    void computedCeilingBlocks() {
+        addAsset("BTC", btcUsdc, "21", 100L); // 4 x 2 x 2,5 x 1,01 = 20,2
+        assertEquals(ExecutionBlockReason.CAP_COMPUTED, runLive().blocked().get("BTC@10"));
+        assertEquals(0, exchange.totalCalls());
+    }
+
+    @Test
+    @DisplayName("Achat DCA au-dessus du plafond admin : bloqué, pas écrêté")
+    void adminCapBlocksDca() {
+        addAsset("BTC", btcUsdc, "35", 100L);
+        baseAmount = new BigDecimal("50");
+        control.setAbsoluteMaxOrderUsd(new BigDecimal("30"));
+        assertEquals(ExecutionBlockReason.CAP_ABSOLUTE_ORDER, runLive().blocked().get("BTC@10"));
+        assertEquals(0, exchange.totalCalls());
+    }
+
+    @Test
+    @DisplayName("Rachat au switch : hors plafond calculé, limité au plafond admin (CAP_ABSOLUTE_ORDER_CLAMPED)")
+    void switchRebuyIsClampedNotBlocked() {
+        addAsset("BTC", btcUsdc, "35", 100L);
+        plan.getAssets().getLast().setOrigin(fr.ses10doigts.tradeIO5.model.entity.execution.PlanOrigin.SWITCH_REBUY);
+        control.setAbsoluteMaxOrderUsd(new BigDecimal("30"));
+        assertTrue(runLive().blocked().isEmpty());
+        assertEquals(0, new BigDecimal("0.0003").compareTo(exchange.submitted.getFirst().sz()), "35 USD voulus => 30 USD");
+        assertTrue(plan.getExecutionBlockReason().contains("BTC@10:CAP_ABSOLUTE_ORDER_CLAMPED"), plan.getExecutionBlockReason());
+    }
+
+    @Test
+    @DisplayName("Vente : aucun plafond (ni admin, ni personnel, ni jour)")
+    void sellIsNeverCapped() {
+        addAsset("BTC", btcUsdc, "5000", 100L);
+        plan.getSteps().getLast().setSide(StepSide.SELL);
+        control.setAbsoluteMaxOrderUsd(new BigDecimal("30"));
+        userCaps("5", "6");
+        assertTrue(runLive().blocked().isEmpty());
         assertEquals(1, exchange.submitCount());
-        assertEquals(0, new BigDecimal("0.00004").compareTo(exchange.submitted.getFirst().sz()), "6 USD voulus => 4 USD (1 x baseAmount)");
-        assertTrue(plan.getExecutionBlockReason().contains("BTC@10:CAP_ORDER_CLAMPED"), plan.getExecutionBlockReason());
     }
 
     @Test
     @DisplayName("Reliquat : ordre limité au plafond => le non-dépensé est reporté en carry sortant ; plafond et dépensé conservés sur la ligne")
     void clampedOrderCarriesTheRemainder() {
         addAsset("BTC", btcUsdc, "6", 100L);
+        userCaps("4", null);
         plan.getAssets().getLast().setAction(fr.ses10doigts.tradeIO5.model.entity.dca.bench.RainbowLiveAction.BUY);
         runLive();
         RainbowLiveOrderPlanAsset line = plan.getAssets().getLast();
@@ -286,17 +323,6 @@ class OrderExecutorTest {
         plan.getAssets().getLast().setAction(fr.ses10doigts.tradeIO5.model.entity.dca.bench.RainbowLiveAction.BUY);
         runLive();
         assertEquals(0, BigDecimal.ZERO.compareTo(plan.getAssets().getLast().getCarryOutUsd()));
-    }
-
-    @Test
-    @DisplayName("Plafond absolu par ordre dépassé : ordre limité au plafond absolu, motif CAP_ABSOLUTE_ORDER_CLAMPED")
-    void absoluteOrderCapClamps() {
-        addAsset("BTC", btcUsdc, "35", 100L);
-        baseAmount = new BigDecimal("50");
-        ExecutionResult r = runLive();
-        assertTrue(r.blocked().isEmpty());
-        assertEquals(0, new BigDecimal("0.0003").compareTo(exchange.submitted.getFirst().sz()), "35 USD voulus => 30 USD (absolu)");
-        assertTrue(plan.getExecutionBlockReason().contains("BTC@10:CAP_ABSOLUTE_ORDER_CLAMPED"), plan.getExecutionBlockReason());
     }
 
     /** L'actif ajouté devient un ordre de retour dans la bande (plafonds et compteur dédiés). */
@@ -348,49 +374,28 @@ class OrderExecutorTest {
     }
 
     @Test
-    @DisplayName("Plafond par jour (absolu) : reste bloquant")
-    void absoluteDayCapBlocks() {
-        addAsset("BTC", btcUsdc, "8", 100L);
-        baseAmount = new BigDecimal("50");
-        RainbowLiveOrderStep earlier = RainbowLiveOrderStep.builder().id(7L).assetSymbol("BTC").instId("BTC-USDC")
-                .quoteAmount(new BigDecimal("95")).status(StepStatus.FILLED).build();
-        when(steps.findSentSince(any(), any(), any())).thenReturn(List.of(earlier));
-        assertEquals(ExecutionBlockReason.CAP_ABSOLUTE_DAY, runLive().blocked().get("BTC@10"));
-        assertEquals(0, exchange.totalCalls());
-    }
-
-    @Test
-    @DisplayName("Plafond personnel par ordre : resserre, l'ordre est limité (jamais au-dessus des plafonds absolus)")
+    @DisplayName("Plafond personnel par ordre : l'achat est limité")
     void userOrderCapClamps() {
         addAsset("BTC", btcUsdc, "8", 100L);
-        baseAmount = new BigDecimal("50");
-        when(preferences.caps(any())).thenReturn(
-                new fr.ses10doigts.tradeIO5.service.preferences.UserPreferencesService.UserCaps(new BigDecimal("5"), null));
-        ExecutionResult r = runLive();
-        assertTrue(r.blocked().isEmpty());
+        userCaps("5", null);
+        assertTrue(runLive().blocked().isEmpty());
         assertEquals(0, new BigDecimal("0.00005").compareTo(exchange.submitted.getFirst().sz()), "8 USD voulus => 5 USD (plafond perso)");
         assertTrue(plan.getExecutionBlockReason().contains("CAP_ORDER_CLAMPED"));
     }
 
     @Test
-    @DisplayName("Plafond personnel par jour : reste bloquant")
-    void userDayCapBlocks() {
-        addAsset("BTC", btcUsdc, "8", 100L);
-        baseAmount = new BigDecimal("50");
-        when(preferences.caps(any())).thenReturn(
-                new fr.ses10doigts.tradeIO5.service.preferences.UserPreferencesService.UserCaps(null, new BigDecimal("6")));
-        assertEquals(ExecutionBlockReason.CAP_DAY, runLive().blocked().get("BTC@10"));
-        assertEquals(0, exchange.totalCalls());
-    }
-
-    @Test
-    @DisplayName("Plafond jour relatif : somme des ordres du jour > multiplicateur × somme des baseAmount")
-    void dayMultiplier() {
+    @DisplayName("Plafond personnel par jour : bloque l'achat ; les ventes du jour ne comptent pas")
+    void userDayCapBlocksBuysOnly() {
         addAsset("BTC", btcUsdc, "4", 100L);
-        when(steps.findSentSince(any(), any(), any())).thenReturn(List.of(RainbowLiveOrderStep.builder().id(7L)
-                .assetSymbol("BTC").instId("BTC-USDC").quoteAmount(new BigDecimal("6")).status(StepStatus.FILLED).build()));
+        userCaps(null, "6");
+        RainbowLiveOrderStep earlier = RainbowLiveOrderStep.builder().id(7L).assetSymbol("BTC").instId("BTC-USDC").side(StepSide.BUY)
+                .quoteAmount(new BigDecimal("3")).status(StepStatus.FILLED).build();
+        when(steps.findSentSince(any(), any(), any())).thenReturn(List.of(earlier));
         assertEquals(ExecutionBlockReason.CAP_DAY, runLive().blocked().get("BTC@10"));
         assertEquals(0, exchange.totalCalls());
+        earlier.setSide(StepSide.SELL);
+        plan.setStatus(PlanStatus.PLANNED);
+        assertTrue(runLive().blocked().isEmpty());
     }
 
     @Test

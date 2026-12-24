@@ -7,6 +7,7 @@ import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationFlow;
 import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationSeverity;
 import fr.ses10doigts.tradeIO5.model.entity.notification.NotificationType;
 import fr.ses10doigts.tradeIO5.service.admin.NewAssetProposalAdminService;
+import fr.ses10doigts.tradeIO5.service.doctor.check.BuyCeilingCheck;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.AlarmState;
 import fr.ses10doigts.tradeIO5.repository.doctor.AlarmRepository;
 import lombok.RequiredArgsConstructor;
@@ -16,7 +17,7 @@ import org.springframework.stereotype.Component;
 import java.util.EnumSet;
 
 /**
- * Flux ADMIN : notifie les admins des alarmes <b>SYSTEM</b> en WARN / CRIT, et de l'alarme STRATEGY « actif à valider » (seule exception : les autres
+ * Flux ADMIN : notifie les admins des alarmes <b>SYSTEM</b> en WARN / CRIT, des alarmes STRATEGY « actif à valider » et « plafond d'achat dépassable » (CRIT) (seules exceptions : les autres
  * STRATEGY et INFO restent consultatives, cf. decisions/notifications.md). Appelé par {@code AlarmService} ; best-effort, un échec est loggé et n'affecte jamais l'alarme.
  */
 @Slf4j
@@ -33,7 +34,8 @@ public class AdminAlarmNotifier {
     public void onAlarm(Alarm alarm) {
         try {
             boolean assetToValidate = NewAssetProposalAdminService.ALARM_CHECK.equals(alarm.getCheckId());
-            boolean notifiable = alarm.getCategory() == AlarmCategory.SYSTEM || assetToValidate;
+            boolean overCeiling = BuyCeilingCheck.ID.equals(alarm.getCheckId()) && alarm.getSeverity() == DoctorStatus.CRIT;
+            boolean notifiable = alarm.getCategory() == AlarmCategory.SYSTEM || assetToValidate || overCeiling;
             if (notifiable && (alarm.getSeverity() == DoctorStatus.WARN || alarm.getSeverity() == DoctorStatus.CRIT)) {
                 NotificationSeverity severity = alarm.getSeverity() == DoctorStatus.CRIT ? NotificationSeverity.ERROR : NotificationSeverity.WARNING;
                 notifications.publishToAdmins(assetToValidate

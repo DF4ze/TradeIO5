@@ -21,7 +21,7 @@
   const byId = (id) => Object.entries(ASSETS).find(([, a]) => a.id === Number(id));
 
   let homeLayout = null;   // accueil personnalisé : en mémoire de page seulement, jamais persisté en démo
-  let prefs = { theme: 'DARK', displayMode: 'SIMPLE', startingProfile: 'BALANCED', caps: { maxOrderUsd: null, maxDayUsd: null, absoluteMaxOrderUsd: 30, absoluteMaxDayUsd: 100 }, warnings: [] };
+  let prefs = { theme: 'DARK', displayMode: 'SIMPLE', startingProfile: 'BALANCED', caps: { maxOrderUsd: null, maxDayUsd: null, absoluteMaxOrderUsd: 500 }, warnings: [] };
   let modulation = { profile: 'BALANCED', settings: { exposureMin: 5, exposureMax: 95, power: 1, bias: 0, regulationMarginPct: null }, limits: { minBandWidthPts: 10, powerMin: 0.5, powerMax: 2, biasMax: 0.5, marginDefaultPct: 25, marginMinPct: 5, marginMaxPct: 50, drawdownCapsPct: { PRUDENT: -15, BALANCED: -25, DYNAMIC: -40, FULL: -60 } } };
 
   /** Extrait de la matrice de notifications (lecture seule en démo). */

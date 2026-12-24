@@ -5,5 +5,7 @@ package fr.ses10doigts.tradeIO5.model.entity.execution;
  * d'exposition (plafonds et compteurs dédiés à l'exécution). Nulle pour un ordre ordinaire : le plan est alors identique à avant.
  */
 public enum PlanOrigin {
-    RETURN
+    RETURN,
+    /** Rachat au switch Bear -> Bull : chiffré sur le cash, hors plafond calculé, limité (non bloqué) au plafond admin. */
+    SWITCH_REBUY
 }

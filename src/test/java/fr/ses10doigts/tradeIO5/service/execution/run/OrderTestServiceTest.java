@@ -173,7 +173,7 @@ class OrderTestServiceTest {
     @Test
     @DisplayName("Plafond absolu dépassé => cap_absolute_order en échec ; paire inconnue ou fiat => aucun appel exchange")
     void capAndStructural() {
-        ValidationReportDto cap = service(live()).validate(request("BTC-USDC", "0.001", "60000"));
+        ValidationReportDto cap = service(live()).validate(request("BTC-USDC", "0.01", "60000"));
         assertFalse(check(cap, "cap_absolute_order"));
         assertFalse(cap.accepted());
         ValidationReportDto unknown = service(live()).validate(request("DOGE-USDC", "1", "1"));
@@ -224,7 +224,7 @@ class OrderTestServiceTest {
         RealOrderResultDto blocked = service(live()).sendReal(request("BTC-USDC", "0.0001", "60000"), OrderTestService.REAL_CONFIRMATION);
         assertEquals("BLOCKED", blocked.status());
         when(controlState.isKillSwitch()).thenReturn(false);
-        RealOrderResultDto refused = service(live()).sendReal(request("BTC-USDC", "0.001", "60000"), OrderTestService.REAL_CONFIRMATION);
+        RealOrderResultDto refused = service(live()).sendReal(request("BTC-USDC", "0.01", "60000"), OrderTestService.REAL_CONFIRMATION);
         assertEquals("REFUSED", refused.status());
         verify(port, never()).submit(any(), any());
     }

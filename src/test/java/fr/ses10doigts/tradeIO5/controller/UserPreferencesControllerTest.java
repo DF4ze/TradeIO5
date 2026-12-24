@@ -76,8 +76,7 @@ class UserPreferencesControllerTest {
                 .andExpect(jsonPath("$.theme").value("DARK"))
                 .andExpect(jsonPath("$.displayMode").value("SIMPLE"))
                 .andExpect(jsonPath("$.startingProfile").doesNotExist())
-                .andExpect(jsonPath("$.caps.absoluteMaxOrderUsd").value(30.0))
-                .andExpect(jsonPath("$.caps.absoluteMaxDayUsd").value(100.0))
+                .andExpect(jsonPath("$.caps.absoluteMaxOrderUsd").value(500.0))
                 .andExpect(jsonPath("$.caps.maxOrderUsd").doesNotExist());
     }
 
@@ -85,21 +84,21 @@ class UserPreferencesControllerTest {
     @DisplayName("PUT : thème et plafonds enregistrés ; avertissement proche du plafond absolu")
     void putStores() throws Exception {
         mvc.perform(put(URL).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"theme\":\"LIGHT\",\"displayMode\":\"ADVANCED\",\"maxOrderUsd\":25,\"maxDayUsd\":40}"))
+                        .content("{\"theme\":\"LIGHT\",\"displayMode\":\"ADVANCED\",\"maxOrderUsd\":450,\"maxDayUsd\":40}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.theme").value("LIGHT"))
                 .andExpect(jsonPath("$.displayMode").value("ADVANCED"))
-                .andExpect(jsonPath("$.caps.maxOrderUsd").value(25.0))
+                .andExpect(jsonPath("$.caps.maxOrderUsd").value(450.0))
                 .andExpect(jsonPath("$.warnings.length()").value(1));
         UserPreferencesService.UserCaps caps = service.caps(alice);
-        assertEquals(0, new BigDecimal("25").compareTo(caps.maxOrderUsd()));
+        assertEquals(0, new BigDecimal("450").compareTo(caps.maxOrderUsd()));
         assertEquals(0, new BigDecimal("40").compareTo(caps.maxDayUsd()));
     }
 
     @Test
     @DisplayName("Plafond au-dessus de l'absolu ou ≤ 0 : 400, rien d'écrit")
     void capsAboveAbsoluteRejected() throws Exception {
-        mvc.perform(put(URL).contentType(MediaType.APPLICATION_JSON).content("{\"maxOrderUsd\":31}")).andExpect(status().isBadRequest());
+        mvc.perform(put(URL).contentType(MediaType.APPLICATION_JSON).content("{\"maxOrderUsd\":501}")).andExpect(status().isBadRequest());
         mvc.perform(put(URL).contentType(MediaType.APPLICATION_JSON).content("{\"maxDayUsd\":0}")).andExpect(status().isBadRequest());
         assertNull(service.caps(alice).maxOrderUsd());
     }

@@ -134,9 +134,8 @@
         el('thead', null, el('tr', null, ['#', 'Paire', 'Sens', 'Taille', 'Prix plafond', 'Montant', 'Statut', 'Rempli', 'Prix moy.', 'Frais', 'Erreur'].map((h) => el('th', { text: h })))),
         el('tbody', null, a.steps.map(stepRow))) : null));
     const st = core.state;
-    const caps = st ? el('div', { class: 'small text-muted mt-1', text: 'Plafond par ordre = ' + st.maxOrderMultiplier
-      + ' × baseAmount du preset (max absolu ' + st.absoluteMaxOrderUsd + ' USD) · plafond jour = ' + st.maxDayMultiplier
-      + ' × somme des baseAmount (max absolu ' + st.absoluteMaxDayUsd + ' USD). Seules les étapes en USDC (colonne Montant) comptent.' }) : null;
+    const caps = st ? el('div', { class: 'small text-muted mt-1', text: 'Plafond d\'achat par ordre : ' + st.absoluteMaxOrderUsd
+      + ' USD (ventes sans limite). Seules les étapes en USDC (colonne Montant) comptent.' }) : null;
     box.replaceChildren(head, ...assets, caps, ...core.explainBlocks(plan.blockReason), ...core.explainBlocks(plan.executionBlockReason));
   }
 

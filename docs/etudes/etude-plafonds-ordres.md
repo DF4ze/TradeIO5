@@ -6,7 +6,7 @@ empreinte: 4c99373323
 ---
 # Étude — Plafonds d'ordres (ouverte le 2026-12-24)
 
-Aucune décision prise, rien codé.
+Rien codé. Positions tranchées le 2026-12-24 : [décisions](../decisions/chemin-achat-execution.md).
 
 ## Problème
 - Simulations : achats / ventes très au-dessus des plafonds, surtout aux switchs Trend.
@@ -32,24 +32,30 @@ Valeurs de prod : non relevées.
 - Achats et ventes partagent les compteurs journaliers : une grosse vente peut bloquer un achat du même jour, et inversement.
 - Simulateur : plafonds d'exécution ignorés ([décision](../decisions/espace-expert.md)) => résultats simulés non atteignables en live.
 
-## Pistes
-| # | Piste | Détail |
-|---|---|---|
-| P1 | Plafonds par nature d'ordre | flux : `k × baseAmount` (plafond ATH) ; stock : % du bag / du cash |
-| P2 | Étalement des ordres de stock | `ordre_j = min(reste, max(reste / N, minUSD), plafondStock)`, reste recalculé chaque jour, sans carry, annulé si signal inversé ; même logique que `ReturnCore` |
-| P3 | Plafond absolu = anti-bug seul | en % de la valeur du wallet au lieu de $ fixes |
-| P4 | Parité simulateur / live | mêmes plafonds dans le rejeu (option) ; revient sur la décision « ignorés » |
+## Piste en discussion : plafond calculé
+- Achat DCA : max = `baseAmount × zone max × facteur ATH max` (du preset joué) `× modulationProductMax` (puissance, biais, bande, macro inclus) `+ carry`. Dépassement = bug => blocage + alarme, pas d'écrêtage.
+- Rachat au switch : max = % de rachat × cash du wallet.
+- Vente : aucun plafond ; borne naturelle = position vendable (`bagPercent`).
+- Retrait envisagé : les 4 plafonds (absolu ordre / jour, multiplicateur ordre / jour).
+- Limite : un plafond dérivé ne voit pas une erreur sur ses entrées (`baseAmount`, preset).
+- Plafond ATH : rien à porter en live, `athBuyMax` du preset borne déjà le facteur.
 
-La bande max d'exposition borne déjà le bag (en % du wallet).
+## Surveillance du plafond (principe tranché)
+Max potentiel par lien = le plus grand de : max DCA calculé ; % de rachat × valeur totale du wallet (pire cas : tout en cash).
 
-## Questions ouvertes
-1. Vente forcée au switch : étalée, ou immédiate (protection en chute rapide) ?
-2. Étalement : N fixe, réglable par l'utilisateur, ou par preset ?
-3. Plafond utilisateur : s'applique-t-il encore aux ventes ?
-4. Compteurs journaliers séparés achats / ventes ?
+## Lots
+- L1 : plafonds à l'achat seul, retrait des multiplicateurs et des plafonds jour, plafond fixe admin, max calculé. **Fait** ([14](../architecture/14-execution-reelle.md), verrou 7).
+- L2 : contrôle Docteur, rapport admin, validation de la valeur proposée. **Fait** ([12](../architecture/12-doctor.md)).
+- L3 : exécution du switch (renvoi du reliquat, dont celui d'un rachat écrêté après validation admin ; escalier en sortie).
 
-## Plan proposé
-1. Relever les plafonds de prod et les ordres écrêtés / bloqués (audit `rainbow_live_order_event`).
-2. P4 dans le simulateur.
-3. Bench P2 : N = 1 / 3 / 7 / 14 j, gain et drawdown, par actif.
-4. Décision => `decisions/`, puis live.
+## Mesure : trailing stop H1 contre D1 (2026-12-24)
+Script : `tools/bench-h1/trailing_h1_vs_d1.py`. Binance USDT H1, 2018 => 2026 (PAXG 2020), un trailing armé à chaque jour, 90 j max, prix obtenu H1 contre clôture D1. Gain du H1, en % (BTC / ETH) :
+
+| Sens | Stop | Médiane | Moyenne |
+|---|---|---|---|
+| Vente | 2 à 5 % | +0,8 à +2,1 | -0,5 à +0,4 |
+| Achat | 2 à 5 % | +1,0 à +2,6 | +0,5 à +1,0 |
+
+- Vente : souvent un peu mieux, mais les mèches annulent le gain en moyenne.
+- Achat : léger avantage moyen.
+- Limites : indépendant du moteur Rainbow (pas de réarmement ni de cumul), sans frais ni slippage, fenêtres chevauchantes, cas sans déclenchement D1 sous 90 j exclus.

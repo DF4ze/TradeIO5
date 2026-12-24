@@ -28,9 +28,12 @@ public enum ExecutionBlockReason {
     CREDENTIAL_INVALID(false, AlarmCategory.SYSTEM),
     FIRST_LIVE_NOT_VALIDATED(false, AlarmCategory.STRATEGY),
     NO_BASE_AMOUNT(false, AlarmCategory.STRATEGY),
+    /** Achat DCA au-dessus du plafond calculé depuis la configuration jouée : anomalie. */
+    CAP_COMPUTED(true, AlarmCategory.SYSTEM),
     CAP_ORDER(true, AlarmCategory.STRATEGY),
     CAP_DAY(true, AlarmCategory.STRATEGY),
     CAP_ABSOLUTE_ORDER(true, AlarmCategory.STRATEGY),
+    /** Retour dans la bande : plafond journalier de retour atteint. */
     CAP_ABSOLUTE_DAY(true, AlarmCategory.STRATEGY);
 
     /** Suffixe des motifs « ordre limité au plafond » (<code>CAP_ORDER_CLAMPED</code>, <code>CAP_ABSOLUTE_ORDER_CLAMPED</code>) : pas un blocage. */

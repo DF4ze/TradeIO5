@@ -7,33 +7,14 @@
 
   /* Catégories -> réglages. L'impact de chaque réglage est détaillé (OrderExecutor.capBlock, FeeTest, UserPreferencesService). */
   const CATEGORIES = [
-    { title: 'Plafonds absolus (USD) — dernier filet de sécurité',
-      intro: 'Plafonds en dollars qu\'aucun réglage (multiplicateur, baseAmount, plafond personnel) ne peut dépasser.',
+    { title: 'Plafond d\'achat (USD) — dernier filet de sécurité',
+      intro: 'Les plafonds ne portent que sur les achats : une vente n\'est jamais limitée. Un achat DCA est aussi borné par le maximum calculé depuis le preset joué.',
       fields: [
-        { key: 'absoluteMaxOrderUsd', label: 'Plafond absolu par ordre (USD)', step: '1',
-          what: 'Montant maximal d\'une étape d\'achat, en USD (cotation assimilée à l\'USD). Au-delà, l\'ordre est bloqué (CAP_ABSOLUTE_ORDER). Borne aussi les plafonds personnels que les utilisateurs saisissent dans leurs préférences, et le contrôle de coût du testeur d\'ordre.',
-          up: 'Des ordres plus gros deviennent possibles, en réel. Les plafonds personnels existants ne bougent pas.',
-          down: 'Les ordres au-dessus sont bloqués dès le prochain run. Les plafonds personnels déjà saisis au-dessus ne sont pas modifiés mais ne dépassent jamais ce nouveau plafond, et une paire dont le minimum dépasse ce plafond devient inutilisable.',
-          example: 'Plafond 30, ordre prévu 45 USD : bloqué ; avec 50, il part (si les autres plafonds le permettent).' },
-        { key: 'absoluteMaxDayUsd', label: 'Plafond absolu par jour et par utilisateur (USD)', step: '1',
-          what: 'Total maximal envoyé par un utilisateur sur la journée (UTC) : ordres déjà envoyés + ordres du run en cours. Au-delà, le run est bloqué (CAP_ABSOLUTE_DAY). Doit rester ≥ plafond absolu par ordre.',
-          up: 'Plus de dépense quotidienne possible par utilisateur, en réel.',
-          down: 'Les runs qui feraient dépasser le total du jour sont bloqués ; ce qui est déjà envoyé n\'est pas annulé.',
-          example: 'Plafond 100, déjà 80 USD envoyés aujourd\'hui, nouvel ordre de 30 : bloqué (110 > 100).' }
-      ] },
-    { title: 'Plafonds relatifs au preset (multiplicateurs)',
-      intro: 'Plafonds exprimés en multiples du montant de base (baseAmount) configuré sur chaque liaison. Toujours bornés par les plafonds absolus ci-dessus.',
-      fields: [
-        { key: 'maxOrderMultiplier', label: 'Multiplicateur par ordre (× baseAmount)', step: '0.1',
-          what: 'Un ordre ne peut pas dépasser ce multiple du baseAmount de sa liaison. Protège d\'une modulation (puissance, boost) qui gonflerait un ordre au-delà de ce que l\'utilisateur a prévu.',
-          up: 'Les ordres modulés peuvent dépasser davantage le montant de base.',
-          down: 'Les ordres au-dessus du multiple sont bloqués (CAP_ORDER). À 1, aucun ordre ne peut dépasser le baseAmount.',
-          example: 'baseAmount 10 USD, multiplicateur 1,5 : un ordre jusqu\'à 15 USD passe, 16 USD est bloqué.' },
-        { key: 'maxDayMultiplier', label: 'Multiplicateur par jour (× somme des baseAmount)', step: '0.1',
-          what: 'Total journalier d\'un utilisateur ≤ ce multiple de la somme des baseAmount de toutes ses liaisons.',
-          up: 'Plus de dépense quotidienne autorisée par rapport à ses montants de base.',
-          down: 'Runs bloqués plus tôt dans la journée (CAP_DAY).',
-          example: 'Trois liaisons à 10 USD, multiplicateur 2 : jusqu\'à 60 USD par jour.' }
+        { key: 'absoluteMaxOrderUsd', label: 'Plafond d\'achat par ordre (USD)', step: '1',
+          what: 'Montant maximal d\'un achat, en USD (cotation assimilée à l\'USD). Achat DCA au-delà : bloqué (CAP_ABSOLUTE_ORDER). Rachat au switch au-delà : limité au plafond. Borne aussi le plafond par ordre des utilisateurs et le testeur d\'ordre (achat).',
+          up: 'Des achats plus gros deviennent possibles, en réel.',
+          down: 'Les achats DCA au-dessus sont bloqués dès le prochain run ; une paire dont le minimum dépasse ce plafond ne peut plus être achetée.',
+          example: 'Plafond 30, achat prévu 45 USD : bloqué ; avec 50, il part.' }
       ] },
     { title: 'Frais (Fee Test)',
       intro: 'Seuils appliqués au coût total estimé d\'un chemin d\'achat (frais + écart du carnet), en % du montant.',
@@ -93,9 +74,29 @@
     byId('adm-ret-min').value = r.minLinkValueUsd;
   }
 
+  /* Surveillance du plafond : liens réels qui le dépassent (ou l'approchent) et valeur proposée, à valider d'un clic. */
+  function renderProposal(p) {
+    const box = byId('adm-lim-proposal');
+    box.classList.toggle('d-none', !p.lines.length);
+    if (!p.lines.length) { box.replaceChildren(); return; }
+    const apply = el('button', { type: 'button', class: 'btn btn-sm btn-primary', text: 'Appliquer ' + p.proposedCapUsd + ' USD' });
+    apply.addEventListener('click', () => run(apply, async () => {
+      const next = body(false);
+      next.absoluteMaxOrderUsd = p.proposedCapUsd;
+      render(await api('PUT', '/api/admin/limits', next));
+      renderProposal(await api('GET', '/api/admin/limits/proposal'));
+    }));
+    box.replaceChildren(
+      el('strong', { text: 'Configurations proches du plafond (' + p.currentCapUsd + ' USD) ou au-dessus' }),
+      el('ul', { class: 'mb-2' }, ...p.lines.map((l) => el('li', { text: l.username + ' ' + l.asset + ' : DCA ' + l.dcaUsd
+        + ' USD, rachat ' + l.rebuyUsd + ' USD (' + l.rebuyPct + ' % de ' + l.walletTotalUsd + ')' }))),
+      apply);
+  }
+
   async function load() {
     render(await api('GET', '/api/admin/limits'));
     renderReturn(await api('GET', '/api/admin/return-limits'));
+    renderProposal(await api('GET', '/api/admin/limits/proposal'));
   }
 
   function body(useDefaults) {

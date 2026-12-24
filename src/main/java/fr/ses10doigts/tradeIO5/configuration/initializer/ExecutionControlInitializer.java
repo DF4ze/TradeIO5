@@ -26,9 +26,10 @@ import java.math.BigDecimal;
 @Order(70)
 public class ExecutionControlInitializer implements CommandLineRunner {
 
-    /** Valeurs codées en dernier recours (phase de test : 30 / 100 USD ; Fee Test 0,2 % / 0,8 %). */
-    public static final BigDecimal DEFAULT_ABSOLUTE_MAX_ORDER_USD = new BigDecimal("30");
-    public static final BigDecimal DEFAULT_ABSOLUTE_MAX_DAY_USD = new BigDecimal("100");
+    /** Valeurs codées en dernier recours : achat 500 USD par ordre ; retour 30 / 100 USD ; Fee Test 0,2 % / 0,8 %. */
+    public static final BigDecimal DEFAULT_ABSOLUTE_MAX_ORDER_USD = new BigDecimal("500");
+    public static final BigDecimal DEFAULT_RETURN_MAX_ORDER_USD = new BigDecimal("30");
+    public static final BigDecimal DEFAULT_RETURN_MAX_DAY_USD = new BigDecimal("100");
     public static final BigDecimal DEFAULT_FEE_TEST_WARN_PCT = new BigDecimal("0.2");
     public static final BigDecimal DEFAULT_FEE_TEST_RED_PCT = new BigDecimal("0.8");
 
@@ -48,16 +49,12 @@ public class ExecutionControlInitializer implements CommandLineRunner {
             row.setAbsoluteMaxOrderUsd(DEFAULT_ABSOLUTE_MAX_ORDER_USD);
             changed = true;
         }
-        if (row.getAbsoluteMaxDayUsd() == null) {
-            row.setAbsoluteMaxDayUsd(DEFAULT_ABSOLUTE_MAX_DAY_USD);
-            changed = true;
-        }
-        if (row.getReturnMaxOrderUsd() == null) { // défaut = plafond absolu courant (jamais plus large)
-            row.setReturnMaxOrderUsd(row.getAbsoluteMaxOrderUsd());
+        if (row.getReturnMaxOrderUsd() == null) {
+            row.setReturnMaxOrderUsd(DEFAULT_RETURN_MAX_ORDER_USD);
             changed = true;
         }
         if (row.getReturnMaxDayUsd() == null) {
-            row.setReturnMaxDayUsd(row.getAbsoluteMaxDayUsd());
+            row.setReturnMaxDayUsd(DEFAULT_RETURN_MAX_DAY_USD);
             changed = true;
         }
         if (row.getReturnMinLinkValueUsd() == null) {
@@ -81,9 +78,9 @@ public class ExecutionControlInitializer implements CommandLineRunner {
             return;
         }
         repository.save(row);
-        log.info("ExecutionControl {} : plafonds ordre {} × / jour {} × baseAmount, absolus {} / {} USD, Fee Test {} % / {} %",
-                created ? "créé (kill switch engagé)" : "complété", row.getMaxOrderMultiplier(), row.getMaxDayMultiplier(),
-                row.getAbsoluteMaxOrderUsd(), row.getAbsoluteMaxDayUsd(), row.getFeeWarnPct(), row.getFeeRedPct());
+        log.info("ExecutionControl {} : plafond d'achat {} USD par ordre, retour {} / {} USD, Fee Test {} % / {} %",
+                created ? "créé (kill switch engagé)" : "complété", row.getAbsoluteMaxOrderUsd(), row.getReturnMaxOrderUsd(),
+                row.getReturnMaxDayUsd(), row.getFeeWarnPct(), row.getFeeRedPct());
     }
 
     private BigDecimal property(String key, BigDecimal fallback) {

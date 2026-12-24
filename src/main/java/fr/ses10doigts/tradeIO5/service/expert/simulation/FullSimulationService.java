@@ -430,9 +430,9 @@ public class FullSimulationService {
                 && bandMax <= ModulationDefaults.EXPOSURE_CEILING_PCT && bandMin < bandMax)) {
             errors.put("returnRequest.band", "bande invalide (0 <= min < max <= 100)");
         }
-        double dayCap = spec.dayCapUsd() != null ? spec.dayCapUsd() : ExecutionControlInitializer.DEFAULT_ABSOLUTE_MAX_DAY_USD.doubleValue();
+        double dayCap = spec.dayCapUsd() != null ? spec.dayCapUsd() : ExecutionControlInitializer.DEFAULT_RETURN_MAX_DAY_USD.doubleValue();
         double orderCap = spec.orderCapUsd() != null ? spec.orderCapUsd()
-                : ExecutionControlInitializer.DEFAULT_ABSOLUTE_MAX_ORDER_USD.doubleValue();
+                : ExecutionControlInitializer.DEFAULT_RETURN_MAX_ORDER_USD.doubleValue();
         if (!(Double.isFinite(dayCap) && dayCap >= 0)) {
             errors.put("returnRequest.dayCapUsd", "doit être >= 0");
         }

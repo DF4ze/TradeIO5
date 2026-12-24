@@ -9,6 +9,7 @@ import fr.ses10doigts.tradeIO5.model.entity.exchange.ApiCredential;
 import fr.ses10doigts.tradeIO5.model.entity.exchange.WebProvider;
 import fr.ses10doigts.tradeIO5.model.entity.execution.ExecutionControl;
 import fr.ses10doigts.tradeIO5.model.entity.execution.OrderEventType;
+import fr.ses10doigts.tradeIO5.model.entity.execution.PlanOrigin;
 import fr.ses10doigts.tradeIO5.model.entity.execution.PlanStatus;
 import fr.ses10doigts.tradeIO5.model.entity.execution.RainbowLiveOrderPlan;
 import fr.ses10doigts.tradeIO5.model.entity.execution.RainbowLiveOrderPlanAsset;
@@ -35,6 +36,8 @@ import fr.ses10doigts.tradeIO5.service.execution.ExecutionControlService;
 import fr.ses10doigts.tradeIO5.service.execution.ExecutionSettings;
 import fr.ses10doigts.tradeIO5.service.execution.credential.TradeCredentialResolver;
 import fr.ses10doigts.tradeIO5.service.market.DomainClock;
+import fr.ses10doigts.tradeIO5.model.entity.modulation.RainbowModulationControl;
+import fr.ses10doigts.tradeIO5.service.modulation.RainbowModulationControlService;
 import fr.ses10doigts.tradeIO5.service.preferences.UserPreferencesService;
 import fr.ses10doigts.tradeIO5.service.market.instrument.ExecutionDefaults;
 import fr.ses10doigts.tradeIO5.service.market.instrument.FeeTest;
@@ -72,7 +75,7 @@ import static fr.ses10doigts.tradeIO5.service.market.instrument.ExecutionDefault
  * <p>
  * Vérifications, dans l'ordre : mode global {@code LIVE}, port présent, kill switch, statut / expiration du plan, puis par
  * actif : binding existant et lié au même wallet, {@code executionEnabled}, {@link ExecutionGuard}, credential TRADE, double
- * validation du 1ᵉʳ ordre, plafonds (ordre, jour, absolus). Ensuite, étape par étape : relecture du kill switch,
+ * validation du 1ᵉʳ ordre, plafonds (achats seulement). Ensuite, étape par étape : relecture du kill switch,
  * re-devis (carnet frais) et contrôle de dérive du coût, envoi, état, remplissages. Une étape n'utilise que les quantités
  * réellement reçues de la précédente. Échec partiel : le stock reste (aucun ordre compensatoire), plan {@code PARTIAL}.
  */
@@ -98,7 +101,8 @@ public class OrderExecutor {
         }
     }
 
-    private record AssetView(String symbol, Long walletId, BigDecimal costPct, boolean simulated, boolean returnOrigin) {
+    private record AssetView(String symbol, Long walletId, BigDecimal costPct, boolean simulated, boolean returnOrigin, boolean switchRebuy,
+                             BigDecimal carryIn) {
         /** Clé de blocage et de journal : un même actif peut être exécuté sur plusieurs wallets. */
         String key() {
             return keyOf(symbol, walletId);
@@ -120,7 +124,7 @@ public class OrderExecutor {
 
     private record BindingView(boolean enabled, boolean executable, ExecutionBlockReason stateBlock, boolean firstLiveValidated, Long walletId, boolean walletUsable,
                                WebProviderCode provider, ApiCredential readCredential, WebProvider webProvider,
-                               BigDecimal baseAmount, BigDecimal userBaseSum) {
+                               List<RainbowAtrConfig> configs, BigDecimal linkBase, BigDecimal baseAmount) {
     }
 
     /** État mutable d'un déclenchement. */
@@ -165,6 +169,14 @@ public class OrderExecutor {
 
     /** Optionnel (absent dans les tests unitaires) : défense en profondeur, un lien suspendu ou en attente de validation n'envoie jamais d'ordre réel. */
     private fr.ses10doigts.tradeIO5.service.dca.atr.binding.LinkStateService linkStates;
+
+    /** Optionnel (absent dans les tests unitaires : produit de modulation par défaut). */
+    private RainbowModulationControlService modulation;
+
+    @Autowired(required = false)
+    void setModulation(RainbowModulationControlService modulation) {
+        this.modulation = modulation;
+    }
 
     @Autowired(required = false)
     void setPublisher(org.springframework.context.ApplicationEventPublisher publisher) {
@@ -435,55 +447,64 @@ public class OrderExecutor {
     }
 
     /**
-     * Plafonds : par ordre (× baseAmount du preset, puis absolu) et par jour / utilisateur (× somme des baseAmount, puis absolu).
-     * Un ordre au-dessus du plafond par ordre n'est <b>pas bloqué</b> : il est limité au plafond (alerte forte au journal, à l'audit
-     * et au Docteur) ; les plafonds journaliers restent bloquants.
+     * Plafonds, sur les <b>achats</b> seulement (une vente n'est jamais limitée ; un ordre de retour garde ses plafonds dédiés) :
+     * achat DCA bloqué au-delà du plafond calculé ({@link BuyCeiling}) ou du plafond fixe admin ; rachat au switch limité (non bloqué)
+     * au plafond admin ; plafonds personnels de l'utilisateur : ordre limité, jour bloquant.
      */
     private Optional<ExecutionBlockReason> capBlock(PlanView plan, AssetView asset, List<StepView> assetSteps, BindingView binding,
                                                     Run run) {
-        if (binding.baseAmount() == null || binding.baseAmount().signum() <= 0) {
-            return Optional.of(ExecutionBlockReason.NO_BASE_AMOUNT);
-        }
         ExecutionControl ctl = control.current();
         if (asset.returnOrigin()) {
             return returnCapBlock(plan, asset, assetSteps, run, ctl);
         }
-        UserPreferencesService.UserCaps userCaps = preferences == null ? null : preferences.caps(plan.user());
-        BigDecimal orderCap = ctl.getMaxOrderMultiplier().multiply(binding.baseAmount());
-        if (userCaps != null && userCaps.maxOrderUsd() != null) {
-            orderCap = orderCap.min(userCaps.maxOrderUsd());
+        List<StepView> buys = assetSteps.stream().filter(s -> s.cash() && s.side() == StepSide.BUY).toList();
+        if (buys.isEmpty()) {
+            return Optional.empty();
         }
-        BigDecimal absoluteCap = ExecutionControlService.absoluteMaxOrderUsd(ctl);
-        boolean absoluteBinds = absoluteCap.compareTo(orderCap) <= 0;
-        BigDecimal effectiveCap = absoluteBinds ? absoluteCap : orderCap;
-        BigDecimal assetNotional = BigDecimal.ZERO;
-        for (StepView step : assetSteps) {
-            if (step.cash()) {
-                BigDecimal amount = step.quoteAmount();
-                if (amount.compareTo(effectiveCap) > 0) {
-                    clampOrder(plan, asset, run, step, effectiveCap, absoluteBinds ? ExecutionBlockReason.CAP_ABSOLUTE_ORDER
-                            : ExecutionBlockReason.CAP_ORDER);
-                    amount = effectiveCap;
-                }
-                assetNotional = assetNotional.add(amount);
+        BigDecimal wanted = buys.stream().map(StepView::quoteAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal adminCap = ExecutionControlService.absoluteMaxOrderUsd(ctl);
+        if (!asset.switchRebuy()) {
+            if (binding.baseAmount() == null || binding.baseAmount().signum() <= 0) {
+                return Optional.of(ExecutionBlockReason.NO_BASE_AMOUNT);
             }
+            BigDecimal computed = BuyCeiling.of(binding.configs(), binding.linkBase(), modulationProductMax(), asset.carryIn());
+            if (wanted.compareTo(computed) > 0) {
+                log.error("Plan {} : achat {} de {} USD au-dessus du plafond calculé {} USD => bloqué", plan.id(), asset.key(), wanted,
+                        computed.setScale(2, RoundingMode.HALF_UP));
+                return Optional.of(ExecutionBlockReason.CAP_COMPUTED);
+            }
+            if (wanted.compareTo(adminCap) > 0) {
+                return Optional.of(ExecutionBlockReason.CAP_ABSOLUTE_ORDER);
+            }
+        }
+        UserPreferencesService.UserCaps userCaps = preferences == null ? null : preferences.caps(plan.user());
+        BigDecimal userOrder = userCaps == null ? null : userCaps.maxOrderUsd();
+        boolean userBinds = userOrder != null && userOrder.compareTo(adminCap) < 0;
+        BigDecimal effectiveCap = userBinds ? userOrder : adminCap;
+        BigDecimal assetNotional = BigDecimal.ZERO;
+        for (StepView step : buys) {
+            BigDecimal amount = step.quoteAmount();
+            if (amount.compareTo(effectiveCap) > 0) {
+                clampOrder(plan, asset, run, step, effectiveCap, userBinds ? ExecutionBlockReason.CAP_ORDER
+                        : ExecutionBlockReason.CAP_ABSOLUTE_ORDER);
+                amount = effectiveCap;
+            }
+            assetNotional = assetNotional.add(amount);
+        }
+        if (userCaps == null || userCaps.maxDayUsd() == null) {
+            return Optional.empty();
         }
         Instant dayStart = clock.now().truncatedTo(ChronoUnit.DAYS);
         BigDecimal daySpent = tx.execute(status -> steps.findSentSince(plan.user(), dayStart, SENT).stream()
-                .filter(s -> s.getInstId().endsWith("-" + CASH_STABLE))
+                .filter(s -> s.getSide() == StepSide.BUY && s.getInstId().endsWith("-" + CASH_STABLE))
                 .map(RainbowLiveOrderStep::getQuoteAmount).reduce(BigDecimal.ZERO, BigDecimal::add));
         BigDecimal dayTotal = (daySpent == null ? BigDecimal.ZERO : daySpent).add(assetNotional);
-        if (dayTotal.compareTo(ExecutionControlService.absoluteMaxDayUsd(ctl)) > 0) {
-            return Optional.of(ExecutionBlockReason.CAP_ABSOLUTE_DAY);
-        }
-        BigDecimal dayCap = ctl.getMaxDayMultiplier().multiply(binding.userBaseSum());
-        if (userCaps != null && userCaps.maxDayUsd() != null) {
-            dayCap = dayCap.min(userCaps.maxDayUsd());
-        }
-        if (dayTotal.compareTo(dayCap) > 0) {
-            return Optional.of(ExecutionBlockReason.CAP_DAY);
-        }
-        return Optional.empty();
+        return dayTotal.compareTo(userCaps.maxDayUsd()) > 0 ? Optional.of(ExecutionBlockReason.CAP_DAY) : Optional.empty();
+    }
+
+    private double modulationProductMax() {
+        RainbowModulationControl limits = modulation == null ? RainbowModulationControl.defaults(Instant.EPOCH, null) : modulation.current();
+        return limits.getModulationProductMax().doubleValue();
     }
 
     /**
@@ -517,7 +538,7 @@ public class OrderExecutor {
     private void clampOrder(PlanView plan, AssetView asset, Run run, StepView step, BigDecimal cap, ExecutionBlockReason bound) {
         run.orderCaps.put(asset.key(), cap);
         run.clamps.putIfAbsent(asset.key(), bound.name() + ExecutionBlockReason.CLAMPED_SUFFIX);
-        log.warn("⚠️⚠️ Plan {} : ordre {} LIMITÉ au plafond {} ({} USD voulus => {} USD) — relever le multiplicateur d'ordre / le baseAmount "
+        log.warn("⚠️⚠️ Plan {} : ordre {} LIMITÉ au plafond {} ({} USD voulus => {} USD) — relever le plafond (admin ou utilisateur) "
                 + "si ce n'est pas voulu", plan.id(), asset.key(), bound, step.quoteAmount().setScale(2, RoundingMode.HALF_UP),
                 cap.setScale(2, RoundingMode.HALF_UP));
         events.record(plan.id(), step.id(), step.clOrdId(), OrderEventType.ALERT,
@@ -910,7 +931,8 @@ public class OrderExecutor {
     private PlanView loadPlan(Long planId) {
         PlanView view = tx.execute(status -> plans.findById(planId).map(plan -> new PlanView(plan.getId(), plan.getUser(), plan.getDay(),
                 plan.getExpiresAt(), plan.getStatus(),
-                plan.getAssets().stream().map(a -> new AssetView(a.getAssetSymbol(), a.getWalletId(), a.getCostPct(), a.isSimulated(), a.getOrigin() != null)).toList(),
+                plan.getAssets().stream().map(a -> new AssetView(a.getAssetSymbol(), a.getWalletId(), a.getCostPct(), a.isSimulated(), a.getOrigin() == PlanOrigin.RETURN,
+                        a.getOrigin() == PlanOrigin.SWITCH_REBUY, a.getCarryInUsd())).toList(),
                 plan.getSteps().stream().map(s -> new StepView(s.getId(), s.getRank(), s.getAssetSymbol(), s.getWalletId(), s.getInstId(), s.getSide(),
                         s.getSz(), s.getPx(), s.getQuoteAmount(), s.getClOrdId(), s.getFeePct(),
                         s.getFeePct().add(s.getSpreadPct()).add(s.getSlippagePct()), s.getStatus(), s.getSentSz(),
@@ -936,8 +958,9 @@ public class OrderExecutor {
             } catch (ExecutionBlockedException e) {
                 executable = false;
             }
-            BigDecimal userBaseSum = bindings.findByUserOrderByPriorityAscAssetSymbolAsc(plan.user()).stream()
-                    .map(b -> baseAmount(b, plan.day())).reduce(BigDecimal.ZERO, BigDecimal::add);
+            RainbowAtrConfig dayConfig = runs.findByAffectationAndDay(binding.getAffectation(), plan.day()).map(run -> run.getConfig()).orElse(null);
+            BigDecimal linkBase = binding.getBaseAmount() != null && binding.getBaseAmount() > 0 ? BigDecimal.valueOf(binding.getBaseAmount()) : null;
+            BigDecimal base = linkBase != null ? linkBase : dayConfig == null ? BigDecimal.ZERO : BigDecimal.valueOf(dayConfig.getBaseAmount());
             boolean walletUsable = wallet.isEnabled() && wallet.getSource() == WalletSource.EXCHANGE
                     && wallet.getCredential() != null && wallet.getCredential().isEnabled() && wallet.getWebProviderCode() != null
                     && wallet.getWebProvider() != null;
@@ -947,14 +970,9 @@ public class OrderExecutor {
                 stateBlock = state.suspended() ? ExecutionBlockReason.LINK_SUSPENDED : state.pendingValidation() ? ExecutionBlockReason.PENDING_VALIDATION : null;
             }
             return new BindingView(binding.isExecutionEnabled(), executable, stateBlock, binding.firstLiveValidated(), wallet.getId(), walletUsable,
-                    wallet.getWebProviderCode(), wallet.getCredential(), wallet.getWebProvider(), baseAmount(binding, plan.day()),
-                    userBaseSum);
+                    wallet.getWebProviderCode(), wallet.getCredential(), wallet.getWebProvider(), BuyCeiling.playedConfigs(binding.getAffectation(), dayConfig),
+                    linkBase, base);
         });
-    }
-
-    private BigDecimal baseAmount(RainbowLiveBinding binding, LocalDate day) {
-        return runs.findByAffectationAndDay(binding.getAffectation(), day).map(run -> run.getConfig()).map(RainbowAtrConfig::getBaseAmount)
-                .map(BigDecimal::valueOf).orElse(BigDecimal.ZERO);
     }
 
     private Map<String, InstrumentInfo> instrumentsOf(WebProvider provider) {

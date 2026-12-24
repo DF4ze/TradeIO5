@@ -5,7 +5,6 @@ import fr.ses10doigts.tradeIO5.model.entity.execution.ExecutionControl;
 import fr.ses10doigts.tradeIO5.repository.execution.ExecutionControlRepository;
 import fr.ses10doigts.tradeIO5.service.market.DomainClock;
 import fr.ses10doigts.tradeIO5.service.modulation.ModulationDefaults;
-import fr.ses10doigts.tradeIO5.service.market.instrument.ExecutionDefaults;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -44,29 +43,19 @@ public class ExecutionControlService {
     }
 
     /** Jeu complet des plafonds et seuils éditables par l'admin. */
-    public record Limits(BigDecimal maxOrderMultiplier, BigDecimal maxDayMultiplier, BigDecimal absoluteMaxOrderUsd,
-                         BigDecimal absoluteMaxDayUsd, BigDecimal feeWarnPct, BigDecimal feeRedPct) {
+    public record Limits(BigDecimal absoluteMaxOrderUsd, BigDecimal feeWarnPct, BigDecimal feeRedPct) {
         public static Limits of(ExecutionControl c) {
-            return new Limits(c.getMaxOrderMultiplier(), c.getMaxDayMultiplier(),
-                    ExecutionControlService.absoluteMaxOrderUsd(c), ExecutionControlService.absoluteMaxDayUsd(c),
-                    ExecutionControlService.feeWarnPct(c), ExecutionControlService.feeRedPct(c));
+            return new Limits(ExecutionControlService.absoluteMaxOrderUsd(c), ExecutionControlService.feeWarnPct(c),
+                    ExecutionControlService.feeRedPct(c));
         }
     }
 
-    /** Bornes de validation (incluses) : multiplicateurs, plafonds absolus (USD), seuils Fee Test (%). */
-    /** Multiplicateurs par défaut (× baseAmount du preset) : ordre 1 ×, jour/utilisateur 2 ×. */
-    public static final BigDecimal DEFAULT_MAX_ORDER_MULTIPLIER = ExecutionDefaults.DEFAULT_MAX_ORDER_MULTIPLIER;
-    public static final BigDecimal DEFAULT_MAX_DAY_MULTIPLIER = ExecutionDefaults.DEFAULT_MAX_DAY_MULTIPLIER;
-    public static final BigDecimal MAX_MULTIPLIER = BigDecimal.valueOf(100);
+    /** Bornes de validation (incluses) : plafonds (USD), seuils Fee Test (%). */
     public static final BigDecimal MAX_ABSOLUTE_USD = BigDecimal.valueOf(1_000_000);
     public static final BigDecimal MAX_FEE_PCT = BigDecimal.valueOf(100);
 
     public static BigDecimal absoluteMaxOrderUsd(ExecutionControl c) {
         return c.getAbsoluteMaxOrderUsd() != null ? c.getAbsoluteMaxOrderUsd() : ExecutionControlInitializer.DEFAULT_ABSOLUTE_MAX_ORDER_USD;
-    }
-
-    public static BigDecimal absoluteMaxDayUsd(ExecutionControl c) {
-        return c.getAbsoluteMaxDayUsd() != null ? c.getAbsoluteMaxDayUsd() : ExecutionControlInitializer.DEFAULT_ABSOLUTE_MAX_DAY_USD;
     }
 
     public static BigDecimal feeWarnPct(ExecutionControl c) {
@@ -83,10 +72,7 @@ public class ExecutionControlService {
         validate(limits);
         ExecutionControl control = repository.findById(ExecutionControl.SINGLETON_ID)
                 .orElseGet(() -> ExecutionControl.initial(clock.now()));
-        control.setMaxOrderMultiplier(limits.maxOrderMultiplier());
-        control.setMaxDayMultiplier(limits.maxDayMultiplier());
         control.setAbsoluteMaxOrderUsd(limits.absoluteMaxOrderUsd());
-        control.setAbsoluteMaxDayUsd(limits.absoluteMaxDayUsd());
         control.setFeeWarnPct(limits.feeWarnPct());
         control.setFeeRedPct(limits.feeRedPct());
         control.setUpdatedAt(clock.now());
@@ -108,14 +94,14 @@ public class ExecutionControlService {
         return c.getReturnMinLinkValueUsd() != null ? c.getReturnMinLinkValueUsd() : ModulationDefaults.RETURN_MIN_LINK_VALUE_USD;
     }
 
-    /** Plafond d'un ordre de retour : valeur dédiée, sinon plafond absolu ordinaire. */
+    /** Plafond d'un ordre de retour : valeur dédiée, sinon défaut applicatif. */
     public static BigDecimal returnMaxOrderUsd(ExecutionControl c) {
-        return c.getReturnMaxOrderUsd() != null ? c.getReturnMaxOrderUsd() : absoluteMaxOrderUsd(c);
+        return c.getReturnMaxOrderUsd() != null ? c.getReturnMaxOrderUsd() : ExecutionControlInitializer.DEFAULT_RETURN_MAX_ORDER_USD;
     }
 
-    /** Plafond journalier (par utilisateur) du retour : valeur dédiée, sinon plafond absolu ordinaire. */
+    /** Plafond journalier (par utilisateur) du retour : valeur dédiée, sinon défaut applicatif. */
     public static BigDecimal returnMaxDayUsd(ExecutionControl c) {
-        return c.getReturnMaxDayUsd() != null ? c.getReturnMaxDayUsd() : absoluteMaxDayUsd(c);
+        return c.getReturnMaxDayUsd() != null ? c.getReturnMaxDayUsd() : ExecutionControlInitializer.DEFAULT_RETURN_MAX_DAY_USD;
     }
 
     /** Remplace interrupteur et plafonds du retour ; {@link IllegalArgumentException} (rien écrit) si hors bornes. */
@@ -151,13 +137,7 @@ public class ExecutionControlService {
         if (l == null) {
             throw new IllegalArgumentException("Plafonds manquants");
         }
-        range("Multiplicateur par ordre", l.maxOrderMultiplier(), MAX_MULTIPLIER);
-        range("Multiplicateur par jour", l.maxDayMultiplier(), MAX_MULTIPLIER);
-        range("Plafond absolu par ordre", l.absoluteMaxOrderUsd(), MAX_ABSOLUTE_USD);
-        range("Plafond absolu par jour", l.absoluteMaxDayUsd(), MAX_ABSOLUTE_USD);
-        if (l.absoluteMaxDayUsd().compareTo(l.absoluteMaxOrderUsd()) < 0) {
-            throw new IllegalArgumentException("Le plafond absolu par jour doit être ≥ au plafond absolu par ordre");
-        }
+        range("Plafond d'achat par ordre", l.absoluteMaxOrderUsd(), MAX_ABSOLUTE_USD);
         if (l.feeWarnPct() == null || l.feeRedPct() == null || l.feeWarnPct().signum() < 0
                 || l.feeWarnPct().compareTo(l.feeRedPct()) > 0 || l.feeRedPct().compareTo(MAX_FEE_PCT) > 0) {
             throw new IllegalArgumentException("Seuils Fee Test : 0 ≤ avertissement ≤ bloquant ≤ " + MAX_FEE_PCT.toPlainString() + " %");

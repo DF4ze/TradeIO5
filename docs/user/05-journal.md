@@ -57,7 +57,7 @@ Filtres : **alertes seulement**, **masquer « Rien à faire »**, par actif, par
 
 ## Questions fréquentes
 
-**Pourquoi « Plafond atteint » ?** Les achats sont limités par ordre et par jour (par vos plafonds et ceux du serveur). Ce qui dépasse est repris le lendemain sous forme de carry quand c'est possible.
+**Pourquoi « Plafond atteint » ?** Seuls les achats sont limités : par ordre (vos plafonds et celui du serveur) et par jour (les vôtres). Les ventes ne sont jamais limitées. Ce qui dépasse est repris le lendemain sous forme de carry quand c'est possible.
 
 **Pourquoi « Bloqué » ?** Lisez la raison à côté : cash insuffisant (ajoutez des fonds), bande d'exposition atteinte (voir [Réglages](#reglages)), clé ou lecture impossible (voir [Exchanges](#exchanges)).
 

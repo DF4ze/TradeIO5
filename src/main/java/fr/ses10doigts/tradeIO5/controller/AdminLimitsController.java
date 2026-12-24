@@ -7,18 +7,35 @@ import fr.ses10doigts.tradeIO5.service.execution.ExecutionControlService;
 import fr.ses10doigts.tradeIO5.service.execution.ExecutionControlService.Limits;
 import fr.ses10doigts.tradeIO5.security.service.IAuthenticationFacade;
 import lombok.RequiredArgsConstructor;
+import fr.ses10doigts.tradeIO5.service.execution.BuyPotentialService;
+import fr.ses10doigts.tradeIO5.service.execution.BuyPotentialService.Potential;
 import org.springframework.http.ResponseEntity;
+import fr.ses10doigts.tradeIO5.service.execution.BuyPotentialService;
+import fr.ses10doigts.tradeIO5.service.execution.BuyPotentialService.Potential;
 import org.springframework.security.access.prepost.PreAuthorize;
+import fr.ses10doigts.tradeIO5.service.execution.BuyPotentialService;
+import fr.ses10doigts.tradeIO5.service.execution.BuyPotentialService.Potential;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import fr.ses10doigts.tradeIO5.service.execution.BuyPotentialService;
+import fr.ses10doigts.tradeIO5.service.execution.BuyPotentialService.Potential;
 import org.springframework.web.bind.annotation.GetMapping;
+import fr.ses10doigts.tradeIO5.service.execution.BuyPotentialService;
+import fr.ses10doigts.tradeIO5.service.execution.BuyPotentialService.Potential;
 import org.springframework.web.bind.annotation.PutMapping;
+import fr.ses10doigts.tradeIO5.service.execution.BuyPotentialService;
+import fr.ses10doigts.tradeIO5.service.execution.BuyPotentialService.Potential;
 import org.springframework.web.bind.annotation.RequestBody;
+import fr.ses10doigts.tradeIO5.service.execution.BuyPotentialService;
+import fr.ses10doigts.tradeIO5.service.execution.BuyPotentialService.Potential;
 import org.springframework.web.bind.annotation.RequestMapping;
+import fr.ses10doigts.tradeIO5.service.execution.BuyPotentialService;
+import fr.ses10doigts.tradeIO5.service.execution.BuyPotentialService.Potential;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -34,6 +51,11 @@ public class AdminLimitsController {
     private final ExecutionControlService controlService;
     private final AdminLimitsService adminService;
     private final IAuthenticationFacade authenticationFacade;
+    private final BuyPotentialService potentials;
+
+    /** Liens réels pouvant dépasser 80 % du plafond, et valeur proposée (nulle si aucun). Lecture seule : l'application passe par le PUT. */
+    public record ProposalDto(BigDecimal currentCapUsd, BigDecimal proposedCapUsd, List<Potential> lines) {
+    }
 
     /** Un paramètre : valeur courante, défaut codé et borne haute (la borne basse est toujours exclusive de 0, hors Fee Test). */
     public record ParameterDto(BigDecimal value, BigDecimal defaultValue, BigDecimal max) {
@@ -43,13 +65,7 @@ public class AdminLimitsController {
         static LimitsDto of(ExecutionControl c) {
             Limits l = Limits.of(c);
             Map<String, ParameterDto> p = new LinkedHashMap<>();
-            p.put("maxOrderMultiplier", new ParameterDto(l.maxOrderMultiplier(), ExecutionControlService.DEFAULT_MAX_ORDER_MULTIPLIER,
-                    ExecutionControlService.MAX_MULTIPLIER));
-            p.put("maxDayMultiplier", new ParameterDto(l.maxDayMultiplier(), ExecutionControlService.DEFAULT_MAX_DAY_MULTIPLIER,
-                    ExecutionControlService.MAX_MULTIPLIER));
             p.put("absoluteMaxOrderUsd", new ParameterDto(l.absoluteMaxOrderUsd(), ExecutionControlInitializer.DEFAULT_ABSOLUTE_MAX_ORDER_USD,
-                    ExecutionControlService.MAX_ABSOLUTE_USD));
-            p.put("absoluteMaxDayUsd", new ParameterDto(l.absoluteMaxDayUsd(), ExecutionControlInitializer.DEFAULT_ABSOLUTE_MAX_DAY_USD,
                     ExecutionControlService.MAX_ABSOLUTE_USD));
             p.put("feeWarnPct", new ParameterDto(l.feeWarnPct(), ExecutionControlInitializer.DEFAULT_FEE_TEST_WARN_PCT,
                     ExecutionControlService.MAX_FEE_PCT));
@@ -62,6 +78,14 @@ public class AdminLimitsController {
     @GetMapping
     public LimitsDto get() {
         return LimitsDto.of(controlService.current());
+    }
+
+    @GetMapping("/proposal")
+    public ProposalDto proposal() {
+        BigDecimal cap = ExecutionControlService.absoluteMaxOrderUsd(controlService.current());
+        BigDecimal warnFrom = cap.multiply(BuyPotentialService.WARN_RATIO);
+        List<Potential> lines = potentials.all().stream().filter(p -> p.maxUsd().compareTo(warnFrom) > 0).toList();
+        return new ProposalDto(cap, lines.isEmpty() ? null : BuyPotentialService.proposedCap(lines.getFirst().maxUsd()), lines);
     }
 
     @PutMapping

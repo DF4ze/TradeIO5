@@ -65,9 +65,8 @@ public final class ExecutionDefaults {
     public static final int STEP_MAX_ATTEMPTS = 3;
     public static final Duration STEP_RETRY_DELAY = Duration.ofSeconds(2);
 
-    /** Plafonds par défaut en multiples du {@code baseAmount} du preset (ordre = 1 ×, jour/utilisateur = 2 ×). */
-    public static final BigDecimal DEFAULT_MAX_ORDER_MULTIPLIER = BigDecimal.ONE;
-    public static final BigDecimal DEFAULT_MAX_DAY_MULTIPLIER = BigDecimal.valueOf(2);
+    /** Marge d'arrondi du plafond d'achat calculé. */
+    public static final BigDecimal BUY_CEILING_TOLERANCE = new BigDecimal("1.01");
 
     /** Dérive maximale tolérée (en points de %) entre le coût du plan et le coût re-devisé avant une étape. */
     public static final BigDecimal COST_DRIFT_POINTS = new BigDecimal("0.05");

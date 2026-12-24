@@ -341,9 +341,9 @@ public class OrderTestService {
         if (pxRounded != null) {
             BigDecimal minCost = i.getMinSz().multiply(pxRounded);
             BigDecimal absoluteMax = ExecutionControlService.absoluteMaxOrderUsd(control.current());
-            boolean impossible = minCost.compareTo(absoluteMax) > 0;
-            checks.add(new LocalCheck("cap_absolute_order", cost.compareTo(absoluteMax) <= 0,
-                    "coût " + plain(cost) + " ≤ plafond absolu " + plain(absoluteMax) + " (cotation assimilée à l'USD)"
+            boolean impossible = buy && minCost.compareTo(absoluteMax) > 0;
+            checks.add(new LocalCheck("cap_absolute_order", !buy || cost.compareTo(absoluteMax) <= 0,
+                    (buy ? "coût " + plain(cost) + " ≤ plafond d'achat " + plain(absoluteMax) + " (cotation assimilée à l'USD)" : "vente : aucun plafond")
                             + (impossible ? " ; minimum de la paire (≈ " + plain(minCost) + ") > plafond absolu : aucun ordre possible sur cette paire"
                             : "")));
         }

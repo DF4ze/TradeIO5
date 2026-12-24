@@ -47,11 +47,9 @@ public class ExecutionAdminController {
     public record KillSwitchRequest(boolean engaged) {
     }
 
-    public record ControlDto(boolean killSwitch, java.math.BigDecimal maxOrderMultiplier, java.math.BigDecimal maxDayMultiplier,
-                             Instant updatedAt, String updatedBy) {
+    public record ControlDto(boolean killSwitch, Instant updatedAt, String updatedBy) {
         static ControlDto of(ExecutionControl c) {
-            return new ControlDto(c.isKillSwitch(), c.getMaxOrderMultiplier(), c.getMaxDayMultiplier(), c.getUpdatedAt(),
-                    c.getUpdatedBy());
+            return new ControlDto(c.isKillSwitch(), c.getUpdatedAt(), c.getUpdatedBy());
         }
     }
 

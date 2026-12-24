@@ -239,7 +239,7 @@
     paintWarn();
     const num = (el) => (el.value === '' ? null : Number(el.value));
     return ui.card('Plafonds de dépense',
-      h('div', { class: 'note' }, 'Vos plafonds ne font que resserrer les plafonds absolus du serveur (' + F.usd(c.absoluteMaxOrderUsd, 0) + ' par ordre, ' + F.usd(c.absoluteMaxDayUsd, 0) + ' par jour). Vide = pas de plafond personnel.'),
+      h('div', { class: 'note' }, 'Vos plafonds ne portent que sur les achats (les ventes ne sont jamais limitées). Par ordre : au plus ' + F.usd(c.absoluteMaxOrderUsd, 0) + ' (plafond du serveur) ; l\'achat est alors réduit, y compris un rachat au retour en tendance haussière. Par jour : au-delà, plus d\'achat. Vide = pas de plafond personnel.'),
       ui.field('Par ordre ($)', order), ui.field('Par jour ($)', day), warn,
       h('div', { class: 'row' }, h('button', { class: 'btn btn--primary', type: 'button', onclick: async () => {
         try { state.prefs = await ui.savePrefs(state.prefs, { maxOrderUsd: num(order), maxDayUsd: num(day) }); paintWarn(); TIO.toast('Plafonds enregistrés'); } catch (e) { fail(e); }

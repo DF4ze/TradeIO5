@@ -46,8 +46,7 @@ class ExecutionControlLimitsTest {
     @DisplayName("Colonnes nulles => valeurs codées de l'initializer")
     void nullColumnsFallBack() {
         Limits l = Limits.of(row);
-        assertEquals(0, d("30").compareTo(l.absoluteMaxOrderUsd()));
-        assertEquals(0, d("100").compareTo(l.absoluteMaxDayUsd()));
+        assertEquals(0, d("500").compareTo(l.absoluteMaxOrderUsd()));
         assertEquals(0, d("0.2").compareTo(l.feeWarnPct()));
         assertEquals(0, d("0.8").compareTo(l.feeRedPct()));
     }
@@ -55,7 +54,7 @@ class ExecutionControlLimitsTest {
     @Test
     @DisplayName("Mise à jour valide : persistée et lue aussitôt par le Fee Test")
     void updateIsReadByFeeTest() {
-        service.updateLimits(new Limits(d("1.5"), d("3"), d("60"), d("200"), d("0.3"), d("1")), "clem");
+        service.updateLimits(new Limits(d("60"), d("0.3"), d("1")), "clem");
 
         assertEquals(0, d("60").compareTo(row.getAbsoluteMaxOrderUsd()));
         assertEquals("clem", row.getUpdatedBy());
@@ -67,11 +66,10 @@ class ExecutionControlLimitsTest {
     @Test
     @DisplayName("Valeurs invalides => refus, rien d'écrit")
     void invalidRefused() {
-        assertThrows(IllegalArgumentException.class, () -> service.updateLimits(new Limits(d("0"), d("2"), d("30"), d("100"), d("0.2"), d("0.8")), "x"));
-        assertThrows(IllegalArgumentException.class, () -> service.updateLimits(new Limits(d("1"), d("2"), d("30"), d("20"), d("0.2"), d("0.8")), "x"));
-        assertThrows(IllegalArgumentException.class, () -> service.updateLimits(new Limits(d("1"), d("2"), d("30"), d("100"), d("0.9"), d("0.8")), "x"));
-        assertThrows(IllegalArgumentException.class, () -> service.updateLimits(new Limits(d("1"), d("2"), d("30"), d("100"), d("0.2"), d("101")), "x"));
-        assertThrows(IllegalArgumentException.class, () -> service.updateLimits(new Limits(d("1"), d("2"), null, d("100"), d("0.2"), d("0.8")), "x"));
+        assertThrows(IllegalArgumentException.class, () -> service.updateLimits(new Limits(d("0"), d("0.2"), d("0.8")), "x"));
+        assertThrows(IllegalArgumentException.class, () -> service.updateLimits(new Limits(d("30"), d("0.9"), d("0.8")), "x"));
+        assertThrows(IllegalArgumentException.class, () -> service.updateLimits(new Limits(d("30"), d("0.2"), d("101")), "x"));
+        assertThrows(IllegalArgumentException.class, () -> service.updateLimits(new Limits(null, d("0.2"), d("0.8")), "x"));
         verify(repository, never()).save(any());
     }
 }

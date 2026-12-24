@@ -59,7 +59,6 @@ class ReturnPreviewServiceTest {
         exec.setKillSwitch(false);
         exec.setReturnEnabled(true);
         exec.setAbsoluteMaxOrderUsd(BigDecimal.valueOf(30));
-        exec.setAbsoluteMaxDayUsd(BigDecimal.valueOf(100));
         when(control.current()).thenAnswer(i -> exec);
         when(modulation.current()).thenReturn(RainbowModulationControl.defaults(Instant.EPOCH, null));
         when(settings.effectiveSettings(any())).thenReturn(new ModulationSettings(0, 30, 1.0, 0.0));

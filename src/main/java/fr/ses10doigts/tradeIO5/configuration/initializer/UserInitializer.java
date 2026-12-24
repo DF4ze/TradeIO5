@@ -78,7 +78,6 @@ public class UserInitializer implements CommandLineRunner {
 			log.debug("🔐 Compte de test :");
 			log.debug("URL       : http://localhost:8080/login");
 			log.debug("Utilisateur : OKlm");
-			log.debug("Mot de passe : V!veLaV!e31!");
 		}
     }
 }
