@@ -209,7 +209,15 @@ class TrendPresetTypesTest {
 
     @Test
     void twoSmaDefaultsToACopyAndValidatesTheBullSet() {
-        assertEquals(set(150), twoSma(150, null).bull());
+        TrendMixCalculator.SmaSet copy = set(150);
+        assertEquals(new TrendMixCalculator.SmaSet(150, copy.atrPeriod(), 1.25, 1.25, copy.wickDown(), copy.wickDown(), 1, 1),
+                twoSma(150, null).bull());
+        // Borne opposée = miroir de la borne de sortie, dans chaque jeu (la saisie masquée est ignorée).
+        TrendMixCalculator.Params mirrored = twoSma(150,
+                new TrendMixCalculator.SmaSet(50, copy.atrPeriod(), 2.0, 9.0, true, false, 1, 1));
+        assertEquals(new TrendMixCalculator.SmaSet(50, copy.atrPeriod(), 2.0, 2.0, true, true, 1, 1), mirrored.bull());
+        assertEquals(mirrored.bullK(), mirrored.bearK());
+        assertEquals(mirrored.wickUp(), mirrored.wickDown());
         assertEquals(150, twoSma(150, set(50)).warmup());
         assertTrue(RainbowLiveTrendConfigs.trendErrors(twoSma(150, set(50))).isEmpty());
         assertTrue(RainbowLiveTrendConfigs.trendErrors(twoSma(150, set(1))).containsKey("bull.smaPeriod"));

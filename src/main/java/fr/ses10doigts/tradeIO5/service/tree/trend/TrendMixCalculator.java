@@ -93,6 +93,14 @@ public final class TrendMixCalculator {
                         bullMultiplier != null ? bullMultiplier : atrMultiplier, wickDown, wickUp, confirmSmaBull,
                         confirmSmaBear);
             }
+            if (dualSma != null) {
+                // 2 SMA : chaque jeu ne règle que sa sortie (Bear → vers Bull, Bull → vers Bear) ; la borne opposée
+                // (seuil et mèche) en est le miroir, la saisie correspondante est ignorée.
+                bearMultiplier = bullMultiplier != null ? bullMultiplier : atrMultiplier;
+                wickDown = wickUp;
+                bull = new SmaSet(bull.smaPeriod(), bull.atrPeriod(), bull.bearMultiplier(), bull.bearMultiplier(),
+                        bull.wickDown(), bull.wickDown(), bull.confirmSmaBull(), bull.confirmSmaBear());
+            }
         }
 
         /** Une seule SMA. */

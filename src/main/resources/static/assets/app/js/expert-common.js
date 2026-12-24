@@ -104,17 +104,18 @@
   ];
   const usesDual = (v) => usesSma(v) && !!v.trend && !!v.trend.dualSma;
   const BULL_KEYS = ['smaPeriod', 'atrPeriod', 'bearMultiplier', 'bullMultiplier', 'wickDown', 'wickUp', 'confirmSmaBull', 'confirmSmaBear'];
-  X.TREND_TYPE_FIELDS.push(Object.assign(T('dualSma', 'Nombre de SMA', '', '2 SMA : un réglage SMA complet par régime. « SMA et bandes ATR » et les confirmations SMA deviennent ceux du Bear ; le groupe « SMA en Bull » prend la main tant que la Trend est Bull.', 'boolenum'), {
+  X.TREND_TYPE_FIELDS.push(Object.assign(T('dualSma', 'Nombre de SMA', '', '2 SMA : un réglage SMA complet par régime. « SMA et bandes ATR (Bear) » et les confirmations SMA servent tant que la Trend est Bear ; « SMA et bandes ATR (Bull) » prend la main tant qu’elle est Bull.', 'boolenum'), {
     options: [['false', '1 SMA'], ['true', '2 SMA (Bear / Bull)']], def: false, rebuild: true, showIf: usesSma,
     onSet: (v) => { if (v.trend.dualSma && !v.trend.bull) v.trend.bull = Object.fromEntries(BULL_KEYS.map((k) => [k, v.trend[k]])); } }));
   const B = (k, label, unit, help, type) => ({ path: ['trend', 'bull', k], k, label, unit, help, type: type || 'int' });
   X.TREND_BULL_FIELDS = [
     B('smaPeriod', 'Période SMA (Bull)', 'j', 'Moyenne suivie tant que la Trend est Bull.'),
     B('atrPeriod', 'Période ATR (Bull)', 'j', 'Volatilité des bandes en Bull.'),
+    // 2 SMA : le seuil et les mèches du côté du régime en cours (vers Bull en Bull, vers Bear en Bear) est masqué (`gone`).
     B('bearMultiplier', 'Seuil ATR vers Bear (Bull)', '×', 'Bande basse = SMA − valeur × ATR.', 'num'),
-    B('bullMultiplier', 'Seuil ATR vers Bull (Bull)', '×', 'Bande haute = SMA + valeur × ATR.', 'num'),
+    Object.assign(B('bullMultiplier', 'Seuil ATR vers Bull (Bull)', '×', 'Bande haute = SMA + valeur × ATR.', 'num'), { showIf: () => false, gone: () => true }),
     B('wickDown', 'Mèches baissières (Bull)', '', 'Les mèches basses comptent.', 'bool'),
-    B('wickUp', 'Mèches haussières (Bull)', '', 'Les mèches hautes comptent.', 'bool'),
+    Object.assign(B('wickUp', 'Mèches haussières (Bull)', '', 'Les mèches hautes comptent.', 'bool'), { showIf: () => false, gone: () => true }),
     B('confirmSmaBull', 'Signal SMA : jours pour passer Bull (Bull)', 'j', '1 = immédiat.'),
     B('confirmSmaBear', 'Signal SMA : jours pour passer Bear (Bull)', 'j', '1 = immédiat.'),
   ];
@@ -128,11 +129,18 @@
   X.TREND_SMA_FIELDS = [
     T('smaPeriod', 'Période SMA', 'j', 'Moyenne mobile de référence du Trend.'),
     T('atrPeriod', 'Période ATR', 'j', "Volatilité utilisée pour le stop suiveur."),
-    T('bearMultiplier', 'Seuil ATR vers Bear', '×', 'Bande basse = SMA − valeur × ATR.', 'num'),
+    Object.assign(T('bearMultiplier', 'Seuil ATR vers Bear', '×', 'Bande basse = SMA − valeur × ATR.', 'num'), { showIf: (v) => !usesDual(v), gone: usesDual }),
     T('bullMultiplier', 'Seuil ATR vers Bull', '×', 'Bande haute = SMA + valeur × ATR.', 'num'),
-    T('wickDown', 'Mèches baissières', '', 'Les mèches basses comptent dans le stop.', 'bool'),
+    Object.assign(T('wickDown', 'Mèches baissières', '', 'Les mèches basses comptent dans le stop.', 'bool'), { showIf: (v) => !usesDual(v), gone: usesDual }),
     T('wickUp', 'Mèches haussières', '', 'Les mèches hautes comptent dans le stop.', 'bool'),
   ];
+  // 2 SMA : les confirmations SMA du jeu Bear s'affichent dans son bloc (comme celles du jeu Bull), pas dans « Confirmation ».
+  const bearConfirm = X.TREND_CONFIRM_FIELDS.filter((f) => f.k === 'confirmSmaBull' || f.k === 'confirmSmaBear');
+  bearConfirm.forEach((f) => {
+    const dir = f.k === 'confirmSmaBull' ? 'Bull' : 'Bear';
+    X.TREND_SMA_FIELDS.push(Object.assign({}, f, { label: 'Signal SMA : jours pour passer ' + dir + ' (Bear)', help: '1 = immédiat.', when: usesDual, alias: true }));
+    f.when = (v) => !usesDual(v);
+  });
   X.TREND_MIX_FIELDS = [
     { path: ['rangeMapping'], k: 'rangeMapping', label: 'Résolution des RANGE', unit: '', help: 'Régime retenu quand le Trend est indécis.', type: 'enum',
       options: [['KEEP_PREVIOUS', 'Garder le régime précédent'], ['TO_BEAR', 'RANGE → DOWN (Bear)'], ['TO_BULL', 'RANGE → UP (Bull)']] },
@@ -141,12 +149,12 @@
   X.TREND_GROUPS = [
     [null, X.TREND_TYPE_FIELDS],
     ['Régression linéaire', X.TREND_REGRESSION_FIELDS, { fold: 'trend.reg', tone: 'reg', showIf: usesReg }],
-    ['SMA et bandes ATR', X.TREND_SMA_FIELDS, { fold: 'trend.sma', tone: 'sma', showIf: usesSma }],
-    ['SMA en Bull (2 SMA)', X.TREND_BULL_FIELDS, { fold: 'trend.smaBull', tone: 'sma', showIf: usesDual }],
+    [(v) => (usesDual(v) ? 'SMA et bandes ATR (Bear)' : 'SMA et bandes ATR'), X.TREND_SMA_FIELDS, { fold: 'trend.sma', tone: 'sma', showIf: usesSma }],
+    ['SMA et bandes ATR (Bull)', X.TREND_BULL_FIELDS, { fold: 'trend.smaBull', tone: 'sma', showIf: usesDual }],
     ['Confirmation du régime Trend', X.TREND_CONFIRM_FIELDS, { fold: 'trend.confirm', tone: 'mix' }],
     ['Composition', X.TREND_MIX_FIELDS, { fold: 'trend.mix', tone: 'mix' }],
   ];
-  X.TREND_FIELDS = X.TREND_GROUPS.flatMap((grp) => grp[1]);
+  X.TREND_FIELDS = X.TREND_GROUPS.flatMap((grp) => grp[1]).filter((f) => !f.alias);
   const REENTRY = [['TRAILING_STOP', 'Stop suiveur'], ['IMMEDIATE', 'Immédiat'], ['FIXED_DELAY', 'Délai fixe']];
   const R = (grp, k, label, unit, help, type, extra) => Object.assign({ path: [grp, k], k, label, unit, help, type: type || 'num', group: null }, extra || {});
   X.RAINBOW_GROUPS = [
@@ -271,10 +279,13 @@
     }
     /** Groupe de champs : fieldset simple, ou section repliable (<details>, état mémorisé) si `opts.fold`. */
     function group([title, fields, gopts]) {
+      fields = fields.filter((f) => !f.when || f.when(values)); // champ placé dans un bloc ou un autre selon le mode (rebuild)
       const grid = h('div', { class: 'xgrid' }, fields.map(control));
+      if (typeof title === 'function') title = title(values);
+      const count = fields.filter((f) => !(f.gone && f.gone(values))).length;
       if (!gopts || !gopts.fold) return h('fieldset', { class: 'xgroup' }, title ? h('legend', null, title) : null, grid);
       const det = h('details', { class: 'xgroup xgroup--fold xgroup--' + (gopts.tone || 'mix') }, h('summary', null, h('i', { class: 'xgroup-dot' }), title,
-        h('span', { class: 'muted small xgroup-count' }, ' · ' + fields.length + ' réglage' + (fields.length > 1 ? 's' : ''))), grid);
+        h('span', { class: 'muted small xgroup-count' }, ' · ' + count + ' réglage' + (count > 1 ? 's' : ''))), grid);
       if (gopts.showIf) folds.push({ det, showIf: gopts.showIf });
       det.open = isOpen(gopts.fold);
       det.addEventListener('toggle', () => remember(gopts.fold, det.open));
