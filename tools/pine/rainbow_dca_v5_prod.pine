@@ -3,7 +3,7 @@
 // Logique : RainbowAtrStrategy / RainbowAtrReplay / TrendMixCalculator (Java). Graphique D1, paire USDC de l'exchange du lien.
 // Hors périmètre : réglages utilisateur (exposition, puissance, biais, plafonds), wallet réel, retour dans la bande.
 //@version=6
-indicator("Rainbow DCA × Trend v5 (prod)", overlay=true, max_lines_count=500, max_labels_count=500)
+indicator("Rainbow DCA × Trend v5 (prod)", overlay=true, max_lines_count=500, max_labels_count=500, max_polylines_count=100)
 
 // ================== Réglages généraux ==================
 assetSel   = input.string("Auto", "Actif", options=["Auto", "BTC", "ETH", "PAXG", "SOL", "TAO", "XRP"])
@@ -13,6 +13,7 @@ showBg     = input.bool(true, "Fond Trend (vert = Bull, rouge = Bear)")
 showTrSma  = input.bool(false, "SMA et bandes de la Trend")
 showOrders = input.bool(true, "Étiquettes des ordres")
 buyView    = input.string("Points", "Achats de zone", options=["Points", "Groupés"], tooltip="Points : un rond par achat, taille = montant, détail au survol. Groupés : une étiquette par série de jours consécutifs. ×3, rachats et ventes restent étiquetés.")
+showPru    = input.bool(true, "Prix moyen d'achat")
 showTbl    = input.bool(true, "Tableau de résultats")
 showSize   = input.bool(true, "Histogramme de position")
 sizeH      = input.float(7.5, "Histogramme : hauteur (%)", minval=3, maxval=40, step=0.5)
@@ -318,6 +319,11 @@ f_group(cnt, sum, t0, t1, y) =>
         txt = cnt > 1 ? str.tostring(cnt) + " · $" + str.tostring(sum, "#.##") : "+$" + str.tostring(sum, "#.##")
         label.new(int((t0 + t1) / 2), y, txt, xloc=xloc.bar_time, style=label.style_label_up, color=color.green, textcolor=color.white, size=size.tiny, tooltip=span + " : " + str.tostring(cnt) + " achat(s), $" + str.tostring(sum, "#.##"))
 
+// prix moyen d'achat : un tracé par période de détention
+f_pru(pts) =>
+    if showPru and array.size(pts) > 1
+        polyline.new(pts, xloc=xloc.bar_time, line_color=color.new(color.white, 40), line_style=line.style_dashed, line_width=1)
+
 var table info = table.new(position.bottom_left, 2, 13, bgcolor=color.new(color.black, 70), border_width=1)
 var table sizeTbl = table.new(position.bottom_center, 101, 12, bgcolor=color.new(color.black, 100), border_width=0)
 
@@ -360,6 +366,7 @@ if barstate.islast
     gT0 = 0
     gT1 = 0
     gLow = float(na)
+    pru = array.new<chart.point>()
 
     for i = startIdx to endIdx
         t = array.get(aTime, i)
@@ -526,10 +533,17 @@ if barstate.islast
 
         fixedQty += p_base / cl
         fixedInv += p_base
+        if pos * cl >= 0.01          // bag non vide : la vente ne change pas le prix moyen
+            array.push(pru, chart.point.from_time(t, cost / pos))
+        else
+            f_pru(pru)
+            pru := array.new<chart.point>()
         array.push(sizeV, pos * cl)
         array.push(sizeD, pos > posBefore ? 1 : pos < posBefore ? -1 : 0)
 
     f_group(gN, gSum, gT0, gT1, gLow)
+
+    f_pru(pru)
 
     // ---- histogramme ----
     nS = array.size(sizeV)
