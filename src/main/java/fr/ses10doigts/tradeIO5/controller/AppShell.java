@@ -1,13 +1,5 @@
 package fr.ses10doigts.tradeIO5.controller;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.time.Instant;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
-import java.util.Properties;
-
 import org.springframework.security.core.Authentication;
 import org.springframework.ui.Model;
 
@@ -20,25 +12,10 @@ import fr.ses10doigts.tradeIO5.service.preferences.UserPreferencesService.Prefer
  */
 final class AppShell {
 
-    /** Date du build (heure de Paris), vide si le jar n'a pas été produit par Maven (run depuis l'IDE). */
-    private static final String BUILD_LABEL = readBuildLabel();
+    /** Identité du code (version + commit git), vide si introuvable. Figée au démarrage. */
+    private static final String BUILD_LABEL = BuildLabel.read();
 
     private AppShell() {
-    }
-
-    private static String readBuildLabel() {
-        try (InputStream in = AppShell.class.getResourceAsStream("/META-INF/build-info.properties")) {
-            if (in == null) {
-                return "";
-            }
-            Properties props = new Properties();
-            props.load(in);
-            String time = props.getProperty("build.time");
-            return time == null ? "" : DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
-                    .withZone(ZoneId.of("Europe/Paris")).format(Instant.parse(time));
-        } catch (IOException | DateTimeParseException e) {
-            return "";
-        }
     }
 
     static void populate(Model model, Authentication auth, Preferences prefs, String page, String title) {

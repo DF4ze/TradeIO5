@@ -1,7 +1,7 @@
 ---
 statut: courant
-modifié_le: 2026-12-23
-empreinte: 7ef49e0f03
+modifié_le: 2026-12-24
+empreinte: ff4e2db1a6
 ---
 # Coding rules
 
@@ -51,4 +51,5 @@ Règles de développement pour ce projet, à respecter par tout contributeur (hu
 
 ## Git
 
+- **Préfixer `feat:`** le message d'un commit qui ajoute une fonctionnalité (détermine la version, cf. [`operations/build-deploy.md`](operations/build-deploy.md)) ; aucun préfixe requis sinon.
 - **Commit et push via l'opération gateway `commit-push:tradeio-5`** (git du poste de Clem), jamais celui de la VM de session : la VM n'a ni identité git ni droit de push. Écrire avant `.git/CLAUDE_MSG` (message) et `.git/CLAUDE_FILES` (1 chemin par ligne : les fichiers de la tâche seulement, jamais tout l'arbre).

@@ -68,6 +68,8 @@ BAD_CRON=$(grep -E '^[[:space:]]*tradeio\..*cron[[:space:]]*=' "$REC_PROPS" | gr
 [ "$(prop "$REC_PROPS" spring.jpa.hibernate.ddl-auto)" = "validate" ] && check ok "ddl-auto=validate" \
   || check ko "spring.jpa.hibernate.ddl-auto doit valoir validate"
 pgrep -f "[T]radeio.*recette|[-]-spring.profiles.active=recette" >/dev/null && check ko "une instance recette tourne déjà" || check ok "aucune instance recette en cours"
+unzip -p "$JAR" '*git.properties' 2>/dev/null | tr -d '\r' | grep -qx 'git.dirty=false' && check ok "jar construit sur un code commité" \
+  || check warn "jar construit sur du code non commité" "deploy refusera ce jar"
 [ "$KO" -gt 0 ] && finish
 
 # ---------------------------------------------------------------------------------------------

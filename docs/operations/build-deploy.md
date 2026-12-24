@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-11-25
-modifié_le: 2026-12-23
-empreinte: f2b183abdf
+modifié_le: 2026-12-24
+empreinte: 8dd3376da8
 ---
 # Gateway d'abord : build, tests, recette, déploiement, VPS
 
@@ -35,6 +35,7 @@ Un step `remote` échoue si exit ≠ 0 et a un timeout (`timeoutSec`, défaut 30
 ## Opérations TradeIO-5
 | Opération | Rôle | Durée typique |
 |---|---|---|
+| `deps:tradeio-5` | télécharge dépendances/plugins Maven (seule opération en ligne) ; après un changement de `pom.xml` | ~1 min |
 | `compile:tradeio-5` | `mvn test-compile` offline | ~10 s |
 | `test-class:tradeio-5` `FooTest,Bar*Test` | tests ciblés | 15 s – 2 min |
 | `test:tradeio-5` | toute la suite, 4 JVM en parallèle (`forkCount`, `pom.xml`) | ~5 min 30 |
@@ -52,6 +53,12 @@ Un step `remote` échoue si exit ≠ 0 et a un timeout (`timeoutSec`, défaut 30
 `deploy:*` : uniquement sur « go » explicite de Clem ([`../decisions/recette.md`](../decisions/recette.md)). Détail recette/déploiement/rollback : [`recette.md`](recette.md).
 
 Les tests `@Tag("slow")` tournent partout sauf dans `test-fast`. Règles d'écriture des tests : [`../CODING_RULES.md`](../CODING_RULES.md).
+
+## Version affichée (bas du menu, admin)
+`v5.1.1 · be9a5ba · 23/12 18:40` = version du `pom.xml` · commit git · date du commit (`BuildLabel`). Identique en dev, recette et prod pour un même code. `*` après le hash = code non commité : `deploy*` refuse un tel jar (`deploy-prod.sh`) => commit, puis recette/deploy. Lancée depuis l'IDE, l'appli lit git au démarrage (redémarrer après un commit) ; en jar, `git.properties` (`git-commit-id-maven-plugin`).
+
+## Numéro de version (automatique, `tools/release/release.py`)
+SemVer `MAJEUR.MINEUR.CORRECTIF`. 1re étape de `recette` et `deploy-sans-recette` : depuis le dernier tag `v*`, au moins un commit `feat:` => MINEUR, sinon CORRECTIF ; bump du `pom.xml` + commit `release: vX.Y.Z` + push. Sans double bump si relancé. Exige `master` et un code commité. Deploy OK => tag `vX.Y.Z` (dernière étape de `deploy*`). MAJEUR : `pom.xml` à la main.
 
 ## Compiler plus vite
 Le MCP JetBrains (`build_project`, JVM chaud) vérifie la compilation en quelques secondes ; Maven reste pour tests ciblés et package. Appli locale JetBrains : arrêter avant d'écrire une migration Flyway (voir `CLAUDE.md`).

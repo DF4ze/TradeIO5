@@ -70,6 +70,10 @@ if [ "$SANS_RECETTE" -eq 1 ]; then
   elif [ "$JAR_MIG" -gt "$PROD_MIG" ]; then check ko "--sans-recette refusé : migration V$JAR_MIG > prod V$PROD_MIG" "modification de DB => recette obligatoire"; finish
   else check ok "aucune migration nouvelle" "jar V$JAR_MIG, prod V$PROD_MIG"; fi
 fi
+# le jar doit correspondre à un commit : le libellé affiché en prod identifie alors exactement le code
+GIT_PROPS=$(unzip -p "$JAR" '*git.properties' 2>/dev/null | tr -d '\r')
+if grep -qx 'git.dirty=false' <<<"$GIT_PROPS"; then check ok "jar construit sur un code commité" "$(sed -n 's/^git.commit.id.abbrev=//p' <<<"$GIT_PROPS")"
+else check ko "jar construit sur du code non commité (ou sans git.properties)" "commit puis reconstruire le jar"; finish; fi
 PREV_TARGET=$(readlink -f "$LINK" 2>/dev/null || true)
 [ -n "$PREV_TARGET" ] && check ok "jar actuel" "$PREV_TARGET" || check warn "lien $LINK absent : pas de retour arrière automatique"
 

@@ -206,6 +206,16 @@
 			</resource>
 		</resources>
 		<plugins>
+			<!-- git.properties dans le jar : identité du code affichée dans l'appli (version gérée par le parent Boot). -->
+			<plugin>
+				<groupId>io.github.git-commit-id</groupId>
+				<artifactId>git-commit-id-maven-plugin</artifactId>
+				<configuration>
+					<useNativeGit>true</useNativeGit>
+					<failOnNoGitDirectory>false</failOnNoGitDirectory>
+					<dateFormat>yyyy-MM-dd'T'HH:mm:ssXXX</dateFormat>
+				</configuration>
+			</plugin>
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
