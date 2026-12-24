@@ -9,7 +9,7 @@
     ['LOCKED_UNTIL_DOWN2', 'Attente sous Down2'], ['BUY_TRAILING', "Trailing-stop d'achat"], ['WATCHING', 'En surveillance']];
   const WAITING = new Set(['MOON_ACTIVE', 'SELL_TRAILING', 'COOLDOWN', 'LOCKED_UNTIL_DOWN2', 'BUY_TRAILING']);
 
-  const { isoDay, num, buildDays } = TIO.journalCore;
+  const { isoDay, num, buildDays, totals } = TIO.journalCore;
   const plural = (n, one, many) => n + ' ' + (n > 1 ? many : one);
 
   const stateText = TIO.stateText;
@@ -24,6 +24,21 @@
       blocked ? ui.chip(plural(blocked, 'bloqué', 'bloqués'), 'warn') : null, waiting ? ui.chip(waiting + ' en attente', 'accent') : null,
       idle ? ui.chip(idle + ' rien à faire', 'plain') : null, warns ? ui.chip(plural(warns, 'avertissement', 'avertissements'), 'warn') : null,
       alerts ? ui.chip(plural(alerts, 'alerte', 'alertes'), 'down') : null];
+  }
+
+  // ---------- totaux ----------
+  const feeUsd = (v) => (v > 0 && v < 0.01 ? F.num(v, 4) + ' $' : F.usd(v));
+  const feeText = (fee, pct, sim) => (sim ? '≈ ' : '') + feeUsd(fee) + (pct !== null ? ' · ' + F.pct(pct, 2) : '');
+  const figure = (cls, label, value) => h('span', { class: 'jr-fig ' + cls }, h('span', { class: 'jr-fig-lbl' }, label), h('span', { class: 'jr-money' }, value));
+  /** Une ligne par mode (Réel / Simu) : acheté, vendu, frais ($ et % du volume échangé). */
+  function totalsNode(rows) {
+    const list = totals(rows);
+    if (!list.length) return null;
+    return h('div', { class: 'jr-totals' }, list.map((t) => h('div', { class: 'jr-total' + (t.sim ? ' jr-total--sim' : '') },
+      h('span', { class: 'jr-total-mode' }, t.sim ? 'Simu' : 'Réel'),
+      figure(t.buy > 0 ? 'jr-fig--buy' : 'jr-fig--zero', '▲ Acheté', t.buy > 0 ? F.usd(t.buy) : F.dash),
+      figure(t.sell > 0 ? 'jr-fig--sell' : 'jr-fig--zero', '▽ Vendu', t.sell > 0 ? F.usd(t.sell) : F.dash),
+      figure('jr-fig--fee', 'Frais', feeText(t.fee, t.pct, t.sim) + (t.partialFee ? ' (partiel)' : '')))));
   }
 
   // ---------- détail d'une ligne ----------
@@ -124,7 +139,10 @@
       h('div', { class: 'jr-dec' }, decisionChip, outChip, carry ? ui.chip(carry, 'accent') : null),
       h('div', { class: 'jr-state' }, st ? h('span', { class: 'jr-dot jr-dot--' + st.tone, 'aria-hidden': 'true' }) : null,
         st ? h('div', null, h('strong', null, st.label), h('div', { class: 'muted small' }, st.detail)) : h('span', { class: 'muted' }, F.dash)),
-      h('div', { class: 'jr-amt num' }, row.effective !== null && row.effective !== undefined ? [F.usd(row.effective), amountNotes(row)] : h('span', { class: 'muted' }, F.dash)),
+      h('div', { class: 'jr-amt num' }, row.effective !== null && row.effective !== undefined
+        ? [h('div', { class: 'jr-money ' + (row.action === 'BUY' ? 'jr-money--buy' : row.action === 'SELL' ? 'jr-money--sell' : '') }, F.usd(row.effective)), amountNotes(row)]
+        : h('span', { class: 'muted' }, F.dash),
+        row.flow ? h('div', { class: 'jr-fee' }, 'Frais ' + feeText(row.flow.fee, row.flow.amount > 0 ? row.flow.fee / row.flow.amount * 100 : null, row.flow.sim)) : null),
       h('div', { class: 'jr-alert' }, row.alert ? ui.chip(row.alert.label, row.alert.kind) : null, info));
   }
   /** Lignes regroupées par provider, avec l'en-tête « xgrp » des Réglages (Actifs et exchanges). */
@@ -135,15 +153,14 @@
     const name = (k) => (k ? TIO.providerName(k) : 'Autre');
     return [...groups.entries()].sort((a, b) => (!a[0] ? 1 : !b[0] ? -1 : name(a[0]).localeCompare(name(b[0])))).map(([k, list]) =>
       h('section', { class: 'xgrp', 'aria-label': name(k) },
-        h('div', { class: 'xgrp-head' }, h('span', null, name(k)), h('span', { class: 'muted small' }, plural(list.length, 'actif', 'actifs'))),
+        h('div', { class: 'xgrp-head jr-grp-head' }, h('span', null, name(k)), h('span', { class: 'muted small' }, plural(list.length, 'actif', 'actifs')), totalsNode(list)),
         h('div', { class: 'jr-rows jr-rows--grp' }, list.map((r) => rowNode(r, day)))));
   }
   function dayNode(day, rows, open, onToggle) {
     const p = day.plan;
     const head = h('summary', { class: 'jr-day-head' }, h('span', { class: 'chev', 'aria-hidden': 'true' }, '▸'), h('span', { class: 'num value-md' }, F.day(day.day)),
       p ? ui.chip(TIO.labels.plan[p.status] || p.status, TIO.statusKind(p.status)) : null, p && p.mode ? ui.chip(p.mode, 'plain') : null,
-      h('span', { class: 'jr-sum' }, summary(day)), h('span', { class: 'grow' }),
-      p && TIO.isNum(num(p.totalCostPct)) ? h('span', { class: 'muted small' }, 'coût ' + F.pct(num(p.totalCostPct), 2)) : null);
+      h('span', { class: 'jr-sum' }, summary(day)), totalsNode(day.rows));
     const body = h('div', { class: 'fold-body jr-body' },
       p && p.expiresAt ? h('div', { class: 'muted small' }, (p.status === 'EXPIRED' ? 'Expiré ' : 'Expire ') + F.dateTime(p.expiresAt)) : null,
       TIO.planMessages(p && p.blockReason).concat(TIO.planMessages(p && p.executionBlockReason).filter((m) => !(p && p.blockReason && p.blockReason.includes(m.code))))

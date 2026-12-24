@@ -66,6 +66,54 @@
     // Le Journal montre ce qui s'est réellement passé : le dépensé quand un ordre est passé, sinon la mise visée.
     r.effective = spent !== null ? spent : r.wanted;
     classify(r, reason);
+    r.flow = flowOf(r);
+  }
+
+  // ---------- montants et frais ----------
+  const executed = (s) => (s.status === 'FILLED' || s.status === 'PARTIAL') && Number(s.filledSz) > 0 && Number(s.avgFillPx) > 0;
+  const usdcLeg = (steps, side) => steps.find((s) => s.side === side && String(s.instId).endsWith('-USDC'));
+
+  /** Frais réel d'un ordre en USDC ; null si sa devise ne se convertit pas avec les prix de la chaîne. */
+  function stepFeeUsd(s, chain) {
+    const fee = Number(s.feeAmount) || 0, ccy = String(s.feeCurrency || '').toUpperCase();
+    if (!fee || ccy === 'USDC') return fee;
+    const [base, quote] = String(s.instId).split('-');
+    const bridge = quote === 'USDC' ? null : chain.find((x) => x.instId === quote + '-USDC' && executed(x));
+    const rate = quote === 'USDC' ? 1 : bridge ? Number(bridge.avgFillPx) : null;
+    if (rate === null) return null;
+    return ccy === base ? fee * Number(s.avgFillPx) * rate : ccy === quote ? fee * rate : null;
+  }
+
+  /**
+   * Ce qu'une ligne a échangé : { sim, side, amount, fee, partialFee } (USDC), ou null. Réel = ordres exécutés uniquement ;
+   * simulation = lignes de plan prêtes, frais estimés d'après le taux de chaque jambe.
+   */
+  function flowOf(r) {
+    const pa = r.planAsset;
+    if (!pa || (r.action !== 'BUY' && r.action !== 'SELL')) return null;
+    const steps = pa.steps || [], side = r.action, leg = usdcLeg(steps, side);
+    if (pa.simulated) {
+      if (pa.outcome !== 'OK' || (r.plan && PLAN_NOT_PLAYED.has(r.plan.status))) return null;
+      const amount = side === 'BUY' ? r.effective : leg ? num(leg.quoteAmount) : null;
+      if (!(amount > 0)) return null;
+      return { sim: true, side, amount, fee: steps.reduce((t, s) => t + amount * (Number(s.feePct) || 0) / 100, 0), partialFee: false };
+    }
+    let amount = side === 'BUY' ? TIO.ui.planSpent(pa) : null;
+    if (amount === null && leg && executed(leg)) amount = Number(leg.filledSz) * Number(leg.avgFillPx);
+    const fees = steps.filter(executed).map((s) => stepFeeUsd(s, steps));
+    if (!(amount > 0) && !fees.length) return null;
+    return { sim: false, side, amount: amount || 0, fee: fees.reduce((t, v) => t + (v || 0), 0), partialFee: fees.includes(null) };
+  }
+
+  /** Totaux d'un ensemble de lignes, réel et simulation séparés : [{ sim, buy, sell, fee, pct, partialFee }] (vide si rien). */
+  function totals(rows) {
+    return [false, true].map((sim) => {
+      const list = rows.map((r) => r.flow).filter((x) => x && x.sim === sim);
+      if (!list.length) return null;
+      const sum = (f) => list.reduce((t, x) => t + f(x), 0);
+      const buy = sum((x) => (x.side === 'BUY' ? x.amount : 0)), sell = sum((x) => (x.side === 'SELL' ? x.amount : 0)), fee = sum((x) => x.fee);
+      return { sim, buy, sell, fee, pct: buy + sell > 0 ? fee / (buy + sell) * 100 : null, partialFee: list.some((x) => x.partialFee) };
+    }).filter(Boolean);
   }
 
   // ---------- classement d'une ligne ----------
@@ -143,5 +191,5 @@
     return out;
   }
 
-  TIO.journalCore = { isoDay, num, buildDays, enrich, classify, classifyDay, window, isManaged, CATEGORIES, LABEL };
+  TIO.journalCore = { isoDay, num, buildDays, enrich, classify, classifyDay, totals, window, isManaged, CATEGORIES, LABEL };
 })(window);
