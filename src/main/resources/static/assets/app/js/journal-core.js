@@ -93,7 +93,8 @@
     if (!pa || (r.action !== 'BUY' && r.action !== 'SELL')) return null;
     const steps = pa.steps || [], side = r.action, leg = usdcLeg(steps, side);
     if (pa.simulated) {
-      if (pa.outcome !== 'OK' || (r.plan && PLAN_NOT_PLAYED.has(r.plan.status))) return null;
+      // le statut du plan (expiré, annulé...) ne concerne que les ordres réels : une simulation reste affichée
+      if (pa.outcome !== 'OK') return null;
       const amount = side === 'BUY' ? r.effective : leg ? num(leg.quoteAmount) : null;
       if (!(amount > 0)) return null;
       return { sim: true, side, amount, fee: steps.reduce((t, s) => t + amount * (Number(s.feePct) || 0) / 100, 0), partialFee: false };
@@ -151,7 +152,7 @@
       if (outcome === 'DISABLED') { cat = 'none'; notes.push('exécution désactivée'); }
       else if (outcome === 'BLOCKED' && reason === 'BELOW_MIN' && carryOut > 0) cat = 'carry';
       else if (outcome === 'BLOCKED') cat = 'blocked';
-      else if (plan && PLAN_NOT_PLAYED.has(plan.status)) { cat = 'none'; notes.push('plan ' + (TIO.labels.plan[plan.status] || plan.status).toLowerCase()); }
+      else if (plan && PLAN_NOT_PLAYED.has(plan.status) && !(plan.status === 'EXPIRED' && pa && pa.simulated)) { cat = 'none'; notes.push('plan ' + (TIO.labels.plan[plan.status] || plan.status).toLowerCase()); }
       else cat = st && st.buyKind === 'TRIGGERED' ? 'boost' : 'buy';
     } else if (r.action === 'BLOCKED' || (d && d.blockReason === 'BAND_LIMIT') || outcome === 'BLOCKED') cat = 'blocked';
     else cat = 'none';
@@ -176,6 +177,16 @@
     return { cats: [top], label: LABEL[top] };
   }
 
+  const isSim = (r) => (r.planAsset ? !!r.planAsset.simulated : !!r.mode && r.mode !== 'ACTIVE');
+
+  /** Le statut du plan n'est montré que sur une vraie anomalie : échec, blocage à l'exécution, ou ordre réel non exécuté. */
+  function planProblem(plan) {
+    if (!plan) return false;
+    if (plan.status === 'FAILED' || plan.status === 'EXECUTING' || plan.executionBlockReason) return true;
+    if (!['EXPIRED', 'PARTIAL', 'CANCELLED'].includes(plan.status)) return false;
+    return (plan.assets || []).some((a) => !a.simulated && (a.steps || []).some((s) => s.status !== 'FILLED'));
+  }
+
   /** Ligne d'un actif réellement sous gestion : lien en exécution réelle (ACTIVE) et ligne de plan non simulée. */
   const isManaged = (r) => r.mode === 'ACTIVE' && !(r.planAsset && r.planAsset.simulated);
 
@@ -191,5 +202,5 @@
     return out;
   }
 
-  TIO.journalCore = { isoDay, num, buildDays, enrich, classify, classifyDay, totals, window, isManaged, CATEGORIES, LABEL };
+  TIO.journalCore = { isoDay, num, buildDays, enrich, classify, classifyDay, totals, isSim, planProblem, window, isManaged, CATEGORIES, LABEL };
 })(window);

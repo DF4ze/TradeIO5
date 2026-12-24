@@ -547,7 +547,6 @@ details.fold > .fold-body { padding: 0 0 6px 48px; }
 .jr-total--sim .jr-total-mode { color: var(--sim); }
 .jr-fig { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; }
 .jr-fig-lbl { font-size: 12px; font-weight: 600; color: var(--muted); }
-.jr-fig--zero .jr-money { color: var(--muted); font-weight: 500; }
 .jr-grp-head { flex-wrap: wrap; }
 details.fold > .jr-body { padding: 0 18px 14px 48px; }
 .jr-state { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; min-width: 0; }

@@ -16,7 +16,7 @@ Le journal de bord de TradeIO : **chaque jour, ce qu'il a décidé, pourquoi, et
 
 ## Lire une journée
 
-Une carte repliable par jour (la plus récente est ouverte). L'en-tête résume : nombre d'achats, de ventes, d'ordres bloqués, en attente, de jours « rien à faire » et d'alertes, ainsi que le statut du plan (exécuté, partiel, expiré, échoué, annulé), et son expiration. Sur la même ligne, même carte repliée : **total acheté, vendu et frais** ($ et %), réel et simulation séparés ; les frais de simulation sont estimés (≈). Chaque exchange et chaque actif affichent aussi leurs frais. Les motifs sont écrits en phrases claires.
+Une carte repliable par jour (la plus récente est ouverte). L'en-tête résume : nombre d'achats, de ventes, d'ordres bloqués, en attente, de jours « rien à faire » et d'alertes. Ces compteurs ne portent que sur le réel (achats en vert, ventes en rouge) ; la simulation tient dans une seule puce turquoise. Le statut du plan (partiel, expiré, échoué, annulé) n'apparaît que si un ordre réel a posé problème. Sur la même ligne, même carte repliée : **total acheté, vendu et frais** ($ et %), réel et simulation séparés ; les frais de simulation sont estimés (≈). Chaque exchange et chaque actif affichent aussi leurs frais. Les motifs sont écrits en phrases claires.
 
 Chaque ligne = un lien (actif sur un exchange) :
 

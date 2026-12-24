@@ -9,21 +9,28 @@
     ['LOCKED_UNTIL_DOWN2', 'Attente sous Down2'], ['BUY_TRAILING', "Trailing-stop d'achat"], ['WATCHING', 'En surveillance']];
   const WAITING = new Set(['MOON_ACTIVE', 'SELL_TRAILING', 'COOLDOWN', 'LOCKED_UNTIL_DOWN2', 'BUY_TRAILING']);
 
-  const { isoDay, num, buildDays, totals } = TIO.journalCore;
+  const { isoDay, num, buildDays, totals, isSim, planProblem } = TIO.journalCore;
   const plural = (n, one, many) => n + ' ' + (n > 1 ? many : one);
 
   const stateText = TIO.stateText;
 
+  /** Puces du réel, une par catégorie ; toute la simulation tient dans une seule puce. */
   function summary(day) {
-    const rows = day.rows, count = (f) => rows.filter(f).length;
-    const buys = count((r) => r.action === 'BUY'), sells = count((r) => r.action === 'SELL'), blocked = count((r) => r.action === 'BLOCKED');
+    const real = day.rows.filter((r) => !isSim(r)), sim = day.rows.filter(isSim);
+    const count = (f) => real.filter(f).length;
+    const traded = (rows, side) => rows.filter((r) => r.flow && r.flow.side === side && r.flow.amount > 0).length;
+    const buys = traded(real, 'BUY'), sells = traded(real, 'SELL'), blocked = count((r) => r.action === 'BLOCKED');
     const waiting = count((r) => r.action === 'NONE' && r.state && WAITING.has(r.state.kind));
     const idle = count((r) => r.action === 'NONE' && !(r.state && WAITING.has(r.state.kind)));
     const alerts = count((r) => r.alert && r.alert.kind === 'down'), warns = count((r) => r.alert && r.alert.kind !== 'down');
+    const simBuys = traded(sim, 'BUY'), simSells = traded(sim, 'SELL'), simBlocked = sim.filter((r) => r.action === 'BLOCKED').length;
+    const simText = [simBuys ? plural(simBuys, 'achat', 'achats') : '', simSells ? plural(simSells, 'vente', 'ventes') : '',
+      simBlocked ? plural(simBlocked, 'bloqué', 'bloqués') : ''].filter(Boolean).join(' · ');
     return [buys ? ui.chip(plural(buys, 'achat', 'achats'), 'ok') : null, sells ? ui.chip(plural(sells, 'vente', 'ventes'), 'down') : null,
       blocked ? ui.chip(plural(blocked, 'bloqué', 'bloqués'), 'warn') : null, waiting ? ui.chip(waiting + ' en attente', 'accent') : null,
       idle ? ui.chip(idle + ' rien à faire', 'plain') : null, warns ? ui.chip(plural(warns, 'avertissement', 'avertissements'), 'warn') : null,
-      alerts ? ui.chip(plural(alerts, 'alerte', 'alertes'), 'down') : null];
+      alerts ? ui.chip(plural(alerts, 'alerte', 'alertes'), 'down') : null,
+      sim.length ? ui.chip('Simu : ' + (simText || 'rien à faire'), 'sim') : null];
   }
 
   // ---------- totaux ----------
@@ -36,8 +43,8 @@
     if (!list.length) return null;
     return h('div', { class: 'jr-totals' }, list.map((t) => h('div', { class: 'jr-total' + (t.sim ? ' jr-total--sim' : '') },
       h('span', { class: 'jr-total-mode' }, t.sim ? 'Simu' : 'Réel'),
-      figure(t.buy > 0 ? 'jr-fig--buy' : 'jr-fig--zero', '▲ Acheté', t.buy > 0 ? F.usd(t.buy) : F.dash),
-      figure(t.sell > 0 ? 'jr-fig--sell' : 'jr-fig--zero', '▽ Vendu', t.sell > 0 ? F.usd(t.sell) : F.dash),
+      t.buy > 0 ? figure('jr-fig--buy', '▲ Acheté', F.usd(t.buy)) : null,
+      t.sell > 0 ? figure('jr-fig--sell', '▽ Vendu', F.usd(t.sell)) : null,
       figure('jr-fig--fee', 'Frais', feeText(t.fee, t.pct, t.sim) + (t.partialFee ? ' (partiel)' : '')))));
   }
 
@@ -159,10 +166,10 @@
   function dayNode(day, rows, open, onToggle) {
     const p = day.plan;
     const head = h('summary', { class: 'jr-day-head' }, h('span', { class: 'chev', 'aria-hidden': 'true' }, '▸'), h('span', { class: 'num value-md' }, F.day(day.day)),
-      p ? ui.chip(TIO.labels.plan[p.status] || p.status, TIO.statusKind(p.status)) : null, p && p.mode ? ui.chip(p.mode, 'plain') : null,
+      planProblem(p) ? ui.chip(TIO.labels.plan[p.status] || p.status, TIO.statusKind(p.status)) : null, p && p.mode && p.mode !== 'LIVE' ? ui.chip(p.mode, 'plain') : null,
       h('span', { class: 'jr-sum' }, summary(day)), totalsNode(day.rows));
     const body = h('div', { class: 'fold-body jr-body' },
-      p && p.expiresAt ? h('div', { class: 'muted small' }, (p.status === 'EXPIRED' ? 'Expiré ' : 'Expire ') + F.dateTime(p.expiresAt)) : null,
+      planProblem(p) && p.expiresAt ? h('div', { class: 'muted small' }, (p.status === 'EXPIRED' ? 'Expiré ' : 'Expire ') + F.dateTime(p.expiresAt)) : null,
       TIO.planMessages(p && p.blockReason).concat(TIO.planMessages(p && p.executionBlockReason).filter((m) => !(p && p.blockReason && p.blockReason.includes(m.code))))
         .map((m) => h('div', { class: (m.kind === 'down' ? 'down' : 'warn') + ' small' }, (m.kind === 'down' ? '⛔ ' : '⚠️ ') + m.text.charAt(0).toUpperCase() + m.text.slice(1) + '.')),
       rows.length ? providerGroups(rows, day) : h('div', { class: 'muted small' }, 'Aucune ligne ne correspond aux filtres.'));
