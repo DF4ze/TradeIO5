@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-11-10
-modifié_le: 2026-12-14
-empreinte: 3974844b7b
+modifié_le: 2026-12-24
+empreinte: 17016c8659
 ---
 # Rainbow DCA ATR v3 (moteur pur, `service/dca/atr/`)
 
@@ -24,5 +24,7 @@ Découpage en couches (contrat : indicateur « bête », machine d'états pure, 
 - Indépendant de `RainbowDcaBacktestService` (BigDecimal, DB/Binance, pas d'ATH/moon). Les deux coexistent ; seul le moteur `atr` suit le pine v4.
 
 Pine : sélecteur `Preset` nommé (Perso Generic commun aux actifs ; « <ACTIF> Bench global » = jeu global du bench ; « <ACTIF> Perso Bear/Bull » = jeux par trend réglés à la main) / CUSTOM ; pas de mode Auto ni de sélection automatique par la Trend (choix Bull/Bear manuel ; branchement Trend → jeu = chantier ouvert, cf. [`known-gaps/rainbow-dca-chantiers-ouverts.md`](../known-gaps/rainbow-dca-chantiers-ouverts.md)). Histogramme « taille de position » sur toute la largeur de la vue (table ancrée en bas en pixels, colonnes réparties sur la plage visible, recalculé au zoom/déplacement ; lignes vides sous le tableau pour éviter le chevauchement ; métrique valeur de marché / coût / quantité ; vert = achat, rouge = vente).
+
+Pine `tools/pine/rainbow_dca_v5_prod.pine` : **miroir TradingView des Affectations Système de la prod** (BTC, ETH, PAXG, SOL, TAO, XRP ; relevé du 2026-12-24), actif détecté depuis le graphique, Trend (Mix / SMA seule / 2 SMA) et options de switch incluses ; rachat en part fixe (pas de modulation `TrendScore`), réentrées en trailing stop uniquement, réglages utilisateur et wallet hors périmètre. Valeurs codées en dur : à resynchroniser après tout changement de preset en prod. Ce n'est pas la source de vérité du Java ; non encore vérifié dans TradingView.
 
 Parité Java == port Python du pine (moteur v3 + levée du verrou v4 : clôture < DOWN2 après cooldown ; le pine v4 ajoute les presets) (`tools/pine/rainbow_atr_pine_port.py`, réécriture indépendante, 60 cas aléatoires identiques, + 6 cas golden dans `RainbowAtrEngineTest`) ; `RainbowAtrStepTest` vérifie que `simulate` == fold manuel de `step`. Écart connu : le pine garde un verrou hérité d'un jeu où l'option était active ([à aligner](../known-gaps/rainbow-dca-chantiers-ouverts.md)). Ce n'est **pas** une confrontation à TradingView : le pine v4 (presets Bull/Bear) n'a pas été re-vérifié et la comparaison visuelle Java/pine reste à faire. Persistance/presets du run Rainbow : [`08-rainbow-live.md`](08-rainbow-live.md). Bench et résultats : [`calibration/calibration-rainbow-atr-v3-regime.md`](../calibration/calibration-rainbow-atr-v3-regime.md).
