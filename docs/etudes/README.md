@@ -1,8 +1,8 @@
 ---
 statut: index
 sujet: Index des études actives
-modifié_le: 2026-12-18
-empreinte: 865ffec795
+modifié_le: 2026-12-24
+empreinte: 1c1b33acd2
 ---
 # Études (journal de conception daté)
 
@@ -69,3 +69,4 @@ empreinte: 865ffec795
 | [`etude-monetisation.md`](etude-monetisation.md) | Étude — Faire payer les utilisateurs (MiCA, modèles de prix, encaissement) |  |
 | [`etude-mcp-agentique.md`](etude-mcp-agentique.md) | MCP agentique : mini roadmap (auth par user, soldes / liens / frais, exposition / décisions / PnL) |  |
 | [`etude-aide-utilisateur.md`](etude-aide-utilisateur.md) | Aide utilisateur : `docs/user/` source unique, page Aide, tools MCP, lots |  |
+| [`etude-plafonds-ordres.md`](etude-plafonds-ordres.md) | Révision des plafonds d'ordres : flux contre stock, étalement, parité simulateur / live |  |
