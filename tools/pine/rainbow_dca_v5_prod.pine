@@ -2,8 +2,8 @@
 // Actif détecté depuis le graphique ; Trend (Mix / SMA seule / 2 SMA) -> jeu Bear/Bull ; options de switch.
 // Logique : RainbowAtrStrategy / RainbowAtrReplay / TrendMixCalculator (Java). Graphique D1, paire USDC de l'exchange du lien.
 // Hors périmètre : réglages utilisateur (exposition, puissance, biais, plafonds), wallet réel, retour dans la bande.
-//@version=5
-indicator("Rainbow DCA × Trend v5 (prod)", overlay=true, max_lines_count=10, max_labels_count=500)
+//@version=6
+indicator("Rainbow DCA × Trend v5 (prod)", overlay=true, max_lines_count=500, max_labels_count=500)
 
 // ================== Réglages généraux ==================
 assetSel   = input.string("Auto", "Actif", options=["Auto", "BTC", "ETH", "PAXG", "SOL", "TAO", "XRP"])
@@ -12,6 +12,7 @@ swOn       = input.bool(true, "Options de switch (vente / délai / rachat)", too
 showBg     = input.bool(true, "Fond Trend (vert = Bull, rouge = Bear)")
 showTrSma  = input.bool(false, "SMA et bandes de la Trend")
 showOrders = input.bool(true, "Étiquettes des ordres")
+buyView    = input.string("Points", "Achats de zone", options=["Points", "Groupés"], tooltip="Points : un rond par achat, taille = montant, détail au survol. Groupés : une étiquette par série de jours consécutifs. ×3, rachats et ventes restent étiquetés.")
 showTbl    = input.bool(true, "Tableau de résultats")
 showSize   = input.bool(true, "Histogramme de position")
 sizeH      = input.float(7.5, "Histogramme : hauteur (%)", minval=3, maxval=40, step=0.5)
@@ -35,11 +36,11 @@ w1        = f_p(14,    14,    14,    20,    14,    14)
 w2        = f_p(30,    30,    30,    40,    30,    30)
 w3        = f_p(60,    60,    60,    80,    60,    60)
 // jeu SMA principal (= Bear en 2 SMA)
-tSmaP     = f_p(75,    100,   100,   50,    50,    75)
+tSmaP     = f_p(75, 100, 100, 50, 15, 75)
 tAtrP     = f_p(5,     5,     5,     5,     5,     5)
 tBearK    = f_p(1.25,  1.25,  1.25,  1.5,   2.0,   2.0)
 tBullK    = f_p(1.7,   1.25,  1.25,  3.4,   2.0,   2.0)
-tWickDn   = f_p(true,  true,  true,  false, false, false)
+tWickDn   = f_p(true, true, true, false, true, false)
 tWickUp   = f_p(false, false, false, false, false, false)
 // 2 SMA (XRP) : jeu Bull, avec "les 2 SMA d'accord"
 dualSma   = k == "XRP"
@@ -60,14 +61,14 @@ slopeK    = 400.0
 
 // ================== Presets Rainbow (rainbow_preset) ==================
 // ---- BULL (Trend UP)   BTC#15 ETH#26 PAXG#5 SOL#23 TAO#9 XRP#32
-bu_smaP = f_p(36,   26,   40,   36,   36,   36)
+bu_smaP = f_p(36, 26, 40, 36, 25, 36)
 bu_atrP = f_p(14,   14,   30,   14,   14,   14)
-bu_d2   = f_p(1.0,  2.0,  0.0,  1.0,  0.5,  2.5)
+bu_d2   = f_p(1.0, 2.0, 0.0, 1.0, 2.0, 2.5)
 bu_u12  = f_p(0.0,  0.0,  2.0,  0.0,  0.0,  0.0)
-bu_u3   = f_p(2.5,  2.5,  5.0,  2.5,  2.5,  2.0)
+bu_u3   = f_p(2.5, 2.5, 5.0, 2.5, 1.8, 2.0)
 bu_cd   = f_p(10,   10,   3,    5,    10,   10)
-bu_sf   = f_p(0.2,  0.2,  0.2,  0.2,  0.2,  1.0)
-bu_cdOn = f_p(true, true, true, true, true, true)
+bu_sf   = f_p(0.2, 0.2, 0.2, 0.2, 0.3, 1.0)
+bu_cdOn = f_p(true, true, true, true, false, true)
 bu_ath  = f_p(true, true, true, false, true, true)
 bu_rB   = f_p(60.0, 60.0, 15.0, 60.0, 60.0, 60.0)
 bu_rS   = f_p(30.0, 30.0, 10.0, 30.0, 30.0, 30.0)
@@ -79,16 +80,16 @@ bu_mOn  = f_p(true, true, true, true, true, true)
 bu_mRes = f_p(30.0, 30.0, 75.0, 30.0, 30.0, 30.0)
 bu_mTr  = f_p(9.0,  9.0,  8.0,  9.0,  9.0,  9.0)
 bu_mSt  = f_p(100.0, 100.0, 50.0, 100.0, 100.0, 100.0)
-bu_rebuy = f_p(20.0, 20.0, 0.0, 20.0, 0.0, 20.0)     // % du cash restant au switch Bear -> Bull
+bu_rebuy = f_p(20.0, 20.0, 0.0, 20.0, 20.0, 20.0)     // % du cash restant au switch Bear -> Bull
 // ---- BEAR (Trend DOWN) BTC#16 ETH#18 PAXG#6 SOL#22 TAO#10 XRP#32
-be_smaP = f_p(36,   26,   24,   36,   36,   36)
+be_smaP = f_p(36, 26, 24, 36, 25, 36)
 be_atrP = f_p(14,   14,   14,   14,   14,   14)
 be_d2   = f_p(3.0,  2.7,  2.7,  2.0,  3.0,  2.5)
 be_u12  = f_p(0.0,  0.0,  0.0,  0.0,  0.0,  0.0)
-be_u3   = f_p(2.5,  1.7,  1.7,  2.5,  0.0,  2.0)
+be_u3   = f_p(2.5, 1.7, 1.7, 2.5, 1.5, 2.0)
 be_cd   = f_p(10,   10,   1,    20,   10,   10)
-be_sf   = f_p(1.0,  0.2,  0.2,  0.2,  0.3,  1.0)
-be_cdOn = f_p(true, true, false, true, true, true)
+be_sf   = f_p(1.0, 0.2, 0.2, 0.2, 1.0, 1.0)
+be_cdOn = f_p(true, true, false, true, false, true)
 be_ath  = f_p(true, true, true, false, true, true)
 be_rB   = f_p(60.0, 60.0, 30.0, 60.0, 60.0, 60.0)
 be_rS   = f_p(30.0, 30.0, 99.0, 30.0, 30.0, 30.0)
@@ -100,13 +101,14 @@ be_mOn  = f_p(true, false, false, true, true, true)
 be_mRes = f_p(30.0, 50.0, 75.0, 30.0, 30.0, 30.0)
 be_mTr  = f_p(9.0,  10.0, 8.0,  9.0,  9.0,  9.0)
 be_mSt  = f_p(100.0, 50.0, 50.0, 100.0, 100.0, 100.0)
-be_sellAll = f_p(true, true, false, true, false, true)   // vente totale au switch Bull -> Bear
-be_swCd    = f_p(15,   30,   0,     30,   0,     0)      // jours sans achat après ce switch
+be_sellAll = f_p(true, true, false, true, true, true)   // vente totale au switch Bull -> Bear
+be_swCd    = f_p(15, 30, 0, 30, 15, 0)      // jours sans achat après ce switch
 
-// Communs à tous les presets prod : réentrées en trailing stop (achat 3 %, vente 5 %), verrou jusqu'à DOWN2,
+// Communs à tous les presets prod : réentrées en trailing stop (achat 3 %, vente 5 % — sauf TAO Bear : 3 %), verrou jusqu'à DOWN2,
 // pas de vente en cooldown, réserve moon figée, DOWN1 = SMA, multiplicateurs X2 / X1 / X0.5 / armé.
 TRAIL_UP = 1.03
-TRAIL_DN = 0.95
+TRAIL_DN = f_p(0.95, 0.95, 0.95, 0.95, 0.95, 0.95)        // Bull
+TRAIL_DN_BE = f_p(0.95, 0.95, 0.95, 0.95, 0.97, 0.95)     // Bear
 M_X2 = 2.0
 M_X1 = 1.0
 // X0.5 sans objet : UP1 = UP2 partout
@@ -298,9 +300,23 @@ f_row(t, r, key, v, c) =>
     table.cell(t, 0, r, key, text_color=color.white, text_halign=text.align_left, text_size=size.small)
     table.cell(t, 1, r, v, text_color=c, text_halign=text.align_right, text_size=size.small)
 
-f_label(t, y, txt, up, bg) =>
+f_label(t, y, txt, up, bg, tc) =>
     if showOrders
-        label.new(t, y, txt, xloc=xloc.bar_time, style=up ? label.style_label_up : label.style_label_down, color=bg, textcolor=color.white, size=size.tiny)
+        label.new(t, y, txt, xloc=xloc.bar_time, style=up ? label.style_label_up : label.style_label_down, color=bg, textcolor=tc, size=size.tiny)
+
+// achat de zone : rond sans texte, taille selon le multiple du montant de base
+f_dot(t, amt) =>
+    if showOrders
+        label.new(t, na, "", xloc=xloc.bar_time, yloc=yloc.belowbar, style=label.style_circle, color=color.green, size=amt < 2 * p_base ? size.tiny : amt < 4 * p_base ? size.small : size.normal, tooltip=str.format_time(t, "yyyy-MM-dd") + " : +$" + str.tostring(amt, "#.##"))
+
+// série d'achats de zone consécutifs : un trait sous la série + un total
+f_group(cnt, sum, t0, t1, y) =>
+    if showOrders and cnt > 0
+        if cnt > 1
+            line.new(t0, y, t1, y, xloc=xloc.bar_time, color=color.green, width=2)
+        span = str.format_time(t0, "yyyy-MM-dd") + (cnt > 1 ? " → " + str.format_time(t1, "yyyy-MM-dd") : "")
+        txt = cnt > 1 ? str.tostring(cnt) + " · $" + str.tostring(sum, "#.##") : "+$" + str.tostring(sum, "#.##")
+        label.new(int((t0 + t1) / 2), y, txt, xloc=xloc.bar_time, style=label.style_label_up, color=color.green, textcolor=color.white, size=size.tiny, tooltip=span + " : " + str.tostring(cnt) + " achat(s), $" + str.tostring(sum, "#.##"))
 
 var table info = table.new(position.bottom_left, 2, 13, bgcolor=color.new(color.black, 70), border_width=1)
 var table sizeTbl = table.new(position.bottom_center, 101, 12, bgcolor=color.new(color.black, 100), border_width=0)
@@ -339,6 +355,11 @@ if barstate.islast
     locked = false
     sizeV = array.new_float(0)
     sizeD = array.new_int(0)
+    gN = 0               // série d'achats en cours (vue groupée)
+    gSum = 0.0
+    gT0 = 0
+    gT1 = 0
+    gLow = float(na)
 
     for i = startIdx to endIdx
         t = array.get(aTime, i)
@@ -412,7 +433,7 @@ if barstate.islast
             highArm := na
             cooldown := cdAfter
         else if sellArmed
-            if cl < ehI or cl < highArm * TRAIL_DN
+            if cl < ehI or cl < highArm * (bu ? TRAIL_DN : TRAIL_DN_BE)
                 q = math.min(pos * math.min(1.0, (bu ? bu_sf : be_sf) * sellFac), math.max(pos - reserve, 0.0))
                 if q > 0
                     sellQty := q
@@ -429,19 +450,21 @@ if barstate.islast
             sellArmed := true
             highArm := cl
             if showOrders
-                label.new(t, hg, "", xloc=xloc.bar_time, style=label.style_diamond, color=color.orange, size=size.tiny)
+                label.new(t, hg, "", xloc=xloc.bar_time, style=label.style_diamond, color=color.red, size=size.tiny)
 
         if locked and not sold and cooldown == 0 and cl < ebI
             locked := false
 
         // ---- achat ----
         mult = 0.0
+        trig = false
         rebuy = rebuyPct > 0 and sellQty <= 0
         blocked = blockSw or (not toBear and not toBull and swCooldown > 0)
         if not rebuy and not blocked and not sellArmed and cooldown == 0 and not locked
             if buyArmed
                 if cl > ebI or cl > lowArm * TRAIL_UP
                     mult := M_TRIG
+                    trig := true
                     buyArmed := false
                     lowArm := na
                 else
@@ -470,7 +493,7 @@ if barstate.islast
             pos -= sellQty
             sales += proceeds
             cash += proceeds
-            f_label(t, hg, sellTag + "-$" + str.tostring(proceeds, "#.##"), false, sellTag == "" ? color.red : color.orange)
+            f_label(t, hg, sellTag + "-$" + str.tostring(proceeds, "#.##"), false, sellTag == "" ? color.red : color.orange, color.white)
         if buyAmt > 0
             pos += buyAmt / cl
             cost += buyAmt
@@ -478,7 +501,23 @@ if barstate.islast
             fromCash = math.min(cash, buyAmt)
             cash -= fromCash
             external += buyAmt - fromCash
-            f_label(t, lw, (rebuy ? "RACHAT " : "") + "+$" + str.tostring(buyAmt, "#.##"), true, rebuy ? color.blue : color.green)
+            if rebuy or trig
+                f_label(t, lw, (rebuy ? "RACHAT " : "") + "+$" + str.tostring(buyAmt, "#.##"), true, rebuy ? color.purple : color.aqua, rebuy ? color.white : color.black)
+            else if buyView == "Points"
+                f_dot(t, buyAmt)
+        if buyView == "Groupés"
+            if buyAmt > 0 and not rebuy and not trig
+                if gN == 0
+                    gT0 := t
+                    gLow := lw
+                gN += 1
+                gSum += buyAmt
+                gT1 := t
+                gLow := math.min(gLow, lw)
+            else if gN > 0
+                f_group(gN, gSum, gT0, gT1, gLow)
+                gN := 0
+                gSum := 0.0
         // cash virtuel / plus haut (base du prochain rachat)
         assetV = posBefore * cl
         newCash = math.max(0.0, vCash + proceeds - buyAmt)
@@ -489,6 +528,8 @@ if barstate.islast
         fixedInv += p_base
         array.push(sizeV, pos * cl)
         array.push(sizeD, pos > posBefore ? 1 : pos < posBefore ? -1 : 0)
+
+    f_group(gN, gSum, gT0, gT1, gLow)
 
     // ---- histogramme ----
     nS = array.size(sizeV)
