@@ -292,6 +292,66 @@ class OrderExecutorTest {
         assertTrue(plan.getExecutionBlockReason().contains("BTC@10:CAP_ABSOLUTE_ORDER_CLAMPED"), plan.getExecutionBlockReason());
     }
 
+    private RainbowLiveOrderPlanAsset switchExit(long stepId, String quote) {
+        addAsset("BTC", btcUsdc, quote, stepId);
+        plan.getSteps().getLast().setSide(StepSide.SELL);
+        RainbowLiveOrderPlanAsset line = plan.getAssets().getLast();
+        line.setOrigin(fr.ses10doigts.tradeIO5.model.entity.execution.PlanOrigin.SWITCH_EXIT);
+        return line;
+    }
+
+    @Test
+    @DisplayName("Sortie au switch : IOC partiel => reliquat renvoyé aussitôt, tolérance en escalier, remplissages cumulés")
+    void switchExitResendsRemainder() {
+        switchExit(100L, "1000");
+        exchange.mode(FakeSpotExchange.Mode.PARTIAL).partialRatio("0.5")
+                .onSubmit(r -> { if (exchange.submitCount() >= 1) { exchange.mode(FakeSpotExchange.Mode.FILL_ALL); } });
+        ExecutionResult r = runLive();
+        assertEquals(2, exchange.submitCount());
+        assertEquals(PlanStatus.EXECUTED, r.status());
+        assertEquals(0, new BigDecimal("0.005").compareTo(exchange.submitted.getLast().sz()), "moitié restante");
+        assertTrue(exchange.submitted.getLast().px().compareTo(exchange.submitted.getFirst().px()) < 0, "tolérance élargie");
+        assertEquals(0, new BigDecimal("0.01").compareTo(stepsById.get(100L).getFilledSz()), "cumul des deux ordres");
+        assertEquals(StepStatus.FILLED, stepsById.get(100L).getStatus());
+    }
+
+    @Test
+    @DisplayName("Sortie au switch : rien d'exécuté => 5 paliers, puis reliquat signalé et relançable ; kill switch prioritaire")
+    void switchExitLadderThenResume() {
+        switchExit(100L, "1000");
+        exchange.mode(FakeSpotExchange.Mode.NO_FILL);
+        executor("LIVE").execute(1L);
+        assertEquals(5, exchange.submitCount());
+        OrderExecutor ex = executor("LIVE");
+        assertEquals(1, ex.pendingRemainders(1L).size());
+        control.setKillSwitch(true);
+        assertEquals(0, ex.resume(1L, java.util.Set.of(fr.ses10doigts.tradeIO5.model.entity.execution.PlanOrigin.SWITCH_EXIT)).sent());
+        control.setKillSwitch(false);
+        exchange.mode(FakeSpotExchange.Mode.FILL_ALL);
+        ExecutionResult r = ex.resume(1L, java.util.Set.of(fr.ses10doigts.tradeIO5.model.entity.execution.PlanOrigin.SWITCH_EXIT));
+        assertEquals(1, r.sent());
+        assertEquals(PlanStatus.EXECUTED, r.status());
+        assertTrue(ex.pendingRemainders(1L).isEmpty());
+    }
+
+    @Test
+    @DisplayName("Rachat écrêté : reliquat hors carry DCA, envoyé seulement sur validation")
+    void clippedRebuyRemainderWaitsForValidation() {
+        addAsset("BTC", btcUsdc, "35", 100L);
+        RainbowLiveOrderPlanAsset line = plan.getAssets().getLast();
+        line.setOrigin(fr.ses10doigts.tradeIO5.model.entity.execution.PlanOrigin.SWITCH_REBUY);
+        line.setAction(fr.ses10doigts.tradeIO5.model.entity.dca.bench.RainbowLiveAction.BUY);
+        control.setAbsoluteMaxOrderUsd(new BigDecimal("30"));
+        executor("LIVE").execute(1L);
+        assertEquals(0, BigDecimal.ZERO.compareTo(line.getCarryOutUsd()), "pas de carry");
+        OrderExecutor ex = executor("LIVE");
+        assertEquals(1, ex.pendingRemainders(1L).size());
+        ex.resume(1L, java.util.Set.of(fr.ses10doigts.tradeIO5.model.entity.execution.PlanOrigin.SWITCH_REBUY));
+        assertEquals(2, exchange.submitCount());
+        assertEquals(0, new BigDecimal("0.00005").compareTo(exchange.submitted.getLast().sz()), "les 5 USD restants");
+        assertTrue(ex.pendingRemainders(1L).isEmpty());
+    }
+
     @Test
     @DisplayName("Vente : aucun plafond (ni admin, ni personnel, ni jour)")
     void sellIsNeverCapped() {

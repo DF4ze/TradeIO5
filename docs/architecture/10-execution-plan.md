@@ -60,7 +60,7 @@ Pas de persistance, pas d'écriture, aucune dépendance à un port d'ordre ; lec
 
 ## Origine `RETURN` (retour dans la bande)
 
-`AssetInput.origin` (`PlanOrigin`, nul pour le DCA) vaut `RETURN` quand le journal du bloc live porte un retour appliqué (`SizingCore.returnAppliedIn`, [`08f`](08f-rainbow-retour-bande.md)) ; copié sur la ligne d'actif (`rainbow_live_order_plan_asset.origin`). Il n'entre dans `inputsHash` **que s'il est non nul** (hash inchangé sinon). Un ordre de retour ignore le carry entrant (la mise n'est pas grossie), ne reporte rien s'il est sous le minimum (reste `BELOW_MIN`, sans carry) et laisse le carry stocké du DCA inchangé : le reliquat est repris par le recalcul du lendemain.
+`AssetInput.origin` (`PlanOrigin`, nul pour le DCA) vaut `RETURN` quand le journal du bloc live porte un retour appliqué (`SizingCore.returnAppliedIn`, [`08f`](08f-rainbow-retour-bande.md)), `SWITCH_REBUY` ou `SWITCH_EXIT` pour un ordre de switch (`SizingCore.rebuyIn` / `fullExitIn`, [`14`](14-execution-reelle.md)) ; copié sur la ligne d'actif (`rainbow_live_order_plan_asset.origin`). Il n'entre dans `inputsHash` **que s'il est non nul** (hash inchangé sinon). Un ordre de retour ignore le carry entrant (la mise n'est pas grossie), ne reporte rien s'il est sous le minimum (reste `BELOW_MIN`, sans carry) et laisse le carry stocké du DCA inchangé : le reliquat est repris par le recalcul du lendemain.
 
 ## Entités (`model/entity/execution`)
 

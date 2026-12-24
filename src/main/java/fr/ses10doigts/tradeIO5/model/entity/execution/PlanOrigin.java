@@ -7,5 +7,7 @@ package fr.ses10doigts.tradeIO5.model.entity.execution;
 public enum PlanOrigin {
     RETURN,
     /** Rachat au switch Bear -> Bull : chiffré sur le cash, hors plafond calculé, limité (non bloqué) au plafond admin. */
-    SWITCH_REBUY
+    SWITCH_REBUY,
+    /** Vente totale au switch Bull -> Bear : sortie immédiate (escalier de tolérance, sans blocage de coût), reliquat relancé. */
+    SWITCH_EXIT
 }

@@ -85,3 +85,4 @@ Documents conservés pour l'historique. **Jamais une référence de l'état cour
 | [`etudes/etude-source-candles-provider-du-lien.md`](etudes/etude-source-candles-provider-du-lien.md) | 2026-12-14 | implémentée, état repris dans architecture/ | docs/architecture/04-market-data.md |
 | [`etudes/etude-passerelle-actif-non-stable.md`](etudes/etude-passerelle-actif-non-stable.md) | 2026-12-14 | décision reprise (lots 1 et 2 codés) | docs/decisions/passerelle-actif-non-stable.md |
 | [`etudes/etude-ux-admin-execution.md`](etudes/etude-ux-admin-execution.md) | 2026-12-14 | implémentée, état repris dans architecture/ | docs/architecture/14b-ecrans-execution.md |
+| [`etudes/etude-plafonds-ordres.md`](etudes/etude-plafonds-ordres.md) | 2026-12-24 | L1 à L3 faits, décision reprise | docs/decisions/chemin-achat-execution.md |

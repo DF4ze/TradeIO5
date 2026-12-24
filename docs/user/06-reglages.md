@@ -60,6 +60,8 @@ Vous réglez aussi l'**intensité** (bornée par l'administrateur) et voyez l'**
 
 Vous pouvez fixer un **plafond par ordre** et un **plafond par jour**. Ils ne portent que sur les **achats** (les ventes ne sont jamais limitées), y compris le rachat au retour en tendance haussière. Le plafond par ordre ne peut pas dépasser celui du serveur ; vide = pas de plafond personnel. Utile pour limiter ce qui peut partir en une journée, même si le marché est très favorable. Un avertissement s'affiche si votre plafond limiterait ou bloquerait un rachat au retour en tendance haussière.
 
+**Au changement de tendance**, les ordres partent tout de suite. Une vente totale qui ne passe pas en entier est retentée avec une tolérance de prix de plus en plus large, puis relancée tant que les ordres ne sont pas coupés. Un rachat limité par le plafond du serveur attend la validation de l'administrateur.
+
 ## Carry (achats reportés)
 
 Un achat sous le minimum du provider, ou non dépensé en entier (plafond, arrondi), est reporté au prochain achat. Le bouton **Remise à zéro** abandonne ces montants pour tous vos liens, dès le prochain plan. La remise à zéro d'un seul lien se fait sur sa ligne.

@@ -54,5 +54,5 @@ Preset seul : seul le switch d'entrée dans le régime testé s'applique. Affect
 
 ## Limites
 
-- Exécution réelle : la vente de switch n'est pas plafonnée ; le rachat est réduit au plafond admin ou personnel par ordre, et bloqué par le plafond personnel par jour ([`14-execution-reelle.md`](14-execution-reelle.md), verrou 7). Le reliquat n'est pas renvoyé les jours suivants.
+- Exécution réelle : la vente de switch n'est pas plafonnée ; le rachat est réduit au plafond admin ou personnel par ordre, et bloqué par le plafond personnel par jour ([`14-execution-reelle.md`](14-execution-reelle.md), verrou 7). Ordres de switch : reliquat renvoyé aussitôt, sortie en escalier puis relancée ([`14-execution-reelle.md`](14-execution-reelle.md), « Ordres de switch »).
 - Passe à 23:55 sur bougie ouverte : un switch provisoire invalidé à la clôture a déjà produit son ordre (et peut se reproduire) ; un switch apparu seulement à la clôture ne produit aucun ordre.

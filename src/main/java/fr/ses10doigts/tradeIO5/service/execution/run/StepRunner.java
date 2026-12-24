@@ -140,8 +140,9 @@ public class StepRunner {
     }
 
     /**
-     * Prépare le renvoi d'une étape refusée ou annulée (retry de la jambe 2) : nouvel identifiant client, résultats de
-     * l'envoi précédent effacés (conservés dans l'audit append-only). Jamais appelée pour une étape {@code UNKNOWN}.
+     * Prépare le renvoi d'une étape (retry, ou reliquat d'un switch) : nouvel identifiant client. Les remplissages déjà obtenus
+     * restent sur la ligne et se cumulent avec ceux du renvoi ; sans remplissage, les résultats sont effacés (conservés dans
+     * l'audit append-only). Jamais appelée pour une étape {@code UNKNOWN}.
      */
     public void restage(Long stepId, String newClOrdId) {
         tx.executeWithoutResult(status -> {
@@ -150,13 +151,15 @@ public class StepRunner {
             step.setStatus(StepStatus.PLANNED);
             step.setOrdId(null);
             step.setSentSz(null);
-            step.setFilledSz(null);
-            step.setAvgFillPx(null);
-            step.setFeeAmount(null);
-            step.setFeeCurrency(null);
-            step.setReceivedAmount(null);
-            step.setReceivedCurrency(null);
-            step.setRealSlippagePct(null);
+            if (!hasFill(step)) {
+                step.setFilledSz(null);
+                step.setAvgFillPx(null);
+                step.setFeeAmount(null);
+                step.setFeeCurrency(null);
+                step.setReceivedAmount(null);
+                step.setReceivedCurrency(null);
+                step.setRealSlippagePct(null);
+            }
             step.setSubmittedAt(null);
             step.setFinishedAt(null);
             steps.save(step);
@@ -174,7 +177,7 @@ public class StepRunner {
         } catch (OrderNotFoundException e) {
             tx.executeWithoutResult(status -> {
                 RainbowLiveOrderStep step = steps.findById(c.stepId()).orElseThrow();
-                step.setStatus(StepStatus.CANCELED);
+                step.setStatus(hasFill(step) ? StepStatus.PARTIAL : StepStatus.CANCELED);
                 step.setLastError("NOT_FOUND_AT_EXCHANGE");
                 step.setFinishedAt(clock.now());
                 steps.save(step);
@@ -222,22 +225,30 @@ public class StepRunner {
         FillAccounting.Outcome outcome = FillAccounting.of(c.side(), c.instrument(), c.sz(), state, fills);
         BigDecimal slippage = FillAccounting.realSlippagePct(c.side(), outcome.avgPx(), c.mid());
         List<Fill> recorded = fills;
-        tx.executeWithoutResult(status -> {
+        StepStatus merged = tx.execute(status -> {
             RainbowLiveOrderStep step = steps.findById(c.stepId()).orElseThrow();
-            step.setStatus(outcome.status());
+            boolean prior = hasFill(step);
             step.setOrdId(state.ordId());
             step.setSentSz(c.sz());
-            step.setFilledSz(outcome.filledSz());
-            step.setAvgFillPx(outcome.avgPx());
-            step.setFeeAmount(outcome.fee());
-            step.setFeeCurrency(outcome.feeCurrency());
-            step.setReceivedAmount(outcome.received());
-            step.setReceivedCurrency(outcome.receivedCurrency());
-            step.setRealSlippagePct(slippage);
+            if (prior) {
+                accumulate(step, outcome);
+            } else {
+                step.setStatus(outcome.status());
+                step.setFilledSz(outcome.filledSz());
+                step.setAvgFillPx(outcome.avgPx());
+                step.setFeeAmount(outcome.fee());
+                step.setFeeCurrency(outcome.feeCurrency());
+                step.setReceivedAmount(outcome.received());
+                step.setReceivedCurrency(outcome.receivedCurrency());
+            }
+            if (!prior || outcome.filledSz().signum() > 0) {
+                step.setRealSlippagePct(slippage);
+            }
             step.setFinishedAt(clock.now());
             step.setLastError(null);
             steps.save(step);
             recorder.record(c.walletId(), c.instrument().base(), recorded);
+            return step.getStatus();
         });
         events.record(c.planId(), c.stepId(), c.clOrdId(), OrderEventType.STEP_RESULT,
                 payload("status", outcome.status(), "filledSz", outcome.filledSz(), "avgPx", outcome.avgPx(), "fee", outcome.fee(),
@@ -248,17 +259,44 @@ public class StepRunner {
         if (outcome.status() == StepStatus.PARTIAL) {
             BigDecimal remaining = c.sz().subtract(outcome.filledSz());
             events.record(c.planId(), c.stepId(), c.clOrdId(), OrderEventType.PARTIAL_REMAINDER,
-                    payload("remainingSz", remaining, "note", "reliquat reporté au cycle suivant"));
+                    payload("remainingSz", remaining, "note", "reliquat non exécuté par cet ordre"));
             events.record(c.planId(), c.stepId(), c.clOrdId(), OrderEventType.ALERT, payload("reason", "PARTIAL_FILL"));
-            log.warn("Étape {} remplie partiellement : reliquat {} reporté au cycle suivant", c.clOrdId(), remaining);
+            log.warn("Étape {} remplie partiellement : reliquat {}", c.clOrdId(), remaining);
         }
-        return new StepResult(outcome.status(), outcome);
+        // Le résultat ne porte que les quantités de CET ordre ; le statut est celui de la ligne (cumulée).
+        return new StepResult(merged, new FillAccounting.Outcome(merged, outcome.filledSz(), outcome.avgPx(), outcome.fee(),
+                outcome.feeCurrency(), outcome.received(), outcome.receivedCurrency()));
+    }
+
+    private static boolean hasFill(RainbowLiveOrderStep step) {
+        return step.getFilledSz() != null && step.getFilledSz().signum() > 0;
+    }
+
+    /** Ajoute les remplissages d'un renvoi à ceux de la ligne (prix moyen pondéré ; {@code FILLED} si le renvoi l'est). */
+    private static void accumulate(RainbowLiveOrderStep step, FillAccounting.Outcome outcome) {
+        step.setStatus(outcome.status() == StepStatus.FILLED ? StepStatus.FILLED : StepStatus.PARTIAL);
+        if (outcome.filledSz() == null || outcome.filledSz().signum() <= 0) {
+            return;
+        }
+        BigDecimal total = step.getFilledSz().add(outcome.filledSz());
+        step.setAvgFillPx(step.getAvgFillPx().multiply(step.getFilledSz()).add(outcome.avgPx().multiply(outcome.filledSz()))
+                .divide(total, 12, java.math.RoundingMode.HALF_UP));
+        step.setFilledSz(total);
+        step.setFeeAmount(sum(step.getFeeAmount(), outcome.fee()));
+        step.setReceivedAmount(sum(step.getReceivedAmount(), outcome.received()));
+    }
+
+    private static BigDecimal sum(BigDecimal a, BigDecimal b) {
+        if (a == null) {
+            return b;
+        }
+        return b == null ? a : a.add(b);
     }
 
     private StepResult finishRejected(StepContext c, String code, String message) {
         tx.executeWithoutResult(status -> {
             RainbowLiveOrderStep step = steps.findById(c.stepId()).orElseThrow();
-            step.setStatus(StepStatus.REJECTED);
+            step.setStatus(hasFill(step) ? StepStatus.PARTIAL : StepStatus.REJECTED);
             step.setLastError(code);
             step.setFinishedAt(clock.now());
             steps.save(step);

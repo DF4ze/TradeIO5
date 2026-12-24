@@ -1,5 +1,7 @@
 package fr.ses10doigts.tradeIO5.service.admin;
 
+import fr.ses10doigts.tradeIO5.model.entity.execution.PlanOrigin;
+import java.util.EnumSet;
 import fr.ses10doigts.tradeIO5.model.entity.admin.AdminAction;
 import fr.ses10doigts.tradeIO5.model.entity.admin.AdminActionOutcome;
 import fr.ses10doigts.tradeIO5.model.entity.execution.ExecutionControl;
@@ -76,6 +78,30 @@ public class AdminExecutionService {
         } finally {
             if (lifted) {
                 reengage("plan:" + planId, actor);
+            }
+        }
+    }
+
+    /**
+     * Validation admin d'un reliquat de switch (rachat limité au plafond ou incomplet, sortie incomplète) : renvoi immédiat,
+     * puis rengagement du kill switch s'il était levé, comme pour {@link #run}.
+     */
+    public ExecutionResult sendRemainder(Long planId, String actor) {
+        boolean lifted = !control.current().isKillSwitch();
+        String target = "plan:" + planId;
+        try {
+            ExecutionResult result = executor.resume(planId, EnumSet.of(PlanOrigin.SWITCH_REBUY, PlanOrigin.SWITCH_EXIT));
+            journal.record(actor, AdminAction.RUN, target, AdminActionLogService.payload("remainder", true, "status", result.status(),
+                    "sent", result.sent(), "killSwitchWasLifted", lifted),
+                    result.sent() == 0 ? AdminActionOutcome.REFUSED : AdminActionOutcome.OK);
+            return result;
+        } catch (RuntimeException e) {
+            journal.record(actor, AdminAction.RUN, target, AdminActionLogService.payload("remainder", true,
+                    "error", e.getClass().getSimpleName(), "killSwitchWasLifted", lifted), outcomeOf(e));
+            throw e;
+        } finally {
+            if (lifted) {
+                reengage(target, actor);
             }
         }
     }

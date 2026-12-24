@@ -179,6 +179,8 @@
     byId('adm-btn-lift').disabled = !(ctx.active && ctx.armed && ctx.confirmed && kill());
     setState(4, kill() ? 'engagé' : 'levé', kill() ? 'text-success' : 'text-danger');
     byId('adm-btn-run').disabled = !(plan && plan.status === 'PLANNED');
+    byId('adm-btn-remainder').classList.toggle('d-none', !(plan && ['EXECUTED', 'PARTIAL', 'FAILED', 'PLANNED'].includes(plan.status)
+      && plan.assets.some((a) => a.origin === 'SWITCH_REBUY' || a.origin === 'SWITCH_EXIT')));
     setState(5, plan && plan.status === 'PLANNED' ? (kill() ? 'kill switch engagé : le run sera refusé et expliqué' : 'prêt') : '—', 'text-muted');
     byId('adm-btn-reconcile').disabled = !ctx.inFlight;
     setState(6, ctx.inFlight ? 'à réconcilier (étapes SUBMITTED / UNKNOWN ou plan EXECUTING)' : '—', ctx.inFlight ? 'text-warning' : 'text-muted');
@@ -276,6 +278,14 @@
     const r = await api('POST', EXEC + '/run?planId=' + p.id);
     await reload();
     renderResult(r, wasLifted ? 'Kill switch rengagé automatiquement par le serveur.' : null);
+  }
+
+  async function sendRemainder() {
+    const p = selectedPlan();
+    const wasLifted = !kill();
+    const r = await api('POST', EXEC + '/remainder?planId=' + p.id);
+    await reload();
+    renderResult(r, (r.sent === 0 ? 'Aucun reliquat envoyé. ' : '') + (wasLifted ? 'Kill switch rengagé automatiquement par le serveur.' : ''));
   }
 
   async function setKillSwitch(engaged) {
@@ -405,6 +415,7 @@
   bind('adm-btn-lift-global', () => setKillSwitch(false));
   bind('adm-btn-engage-global', () => setKillSwitch(true));
   bind('adm-btn-run', runPlan);
+  bind('adm-btn-remainder', sendRemainder);
   bind('adm-btn-reconcile', runPlan);
   bind('adm-btn-engage', () => setKillSwitch(true));
   bind('adm-plans-reload', reload);

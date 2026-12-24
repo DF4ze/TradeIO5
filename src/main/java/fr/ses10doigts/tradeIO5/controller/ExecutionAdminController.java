@@ -71,6 +71,13 @@ public class ExecutionAdminController {
         return ResponseEntity.ok(adminService.run(planId, actor()));
     }
 
+    /** Validation admin : renvoie le reliquat des ordres de switch du plan (aucun effet s'il n'y en a pas). */
+    @PostMapping("/remainder")
+    public ResponseEntity<ExecutionResult> remainder(@RequestParam Long planId) {
+        log.info("ExecutionAdminController : envoi du reliquat de switch du plan {}", planId);
+        return ResponseEntity.ok(adminService.sendRemainder(planId, actor()));
+    }
+
     @GetMapping("/control")
     public ControlDto control() {
         return ControlDto.of(controlService.current());

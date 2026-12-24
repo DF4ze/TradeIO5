@@ -42,6 +42,17 @@ public final class ClOrdIds {
         return id;
     }
 
+    /** Identifiant de base d'un identifiant d'essai (suffixe {@code r<n>} après le rang à 2 chiffres retiré). */
+    public static String baseOf(String id) {
+        return id.replaceFirst("(?<=\\d{2})r\\d+$", "");
+    }
+
+    /** Numéro d'essai porté par un identifiant (1 sans suffixe). */
+    public static int attemptOf(String id) {
+        String base = baseOf(id);
+        return base.equals(id) ? 1 : Integer.parseInt(id.substring(base.length() + 1));
+    }
+
     /** Longueur (1 caractère base 36) puis valeur en base 36. */
     private static String base36(long value) {
         String digits = Long.toString(value, 36);

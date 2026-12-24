@@ -134,6 +134,14 @@ public final class ExecutionDefaults {
     public static final String RUN_CRON_PROPERTY = "tradeio.execution.run-cron";
     public static final String RUN_CRON = "${" + RUN_CRON_PROPERTY + ":-}";
     public static final String SCHEDULER_ZONE = "UTC";
+    /** Escalier de tolérance de prix (%) d'une sortie au switch : un palier par essai, prix relu à chaque fois. */
+    public static final List<BigDecimal> EXIT_LADDER_PCT = Stream.of("0.1", "0.5", "1", "2", "5").map(BigDecimal::new).toList();
+    /** Part de l'étape sous laquelle un reliquat de switch est ignoré (arrondis, frais de jambe). */
+    public static final BigDecimal REMAINDER_IGNORED_RATIO = new BigDecimal("0.005");
+    /** Période de relance des reliquats de sortie au switch. */
+    public static final String EXIT_RETRY_DELAY = "${tradeio.execution.exit-retry-delay:PT10M}";
+    /** Ancienneté maximale (jours) d'un plan dont le reliquat de switch est encore suivi. */
+    public static final int REMAINDER_LOOKBACK_DAYS = 7;
     public static final String FORBIDDEN_NODES_PROPERTY = "tradeio.execution.forbidden-nodes";
     public static final String CATALOG_REFRESH_AFTER_PROPERTY = "tradeio.execution.instrument-catalog.refresh-after";
 

@@ -102,7 +102,12 @@ public class OrderExecutor {
     }
 
     private record AssetView(String symbol, Long walletId, BigDecimal costPct, boolean simulated, boolean returnOrigin, boolean switchRebuy,
-                             BigDecimal carryIn) {
+                             boolean switchExit, BigDecimal carryIn) {
+        /** Ordre né d'un switch : reliquat renvoyé immédiatement. */
+        boolean switchOrder() {
+            return switchRebuy || switchExit;
+        }
+
         /** Clé de blocage et de journal : un même actif peut être exécuté sur plusieurs wallets. */
         String key() {
             return keyOf(symbol, walletId);
@@ -137,6 +142,12 @@ public class OrderExecutor {
         /** Plafond par ordre effectif (USD) des actifs dont un ordre est limité. */
         private final Map<String, BigDecimal> orderCaps = new HashMap<>();
         private int sent;
+        /** Relance d'un reliquat de switch : les étapes déjà remplies ne sont pas renvoyées, les plafonds déjà contrôlés non plus. */
+        private boolean resume;
+    }
+
+    /** Reliquat d'un ordre de switch (actif, wallet, origine, part non exécutée de l'étape la plus en retard). */
+    public record Pending(String asset, Long walletId, PlanOrigin origin, BigDecimal ratio) {
     }
 
     private final ExecutionSettings settings;
@@ -353,6 +364,110 @@ public class OrderExecutor {
         return finish(planId, run);
     }
 
+    // ------------------------------------------------------------------ reliquats de switch
+
+    /**
+     * Reliquats des ordres de switch d'un plan : quantité non exécutée (IOC partiel, envoi impossible, rachat limité au plafond).
+     * Rien si une étape est en vol, si le plan n'a jamais été tenté, ou si un plan plus récent agit en sens inverse sur l'actif.
+     */
+    public List<Pending> pendingRemainders(Long planId) {
+        return pending(loadPlan(planId));
+    }
+
+    private List<Pending> pending(PlanView plan) {
+        boolean attempted = plan.status() == PlanStatus.EXECUTED || plan.status() == PlanStatus.PARTIAL
+                || plan.status() == PlanStatus.FAILED || plan.status() == PlanStatus.PLANNED && !clock.now().isBefore(plan.expiresAt());
+        if (!attempted || plan.steps().stream().anyMatch(s -> s.status().inFlight())) {
+            return List.of();
+        }
+        List<Pending> result = new java.util.ArrayList<>();
+        for (AssetView asset : plan.assets()) {
+            if (!asset.switchOrder() || asset.simulated()) {
+                continue;
+            }
+            List<StepView> chain = plan.steps().stream().filter(asset::owns).sorted(Comparator.comparingInt(StepView::rank)).toList();
+            BigDecimal worst = BigDecimal.ZERO;
+            StepView previous = null;
+            for (StepView step : chain) {
+                BigDecimal left = step.sz().subtract(nz(step.filledSz()));
+                if (previous != null && spends(step).equalsIgnoreCase(previous.receivedCcy())) {
+                    BigDecimal unspent = nz(previous.receivedAmount()).subtract(nz(step.filledSz())
+                            .multiply(step.side() == StepSide.BUY ? nz(step.avgPx()) : BigDecimal.ONE));
+                    BigDecimal usable = step.side() == StepSide.BUY ? unspent.divide(step.px(), 12, RoundingMode.DOWN) : unspent;
+                    left = left.min(usable.max(BigDecimal.ZERO));
+                }
+                if (step.sz().signum() > 0) {
+                    worst = worst.max(left.divide(step.sz(), 6, RoundingMode.DOWN));
+                }
+                previous = step;
+            }
+            if (worst.compareTo(ExecutionDefaults.REMAINDER_IGNORED_RATIO) > 0 && !superseded(plan, asset)) {
+                result.add(new Pending(asset.symbol(), asset.walletId(),
+                        asset.switchExit() ? PlanOrigin.SWITCH_EXIT : PlanOrigin.SWITCH_REBUY, worst));
+            }
+        }
+        return result;
+    }
+
+    private boolean superseded(PlanView plan, AssetView asset) {
+        StepSide opposite = asset.switchExit() ? StepSide.BUY : StepSide.SELL;
+        Boolean found = tx.execute(status -> plans.findAdminPlans(PlanStatus.SUPERSEDED, plan.day().plusDays(1),
+                        plan.day().plusDays(ExecutionDefaults.REMAINDER_LOOKBACK_DAYS + 1L), plan.user().getId()).stream()
+                .anyMatch(later -> later.getSteps().stream().anyMatch(s -> s.getSide() == opposite && asset.symbol().equals(s.getAssetSymbol())
+                        && asset.walletId().equals(s.getWalletId()))));
+        return Boolean.TRUE.equals(found);
+    }
+
+    /**
+     * Renvoie les reliquats de switch d'un plan, pour les origines demandées : sorties (relance automatique) et rachats (après
+     * validation admin : le plafond admin ne s'applique plus, le plafond personnel de l'utilisateur si). Le kill switch et les
+     * gardes par actif restent prioritaires.
+     */
+    public ExecutionResult resume(Long planId, java.util.Set<PlanOrigin> origins) {
+        PlanView plan = loadPlan(planId);
+        if (!settings.liveExecution()) {
+            return refuse(plan, ExecutionBlockReason.MODE_NOT_LIVE);
+        }
+        if (control.current().isKillSwitch()) {
+            return refuse(plan, ExecutionBlockReason.KILL_SWITCH);
+        }
+        List<Pending> due = pending(plan).stream().filter(p -> origins.contains(p.origin())).toList();
+        if (due.isEmpty()) {
+            return new ExecutionResult(planId, plan.status(), Map.of(), 0);
+        }
+        Integer claimed = tx.execute(status -> plans.transition(planId, plan.status(), PlanStatus.EXECUTING, clock.now()));
+        if (claimed == null || claimed == 0) {
+            return refuse(plan, ExecutionBlockReason.PLAN_NOT_EXECUTABLE);
+        }
+        events.record(planId, null, null, OrderEventType.PLAN_STARTED, payload("remainders", due.size()));
+        Run run = new Run();
+        run.resume = true;
+        for (AssetView asset : plan.assets()) {
+            if (due.stream().noneMatch(p -> p.asset().equals(asset.symbol()) && p.walletId().equals(asset.walletId()))) {
+                continue;
+            }
+            List<StepView> assetSteps = plan.steps().stream().filter(asset::owns)
+                    .sorted(Comparator.comparingInt(StepView::rank)).toList();
+            try {
+                runAsset(plan, asset, assetSteps, run);
+            } catch (RuntimeException e) {
+                log.error("Reliquat du plan {} : erreur inattendue sur {}", planId, asset.key(), e);
+                events.record(planId, null, null, OrderEventType.ALERT, payload("asset", asset.key(), "reason", "UNEXPECTED_ERROR",
+                        "error", e.getClass().getSimpleName()));
+            }
+        }
+        return finish(planId, run);
+    }
+
+    private static BigDecimal nz(BigDecimal v) {
+        return v == null ? BigDecimal.ZERO : v;
+    }
+
+    private static String spends(StepView step) {
+        String[] pair = step.instId().split("-");
+        return step.side() == StepSide.BUY ? pair[1] : pair[0];
+    }
+
     // ------------------------------------------------------------------ gardes
 
     private Optional<ExecutionBlockReason> globalBlock(PlanView plan) {
@@ -431,7 +546,8 @@ public class OrderExecutor {
             block(plan, run, asset.key(), ExecutionBlockReason.FIRST_LIVE_NOT_VALIDATED);
             return;
         }
-        Optional<ExecutionBlockReason> cap = capBlock(plan, asset, assetSteps, binding, run);
+        Optional<ExecutionBlockReason> cap = run.resume ? resumeCap(plan, asset, assetSteps, run)
+                : capBlock(plan, asset, assetSteps, binding, run);
         if (cap.isPresent()) {
             block(plan, run, asset.key(), cap.get());
             return;
@@ -500,6 +616,17 @@ public class OrderExecutor {
                 .map(RainbowLiveOrderStep::getQuoteAmount).reduce(BigDecimal.ZERO, BigDecimal::add));
         BigDecimal dayTotal = (daySpent == null ? BigDecimal.ZERO : daySpent).add(assetNotional);
         return dayTotal.compareTo(userCaps.maxDayUsd()) > 0 ? Optional.of(ExecutionBlockReason.CAP_DAY) : Optional.empty();
+    }
+
+    /** Reliquat d'un rachat validé par l'admin : seul le plafond personnel par ordre de l'utilisateur limite encore. */
+    private Optional<ExecutionBlockReason> resumeCap(PlanView plan, AssetView asset, List<StepView> assetSteps, Run run) {
+        UserPreferencesService.UserCaps userCaps = preferences == null ? null : preferences.caps(plan.user());
+        BigDecimal userOrder = userCaps == null ? null : userCaps.maxOrderUsd();
+        if (asset.switchRebuy() && userOrder != null) {
+            assetSteps.stream().filter(s -> s.cash() && s.side() == StepSide.BUY && s.quoteAmount().compareTo(userOrder) > 0)
+                    .forEach(s -> clampOrder(plan, asset, run, s, userOrder, ExecutionBlockReason.CAP_ORDER));
+        }
+        return Optional.empty();
     }
 
     private double modulationProductMax() {
@@ -572,17 +699,37 @@ public class OrderExecutor {
                 continue;
             }
             String spendCurrency = spendCurrency(step.side(), instrument);
+            BigDecimal done = nz(step.filledSz());
+            if (done.signum() > 0) { // relance : ce qui a déjà été dépensé et reçu par cette étape
+                if (held.containsKey(spendCurrency)) {
+                    held.merge(spendCurrency, spentOf(step, instrument).negate(), BigDecimal::add);
+                }
+                held.merge(step.receivedCcy(), step.receivedAmount(), BigDecimal::add);
+            }
+            BigDecimal target = step.sz();
+            BigDecimal orderCap = run.orderCaps.get(asset.key());
+            if (orderCap != null && step.cash() && step.quoteAmount().compareTo(orderCap) > 0) {
+                target = target.multiply(orderCap).divide(step.quoteAmount(), 18, RoundingMode.DOWN);
+            }
+            if (run.resume && target.subtract(done).compareTo(step.sz().multiply(ExecutionDefaults.REMAINDER_IGNORED_RATIO)) <= 0) {
+                continue; // étape déjà exécutée
+            }
             BigDecimal feed = held.get(spendCurrency);
+            if (run.resume && feed != null && !CASH_STABLE.equalsIgnoreCase(spendCurrency)) {
+                // une jambe laissée en transit a pu être terminée par un plan suivant : jamais plus que le stock encore ouvert
+                feed = feed.min(openTransit(binding.walletId(), asset.symbol(), step.side(), spendCurrency));
+            }
             boolean leg2 = feed != null;
             if (leg2 && feed.signum() <= 0) {
                 skip(plan, asset, run, step, "LEG_RECEIVED_UNUSABLE");
                 stop = true;
                 continue;
             }
-            int maxAttempts = ExecutionDefaults.STEP_MAX_ATTEMPTS;
+            int maxAttempts = asset.switchExit() ? ExecutionDefaults.EXIT_LADDER_PCT.size() : ExecutionDefaults.STEP_MAX_ATTEMPTS;
             StepRunner.StepResult result = null;
             String notSent = null;
-            int sends = 0;
+            String baseClOrdId = ClOrdIds.baseOf(step.clOrdId());
+            int sends = ClOrdIds.attemptOf(step.clOrdId()) - (step.status() == StepStatus.PLANNED ? 1 : 0);
             for (int attempt = 1; attempt <= maxAttempts; attempt++) {
                 if (attempt > 1) {
                     pause();
@@ -592,16 +739,8 @@ public class OrderExecutor {
                         break;
                     }
                 }
-                String clOrdId = ClOrdIds.attempt(step.clOrdId(), sends + 1);
-                if (sends > 0) {
-                    stepRunner.restage(step.id(), clOrdId);
-                }
-                BigDecimal sz = sizeOf(step, instrument, feed);
-                BigDecimal orderCap = run.orderCaps.get(asset.key());
-                if (orderCap != null && step.cash() && step.quoteAmount().compareTo(orderCap) > 0) {
-                    sz = PathFinder.roundToStep(sz.multiply(orderCap).divide(step.quoteAmount(), 18, RoundingMode.DOWN),
-                            instrument.lotSz(), RoundingMode.DOWN);
-                }
+                String clOrdId = ClOrdIds.attempt(baseClOrdId, sends + 1);
+                BigDecimal sz = sizeOf(step, instrument, target.subtract(done), feed);
                 if (sz.signum() <= 0 || sz.compareTo(instrument.minSz()) < 0
                         || (instrument.costMin() != null && sz.multiply(step.px()).compareTo(instrument.costMin()) < 0)) {
                     notSent = "BELOW_MIN";
@@ -621,11 +760,12 @@ public class OrderExecutor {
                 events.record(plan.id(), step.id(), clOrdId, OrderEventType.STEP_REQUOTED,
                         payload("legCostPct", quote.costPct(), "projectedPct", projected, "planCostPct", planCost, "mid", quote.mid(),
                                 "attempt", attempt));
-                if (feeTest.level(projected) == FeeTestLevel.RED) {
+                // Une sortie au switch n'est jamais retenue par son coût : la tolérance de l'escalier borne le prix.
+                if (!asset.switchExit() && feeTest.level(projected) == FeeTestLevel.RED) {
                     notSent = "COST_RED";
                     break;
                 }
-                if (projected.compareTo(planCost.add(ExecutionDefaults.COST_DRIFT_POINTS)) > 0) {
+                if (!asset.switchExit() && projected.compareTo(planCost.add(ExecutionDefaults.COST_DRIFT_POINTS)) > 0) {
                     notSent = "COST_DRIFT";
                     break;
                 }
@@ -637,15 +777,33 @@ public class OrderExecutor {
                 notSent = null;
                 // Plafond recalculé sur le carnet frais : le prix figé au plan peut être dépassé par le marché (IOC jamais exécuté).
                 BigDecimal px = PathFinder.capPrice(step.side() == StepSide.BUY ? LegSide.BUY : LegSide.SELL, quote.refPrice(),
-                        settings.getSlippageTolerancePct(), instrument.tickSz());
+                        asset.switchExit() ? ExecutionDefaults.EXIT_LADDER_PCT.get(attempt - 1) : settings.getSlippageTolerancePct(),
+                        instrument.tickSz());
+                if (sends > 0) {
+                    stepRunner.restage(step.id(), clOrdId);
+                }
                 result = stepRunner.send(new StepRunner.StepContext(plan.id(), binding.walletId(), step.id(), clOrdId, step.instId(),
                         step.side(), sz, px, instrument, trade, quote.mid(), binding.provider()));
                 sends++;
                 run.sent++;
-                if (result.status().executed() || result.status().inFlight()) {
+                FillAccounting.Outcome outcome = result.outcome();
+                if (outcome != null && outcome.filledSz() != null && outcome.filledSz().signum() > 0) {
+                    BigDecimal spent = spent(step.side(), outcome, instrument);
+                    if (feed != null) {
+                        held.merge(spendCurrency, spent.negate(), BigDecimal::add);
+                        feed = feed.subtract(spent);
+                    }
+                    if (feed == null || run.resume) {
+                        consumeTransit(plan, binding.walletId(), asset.symbol(), step.side(), spendCurrency, spent);
+                    }
+                    held.merge(outcome.receivedCurrency(), outcome.received(), BigDecimal::add);
+                    done = done.add(outcome.filledSz());
+                }
+                if (result.status() == StepStatus.FILLED || result.status().inFlight()
+                        || result.status() == StepStatus.PARTIAL && !asset.switchOrder()) {
                     break;
                 }
-                if (attempt < maxAttempts && (leg2 || result.status() == StepStatus.CANCELED)) {
+                if (attempt < maxAttempts && (leg2 || asset.switchOrder() || result.status() == StepStatus.CANCELED)) {
                     events.record(plan.id(), step.id(), clOrdId, OrderEventType.ALERT,
                             payload("reason", "STEP_RETRY", "attempt", attempt, "status", result.status()));
                     log.warn("Plan {} : étape {} non exécutée (essai {}/{}), re-devis puis nouvel essai", plan.id(), step.instId(),
@@ -659,40 +817,35 @@ public class OrderExecutor {
                 stop = true;
                 continue;
             }
-            if (result.status().executed()) {
-                FillAccounting.Outcome outcome = result.outcome();
-                if (feed != null) {
-                    held.merge(spendCurrency, spent(step.side(), outcome, instrument).negate(), BigDecimal::add);
-                } else {
-                    consumeTransit(plan, binding.walletId(), asset.symbol(), step.side(), spendCurrency,
-                            spent(step.side(), outcome, instrument));
-                }
-                held.merge(outcome.receivedCurrency(), outcome.received(), BigDecimal::add);
-                if (result.status() != StepStatus.FILLED) {
-                    stop = true;
-                }
-            } else {
+            // Switch : la jambe suivante vend / achète ce qui a été reçu, même si celle-ci reste incomplète.
+            if (result.status().inFlight() || (asset.switchOrder() ? done.signum() <= 0 : result.status() != StepStatus.FILLED)) {
                 stop = true;
             }
         }
     }
 
     /**
-     * Taille d'une étape : la taille planifiée, ramenée à ce que la jambe précédente a réellement reçu (net de frais) quand
-     * l'étape en dépend ({@code feed} non nul), arrondie au lot.
+     * Taille d'un envoi : le reste à faire de l'étape, ramené à ce que la jambe précédente a réellement reçu (net de frais) quand
+     * l'étape en dépend ({@code feed} non nul), arrondi au lot.
      */
-    private static BigDecimal sizeOf(StepView step, InstrumentInfo instrument, BigDecimal feed) {
-        if (feed == null) {
-            return step.sz();
+    private static BigDecimal sizeOf(StepView step, InstrumentInfo instrument, BigDecimal remaining, BigDecimal feed) {
+        BigDecimal size = remaining;
+        if (feed != null) {
+            BigDecimal affordable = feed;
+            if (step.side() == StepSide.BUY) {
+                BigDecimal fee = BigDecimal.ONE.add(step.feePct().divide(HUNDRED, 18, RoundingMode.HALF_UP));
+                affordable = feed.divide(step.px().multiply(fee), 18, RoundingMode.DOWN);
+            }
+            size = size.min(affordable);
         }
-        BigDecimal affordable;
-        if (step.side() == StepSide.BUY) {
-            BigDecimal fee = BigDecimal.ONE.add(step.feePct().divide(HUNDRED, 18, RoundingMode.HALF_UP));
-            affordable = feed.divide(step.px().multiply(fee), 18, RoundingMode.DOWN);
-        } else {
-            affordable = feed;
-        }
-        return step.sz().min(PathFinder.roundToStep(affordable, instrument.lotSz(), RoundingMode.DOWN));
+        return PathFinder.roundToStep(size, instrument.lotSz(), RoundingMode.DOWN);
+    }
+
+    private BigDecimal openTransit(Long walletId, String asset, StepSide side, String currency) {
+        return tx.execute(status -> transit.findByWalletIdAndTargetAssetAndResolvedAtIsNull(walletId, asset).stream()
+                .filter(s -> s.getCurrency().equalsIgnoreCase(currency)
+                        && (s.getFinishSide() == null ? StepSide.BUY : s.getFinishSide()) == side)
+                .map(TransitStock::getQuantity).reduce(BigDecimal.ZERO, BigDecimal::add));
     }
 
     /** Devise dépensée par une étape : la cotation en achat, la base en vente. */
@@ -846,6 +999,7 @@ public class OrderExecutor {
             if (cap != null) {
                 a.setCapUsd(cap);
             }
+            boolean rebuy = a.getOrigin() == PlanOrigin.SWITCH_REBUY;
             plan.getSteps().stream().filter(s -> s.getRank() == 1 && s.getSide() == StepSide.BUY
                             && s.getAssetSymbol().equals(a.getAssetSymbol())
                             && (s.getWalletId() == null || s.getWalletId().equals(a.getWalletId()))
@@ -857,7 +1011,8 @@ public class OrderExecutor {
                         }
                         BigDecimal gap = first.getQuoteAmount().subtract(spent);
                         a.setSpentUsd(spent);
-                        a.setCarryOutUsd(gap.compareTo(ExecutionDefaults.CARRY_DUST_USD) >= 0 ? gap : BigDecimal.ZERO);
+                        // le reste d'un rachat au switch n'entre jamais dans le carry DCA : il attend la validation admin
+                        a.setCarryOutUsd(!rebuy && gap.compareTo(ExecutionDefaults.CARRY_DUST_USD) >= 0 ? gap : BigDecimal.ZERO);
                         log.info("Carry après exécution {} : voulu {} dépensé {} => reporté {}", keyOf(a.getAssetSymbol(), a.getWalletId()),
                                 first.getQuoteAmount(), spent, a.getCarryOutUsd());
                     });
@@ -932,7 +1087,8 @@ public class OrderExecutor {
         PlanView view = tx.execute(status -> plans.findById(planId).map(plan -> new PlanView(plan.getId(), plan.getUser(), plan.getDay(),
                 plan.getExpiresAt(), plan.getStatus(),
                 plan.getAssets().stream().map(a -> new AssetView(a.getAssetSymbol(), a.getWalletId(), a.getCostPct(), a.isSimulated(), a.getOrigin() == PlanOrigin.RETURN,
-                        a.getOrigin() == PlanOrigin.SWITCH_REBUY, a.getCarryInUsd())).toList(),
+                        a.getOrigin() == PlanOrigin.SWITCH_REBUY,
+                        a.getOrigin() == PlanOrigin.SWITCH_EXIT, a.getCarryInUsd())).toList(),
                 plan.getSteps().stream().map(s -> new StepView(s.getId(), s.getRank(), s.getAssetSymbol(), s.getWalletId(), s.getInstId(), s.getSide(),
                         s.getSz(), s.getPx(), s.getQuoteAmount(), s.getClOrdId(), s.getFeePct(),
                         s.getFeePct().add(s.getSpreadPct()).add(s.getSlippagePct()), s.getStatus(), s.getSentSz(),

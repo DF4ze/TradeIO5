@@ -1,19 +1,24 @@
 ---
-statut: journal
+statut: archivé
 sujet: Révision des plafonds d'ordres — flux (DCA) contre stock (ventes, switchs), étalement, parité simulateur / live
 modifié_le: 2026-12-24
 empreinte: 4c99373323
+archivé_le: 2026-12-24
+raison: L1 à L3 faits, décision reprise
+remplacé_par: docs/decisions/chemin-achat-execution.md
 ---
 # Étude — Plafonds d'ordres (ouverte le 2026-12-24)
 
-Rien codé. Positions tranchées le 2026-12-24 : [décisions](../decisions/chemin-achat-execution.md).
+> ⚠ **ARCHIVÉ le 2026-12-24** — L1 à L3 faits, décision reprise. Remplacé par `docs/decisions/chemin-achat-execution.md`. Ne jamais lire comme référence de l'état courant.
+
+Rien codé. Positions tranchées le 2026-12-24 : [décisions](../../decisions/chemin-achat-execution.md).
 
 ## Problème
 - Simulations : achats / ventes très au-dessus des plafonds, surtout aux switchs Trend.
 - Accumulation en Bear puis vente en zone de vente / au switch : montants sans rapport avec la mise.
 
 ## Existant
-Référence : [`14-execution-reelle.md`](../architecture/14-execution-reelle.md) (verrou 7), [`08e`](../architecture/08e-rainbow-switch.md), [`13a`](../architecture/13a-rejeu-politique-ath-couts.md) (plafond ATH, rejeu seul).
+Référence : [`14-execution-reelle.md`](../../architecture/14-execution-reelle.md) (verrou 7), [`08e`](../../architecture/08e-rainbow-switch.md), [`13a`](../../architecture/13a-rejeu-politique-ath-couts.md) (plafond ATH, rejeu seul).
 
 | Plafond | Base | Effet | Achat | Vente |
 |---|---|---|---|---|
@@ -30,7 +35,7 @@ Valeurs de prod : non relevées.
 - Plafonds dimensionnés sur un **flux** (`baseAmount`) ; ventes et switchs agissent sur un **stock** (% du bag / du cash) qui grossit avec l'accumulation.
 - Achat écrêté : reporté (carry). Vente ou switch écrêté : reliquat non renvoyé.
 - Achats et ventes partagent les compteurs journaliers : une grosse vente peut bloquer un achat du même jour, et inversement.
-- Simulateur : plafonds d'exécution ignorés ([décision](../decisions/espace-expert.md)) => résultats simulés non atteignables en live.
+- Simulateur : plafonds d'exécution ignorés ([décision](../../decisions/espace-expert.md)) => résultats simulés non atteignables en live.
 
 ## Piste en discussion : plafond calculé
 - Achat DCA : max = `baseAmount × zone max × facteur ATH max` (du preset joué) `× modulationProductMax` (puissance, biais, bande, macro inclus) `+ carry`. Dépassement = bug => blocage + alarme, pas d'écrêtage.
@@ -44,9 +49,9 @@ Valeurs de prod : non relevées.
 Max potentiel par lien = le plus grand de : max DCA calculé ; % de rachat × valeur totale du wallet (pire cas : tout en cash).
 
 ## Lots
-- L1 : plafonds à l'achat seul, retrait des multiplicateurs et des plafonds jour, plafond fixe admin, max calculé. **Fait** ([14](../architecture/14-execution-reelle.md), verrou 7).
-- L2 : contrôle Docteur, rapport admin, validation de la valeur proposée. **Fait** ([12](../architecture/12-doctor.md)).
-- L3 : exécution du switch (renvoi du reliquat, dont celui d'un rachat écrêté après validation admin ; escalier en sortie).
+- L1 : plafonds à l'achat seul, retrait des multiplicateurs et des plafonds jour, plafond fixe admin, max calculé. **Fait** ([14](../../architecture/14-execution-reelle.md), verrou 7).
+- L2 : contrôle Docteur, rapport admin, validation de la valeur proposée. **Fait** ([12](../../architecture/12-doctor.md)).
+- L3 : exécution du switch (renvoi du reliquat, dont celui d'un rachat écrêté après validation admin ; escalier en sortie). **Fait** ([14](../../architecture/14-execution-reelle.md), « Ordres de switch »).
 
 ## Mesure : trailing stop H1 contre D1 (2026-12-24)
 Script : `tools/bench-h1/trailing_h1_vs_d1.py`. Binance USDT H1, 2018 => 2026 (PAXG 2020), un trailing armé à chaque jour, 90 j max, prix obtenu H1 contre clôture D1. Gain du H1, en % (BTC / ETH) :

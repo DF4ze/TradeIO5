@@ -330,13 +330,16 @@ public class OrderPlanService {
                 binding.isSimulation(), minBuyOf(binding), hold, binding.getId(), originOf(block));
     }
 
-    /** {@code RETURN} (ordre de retour appliqué) ou {@code SWITCH_REBUY} (rachat au switch), d'après le journal de modulation ; nul sinon. */
+    /** {@code RETURN} (retour appliqué), {@code SWITCH_REBUY} (rachat au switch) ou {@code SWITCH_EXIT} (sortie totale au switch), d'après le journal de modulation ; nul sinon. */
     private static PlanOrigin originOf(RainbowLiveLiveBlock block) {
         boolean order = block.getActionType() == RainbowLiveAction.BUY || block.getActionType() == RainbowLiveAction.SELL;
         if (order && SizingCore.returnAppliedIn(block.getModulation())) {
             return PlanOrigin.RETURN;
         }
-        return block.getActionType() == RainbowLiveAction.BUY && SizingCore.rebuyIn(block.getModulation()) ? PlanOrigin.SWITCH_REBUY : null;
+        if (block.getActionType() == RainbowLiveAction.BUY && SizingCore.rebuyIn(block.getModulation())) {
+            return PlanOrigin.SWITCH_REBUY;
+        }
+        return block.getActionType() == RainbowLiveAction.SELL && SizingCore.fullExitIn(block.getModulation()) ? PlanOrigin.SWITCH_EXIT : null;
     }
 
     private static BigDecimal minBuyOf(RainbowLiveBinding binding) {

@@ -29,6 +29,11 @@ public final class SizingCore {
         return journalJson != null && journalJson.contains("\"switch\":\"REBUY\"");
     }
 
+    /** Le journal JSON d'un bloc live porte une vente totale au switch Bull -> Bear. */
+    public static boolean fullExitIn(String journalJson) {
+        return journalJson != null && journalJson.contains("\"switch\":\"FULL_EXIT\"");
+    }
+
     /** Le journal JSON d'un bloc live porte un ordre de retour appliqué ({@code "return":{...,"applied":true}}). */
     public static boolean returnAppliedIn(String journalJson) {
         return journalJson != null && journalJson.contains("\"" + RETURN_KEY + "\"") && journalJson.contains("\"" + APPLIED_KEY + "\":true");
