@@ -352,6 +352,35 @@ class OrderExecutorTest {
         assertTrue(ex.pendingRemainders(1L).isEmpty());
     }
 
+    private void clippedRebuy() {
+        addAsset("BTC", btcUsdc, "35", 100L);
+        RainbowLiveOrderPlanAsset line = plan.getAssets().getLast();
+        line.setOrigin(fr.ses10doigts.tradeIO5.model.entity.execution.PlanOrigin.SWITCH_REBUY);
+        line.setAction(fr.ses10doigts.tradeIO5.model.entity.dca.bench.RainbowLiveAction.BUY);
+    }
+
+    @Test
+    @DisplayName("Reliquat validé par l'admin : le plafond personnel par jour le bloque quand même")
+    void remainderRespectsUserDayCap() {
+        clippedRebuy();
+        control.setAbsoluteMaxOrderUsd(new BigDecimal("30"));
+        userCaps(null, "32");
+        executor("LIVE").execute(1L);
+        when(steps.findSentSince(any(), any(), any())).thenReturn(List.of(stepsById.get(100L)));
+        ExecutionResult r = executor("LIVE").resume(1L, java.util.Set.of(fr.ses10doigts.tradeIO5.model.entity.execution.PlanOrigin.SWITCH_REBUY));
+        assertEquals(ExecutionBlockReason.CAP_DAY, r.blocked().get("BTC@10"));
+        assertEquals(1, exchange.submitCount());
+    }
+
+    @Test
+    @DisplayName("Rachat limité par le plafond personnel par ordre : aucun reliquat à valider")
+    void userCappedRebuyHasNoRemainder() {
+        clippedRebuy();
+        userCaps("30", null);
+        executor("LIVE").execute(1L);
+        assertTrue(executor("LIVE").pendingRemainders(1L).isEmpty());
+    }
+
     @Test
     @DisplayName("Vente : aucun plafond (ni admin, ni personnel, ni jour)")
     void sellIsNeverCapped() {

@@ -389,7 +389,7 @@ public class OrderExecutor {
             BigDecimal worst = BigDecimal.ZERO;
             StepView previous = null;
             for (StepView step : chain) {
-                BigDecimal left = step.sz().subtract(nz(step.filledSz()));
+                BigDecimal left = wantedSz(plan, asset, step).subtract(nz(step.filledSz()));
                 if (previous != null && spends(step).equalsIgnoreCase(previous.receivedCcy())) {
                     BigDecimal unspent = nz(previous.receivedAmount()).subtract(nz(step.filledSz())
                             .multiply(step.side() == StepSide.BUY ? nz(step.avgPx()) : BigDecimal.ONE));
@@ -407,6 +407,17 @@ public class OrderExecutor {
             }
         }
         return result;
+    }
+
+    /** Quantité encore visée par une étape : un rachat limité par le plafond personnel par ordre ne vise pas au-delà. */
+    private BigDecimal wantedSz(PlanView plan, AssetView asset, StepView step) {
+        UserPreferencesService.UserCaps userCaps = preferences == null ? null : preferences.caps(plan.user());
+        BigDecimal userOrder = userCaps == null ? null : userCaps.maxOrderUsd();
+        if (!asset.switchRebuy() || userOrder == null || !step.cash() || step.side() != StepSide.BUY
+                || step.quoteAmount().compareTo(userOrder) <= 0) {
+            return step.sz();
+        }
+        return step.sz().multiply(userOrder).divide(step.quoteAmount(), 18, RoundingMode.DOWN);
     }
 
     private boolean superseded(PlanView plan, AssetView asset) {
@@ -618,7 +629,7 @@ public class OrderExecutor {
         return dayTotal.compareTo(userCaps.maxDayUsd()) > 0 ? Optional.of(ExecutionBlockReason.CAP_DAY) : Optional.empty();
     }
 
-    /** Reliquat d'un rachat validé par l'admin : seul le plafond personnel par ordre de l'utilisateur limite encore. */
+    /** Reliquat d'un rachat validé par l'admin : les plafonds admin sont levés, les plafonds personnels de l'utilisateur restent. */
     private Optional<ExecutionBlockReason> resumeCap(PlanView plan, AssetView asset, List<StepView> assetSteps, Run run) {
         UserPreferencesService.UserCaps userCaps = preferences == null ? null : preferences.caps(plan.user());
         BigDecimal userOrder = userCaps == null ? null : userCaps.maxOrderUsd();
@@ -626,7 +637,20 @@ public class OrderExecutor {
             assetSteps.stream().filter(s -> s.cash() && s.side() == StepSide.BUY && s.quoteAmount().compareTo(userOrder) > 0)
                     .forEach(s -> clampOrder(plan, asset, run, s, userOrder, ExecutionBlockReason.CAP_ORDER));
         }
-        return Optional.empty();
+        if (!asset.switchRebuy() || userCaps == null || userCaps.maxDayUsd() == null) {
+            return Optional.empty();
+        }
+        BigDecimal remaining = assetSteps.stream().filter(s -> s.cash() && s.side() == StepSide.BUY && s.sz().signum() > 0)
+                .map(s -> s.quoteAmount().multiply(wantedSz(plan, asset, s).subtract(nz(s.filledSz())).max(BigDecimal.ZERO))
+                        .divide(s.sz(), 8, RoundingMode.HALF_UP))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        Instant dayStart = clock.now().truncatedTo(ChronoUnit.DAYS);
+        // Dépensé réel du jour (et non le montant voulu) : le reliquat visé ne doit pas être compté deux fois.
+        BigDecimal daySpent = tx.execute(status -> steps.findSentSince(plan.user(), dayStart, SENT).stream()
+                .filter(s -> s.getSide() == StepSide.BUY && s.getInstId().endsWith("-" + CASH_STABLE))
+                .map(s -> s.getFilledSz() != null && s.getAvgFillPx() != null ? s.getFilledSz().multiply(s.getAvgFillPx()) : s.getQuoteAmount())
+                .reduce(BigDecimal.ZERO, BigDecimal::add));
+        return nz(daySpent).add(remaining).compareTo(userCaps.maxDayUsd()) > 0 ? Optional.of(ExecutionBlockReason.CAP_DAY) : Optional.empty();
     }
 
     private double modulationProductMax() {
