@@ -7,8 +7,8 @@ groupe: Démarrer
 ordre: 2
 résumé: Ce qu'il faut préparer pour s'inscrire chez un exchange, et lequel choisir.
 public: true
-modifié_le: 2026-12-18
-empreinte: 4f637d7cf1
+modifié_le: 2026-12-25
+empreinte: 92c9edd317
 ---
 # Ouvrir un compte chez un exchange
 
@@ -52,7 +52,7 @@ Chacun a son caractère. Aucun n'est « le meilleur » pour tout le monde. Les f
 
 La plateforme de trading crypto de **Revolut**. Si vous utilisez déjà l'application Revolut, l'inscription est très simple. Les frais sont **faibles et fixes**, quel que soit votre volume. Une bonne porte d'entrée si vous débutez et que vous aimez rester dans un environnement connu.
 
-- Pour s'inscrire : [Ouvrir un compte Revolut X](https://www.revolut.com/revolut-x/) (*lien officiel, sans affiliation*)
+- Pour s'inscrire : [Ouvrir un compte Revolut](https://revolut.com/referral/?referral-code=clementaurelien!DEC1-26-VR-FR&geo-redirect) (*lien d'affiliation*), puis accédez à [Revolut X](https://www.revolut.com/revolut-x/) avec ce compte. Déjà client Revolut : allez directement sur Revolut X.
 
 ### Kraken : la valeur sûre
 
