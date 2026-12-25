@@ -2,7 +2,7 @@
 statut: index
 sujet: Table de routage de la documentation
 modifié_le: 2026-12-25
-empreinte: b60d5cb94f
+empreinte: 6c507c2519
 ---
 # TradeIO-5 — Documentation
 
@@ -104,6 +104,7 @@ Table de routage : ne lire que la ligne utile. Hiérarchie de confiance : `decis
 | [`operations/acces-amis-ssh.md`](operations/acces-amis-ssh.md) | prérequis VPS (sudoers, scripts client) et test réel de l'accès des amis |
 | [`operations/dev-sync.md`](operations/dev-sync.md) | recopier la prod vers la base de dev (scripts `tools/dev-sync/`), anti-dérive |
 | [`operations/scheduled-jobs.md`](operations/scheduled-jobs.md) | jobs planifiés |
+| [`operations/spread-probe.md`](operations/spread-probe.md) | comparer spread/slippage OKX, Revolut X, Bitvavo dans la durée (collecte VPS) |
 
 ## Reste à faire (known-gaps)
 [`rainbow-dca-chantiers-ouverts`](known-gaps/rainbow-dca-chantiers-ouverts.md) (objectif en cours : DCA intelligent) · [`rainbow-dca-idees`](known-gaps/rainbow-dca-idees.md) · [`front-gaps`](known-gaps/front-gaps.md) · [`mcp-reliquats`](known-gaps/mcp-reliquats.md) (tests MCP à jouer) · [`securite-plan-durcissement`](known-gaps/securite-plan-durcissement.md) (actions sécurité ordonnées, préalable à l'ouverture Internet) · [`doctor-diagnostic`](known-gaps/doctor-diagnostic.md) · [`notifications`](known-gaps/notifications.md) · [`nettoyages`](known-gaps/nettoyages.md) · [`code-level-inconsistencies`](known-gaps/code-level-inconsistencies.md) · [`etudes-a-mener`](known-gaps/etudes-a-mener.md) (frais exchanges, légal / tarification, mentions des API, veille YouTube, tour du MCP, logs)
