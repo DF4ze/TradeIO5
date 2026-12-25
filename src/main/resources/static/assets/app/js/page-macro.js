@@ -162,8 +162,8 @@
 
   /** Noms des courbes dans l'échelle de droite, à droite de la valeur : hors du tracé, ils ne masquent pas la fin des courbes. */
   function axisNames(chart, box, series) {
-    const OFFSET = 44, GAP = 18; // px : largeur de la valeur ; écart mini entre deux noms (la lib écarte aussi les valeurs)
-    const tags = series.map((s) => h('span', { class: 'axis-name' }, s.title));
+    const OFFSET = 40, GAP = 18; // px : largeur de la valeur ; écart mini entre deux noms (la lib écarte aussi les valeurs)
+    const tags = series.map((s) => h('span', { class: 'axis-name', style: 'background:' + s.line.options().color }, s.title));
     tags.forEach((tag) => box.appendChild(tag));
     const place = () => g.requestAnimationFrame(() => {
       if (!box.isConnected) return;
