@@ -1,5 +1,9 @@
 package fr.ses10doigts.tradeIO5.service.doctor.check;
 
+import java.util.Optional;
+import java.time.Instant;
+import fr.ses10doigts.tradeIO5.repository.dca.bench.RainbowLiveBindingRepository;
+import fr.ses10doigts.tradeIO5.model.entity.dca.bench.RainbowLiveBinding;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.AlarmCategory;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.DoctorFamily;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.DoctorImpact;
@@ -29,17 +33,14 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * Surveillance du carry par utilisateur et par lien (STRATEGY, {@code decisions/carry-reliquat-reset-surveillance}). Un carry est normal ;
- * c'est sa dérive qui inquiète (plafond trop bas, minimum jamais atteint). Trois signaux, seuils relatifs au {@code baseAmount} du lien (3 $
- * de carry sur 3 $ visés est normal, 300 $ ne l'est pas) :
+ * Surveillance du carry par utilisateur et par lien (STRATEGY, {@code decisions/carry-reliquat-reset-surveillance}). Un carry qui attend est
+ * normal (sous le minimum d'achat, hors zone d'achat, ou trailing-stop d'achat armé) : sa durée n'est pas un signal. Trois anomalies, {@code min} = achat minimum du lien :
  * <ol>
- *   <li>carry actuel &gt; N × {@code baseAmount} ({@code tradeio.doctor.carry-max-multiple}) ;</li>
- *   <li>carry en hausse sur N valeurs successives (30 puis 40 puis 50 ; {@code tradeio.doctor.carry-growth-steps}) ;</li>
- *   <li>carry non nul depuis plus de N jours consécutifs ({@code tradeio.doctor.carry-max-age-days}).</li>
+ *   <li>carry perdu : une ligne ne reprend pas le carry sortant de la précédente (hors reset et changement de {@code baseAmount}) ;</li>
+ *   <li>carry actuel &gt; {@code min} + N × {@code baseAmount} ({@code tradeio.doctor.carry-max-multiple}) : il aurait dû être acheté ;</li>
+ *   <li>carry au-dessus de {@code min} et en hausse sur N valeurs successives ({@code tradeio.doctor.carry-growth-steps}).</li>
  * </ol>
- * Lignes simulées ignorées. WARN soumis au seuil de persistance STRATEGY ({@link CheckResult#gated}). Le reset du carry (lien ou global)
- * remet la série à zéro (plans créés avant le reset non lus : leur carry sortant n'est plus repris, mais l'historique reste ; la dérive
- * disparaît au plan suivant).
+ * Liens actifs et lignes réelles seulement. WARN soumis au seuil de persistance STRATEGY ({@link CheckResult#gated}).
  */
 @Component
 @RequiredArgsConstructor
@@ -47,6 +48,11 @@ public class CarryCheck implements DoctorCheck {
 
     private final RainbowLiveOrderPlanRepository plans;
     private final DomainClock clock;
+    private final RainbowLiveBindingRepository bindings;
+
+    /** Fenêtre de plans relus : une perte de carry reste signalée tant qu'elle y figure. */
+    static final int LOOKBACK_DAYS = 14;
+    private static final BigDecimal TOLERANCE = new BigDecimal("0.01");
 
     @Value(DoctorDefaults.CARRY_MAX_MULTIPLE)
     @Setter
@@ -54,10 +60,6 @@ public class CarryCheck implements DoctorCheck {
     @Value(DoctorDefaults.CARRY_GROWTH_STEPS)
     @Setter
     private int growthSteps = 3;
-    @Value(DoctorDefaults.CARRY_MAX_AGE_DAYS)
-    @Setter
-    private int maxAgeDays = DoctorDefaults.CARRY_MAX_AGE_DAYS_DEFAULT;
-
     @Override
     public String id() {
         return "CARRY";
@@ -65,7 +67,7 @@ public class CarryCheck implements DoctorCheck {
 
     @Override
     public String label() {
-        return "Carry : montant anormal, en hausse ou reporté trop longtemps";
+        return "Carry : perdu, anormalement élevé ou en hausse";
     }
 
     @Override
@@ -84,28 +86,30 @@ public class CarryCheck implements DoctorCheck {
     }
 
     /** Ligne de plan d'un lien pour un jour (la plus récente du jour). */
-    record Point(LocalDate day, BigDecimal carry, BigDecimal base) {
+    record Point(LocalDate day, BigDecimal carryIn, BigDecimal carry, BigDecimal base, Instant createdAt, boolean simulated) {
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<CheckResult> run() {
         LocalDate today = RainbowLiveExecutionService.dayFor(clock.now());
-        int lookback = Math.max(maxAgeDays, growthSteps * 3) + 2;
-        List<RainbowLiveOrderPlan> window = plans.findAdminPlans(PlanStatus.SUPERSEDED, today.minusDays(lookback), today, null);
+        List<RainbowLiveOrderPlan> window = plans.findAdminPlans(PlanStatus.SUPERSEDED, today.minusDays(LOOKBACK_DAYS), today, null);
+        Map<String, RainbowLiveBinding> links = new LinkedHashMap<>();
+        bindings.findAllByOrderByUserIdAscPriorityAscAssetSymbolAsc().stream().filter(b -> b.getArchivedAt() == null)
+                .forEach(b -> links.put(b.getUser().getId() + "|" + b.getWallet().getId() + "|" + b.getAssetSymbol(), b));
         // clé lien = user|wallet|actif ; par jour on garde la ligne du plan le plus récent (la liste est triée jour desc, création desc)
         Map<String, Map<LocalDate, Point>> byLink = new LinkedHashMap<>();
         Map<String, String> labels = new LinkedHashMap<>();
         Map<String, Long> owners = new LinkedHashMap<>();
         for (RainbowLiveOrderPlan plan : window) {
             for (RainbowLiveOrderPlanAsset a : plan.getAssets()) {
-                if (a.isSimulated()) {
+                String key = plan.getUser().getId() + "|" + a.getWalletId() + "|" + a.getAssetSymbol();
+                if (!links.containsKey(key)) {
                     continue;
                 }
-                String key = plan.getUser().getId() + "|" + a.getWalletId() + "|" + a.getAssetSymbol();
-                BigDecimal carry = a.getCarryOutUsd() == null ? BigDecimal.ZERO : a.getCarryOutUsd();
-                byLink.computeIfAbsent(key, k -> new TreeMap<>()).putIfAbsent(plan.getDay(), new Point(plan.getDay(), carry, a.getBaseAmount()));
-                labels.putIfAbsent(key, a.getAssetSymbol() + (a.getWalletId() == null ? "" : "@" + a.getWalletId()) + " " + plan.getUser().getUsername());
+                byLink.computeIfAbsent(key, k -> new TreeMap<>()).putIfAbsent(plan.getDay(), new Point(plan.getDay(),
+                        orZero(a.getCarryInUsd()), orZero(a.getCarryOutUsd()), a.getBaseAmount(), plan.getCreatedAt(), a.isSimulated()));
+                labels.putIfAbsent(key, a.getAssetSymbol() + "@" + a.getWalletId() + " " + plan.getUser().getUsername());
                 owners.putIfAbsent(key, plan.getUser().getId());
             }
         }
@@ -113,7 +117,9 @@ public class CarryCheck implements DoctorCheck {
         byLink.forEach((key, days) -> {
             List<Point> series = new ArrayList<>(days.values());
             series.sort(Comparator.comparing(Point::day));
-            List<String> problems = evaluate(series);
+            RainbowLiveBinding link = links.get(key);
+            BigDecimal minBuy = link.getMinBuyUsd() == null ? BigDecimal.ZERO : BigDecimal.valueOf(link.getMinBuyUsd());
+            List<String> problems = evaluate(series, minBuy, link.getCarryResetAt());
             if (!problems.isEmpty()) {
                 results.add(CheckResult.warn("carry " + labels.get(key), labels.get(key) + " : " + String.join(" ; ", problems))
                         .gated(null).forUser(owners.get(key)));
@@ -122,25 +128,27 @@ public class CarryCheck implements DoctorCheck {
         return results;
     }
 
-    /** Signaux de dérive d'un lien (série triée par jour, la dernière valeur est le carry actuel). Vide = rien à signaler. */
-    List<String> evaluate(List<Point> series) {
+    /** Anomalies d'un lien (série triée par jour, la dernière valeur est le carry actuel). Vide = rien à signaler. */
+    List<String> evaluate(List<Point> series, BigDecimal minBuy, Instant resetAt) {
         List<String> out = new ArrayList<>();
-        if (series.isEmpty()) {
+        if (series.isEmpty() || series.getLast().simulated()) {
             return out;
         }
+        lost(series, resetAt).ifPresent(out::add);
         Point last = series.getLast();
-        if (last.carry().signum() <= 0) {
+        if (last.carry().signum() <= 0 || (resetAt != null && !last.createdAt().isAfter(resetAt))) {
             return out;
         }
         if (last.base() != null && last.base().signum() > 0
-                && last.carry().compareTo(last.base().multiply(BigDecimal.valueOf(maxMultiple))) > 0) {
-            out.add("carry " + usd(last.carry()) + " > " + maxMultiple + " × le montant de base (" + usd(last.base()) + ")");
+                && last.carry().compareTo(minBuy.add(last.base().multiply(BigDecimal.valueOf(maxMultiple)))) > 0) {
+            out.add("carry " + usd(last.carry()) + " > minimum d'achat " + usd(minBuy) + " + " + maxMultiple
+                    + " × le montant de base (" + usd(last.base()) + ")");
         }
         List<BigDecimal> distinct = new ArrayList<>();
         for (Point p : series) {
-            if (p.carry().signum() > 0 && (distinct.isEmpty() || distinct.getLast().compareTo(p.carry()) != 0)) {
+            if (p.carry().compareTo(minBuy) > 0 && (distinct.isEmpty() || distinct.getLast().compareTo(p.carry()) != 0)) {
                 distinct.add(p.carry());
-            } else if (p.carry().signum() <= 0) {
+            } else if (p.carry().compareTo(minBuy) <= 0) {
                 distinct.clear();
             }
         }
@@ -154,14 +162,27 @@ public class CarryCheck implements DoctorCheck {
                         .stream().map(CarryCheck::usd).toList()) + ")");
             }
         }
-        int age = 0;
-        for (int i = series.size() - 1; i >= 0 && series.get(i).carry().signum() > 0; i--) {
-            age++;
-        }
-        if (age > maxAgeDays) {
-            out.add("reporté depuis " + age + " jours");
-        }
         return out;
+    }
+
+    /** Dernière paire de jours réels où le carry sortant n'est pas repris. */
+    private static Optional<String> lost(List<Point> series, Instant resetAt) {
+        for (int i = series.size() - 1; i > 0; i--) {
+            Point previous = series.get(i - 1);
+            Point current = series.get(i);
+            boolean reset = resetAt != null && !previous.createdAt().isAfter(resetAt);
+            boolean baseChanged = previous.base() != null && current.base() != null && previous.base().compareTo(current.base()) != 0;
+            if (!previous.simulated() && !current.simulated() && !reset && !baseChanged
+                    && previous.carry().subtract(current.carryIn()).compareTo(TOLERANCE) > 0) {
+                return Optional.of("carry non reporté le " + current.day() + " : " + usd(previous.carry()) + " attendus, "
+                        + usd(current.carryIn()) + " repris");
+            }
+        }
+        return Optional.empty();
+    }
+
+    private static BigDecimal orZero(BigDecimal v) {
+        return v == null ? BigDecimal.ZERO : v;
     }
 
     private static String usd(BigDecimal v) {

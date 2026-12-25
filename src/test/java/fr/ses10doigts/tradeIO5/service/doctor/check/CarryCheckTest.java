@@ -5,6 +5,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -14,58 +15,64 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CarryCheckTest {
 
-    private final CarryCheck check = new CarryCheck(null, null);
+    private static final Instant CREATED = Instant.parse("2026-12-01T00:00:00Z");
 
+    private final CarryCheck check = new CarryCheck(null, null, null);
+
+    /** Série continue : chaque jour reprend le carry sortant de la veille. */
     private static List<Point> series(String base, String... carries) {
         List<Point> out = new ArrayList<>();
         LocalDate day = LocalDate.of(2026, 12, 1);
+        BigDecimal in = BigDecimal.ZERO;
         for (String c : carries) {
-            out.add(new Point(day, new BigDecimal(c), new BigDecimal(base)));
+            out.add(new Point(day, in, new BigDecimal(c), new BigDecimal(base), CREATED, false));
+            in = new BigDecimal(c);
             day = day.plusDays(1);
         }
         return out;
     }
 
-    @Test
-    @DisplayName("Carry normal (8 $ sur une base de 8 $, un jour) : rien à signaler")
-    void normalCarry() {
-        assertTrue(check.evaluate(series("8", "0", "8")).isEmpty());
+    private List<String> evaluate(List<Point> series, String minBuy) {
+        return check.evaluate(series, new BigDecimal(minBuy), null);
     }
 
     @Test
-    @DisplayName("Carry nul : rien à signaler, même après une série en hausse")
-    void zeroCarry() {
-        assertTrue(check.evaluate(series("8", "10", "20", "30", "0")).isEmpty());
+    @DisplayName("Carry sous le minimum qui attend longtemps la zone d'achat : rien à signaler")
+    void waitingIsNormal() {
+        assertTrue(evaluate(series("1", "9.14", "9.14", "9.14", "9.14", "9.14", "9.14", "9.14", "9.14", "9.14"), "10").isEmpty());
     }
 
     @Test
-    @DisplayName("3 $ visés avec 8 $ de carry : > 3 × la base")
-    void tooBigVersusBase() {
-        List<String> out = check.evaluate(series("3", "0", "10"));
+    @DisplayName("Accumulation en hausse sous le minimum : normal")
+    void growthBelowMinimum() {
+        assertTrue(evaluate(series("1", "1", "2", "3", "4", "5"), "10").isEmpty());
+    }
+
+    @Test
+    @DisplayName("Carry au-delà du minimum + 3 × la base : signalé")
+    void tooBig() {
+        List<String> out = evaluate(series("1", "0", "13.50"), "10");
         assertEquals(1, out.size(), out.toString());
         assertTrue(out.getFirst().contains("3 ×"));
     }
 
     @Test
-    @DisplayName("300 $ visés avec 8 $ de carry : normal (la même somme est inquiétante sur une petite base, pas sur une grande)")
-    void sameCarryBigBase() {
-        assertTrue(check.evaluate(series("300", "0", "8")).isEmpty());
-    }
-
-    @Test
-    @DisplayName("Carry 30 -> 40 -> 50 : hausse signalée ; 30 -> 40 -> 30 : non")
+    @DisplayName("Au-dessus du minimum, 30 -> 40 -> 50 : hausse signalée ; 30 -> 40 -> 30 : non")
     void growth() {
-        List<String> up = check.evaluate(series("100", "30", "30", "40", "40", "50"));
+        List<String> up = evaluate(series("100", "30", "40", "50"), "10");
         assertEquals(1, up.size(), up.toString());
         assertTrue(up.getFirst().contains("en hausse"));
-        assertTrue(check.evaluate(series("100", "30", "40", "30")).isEmpty());
+        assertTrue(evaluate(series("100", "30", "40", "30"), "10").isEmpty());
     }
 
     @Test
-    @DisplayName("Carry non nul depuis plus de 7 jours : signalé")
-    void age() {
-        List<String> out = check.evaluate(series("100", "5", "5", "5", "5", "5", "5", "5", "5"));
+    @DisplayName("Carry non repris à la ligne suivante : signalé, sauf reset")
+    void lost() {
+        List<Point> series = new ArrayList<>(series("1", "9"));
+        series.add(new Point(LocalDate.of(2026, 12, 20), BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ONE, CREATED.plusSeconds(60), false));
+        List<String> out = evaluate(series, "10");
         assertEquals(1, out.size(), out.toString());
-        assertTrue(out.getFirst().contains("8 jours"));
+        assertTrue(out.getFirst().contains("non reporté"));
+        assertTrue(check.evaluate(series, BigDecimal.TEN, CREATED.plusSeconds(30)).isEmpty());
     }
 }

@@ -2,8 +2,8 @@
 statut: decision
 sujet: carry-reliquat-reset-surveillance
 cree_le: 2026-12-18
-modifié_le: 2026-12-18
-empreinte: 9852a3f466
+modifié_le: 2026-12-25
+empreinte: d50030c111
 ---
 # carry-reliquat-reset-surveillance
 
@@ -23,11 +23,12 @@ Le 15/12 (ETH, One Trading) : carry 8 $ + achat du jour 8 $ = mise 16 $, plafond
 - Le reset ne supprime pas l'historique des plans : il pose un repère, le `carry_in` ignore les lignes antérieures.
 
 ## 3. Surveillance Docteur (alarme STRATEGY, par utilisateur et par lien)
-Trois signaux, seuils relatifs au `baseAmount` du lien (3 $ de carry sur 3 $ visés est normal, 300 $ ne l'est pas) :
-1. carry > N × `baseAmount` ;
-2. carry qui **croît** sur k jours consécutifs (ex. 30 → 40 → 50 $) ;
-3. carry non nul depuis plus de n jours sans achat passé.
-N, k, n = propriétés configurables ; sévérité et notification selon [`docteur-admin-ux.md`](docteur-admin-ux.md) (INFO puis WARN après persistance).
+Un carry qui attend est **normal** (sous le minimum d'achat, hors zone d'achat, ou trailing-stop d'achat armé) : aucune alarme sur sa durée. Alarme seulement si :
+1. carry **non reporté** à la ligne suivante (hors reset / changement de `baseAmount`) ;
+2. carry > achat minimum du lien + N × `baseAmount` (il aurait dû être acheté) ;
+3. carry au-dessus du minimum qui **croît** sur k valeurs successives.
+
+N, k = propriétés configurables ; sévérité et notification selon [`docteur-admin-ux.md`](docteur-admin-ux.md) (INFO puis WARN après persistance).
 
 ## 4. Journal : messages explicites
 - **Carry repris** : « Carry 8,00 $ + achat du jour 8,00 $ = 16,00 $ ».
