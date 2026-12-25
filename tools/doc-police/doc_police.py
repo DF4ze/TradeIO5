@@ -56,6 +56,12 @@ def body_hash(body):
 def git(*a):
     return subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True).stdout.strip()
 
+def dirty_files():
+    """Fichiers modifiés ou non suivis (lecture seule, sans verrou git)."""
+    r = subprocess.run(["git", "--no-optional-locks", "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all"],
+                       cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True)
+    return {e[3:] for e in r.stdout.split("\0") if e}
+
 def resolve(src, target):
     if re.match(r'^[a-z]+:', target) or target.startswith("#"):
         return None
@@ -73,19 +79,21 @@ def refs(path, s):
 
 # ---------- index : en-têtes gérés par script ----------
 def cmd_index(a):
-    changed = 0; idx = {}
+    changed = 0; idx = {}; dirty = dirty_files()
     for p in [x for x in walk(CFG["docs_dir"], {".md"}) if x not in CFG["no_header"]]:
         s = rd(p); fm, body, _ = split_fm(s)
         h = body_hash(body)
-        if fm is None:
-            fm = {"statut": next((v for k, v in CFG["dir_statut"].items() if p.startswith(k)), "courant")}
-            mod = git("log", "-1", "--format=%cs", "--", p) or TODAY
-        else:
-            mod = fm.get("modifié_le") or TODAY
+        statut = fm.get("statut") if fm else next((v for k, v in CFG["dir_statut"].items() if p.startswith(k)), "courant")
+        if not (a.all or p in dirty):  # par défaut : seuls les docs en cours de modification sont réécrits
+            idx[p] = {"size": len(s.encode()), "empreinte": h, "statut": statut}
+            continue
+        fm = fm or {"statut": statut}
         if fm.get("empreinte") != h:  # corps modifié => nouvelle date
-            if fm.get("empreinte") is not None or "modifié_le" not in fm:
-                mod = fm.get("modifié_le") if fm.get("empreinte") is None and "modifié_le" in fm else (git("log", "-1", "--format=%cs", "--", p) or TODAY) if fm.get("empreinte") is None else TODAY
-        fm["modifié_le"] = mod; fm["empreinte"] = h
+            if p in dirty:
+                fm["modifié_le"] = TODAY
+            else:  # déjà commité : date du dernier commit, sans reculer
+                fm["modifié_le"] = max(fm.get("modifié_le", ""), git("log", "-1", "--format=%cs", "--", p)) or TODAY
+        fm.setdefault("modifié_le", TODAY); fm["empreinte"] = h
         order = ["statut", "sujet", "vérifié_le", "remplacé_par", "archivé_le", "raison"]
         keys = [k for k in order if k in fm] + [k for k in fm if k not in order and k not in ("modifié_le", "empreinte")] + ["modifié_le", "empreinte"]
         new = "---\n" + "\n".join(f"{k}: {fm[k]}" for k in keys) + "\n---\n" + body.lstrip("\n")
@@ -215,7 +223,7 @@ def cmd_archive(a):
 def main():
     load_cfg()
     ap = argparse.ArgumentParser(); sp = ap.add_subparsers(dest="c", required=True)
-    i = sp.add_parser("index"); i.add_argument("--dry", action="store_true")
+    i = sp.add_parser("index"); i.add_argument("--dry", action="store_true"); i.add_argument("--all", action="store_true")
     c = sp.add_parser("check"); c.add_argument("--all", action="store_true"); c.add_argument("--update-baseline", action="store_true")
     r = sp.add_parser("archive"); r.add_argument("path"); r.add_argument("--sub", default="etudes"); r.add_argument("--reason", required=True); r.add_argument("--by", default="")
     a = ap.parse_args()

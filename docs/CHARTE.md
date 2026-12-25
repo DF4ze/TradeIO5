@@ -1,8 +1,8 @@
 ---
 statut: charte
 sujet: Charte de conservation de la documentation
-modifié_le: 2026-12-14
-empreinte: 09e7df08cf
+modifié_le: 2026-12-25
+empreinte: b3d7b1f1b8
 ---
 # Charte de conservation
 
@@ -17,7 +17,7 @@ empreinte: 09e7df08cf
 | `index`/`charte` | README, CHARTE | — |
 
 ## En-tête
-Géré par script (`doc_police.py index`) : `modifié_le`, `empreinte` (ne pas éditer). Géré à la main : `statut`, `sujet`, `vérifié_le` (jamais automatique : atteste un contrôle code ↔ doc), `remplacé_par`.
+Géré par script (`doc_police.py index`) : `modifié_le`, `empreinte` (ne pas éditer). Par défaut, `index` ne réécrit que les docs modifiés ou non suivis (git) ; `index --all` réécrit tout. `index` ne sert pas à chercher. Géré à la main : `statut`, `sujet`, `vérifié_le` (jamais automatique : atteste un contrôle code ↔ doc), `remplacé_par`.
 
 ## Règles
 - Pas de doc orpheline : tout `.md` est accessible depuis `docs/README.md` en ≤ 3 clics.
@@ -28,6 +28,8 @@ Géré par script (`doc_police.py index`) : `modifié_le`, `empreinte` (ne pas �
 - Un `vérifié_le` > 60 j est signalé (STALE).
 
 ## Police hebdomadaire
+Commence par `doc_police.py index --all` (docs déjà commités : datés du dernier commit).
+
 Le `README.md` racine (vitrine du projet) est relu à chaque passage : ses affirmations (stack, périmètre, exécution des ordres, licence, démarrage) doivent rester conformes à `architecture/`, `decisions/` et au `pom.xml` ; il renvoie vers `docs/README.md` sans dupliquer. Tout écart => correction de la phrase fausse (cadrage minimal) ou proposition numérotée.
 
 Les corrections (liens, archivage, scission, correction d'un fait périmé) sont appliquées directement sur `master` (seul développeur). **Exception : doc récente** (`modifié_le` < 7 j ou modification non commitée), possiblement en cours d'usage dans une autre conversation => ne pas la toucher (ni la réécrire, déplacer ou scinder), proposer. Aucune suppression de doc ; `vérifié_le` seulement après contrôle code ↔ doc ; baseline sur accord de Clem. Baseline : `.doc-police/baseline.json`.
