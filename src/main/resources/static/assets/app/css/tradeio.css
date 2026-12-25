@@ -858,6 +858,7 @@ body.home-editing .tio-main { padding-bottom: 170px; }
 .liq-bar--bid { background: var(--up); }
 .liq-price { border-top: 1px dashed var(--accent); border-bottom: 1px dashed var(--accent); text-align: center; font-weight: 700; font-size: 12px; margin: 4px 0; }
 .liq-history { height: 220px; margin-top: 12px; }
+.axis-name { position: absolute; z-index: 3; transform: translateY(-50%); font-size: 11px; color: var(--muted); white-space: nowrap; pointer-events: none; }
 
 /* Macro > YouTube : synthèse compacte puis une vidéo par bloc, en colonnes sur grand écran */
 .yt { display: flex; flex-direction: column; gap: 12px; }

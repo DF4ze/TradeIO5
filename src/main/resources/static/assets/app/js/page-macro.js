@@ -160,6 +160,33 @@
     return { node: box, paint };
   }
 
+  /** Noms des courbes dans l'échelle de droite, à droite de la valeur : hors du tracé, ils ne masquent pas la fin des courbes. */
+  function axisNames(chart, box, series) {
+    const OFFSET = 44, GAP = 18; // px : largeur de la valeur ; écart mini entre deux noms (la lib écarte aussi les valeurs)
+    const tags = series.map((s) => h('span', { class: 'axis-name' }, s.title));
+    tags.forEach((tag) => box.appendChild(tag));
+    const place = () => g.requestAnimationFrame(() => {
+      if (!box.isConnected) return;
+      const range = chart.timeScale().getVisibleLogicalRange();
+      const left = box.clientWidth - chart.priceScale('right').width() + OFFSET;
+      const shown = series.map((s, i) => {
+        const bar = range && s.line.dataByIndex(Math.floor(range.to), LW.MismatchDirection.NearestLeft);
+        const y = bar ? s.line.priceToCoordinate(bar.value) : null;
+        tags[i].hidden = y == null;
+        return { tag: tags[i], y };
+      }).filter((t) => t.y != null).sort((a, b) => a.y - b.y);
+      for (let i = 1; i < shown.length; i++) {
+        const overlap = GAP - (shown[i].y - shown[i - 1].y);
+        if (overlap > 0) { shown[i - 1].y -= overlap / 2; shown[i].y += overlap / 2; }
+      }
+      shown.forEach((t) => { t.tag.style.left = left + 'px'; t.tag.style.top = t.y + 'px'; });
+    });
+    chart.timeScale().subscribeVisibleLogicalRangeChange(place);
+    chart.timeScale().subscribeSizeChange(place);
+    ['pointermove', 'pointerup', 'wheel', 'dblclick', 'touchend', 'click'].forEach((t) => box.addEventListener(t, place, { passive: true }));
+    place();
+  }
+
   /** Jauges Macro (rejouée sur un an) et Crypto (relevée chaque soir) ; box doit être dans la page avant le dessin. */
   function gaugesHistory(macro, reports) {
     const crypto = reports.filter((r) => TIO.isNum(r.cryptoScore)).map((r) => ({ day: r.day, value: r.cryptoScore }));
@@ -168,12 +195,16 @@
     const paint = () => {
       const line = css('--line');
       const chart = LW.createChart(box, { autoSize: true, layout: { background: { type: 'solid', color: 'transparent' }, textColor: css('--muted'), fontSize: 11 },
-        grid: { vertLines: { color: line }, horzLines: { color: line } }, rightPriceScale: { borderColor: line }, timeScale: { borderColor: line, fixLeftEdge: true, fixRightEdge: true },
+        grid: { vertLines: { color: line }, horzLines: { color: line } }, rightPriceScale: { borderColor: line, minimumWidth: 88 }, timeScale: { borderColor: line, fixLeftEdge: true, fixRightEdge: true },
         handleScroll: { mouseWheel: false, vertTouchDrag: false }, handleScale: { mouseWheel: false }, localization: { locale: 'fr-FR', priceFormatter: (v) => F.num(v, 2) } });
-      [[macro, '--accent', 'Macro'], [crypto, '--up', 'Crypto']].forEach(([points, color, title]) =>
-        chart.addLineSeries({ color: css(color), lineWidth: 2, title, pointMarkersVisible: points.length < 2 }).setData(points.map((p) => ({ time: p.day, value: p.value }))));
+      const series = [[macro, '--accent', 'Macro'], [crypto, '--up', 'Crypto']].map(([points, color, title]) => {
+        const added = chart.addLineSeries({ color: css(color), lineWidth: 2, pointMarkersVisible: points.length < 2 });
+        added.setData(points.map((p) => ({ time: p.day, value: p.value })));
+        return { line: added, title };
+      });
       ui.autoScaleButton(chart, box);
       chart.timeScale().fitContent();
+      axisNames(chart, box, series);
     };
     return { node: h('div', null, h('strong', null, 'Jauges Macro et Crypto (-1 à +1)'), box), paint };
   }
@@ -190,7 +221,8 @@
       h('div', { class: 'stack small' }, r.report ? h('div', null, r.report) : h('div', { class: 'muted' }, 'Texte non rédigé ce jour-là.'),
         bullets('Ce qui a changé', r.changes),
         h('div', { class: 'muted' }, 'Note ' + (TIO.isNum(r.score) ? F.num(r.score, 2) : '—') + (TIO.isNum(r.macroScore) ? ' · Macro ' + F.num(r.macroScore, 2) : '') + (TIO.isNum(r.cryptoScore) ? ' · Crypto ' + F.num(r.cryptoScore, 2) : '') + (TIO.isNum(r.price) ? ' · BTC ' + F.num(r.price, 0) + ' $' : '')))));
-    return { node: h('div', { class: 'stack' }, box, rows), paint };
+    const title = box ? h('strong', null, 'Note de marché quotidienne (-1 à +1)') : null;
+    return { node: h('div', { class: 'stack' }, title ? h('div', null, title, box) : null, rows), paint };
   }
 
   function insightCards() {

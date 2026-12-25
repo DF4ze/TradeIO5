@@ -64,6 +64,13 @@ class LogErrorsCheckTest {
     }
 
     @Test
+    @DisplayName("les erreurs getUpdates Telegram (BotSession) sont ignorées")
+    void botSessionIgnored() {
+        buffer.record(new DoctorLogBuffer.Entry(Instant.now(), Level.ERROR, LogErrorsCheck.IGNORED_LOGGER, "502"));
+        assertEquals(DoctorStatus.OK, status(check.run(), "ERROR"));
+    }
+
+    @Test
     @DisplayName("tampon borné")
     void bounded() {
         for (int i = 0; i < DoctorDefaults.LOG_BUFFER_MAX + 50; i++) {

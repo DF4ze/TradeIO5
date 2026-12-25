@@ -61,6 +61,10 @@ public final class DoctorDefaults {
     public static final int DISK_CRIT_FREE_PCT = 5;
     /** Fenêtre de comptage des logs et seuil de WARN avant alarme (les ERROR alarment dès le premier). */
     public static final int LOG_WINDOW_HOURS = 24;
+    /** Durée d'arrêt du long polling Telegram avant alarme. */
+    public static final java.time.Duration TELEGRAM_POLLING_DOWN_GRACE = java.time.Duration.ofHours(1);
+    /** Fenêtre des remises non distribuées (contrôle {@code DELIVERY_FAILED}). */
+    public static final java.time.Duration DELIVERY_FAILED_WINDOW = java.time.Duration.ofHours(24);
     public static final int LOG_WARN_THRESHOLD = 50;
     public static final int LOG_BUFFER_MAX = 2000;
     public static final int LOG_MESSAGE_MAX = 300;

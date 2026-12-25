@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-12-03
-modifié_le: 2026-12-18
-empreinte: 4be7c1bdd2
+modifié_le: 2026-12-25
+empreinte: a123a3020a
 ---
 # Configuration
 
@@ -36,6 +36,7 @@ Vérifié le : 2026-10-03 (`configuration/**`, `RainbowLiveDefaultPresets`).
 | `tradeio.media-watch.extraction-cron` | `0 45 9,15,21,3 * * *` | Cron extraction veille média |
 | `tradeio.macro.report-cron` | `0 15 22 * * *` | Cron (fuseau du serveur) du rapport journalier de [lecture du marché](../architecture/17-lecture-marche.md) |
 | `tradeio.macro.brief-ttl` | `4h` | Âge minimal avant régénération (LLM) de la version vulgarisée, si les faits ont changé |
+| `tradeio.macro.finnhub.enabled` | `false` | Appel du calendrier économique Finnhub (endpoint hors plan, 403) ; ForexFactory seul par défaut |
 | `tradeio.etf-flow.historization-cron` | `0 0 7 * * *` | Cron historisation ETF flow |
 | `tradeio.decision.snapshot-cron` | `-` (désactivé) | Cron photo quotidienne |
 | `tradeio.decision.archival-cron` | `-` (désactivé) | Cron archivage inactivité |

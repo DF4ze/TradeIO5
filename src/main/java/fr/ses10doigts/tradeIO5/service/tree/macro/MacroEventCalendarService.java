@@ -6,6 +6,7 @@ import fr.ses10doigts.tradeIO5.model.enumerate.WebProviderCode;
 import fr.ses10doigts.tradeIO5.model.enumerate.tree.macro.MacroEventImpact;
 import fr.ses10doigts.tradeIO5.service.tree.macro.finnhub.FinnhubEconomicCalendarClient;
 import fr.ses10doigts.tradeIO5.service.tree.macro.forexfactory.ForexFactoryCalendarClient;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
@@ -44,6 +45,10 @@ public class MacroEventCalendarService {
     private final FinnhubEconomicCalendarClient finnhubClient;
     private final ForexFactoryCalendarClient forexFactoryClient;
 
+    /** Désactivé par défaut : {@code /calendar/economic} n'est pas inclus dans le plan de la clé (403). Credential conservée. */
+    @Value("${tradeio.macro.finnhub.enabled:false}")
+    private boolean finnhubEnabled;
+
     public MacroEventCalendarService(
             MacroCredentialResolver credentialResolver,
             FinnhubEconomicCalendarClient finnhubClient,
@@ -55,10 +60,12 @@ public class MacroEventCalendarService {
 
     /**
      * @return les événements macro dans {@code [from, to]}, dédoublonnés entre Finnhub et
-     * ForexFactory (voir {@link #dedupe}), triés chronologiquement.
+     * ForexFactory (voir {@link #dedupe}), triés chronologiquement. Finnhub n'est appelé que si
+     * {@code tradeio.macro.finnhub.enabled=true}.
      */
     public List<MacroEvent> getEvents(Instant from, Instant to) {
-        List<MacroEvent> finnhubEvents = fetchFrom(WebProviderCode.FINNHUB, finnhubClient, from, to);
+        List<MacroEvent> finnhubEvents = finnhubEnabled
+                ? fetchFrom(WebProviderCode.FINNHUB, finnhubClient, from, to) : List.of();
         List<MacroEvent> forexFactoryEvents = fetchFrom(WebProviderCode.FOREXFACTORY, forexFactoryClient, from, to);
 
         return dedupe(finnhubEvents, forexFactoryEvents);

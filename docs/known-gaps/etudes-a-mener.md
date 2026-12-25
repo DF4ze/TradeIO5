@@ -1,8 +1,8 @@
 ---
 statut: gap
-sujet: Études à mener (frais des exchanges, cadre légal / tarification, mentions des API, veille YouTube, tour du MCP)
-modifié_le: 2026-12-18
-empreinte: fc924b1260
+sujet: Études à mener (frais des exchanges, cadre légal / tarification, mentions des API, veille YouTube, tour du MCP, traces d'inscription, logs applicatifs)
+modifié_le: 2026-12-25
+empreinte: 2eda06dc94
 ---
 # Études à mener
 
@@ -60,3 +60,16 @@ But : que le MCP fournisse toutes les infos dont un agent a besoin pour travaill
 ## 6. Traces des inscriptions : obligations légales
 
 TODO. Faut-il (ou a-t-on le droit de) conserver la trace des inscriptions et des comptes retirés : durée de conservation, droit à l'effacement (RGPD), obligations fiscales sur les transactions et ordres. État actuel : [aucune suppression](../decisions/acces-amis-tunnel-ssh.md).
+
+## 7. Logs applicatifs : niveaux et diagnostic
+
+But : garder des logs qui aident au diagnostic (volume d'INFO conservé), rendre les vrais problèmes visibles.
+Constat prod (journald + `/home/oklm/TradeIO/logs`, semaine du 2026-12-18) : ~100 Ko / jour en médiane, 42 Mo au total, rotation 30 j => pas de problème de place.
+- Niveaux : situations attendues en `WARN` à chaque passage (`CachingMarketDataApiClient` « Mismatch bougies », `MarketDatasetEngine` « HISTORIQUE COMPLÉTÉ » / « SUBSTITUTION », `OKBUSDT` invalide sur Binance) ; elles pèsent sur le seuil `LOG_ERRORS:WARN` (50 / 24 h).
+- Échecs de candles Revolut X répétés (`RevolutXMarketDataApiClient`) : cause à chercher.
+- Twelve Data `429` (quota épuisé, DXY invalide).
+- Pics : 24 Mo en un jour (2026-12-05), lignes `SizingCore`, probablement le `WARN` « achat ET vente sur la même bougie » émis en boucle de simulation (contraire à [`CODING_RULES`](../CODING_RULES.md), à vérifier).
+- Répétitions : dédoublonner les messages identiques.
+- Corrélation : aucun MDC (id de run, user).
+- Tiers : le client Binance logue chaque URL en `INFO` ; stacktrace complète à chaque erreur `getUpdates` Telegram.
+

@@ -32,4 +32,10 @@ public interface NotificationDeliveryRepository extends JpaRepository<Notificati
             + "and d.deferUntil is not null and (d.nextAttemptAt is null or d.nextAttemptAt <= :now) order by d.id")
     List<NotificationDelivery> findDueDeferred(@Param("channel") DeliveryChannel channel, @Param("status") DeliveryStatus status,
                                                @Param("now") Instant now);
+
+    /** Messages non partis (notifications créées depuis {@code since}) : échec terminal, ou abandon après essai d'une notification encore ouverte. */
+    @Query("select d from NotificationDelivery d join fetch d.notification n where n.createdAt >= :since "
+            + "and (d.status = :failed or (d.status = :skipped and d.attempts > 0 and n.clearedAt is null)) order by d.id")
+    List<NotificationDelivery> findUndelivered(@Param("since") Instant since, @Param("failed") DeliveryStatus failed,
+                                               @Param("skipped") DeliveryStatus skipped);
 }

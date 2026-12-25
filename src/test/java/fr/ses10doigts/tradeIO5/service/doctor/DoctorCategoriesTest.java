@@ -22,6 +22,7 @@ class DoctorCategoriesTest {
     private static final Map<String, AlarmCategory> EXPECTED = Map.ofEntries(
             Map.entry("DATABASE", AlarmCategory.SYSTEM),
             Map.entry("DISK", AlarmCategory.SYSTEM),
+            Map.entry("DELIVERY_FAILED", AlarmCategory.SYSTEM),
             Map.entry("EXECUTION_STATE", AlarmCategory.SYSTEM),
             Map.entry("INTERNET_ACCESS", AlarmCategory.SYSTEM),
             Map.entry("JOB_SCHEDULE", AlarmCategory.SYSTEM),

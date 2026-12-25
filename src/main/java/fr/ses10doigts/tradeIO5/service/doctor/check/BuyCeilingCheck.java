@@ -17,8 +17,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * La configuration d'un lien réel peut-elle dépasser le plafond d'achat admin ? WARN au-delà de 80 %, CRIT (+ notification des admins)
- * au-delà de 100 %. Ne relève jamais le plafond : propose une valeur (Administration > Plafonds).
+ * La configuration d'un lien réel peut-elle dépasser le plafond d'achat admin ? INFO (visible, jamais comptée) au-delà de 80 %, CRIT
+ * (+ notification des admins) au-delà de 100 %. Ne relève jamais le plafond : propose une valeur (Administration > Plafonds).
  */
 @Component
 @RequiredArgsConstructor
@@ -68,7 +68,7 @@ public class BuyCeilingCheck implements DoctorCheck {
                     + ", rachat au switch max " + usd(p.rebuyUsd()) + " (" + p.rebuyPct().stripTrailingZeros().toPlainString() + " % de "
                     + usd(p.walletTotalUsd()) + ") pour un plafond de " + usd(cap) + ". Valeur proposée : "
                     + usd(BuyPotentialService.proposedCap(p.maxUsd())) + " (Administration > Plafonds)";
-            CheckResult result = p.maxUsd().compareTo(cap) > 0 ? CheckResult.crit(subject, message) : CheckResult.warn(subject, message);
+            CheckResult result = p.maxUsd().compareTo(cap) > 0 ? CheckResult.crit(subject, message) : CheckResult.info(subject, message);
             results.add(result.forUser(p.userId()));
         }
         return results;

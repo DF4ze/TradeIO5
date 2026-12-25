@@ -26,7 +26,7 @@ class BuyCeilingCheckTest {
     }
 
     @Test
-    @DisplayName("sous 80 % : rien ; au-delà : WARN ; au-delà de 100 % (DCA ou rachat) : CRIT avec valeur proposée")
+    @DisplayName("sous 80 % : rien ; au-delà : INFO ; au-delà de 100 % (DCA ou rachat) : CRIT avec valeur proposée")
     void severities() {
         BuyPotentialService potentials = Mockito.mock(BuyPotentialService.class);
         ExecutionControlService control = Mockito.mock(ExecutionControlService.class);
@@ -40,7 +40,7 @@ class BuyCeilingCheckTest {
         assertEquals(2, results.size());
         assertEquals(DoctorStatus.CRIT, results.get(0).status());
         assertTrue(results.get(0).message().contains("250.00 USD"));
-        assertEquals(DoctorStatus.WARN, results.get(1).status());
+        assertEquals(DoctorStatus.INFO, results.get(1).status());
         assertEquals(0, BigDecimal.valueOf(250).compareTo(BuyPotentialService.proposedCap(BigDecimal.valueOf(200))));
     }
 }

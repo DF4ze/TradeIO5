@@ -25,6 +25,9 @@ import java.util.List;
 @RequiredArgsConstructor
 public class LogErrorsCheck implements DoctorCheck {
 
+    /** Erreurs {@code getUpdates} transitoires (502, 429, timeout), rejouées par la lib ; un polling arrêté relève de {@code TELEGRAM_BOT}. */
+    static final String IGNORED_LOGGER = "org.telegram.telegrambots.longpolling.BotSession";
+
     private final DoctorLogBuffer buffer;
     private final DomainClock clock;
 
@@ -64,7 +67,8 @@ public class LogErrorsCheck implements DoctorCheck {
     }
 
     private CheckResult level(String subject, Level level, Instant from, String scope, int alarmThreshold) {
-        List<DoctorLogBuffer.Entry> found = buffer.since(from, level);
+        List<DoctorLogBuffer.Entry> found = buffer.since(from, level).stream()
+                .filter(e -> !IGNORED_LOGGER.equals(e.logger())).toList();
         if (found.isEmpty()) {
             return CheckResult.ok(subject, "aucun log " + subject + " " + scope);
         }
