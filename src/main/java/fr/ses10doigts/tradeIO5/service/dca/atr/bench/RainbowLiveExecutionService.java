@@ -1,5 +1,6 @@
 package fr.ses10doigts.tradeIO5.service.dca.atr.bench;
 
+import fr.ses10doigts.tradeIO5.service.logging.LogContext;
 import fr.ses10doigts.tradeIO5.model.enumerate.MacroState;
 import fr.ses10doigts.tradeIO5.service.macro.insight.MacroScoreService;
 import fr.ses10doigts.tradeIO5.model.dto.market.MarketData;
@@ -286,7 +287,7 @@ public class RainbowLiveExecutionService {
     private Map<Long, List<AssetAffectation>> collectAffectations(Counters counters) {
         Map<Long, List<AssetAffectation>> byUser = new LinkedHashMap<>();
         for (User user : userRepository.findByEnabledTrueAndArchivedAtIsNull()) {
-            try {
+            try (LogContext ignored = LogContext.with(LogContext.USER, user.getId())) {
                 affectationService.ensureAffectations(user);
                 List<AssetAffectation> active = new ArrayList<>();
                 for (AssetAffectation linked : affectationService.linked(user)) {

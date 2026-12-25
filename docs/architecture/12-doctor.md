@@ -45,6 +45,9 @@ Un contrôle est une sonde pure qui renvoie un `CheckResult` (sujet, statut OK/U
 
 Un contrôle qui lève une exception produit un WARN sujet `_contrôle`. Seuils : constantes de `DoctorDefaults`. Jobs attendus : propriété `tradeio.doctor.expected-jobs` (défaut `RainbowLivePass2355Job,ExecutionPlanJob,ExecutionJob,DailyRecapJob`) ; le cron est lu dans l'environnement (valeur `-` = désactivé ⇒ CRIT pour un job attendu).
 
+## Logs
+Contexte MDC (`LogContext`), imprimé entre crochets après le logger : `run=<job>-<n°>` (tout job passant par `JobRunRecorder`), `user=<id>` (requête HTTP / MCP via `MdcUserFilter`, préparation des affectations Rainbow), `plan=<id>` (`OrderExecutor` : exécution, réconciliation, reliquats). Non propagé aux autres threads.
+
 ## Alarmes (`doctor_alarm`)
 `AlarmService.reconcile` après chaque passe. Clé = `checkId:subject`. États ACTIVE / ACKED / RESOLVED.
 - WARN/CRIT ⇒ crée ou met à jour (`lastSeen`, `occurrences`).

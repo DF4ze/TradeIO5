@@ -35,6 +35,8 @@ import java.util.concurrent.ConcurrentHashMap;
 public class UsdValuationService {
 
     static final int D1_LOOKBACK = 720;
+    /** Cours courant seul : assez court pour ne déclencher ni complément d'historique ni recherche de trous anciens. */
+    static final int LATEST_LOOKBACK = 7;
     private static final Duration PRICE_TTL = Duration.ofMinutes(10);
     private static final Duration PRICE_FAIL_TTL = Duration.ofMinutes(1);
     /** Devise fiat rencontrée dans l'historique (cotation ou frais) : cours lu sur cette paire, jamais un nœud d'exécution. */
@@ -48,6 +50,7 @@ public class UsdValuationService {
     private final MarketDatasetEngine datasetEngine;
     private final DomainClock clock;
     private final Map<String, PriceEntry> priceCache = new ConcurrentHashMap<>();
+    private final Map<String, PriceEntry> latestCache = new ConcurrentHashMap<>();
 
     /** Stablecoins valorisés au nominal (1 USD) : liste fixe plus les membres du groupe USD. */
     public Set<String> stableSymbols() {
@@ -59,15 +62,20 @@ public class UsdValuationService {
     /** Dernière clôture D1, {@code null} sans cours. */
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public Double latestPrice(String symbol, Set<MarketDataSource> sources) {
-        var last = closes(symbol, sources).lastEntry();
+        var last = load(symbol, sources, LATEST_LOOKBACK, latestCache).lastEntry();
         return last == null ? null : last.getValue();
     }
 
     /** Clôtures D1 d'un actif (cache mémoire 10 min ; un échec n'est retenu qu'1 min). */
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public NavigableMap<LocalDate, Double> closes(String symbol, Set<MarketDataSource> sources) {
+        return load(symbol, sources, D1_LOOKBACK, priceCache);
+    }
+
+    private NavigableMap<LocalDate, Double> load(String symbol, Set<MarketDataSource> sources, int lookBack,
+                                                 Map<String, PriceEntry> cache) {
         Instant now = clock.now();
-        PriceEntry cached = priceCache.get(symbol);
+        PriceEntry cached = cache.get(symbol);
         if (cached != null && Duration.between(cached.at(), now).compareTo(cached.closes().isEmpty() ? PRICE_FAIL_TTL : PRICE_TTL) <= 0) {
             return cached.closes();
         }
@@ -75,15 +83,15 @@ public class UsdValuationService {
         DailyDataset daily = null;
         try {
             daily = EUR.equals(symbol)
-                    ? datasetEngine.getDailyDatasetOnPair(symbol, MarketDataSource.BINANCE, EUR_PRICE_PAIR, D1_LOOKBACK, now)
-                    : datasetEngine.getDailyDatasetForAsset(symbol, D1_LOOKBACK, now, null);
+                    ? datasetEngine.getDailyDatasetOnPair(symbol, MarketDataSource.BINANCE, EUR_PRICE_PAIR, lookBack, now)
+                    : datasetEngine.getDailyDatasetForAsset(symbol, lookBack, now, null);
         } catch (RuntimeException e) {
             log.debug("Valorisation : {} non configuré ({}), repli sur l'exchange où il est détenu", symbol, e.getMessage());
         }
         // repli : l'actif lu sur un exchange se valorise chez ce même exchange (sans créer de configuration)
         for (MarketDataSource source : daily == null && sources != null ? sources : Set.<MarketDataSource>of()) {
             try {
-                daily = datasetEngine.getDailyDatasetOnSource(symbol, source, D1_LOOKBACK, now);
+                daily = datasetEngine.getDailyDatasetOnSource(symbol, source, lookBack, now);
                 break;
             } catch (RuntimeException e) {
                 log.warn("Valorisation : cours D1 indisponibles pour {} sur {} : {}", symbol, source, e.getMessage());
@@ -100,7 +108,7 @@ public class UsdValuationService {
         if (map.isEmpty()) {
             log.warn("Valorisation : cours D1 indisponibles pour {}", symbol);
         }
-        priceCache.put(symbol, new PriceEntry(now, map));
+        cache.put(symbol, new PriceEntry(now, map));
         return map;
     }
 }

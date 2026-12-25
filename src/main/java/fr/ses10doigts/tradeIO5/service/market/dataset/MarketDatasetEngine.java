@@ -1,5 +1,7 @@
 package fr.ses10doigts.tradeIO5.service.market.dataset;
 
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.Set;
 import fr.ses10doigts.tradeIO5.model.dto.market.MarketData;
 import fr.ses10doigts.tradeIO5.model.dto.market.MarketDataset;
 import fr.ses10doigts.tradeIO5.model.dto.market.MarketDatasetRequest;
@@ -301,6 +303,9 @@ public class MarketDatasetEngine {
     private record Fetched(MarketDataset dataset, Instant completedBefore) {
     }
 
+    /** Paires absentes de Binance. */
+    private final Set<String> unknownOnBinance = ConcurrentHashMap.newKeySet();
+
     private record Completed(List<MarketData> candles, Instant completedBefore) {
     }
 
@@ -353,7 +358,7 @@ public class MarketDatasetEngine {
             return unchanged;
         }
         String pair = row != null ? row.getProviderSymbol() : pairOf(symbol, MarketDataSource.BINANCE);
-        if (pair == null) {
+        if (pair == null || unknownOnBinance.contains(pair)) {
             return unchanged;
         }
         try {
@@ -363,11 +368,15 @@ public class MarketDatasetEngine {
             if (older.isEmpty()) {
                 return unchanged;
             }
-            log.warn("⚠️⚠️⚠️ HISTORIQUE COMPLÉTÉ {} : {} n'a que {} bougie(s) D1, {} antérieure(s) prise(s) sur BINANCE ({}).",
+            log.debug("HISTORIQUE COMPLÉTÉ {} : {} n'a que {} bougie(s) D1, {} antérieure(s) prise(s) sur BINANCE ({}).",
                     symbol, source, own.size(), older.size(), pair);
             List<MarketData> merged = new ArrayList<>(older);
             merged.addAll(own);
             return new Completed(merged, first);
+        } catch (SymbolNotFoundException e) {
+            unknownOnBinance.add(pair); // permanent : plus d'appel jusqu'au redémarrage
+            log.info("D1 {} : {} inconnu de Binance, pas de complément d'historique", symbol, pair);
+            return unchanged;
         } catch (MarketDataProviderException e) {
             log.warn("D1 {} : complément Binance ({}) impossible : {}", symbol, pair, e.getMessage());
             return unchanged;

@@ -63,13 +63,9 @@ TODO. Faut-il (ou a-t-on le droit de) conserver la trace des inscriptions et des
 
 ## 7. Logs applicatifs : niveaux et diagnostic
 
-But : garder des logs qui aident au diagnostic (volume d'INFO conservé), rendre les vrais problèmes visibles.
-Constat prod (journald + `/home/oklm/TradeIO/logs`, semaine du 2026-12-18) : ~100 Ko / jour en médiane, 42 Mo au total, rotation 30 j => pas de problème de place.
-- Niveaux : situations attendues en `WARN` à chaque passage (`CachingMarketDataApiClient` « Mismatch bougies », `MarketDatasetEngine` « HISTORIQUE COMPLÉTÉ » / « SUBSTITUTION », `OKBUSDT` invalide sur Binance) ; elles pèsent sur le seuil `LOG_ERRORS:WARN` (50 / 24 h).
-- Échecs de candles Revolut X répétés (`RevolutXMarketDataApiClient`) : cause à chercher.
-- Twelve Data `429` (quota épuisé, DXY invalide).
-- Pics : 24 Mo en un jour (2026-12-05), lignes `SizingCore`, probablement le `WARN` « achat ET vente sur la même bougie » émis en boucle de simulation (contraire à [`CODING_RULES`](../CODING_RULES.md), à vérifier).
-- Répétitions : dédoublonner les messages identiques.
-- Corrélation : aucun MDC (id de run, user).
-- Tiers : le client Binance logue chaque URL en `INFO` ; stacktrace complète à chaque erreur `getUpdates` Telegram.
-
+But : garder des logs qui aident au diagnostic, rendre les vrais problèmes visibles. Volume sans enjeu (rotation 30 j).
+Reste à traiter :
+- « Mismatch bougies » (trous répétés) : vérifier s'ils sont permanents (resollicitation du provider) ; dédoublonner les messages identiques.
+- `spring.jpa.open-in-view` averti à chaque démarrage.
+- Client Binance : chaque URL en `INFO` ; stacktrace complète à chaque erreur `getUpdates` Telegram.
+- MDC absent des threads asynchrones (`AsyncConfig`, pools de calcul).

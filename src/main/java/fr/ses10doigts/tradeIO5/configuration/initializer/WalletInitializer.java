@@ -62,7 +62,7 @@ public class WalletInitializer implements CommandLineRunner {
                 case OKX :                credOkx = credential; break;
                 case BINANCE_TESTNET :    credBnb_tst = credential; break;
                 case KRAKEN :             credKrk = credential; break;
-                default: log.warn("Credential unaffected : {}", credential.getWebProvider().getName());
+                default: log.debug("Credential unaffected : {}", credential.getWebProvider().getName());
             };
         }
 

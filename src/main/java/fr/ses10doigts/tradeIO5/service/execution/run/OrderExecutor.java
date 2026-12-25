@@ -1,5 +1,6 @@
 package fr.ses10doigts.tradeIO5.service.execution.run;
 
+import fr.ses10doigts.tradeIO5.service.logging.LogContext;
 import fr.ses10doigts.tradeIO5.model.dto.execution.FeeTestLevel;
 import fr.ses10doigts.tradeIO5.model.dto.execution.InstrumentInfo;
 import fr.ses10doigts.tradeIO5.model.entity.currency.Wallet;
@@ -281,6 +282,12 @@ public class OrderExecutor {
      * @throws IllegalArgumentException plan inconnu
      */
     public ExecutionResult execute(Long planId) {
+        try (LogContext ignored = LogContext.with(LogContext.PLAN, planId)) {
+            return doExecute(planId);
+        }
+    }
+
+    private ExecutionResult doExecute(Long planId) {
         PlanView plan = loadPlan(planId);
         Optional<ExecutionBlockReason> global = globalBlock(plan);
         if (global.isPresent()) {
@@ -328,6 +335,12 @@ public class OrderExecutor {
      * sans effet hors mode LIVE.
      */
     public ExecutionResult reconcile(Long planId) {
+        try (LogContext ignored = LogContext.with(LogContext.PLAN, planId)) {
+            return doReconcile(planId);
+        }
+    }
+
+    private ExecutionResult doReconcile(Long planId) {
         PlanView plan = loadPlan(planId);
         if (!settings.liveExecution()) {
             return ExecutionResult.blockedGlobally(planId, plan.status(), ExecutionBlockReason.MODE_NOT_LIVE);
@@ -435,6 +448,12 @@ public class OrderExecutor {
      * gardes par actif restent prioritaires.
      */
     public ExecutionResult resume(Long planId, java.util.Set<PlanOrigin> origins) {
+        try (LogContext ignored = LogContext.with(LogContext.PLAN, planId)) {
+            return doResume(planId, origins);
+        }
+    }
+
+    private ExecutionResult doResume(Long planId, java.util.Set<PlanOrigin> origins) {
         PlanView plan = loadPlan(planId);
         if (!settings.liveExecution()) {
             return refuse(plan, ExecutionBlockReason.MODE_NOT_LIVE);

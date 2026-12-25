@@ -1,5 +1,6 @@
 package fr.ses10doigts.tradeIO5.service.doctor;
 
+import fr.ses10doigts.tradeIO5.service.logging.LogContext;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.JobRun;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.JobRunStatus;
 import fr.ses10doigts.tradeIO5.model.entity.doctor.JobTrigger;
@@ -49,7 +50,9 @@ public class JobRunRecorder {
         long t0 = System.nanoTime();
         T result;
         try {
-            result = body.get();
+            try (LogContext ignored = LogContext.with(LogContext.RUN, job + "-" + Long.toString(t0 & 0xffffff, 36))) {
+                result = body.get();
+            }
         } catch (RuntimeException e) {
             save(job, trigger, start, t0, JobRunStatus.FAILED, 1, null, e);
             throw e;

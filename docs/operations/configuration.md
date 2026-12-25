@@ -79,6 +79,8 @@ Vérifié le : 2026-10-03 (`configuration/**`, `RainbowLiveDefaultPresets`).
 | `tradeio.security.agent-api-key` | vide (filtre inactif) | Active l'authentification par clé API (`ROLE_API_AGENT`) |
 | `tradeio.security.agent-api-key-admin` | `false` | Recette : la clé agent reçoit aussi `ROLE_ADMIN`, **uniquement** si le profil `recette` est actif (jamais en prod) ; cf. [`recette.md`](recette.md) |
 
+Clé Twelve Data partagée entre poste de dev et prod (8 crédits/min, 6 par calcul DXY) : `application-dev.properties` décale `tradeio.macro.historization-cron` et `tradeio.macro.report-cron` pour ne pas tomber dans la même minute que la prod.
+
 Cette liste n'est pas nécessairement exhaustive — construite à partir des classes lues dans ce lot (jobs, sécurité, LLM, ETF flow), pas d'une recherche exhaustive de tous les `@Value`/`@ConfigurationProperties` du projet.
 
 ## Logs

@@ -138,6 +138,11 @@ public final class RevolutXRequests {
         return retryOnRateLimit(() -> publicGet(provider, path, query), RATE_LIMIT_ATTEMPTS, RATE_LIMIT_PAUSE_MILLIS);
     }
 
+    /** Variante par racine d'API (bougies) des mêmes tentatives après 429. */
+    public static Reply publicGetWithRetry(String root, String path, String query) {
+        return retryOnRateLimit(() -> publicGet(root, path, query), RATE_LIMIT_ATTEMPTS, RATE_LIMIT_PAUSE_MILLIS);
+    }
+
     /** GET privé signé. */
     public static Reply get(ApiCredential credential, String path, String query) {
         return send(HttpMethod.GET, credential, path, query, null);

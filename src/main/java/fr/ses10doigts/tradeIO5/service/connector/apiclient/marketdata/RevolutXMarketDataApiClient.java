@@ -70,7 +70,7 @@ public class RevolutXMarketDataApiClient implements MarketDataApiClient {
         Instant from = start != null && timeFrame == TimeFrame.D1 ? start.minus(DAY_START_MARGIN) : start;
         long[] window = window(from, until, pageLimit, minutes, clock.now());
         String query = "interval=" + minutes + "&since=" + window[0] + "&until=" + window[1];
-        Reply reply = RevolutXRequests.publicGet(RevolutXRequests.PUBLIC_ROOT, CANDLES_PATH + symbol, query);
+        Reply reply = RevolutXRequests.publicGetWithRetry(RevolutXRequests.PUBLIC_ROOT, CANDLES_PATH + symbol, query);
         List<MarketData> candles = mapCandles(reply, symbol, timeFrame);
         candles = candles.stream()
                 .filter(c -> (start == null || !c.getTimestamp().isBefore(start)) && (until == null || !c.getTimestamp().isAfter(until)))
