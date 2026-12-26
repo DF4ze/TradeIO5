@@ -206,7 +206,9 @@ public final class LinkSignalReplay {
                 : rebuy != null ? (rebuy.demandedPct() > 0 ? RainbowLiveAction.BUY : RainbowLiveAction.NONE)
                 : order.buyAmount().doubleValue() > EPSILON ? RainbowLiveAction.BUY
                 : RainbowLiveAction.NONE;
-        double wantedAmount = wanted == RainbowLiveAction.SELL ? wantedSell * price : order.buyAmount().doubleValue();
+        // achat : montant remis à l'échelle du lien (demand), pas celui du preset (order) ; rachat au switch : demand à 0
+        double wantedAmount = wanted == RainbowLiveAction.SELL ? wantedSell * price
+                : rebuy == null ? demand.buyAmount() : order.buyAmount().doubleValue();
         Double fixedOverride = cfg.fixedBaseAmount();
         double fixedBase = fixedOverride != null && fixedOverride > 0 ? fixedOverride
                 : cfg.linkBaseAmount() != null && cfg.linkBaseAmount() > 0 ? cfg.linkBaseAmount() : base;

@@ -43,8 +43,12 @@ class MultiLinkReplayEngineTest {
     }
 
     private MultiLinkReplayEngine.Link link(long id, String asset, int priority) {
+        return link(id, asset, priority, null);
+    }
+
+    private MultiLinkReplayEngine.Link link(long id, String asset, int priority, Double linkBaseAmount) {
         LinkSignalReplay.Config cfg = new LinkSignalReplay.Config(ds, candles, TrendMixCalculator.Params.defaults(),
-                RangeMapping.KEEP_PREVIOUS, sets, startIdx, startIdx, candles.size() - 1, null, Map.of(), Map.of(),
+                RangeMapping.KEEP_PREVIOUS, sets, startIdx, startIdx, candles.size() - 1, linkBaseAmount, Map.of(), Map.of(),
                 java.util.Set.of(), 6);
         return new MultiLinkReplayEngine.Link(new LiveSlot(id, id, asset, 1L, priority, 100.0, null), cfg, 0.0);
     }
@@ -85,6 +89,19 @@ class MultiLinkReplayEngineTest {
             assertEquals(mono.days().get(i).amountUsdc(), btc.get(i).amountUsdc(), "jour " + i);
         }
         assertFalse(r.linkDays().isEmpty());
+    }
+
+    @Test
+    @DisplayName("Achat voulu (libellé « bloqué » / « sous minimum ») : au montant de base du lien, pas du preset")
+    void wantedBuyUsesLinkBaseAmount() {
+        List<MultiLinkReplayEngine.LinkDay> five = run(1e12, List.of(link(1, "BTC", 1, 5.0))).linkDays();
+        List<MultiLinkReplayEngine.LinkDay> ten = run(1e12, List.of(link(1, "BTC", 1, 10.0))).linkDays();
+        assertTrue(five.stream().anyMatch(d -> d.wantedAction() == RainbowLiveAction.BUY && d.wantedAmountUsdc() > 0));
+        for (int i = 0; i < five.size(); i++) {
+            if (five.get(i).wantedAction() == RainbowLiveAction.BUY) {
+                assertEquals(2 * five.get(i).wantedAmountUsdc(), ten.get(i).wantedAmountUsdc(), 1e-6, "jour " + i);
+            }
+        }
     }
 
     @Test

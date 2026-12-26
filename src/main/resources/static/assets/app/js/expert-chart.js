@@ -539,6 +539,7 @@
     function markers() {
       const d = data, cols = d.cols, out = [];
       const f = (x, dg) => F.num(x, dg == null ? 0 : dg);
+      const amt = (x) => f(x, Math.abs(x) < 10 ? 1 : 0); // petits montants : 0,1 près
       for (let i = 0; i < d.d.length; i++) {
         const t = d.d[i];
         if (cols.set && i > 0 && cols.set[i] !== cols.set[i - 1]) out.push({ time: t, position: 'belowBar', shape: 'square', color: cols.set[i] ? C.up : C.down, text: cols.set[i] ? 'Bull' : 'Bear', size: 0.6 });
@@ -555,18 +556,18 @@
         if (sw) {
           const sell = sw < 3, done = sw === 1 || sw === 3;
           out.push({ time: t, position: sell ? 'aboveBar' : 'belowBar', shape: done ? (sell ? 'arrowDown' : 'arrowUp') : 'circle', color: done ? C.text : C.muted, size: done ? 2 : 0.8,
-            text: sw === 1 ? '-' + f(cols.sellProc[i]) : sw === 3 ? '+' + f(cols.buyAmt[i]) : sw === 2 ? 'bag vide' : 'cash 0' });
+            text: sw === 1 ? '-' + amt(cols.sellProc[i]) : sw === 3 ? '+' + amt(cols.buyAmt[i]) : sw === 2 ? 'bag vide' : 'cash 0' });
         }
         if (cols.blocked && cols.blocked[i]) {
           const b = cols.blocked[i], sell = b === 2;
           out.push({ time: t, position: sell ? 'aboveBar' : 'belowBar', shape: sell ? 'arrowDown' : 'arrowUp', color: C.muted,
-            text: (b === 3 ? 'sous minimum ' : 'bloqué ') + (sell ? '-' : '+') + f(cols.blockedAmt[i]) });
+            text: (b === 3 ? 'sous minimum ' : 'bloqué ') + (sell ? '-' : '+') + amt(cols.blockedAmt[i]) });
         }
         if (cols.moonEntry[i]) out.push({ time: t, position: 'aboveBar', shape: 'arrowDown', color: C.warn, text: 'MOON' });
-        if (sw !== 1 && cols.sellKind[i] === 2) out.push({ time: t, position: 'aboveBar', shape: 'arrowDown', color: C.s1, text: 'STOP MOON -' + f(cols.sellProc[i]) });
-        else if (sw !== 1 && cols.sellKind[i] === 1) out.push({ time: t, position: 'aboveBar', shape: 'arrowDown', color: C.down, text: '-' + f(cols.sellProc[i]) });
-        if (sw !== 3 && cols.buyKind[i] === 2) out.push({ time: t, position: 'belowBar', shape: 'arrowUp', color: C.sim, text: '+' + f(cols.buyAmt[i]) });
-        else if (sw !== 3 && cols.buyKind[i] === 1) out.push({ time: t, position: 'belowBar', shape: 'arrowUp', color: C.up, text: '+' + f(cols.buyAmt[i]) });
+        if (sw !== 1 && cols.sellKind[i] === 2) out.push({ time: t, position: 'aboveBar', shape: 'arrowDown', color: C.s1, text: 'STOP MOON -' + amt(cols.sellProc[i]) });
+        else if (sw !== 1 && cols.sellKind[i] === 1) out.push({ time: t, position: 'aboveBar', shape: 'arrowDown', color: C.down, text: '-' + amt(cols.sellProc[i]) });
+        if (sw !== 3 && cols.buyKind[i] === 2) out.push({ time: t, position: 'belowBar', shape: 'arrowUp', color: C.sim, text: '+' + amt(cols.buyAmt[i]) });
+        else if (sw !== 3 && cols.buyKind[i] === 1) out.push({ time: t, position: 'belowBar', shape: 'arrowUp', color: C.up, text: '+' + amt(cols.buyAmt[i]) });
       }
       return out;
     }
