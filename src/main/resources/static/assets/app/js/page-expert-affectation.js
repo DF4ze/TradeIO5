@@ -42,7 +42,8 @@
         X.req('GET', API + '/affectations?asset=' + encodeURIComponent(st.asset))]);
       st.affs = affs;
       const keep = affs.find((a) => a.id === st.affId);
-      const aff = keep || affs.find((a) => !a.system) || affs.find((a) => a.system) || null;
+      st.cur = X.currentOf(affs);
+      const aff = keep || st.cur.main || null;
       st.affId = aff ? aff.id : null;
       st.trends = trends; st.rainbows = rainbows; st.saved = aff || { trend: null, rainbowUp: null, rainbowDown: null, enabled: false, complete: false, providerGaps: [] };
       st.name = st.saved.name || '';
@@ -66,7 +67,8 @@
     const eligible = (list, key) => list.filter((p) => (key === 'trend' || !p.regime || (key !== 'one' && p.regime === (key === 'up' ? 'UP' : 'DOWN'))) && (!sysAdmin() || p.origin === 'SYSTEM'));
     function presetField(label, all, key) {
       const list = eligible(all, key);
-      const mk = (ps) => ps.map((p) => h('option', { value: String(p.id) }, p.name));
+      const affected = (id) => (key === 'one' ? st.cur.up.has(id) || st.cur.down.has(id) : st.cur[key].has(id));
+      const mk = (ps) => ps.map((p) => h('option', { value: String(p.id) }, p.name + (affected(p.id) ? X.AFFECTED : '')));
       const sys = list.filter((p) => p.origin === 'SYSTEM'), mine = list.filter((p) => p.origin !== 'SYSTEM');
       const sel = h('select', null, h('option', { value: '' }, '— à choisir —'), sys.length ? h('optgroup', { label: 'Système' }, mk(sys)) : null, mine.length ? h('optgroup', { label: 'Mes presets' }, mk(mine)) : null);
       const cur = key === 'one' ? (isOne() ? st.sel.up : null) : st.sel[key];
@@ -102,12 +104,12 @@
       const nameInput = h('input', { type: 'text', maxlength: '64', value: st.name, placeholder: 'Nom de l’Affectation', 'aria-label': 'Nom de l’Affectation', disabled: isSystem() });
       let saveBtn = null;
       nameInput.addEventListener('input', () => { st.name = nameInput.value; if (saveBtn) saveBtn.disabled = !complete() || !st.name.trim() || same(); });
-      const affSel = h('select', { 'aria-label': 'Affectation' }, st.affs.map((a) => h('option', { value: String(a.id) }, a.name + (a.system ? ' (Système)' : ''))),
+      const affSel = h('select', { 'aria-label': 'Affectation' }, st.affs.map((a) => h('option', { value: String(a.id) }, a.name + (a.system ? ' (Système)' : '') + (st.cur.list.some((c) => c.id === a.id) ? X.AFFECTED : ''))),
         isNew ? h('option', { value: 'new' }, '+ Nouvelle (non enregistrée)') : null, h('option', { value: '__new' }, '+ Nouvelle Affectation…'));
       affSel.value = isNew ? 'new' : String(s.id);
       affSel.addEventListener('change', () => pickAff(affSel.value));
       const engine = h('div', { class: 'row' }, ui.chip(s.enabled ? 'Jouée (lien actif)' : 'Non jouée (aucun lien)', s.enabled ? 'ok' : 'plain'),
-        st.saved.name ? h('span', { class: 'small' }, st.saved.name + (st.saved.system ? ' (Système)' : '')) : null,
+        st.saved.name ? h('span', { class: 'small' }, st.saved.name + (st.saved.system ? ' (Système)' : '') + (st.cur.list.some((c) => c.id === st.saved.id) ? X.AFFECTED : '')) : null,
         h('a', { class: 'small', href: TIO.href('/app/assets') }, 'Rattacher à l’actif (Actifs gérés)'),
         h('a', { class: 'small', href: '/app/assets/' + encodeURIComponent(st.asset) }, 'Fiche de l’actif'));
       TIO.mount(affBox, ui.field('Affectation', affSel), ui.field('Nom', nameInput), engine,

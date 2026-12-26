@@ -56,7 +56,7 @@
   /** opts.regime ('UP' | 'DOWN') : instance figée sur un régime (liste filtrée, signal fixe) ; 'ONE' : preset unique joué en UP et DOWN (tous les champs) ; opts.embedded : retourne l'élément au lieu de monter la page. */
   X.presetScreen = function (cfg, root, opts) {
     opts = opts || {};
-    const rg = opts.regime || null, rgSuffix = rg ? '.' + rg : '';
+    const rg = opts.regime || null;
     const one = rg === 'ONE';
     // champ « only » : réglage lu uniquement par le preset joué sur ce régime
     const groups = rg && !one ? cfg.groups.map(([title, fields, gopts]) => [title, fields.filter((f) => !f.only || f.only === rg), gopts]) : cfg.groups;
@@ -80,7 +80,7 @@
         const body = { type: cfg.simType, assetSymbol: st.asset, provider: st.provider || vals.referenceProvider || null, from: rp.from, to: rp.to };
         body[cfg.refKey] = ref;
         if (cfg.signal) body.signal = st.signal;
-        if (cfg.signal && opts.ctx && opts.ctx.trendId) body.trend = { id: opts.ctx.trendId };
+        if (cfg.signal && opts.ctx && opts.ctx.playedTrend()) body.trend = { id: opts.ctx.playedTrend() };
         return { body, key: JSON.stringify(body) };
       },
       onFieldErrors: (map) => st.form && st.form.setErrors(map),
@@ -99,13 +99,16 @@
       if (p.baseRole === 'RAINBOW_BULL') set.add('UP'); else if (p.baseRole === 'RAINBOW_BEAR') set.add('DOWN');
       return set;
     }
+    // presets de l'Affectation en cours qui concernent cet écran : présélectionné (premier) et marqués « (affecté) »
+    const slots = () => (cfg.kind === 'trend' ? ['Trend'] : rg === 'DOWN' ? ['Down'] : rg === 'UP' ? ['Up'] : one ? ['Up', 'Down'] : [st.signal === 'DOWN' ? 'Down' : 'Up']);
+    const isAffected = (id) => !!st.cur && slots().some((s) => st.cur[s.toLowerCase()].has(id));
+    const affectedId = () => (st.cur ? slots().map((s) => st.cur['main' + s]).find(Boolean) : null);
     const visible = () => (rg && !one ? st.presets.filter((p) => { const r = regimesOf(p); return !r.size || r.has(rg); }) : st.presets);
 
     // ---- chargement
     async function loadPresets(preferId) {
-      st.presets = await X.presets(cfg.kind, st.asset);
-      let id = preferId;
-      if (!id) { try { id = Number(g.localStorage.getItem('tio.expert.preset.' + cfg.kind + '.' + st.asset + rgSuffix)); } catch (e) { id = null; } }
+      [st.presets, st.cur] = await Promise.all([X.presets(cfg.kind, st.asset), X.currentAffectation(st.asset)]);
+      const id = preferId || affectedId();
       const list = visible();
       const found = list.find((p) => p.id === id) || (one ? list.find((p) => !regimesOf(p).size) : null) || list.find((p) => p.origin === 'SYSTEM') || list[0];
       if (!found) { st.header = null; st.form = null; renderAll(); return; }
@@ -118,7 +121,6 @@
       const a = assetInfo();
       st.form = X.form(groups, st.baseline, { providers: ((a && a.providers) || []).map((p) => p.provider), simulationProviders: (a && a.simulationProviders) || [], showRegime: cfg.kind === 'rainbow', onChange: refresh });
       st.form.setReadOnly(!st.header.editable);
-      try { g.localStorage.setItem('tio.expert.preset.' + cfg.kind + '.' + st.asset + rgSuffix, String(id)); } catch (e) { /* ignoré */ }
       const mem = X.memory.get(cfg.simType, st.asset, id);
       if (mem) { if (!opts.ctx) st.range = mem.range || st.range; if (!opts.ctx && !X.param('provider') && mem.provider !== undefined) st.provider = mem.provider; if (mem.signal && !rg) st.signal = mem.signal; sim.setLabel('Relancer'); } else sim.setLabel('Simuler');
       renderAll();
@@ -136,7 +138,7 @@
 
     // ---- rendu
     function presetSelect() {
-      const mk = (list) => list.map((p) => h('option', { value: String(p.id) }, ((p.usedBy || []).length ? '★ ' : '') + p.name));
+      const mk = (list) => list.map((p) => h('option', { value: String(p.id) }, p.name + (isAffected(p.id) ? X.AFFECTED : '')));
       const vis = visible(), sys = vis.filter((p) => p.origin === 'SYSTEM'), mine = vis.filter((p) => p.origin !== 'SYSTEM');
       const sel = h('select', null, sys.length ? h('optgroup', { label: 'Système' }, mk(sys)) : null, mine.length ? h('optgroup', { label: 'Mes presets' }, mk(mine)) : null);
       sel.value = st.header ? String(st.header.id) : '';
@@ -317,6 +319,7 @@
     const VIEWS = { up: ['UP'], down: ['DOWN'], one: ['ONE'], both: ['UP', 'DOWN'] };
     const ctx = { assets: [], asset: null, provider: X.param('provider') || '', view: VIEWS[X.param('regime')] ? X.param('regime') : 'up', trendId: Number(X.param('trend')) || null, trends: [], affTrend: null };
     let insts = [];
+    ctx.playedTrend = () => ctx.trendId || ctx.affTrendId || null;
     const RANGE_KEY = 'tio.expert.range.rainbow';
     const rangeHeader = (r) => ({ mode: r.mode, from: r.mode === 'custom' ? r.from : null, to: r.mode === 'custom' ? r.to : null });
     const sameShape = (settings) => !settings || settings.length === insts.length;
@@ -341,7 +344,8 @@
     const touchAll = () => insts.forEach((i) => i.touch && i.touch());
     async function loadTrends() {
       try { ctx.trends = await X.presets('trend', ctx.asset); } catch (e) { ctx.trends = []; }
-      try { const affs = await X.req('GET', '/api/expert/affectations?asset=' + encodeURIComponent(ctx.asset)); const a = (affs || []).find((x) => x.system); ctx.affTrend = a && a.trend ? a.trend.name : null; ctx.affTrendId = a && a.trend ? a.trend.id : null; } catch (e) { ctx.affTrend = null; ctx.affTrendId = null; }
+      ctx.cur = await X.currentAffectation(ctx.asset);
+      ctx.affTrendId = ctx.cur.mainTrend;
       if (ctx.trendId && !ctx.trends.some((t) => t.id === ctx.trendId)) { ctx.trendId = null; X.setParam('trend', ''); }
       await loadTrendInfo();
     }
@@ -349,18 +353,18 @@
     async function loadTrendInfo() {
       ctx.trendInfo = null;
       const base = ctx.trends.find((t) => t.baseRole === 'TREND');
-      const id = ctx.trendId || ctx.affTrendId || (base && base.id);
+      const id = ctx.playedTrend() || (base && base.id);
       if (!id) return;
       try { const d = await X.preset('trend', id); ctx.trendInfo = { id, name: d.header.name, settings: { trend: d.trend, rangeMapping: d.rangeMapping } }; } catch (e) { /* sans écarts Trend */ }
     }
     function trendSelect() {
-      const mk = (list) => list.map((t) => h('option', { value: String(t.id) }, (t.id === ctx.affTrendId ? '★ ' : '') + t.name));
+      const mk = (list) => list.map((t) => h('option', { value: String(t.id) }, t.name + (ctx.cur.trend.has(t.id) ? X.AFFECTED : '')));
       const sys = ctx.trends.filter((t) => t.origin === 'SYSTEM'), mine = ctx.trends.filter((t) => t.origin !== 'SYSTEM');
-      const sel = h('select', null, h('option', { value: '' }, ctx.affTrend ? '★ ' + ctx.affTrend + ' (Affectation, défaut)' : 'Trend de mon Affectation (défaut)'),
+      const sel = h('select', null, ctx.affTrendId ? null : h('option', { value: '' }, 'Trend de base (défaut)'),
         sys.length ? h('optgroup', { label: 'Système' }, mk(sys)) : null, mine.length ? h('optgroup', { label: 'Mes presets' }, mk(mine)) : null);
-      sel.value = ctx.trendId ? String(ctx.trendId) : '';
+      sel.value = ctx.playedTrend() ? String(ctx.playedTrend()) : '';
       sel.addEventListener('change', async () => { ctx.trendId = Number(sel.value) || null; X.setParam('trend', sel.value); await loadTrendInfo(); touchAll(); });
-      return ui.field('Trend', sel, 'Trend qui donne le régime Up / Down (simulation seule, ne change pas ton Affectation). ★ = affecté');
+      return ui.field('Trend', sel, 'Trend qui donne le régime Up / Down (simulation seule, ne change pas ton Affectation)');
     }
     ctx.saveRange = () => store.set(RANGE_KEY, JSON.stringify(ctx.range));
     let savedRange = null;
@@ -402,7 +406,7 @@
           if (refs.some((r) => !r)) return null;
           const rp = X.rangeParams(ctx.range);
           const bodyReq = { type: 'AFFECTATION', assetSymbol: ctx.asset, provider: ctx.provider || null, from: rp.from, to: rp.to, rainbowUp: refs[0], rainbowDown: refs[refs.length - 1] };
-          if (ctx.trendId) bodyReq.trend = { id: ctx.trendId };
+          if (ctx.playedTrend()) bodyReq.trend = { id: ctx.playedTrend() };
           return { body: bodyReq, key: JSON.stringify(bodyReq) };
         },
       });

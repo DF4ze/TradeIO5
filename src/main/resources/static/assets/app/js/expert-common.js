@@ -370,6 +370,21 @@
   X.presets = (kind, asset) => X.req('GET', API + '/' + kind + '-presets?asset=' + encodeURIComponent(asset));
   X.preset = (kind, id) => X.req('GET', API + '/' + kind + '-presets/' + id);
 
+  // ---------------------------------------------------------------- Affectation en cours
+  X.AFFECTED = ' (affecté)';
+  /** Affectations en cours d'un actif : celles que joue un lien, à défaut la Système. `main` (présélection) : la première non Système. */
+  X.currentOf = (affs) => {
+    let list = affs.filter((a) => a.enabled);
+    if (!list.length) list = affs.filter((a) => a.system);
+    const ids = (slot) => new Set(list.map((a) => a[slot] && a[slot].id).filter(Boolean));
+    const main = list.find((a) => !a.system) || list[0] || null;
+    const id = (slot) => (main && main[slot] ? main[slot].id : null);
+    return { list, main, trend: ids('trend'), up: ids('rainbowUp'), down: ids('rainbowDown'), mainTrend: id('trend'), mainUp: id('rainbowUp'), mainDown: id('rainbowDown') };
+  };
+  X.currentAffectation = async (asset) => {
+    try { return X.currentOf((await X.req('GET', API + '/affectations?asset=' + encodeURIComponent(asset))) || []); } catch (e) { return X.currentOf([]); }
+  };
+
   /** Sélecteurs actif / provider / (preset) : liste de <select> dans une rangée. onChange(key, value). */
   /** Avertissement orange : bougies d'un provider qui ne porte pas l'actif chez l'utilisateur (simulation seule). */
   X.FOREIGN_WARNING = '⚠ Les bougies peuvent différer d’un provider à l’autre : la simulation ne reflète pas exactement l’exécution sur le provider du lien.';

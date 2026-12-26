@@ -54,7 +54,7 @@
         // Rainbow : seuls les presets taggés du régime (ou non taggés) ; le preset courant reste toujours listé
         const list = (st.presets[kind + ':' + l.asset] || []).filter((p) => !slot || !p.regime || p.regime === slot || String(p.id) === s[key]);
         const i = h('select', { 'aria-label': label + ' ' + l.asset, disabled: !l.usable }, s[key] === '' ? h('option', { value: '' }, '—') : null,
-          list.map((p) => h('option', { value: String(p.id) }, (String(p.id) === s['def' + key] ? '★ ' : '') + p.name)));
+          list.map((p) => h('option', { value: String(p.id) }, p.name + (String(p.id) === s['def' + key] ? X.AFFECTED : ''))));
         i.value = s[key];
         i.addEventListener('change', () => { s[key] = i.value; touch(); });
         return i;
@@ -81,7 +81,7 @@
         bag.addEventListener('input', () => { s.bagPercent = bag.value; touch(); });
         const mn = h('input', { type: 'number', step: 'any', min: '0', value: s.minBuy, placeholder: 'exchange', 'aria-label': 'Mise minimale ' + l.asset });
         mn.addEventListener('input', () => { s.minBuy = mn.value; touch(); });
-        return h('tr', null, h('td', null, on), h('td', null, l.asset, h('div', { class: 'small muted' }, (l.affectationName || '—') + ' · ' + (l.source || '—'))),
+        return h('tr', null, h('td', null, on), h('td', null, l.asset, h('div', { class: 'small muted' }, (l.affectationName ? l.affectationName + X.AFFECTED : '—') + ' · ' + (l.source || '—'))),
           h('td', { class: 'num' }, l.priority), h('td', null, psel(l, 'trend', 'trend', 'Trend')), h('td', null, psel(l, 'rainbow', 'up', 'Rainbow UP')), h('td', null, psel(l, 'rainbow', 'down', 'Rainbow DOWN')), h('td', null, base), h('td', null, bag), h('td', null, mn),
           h('td', { class: 'small muted' }, l.usable ? '' : (l.unusableReason || 'inutilisable')));
       });
@@ -353,13 +353,12 @@
         st.links = {}; st.presets = {};
         const assets = [...new Set(d.links.map((l) => l.asset))];
         await Promise.all(assets.flatMap((a) => ['trend', 'rainbow'].map((k) => X.presets(k, a).then((r) => { st.presets[k + ':' + a] = r || []; }).catch(() => { st.presets[k + ':' + a] = []; }))));
-        const has = (k, a, v) => (st.presets[k + ':' + a] || []).some((p) => String(p.id) === String(v));
         d.links.forEach((l) => {
           const old = mem && mem.links && mem.links[l.bindingId];
           const dt = l.trendPresetId == null ? '' : String(l.trendPresetId), du = l.rainbowUpId == null ? '' : String(l.rainbowUpId), dd = l.rainbowDownId == null ? '' : String(l.rainbowDownId);
           st.links[l.bindingId] = { enabled: old ? old.enabled && l.usable : l.usable, baseAmount: old ? old.baseAmount : '', bagPercent: old ? old.bagPercent : '', minBuy: old && old.minBuy ? old.minBuy : '',
             deftrend: dt, defup: du, defdown: dd,
-            trend: old && has('trend', l.asset, old.trend) ? old.trend : dt, up: old && has('rainbow', l.asset, old.up) ? old.up : du, down: old && has('rainbow', l.asset, old.down) ? old.down : dd };
+            trend: dt, up: du, down: dd };   // au chargement : toujours les presets affectés au lien
         });
         if (mem) { st.range = mem.range || st.range; ['cash', 'min', 'max', 'power', 'bias', 'margin', 'macroMode', 'macroPct'].forEach((k) => { st[k] = mem[k] || ''; }); st.costs = mem.costs !== false; btn.textContent = 'Relancer'; }
         else { st.costs = d.withCosts; btn.textContent = 'Simuler'; }
