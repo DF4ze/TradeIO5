@@ -1,8 +1,8 @@
 ---
 statut: gap
 vérifié_le: 2026-11-08
-modifié_le: 2026-12-25
-empreinte: 789fa7f614
+modifié_le: 2026-12-26
+empreinte: 2b2ad6ed24
 ---
 # Front — écarts restants
 
@@ -19,6 +19,7 @@ Vérifié le : 2026-11-08.
 
 | Sujet | Détail |
 |---|---|
+| **Simulateur : presets affectés** | au chargement d'un actif (ex. BTC), sélectionner les presets qui lui sont affectés, côté Trend et côté Rainbow (menus déroulants mis à jour) et marquer « (affecté) » partout où l'affectation en cours apparaît |
 | **Déclarer un bug** | bouton pour envoyer un message directement à Clem |
 | **Volet gauche réductible** | flèche en haut à droite du nom de l'app ; réduit => icônes seules |
 | **Kill switch (mode admin)** | icône gros interrupteur rouge / vert |
