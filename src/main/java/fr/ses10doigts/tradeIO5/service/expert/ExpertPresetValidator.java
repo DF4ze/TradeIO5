@@ -79,7 +79,7 @@ public class ExpertPresetValidator {
         require(errors, "globals.athRefDdBuyPct", g.athRefDdBuyPct() > 0 && g.athRefDdBuyPct() <= PCT_MAX, "dans ]0, 100]");
         require(errors, "globals.athRefDdSellPct", g.athRefDdSellPct() > 0 && g.athRefDdSellPct() <= PCT_MAX, "dans ]0, 100]");
         require(errors, "globals.athBuyMin", g.athBuyMin() >= 0, "≥ 0");
-        require(errors, "globals.athBuyMax", g.athBuyMax() >= g.athBuyMin(), "≥ athBuyMin");
+        require(errors, "globals.athBuyMax", g.athBuyMax() >= g.athBuyMin(), "≥ au minimum à l'achat (" + g.athBuyMin() + ")");
         require(errors, "globals.athSellMax", g.athSellMax() >= 0, "≥ 0");
         require(errors, "globals.athSellMin", g.athSellMin() >= 0, "≥ 0");
         require(errors, "globals.moonReservePct", pct(g.moonReservePct()), "entre 0 et 100");

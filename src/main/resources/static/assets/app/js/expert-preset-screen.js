@@ -309,6 +309,7 @@
     work.mark = (snap) => (st.form ? st.form.setReference(snap ? snap.values : null) : []);
     work.setProvider = (v) => { st.provider = v; sim.touch(); };
     work.touch = () => sim.touch();
+    work.setErrors = (map) => { if (st.form) st.form.setErrors(map); };
     work.setAsset = async (sym) => { st.asset = sym; try { await loadPresets(); } catch (e) { TIO.mount(presetBox, ui.error(e)); } };
     return work;
   };
@@ -408,6 +409,13 @@
           const bodyReq = { type: 'AFFECTATION', assetSymbol: ctx.asset, provider: ctx.provider || null, from: rp.from, to: rp.to, rainbowUp: refs[0], rainbowDown: refs[refs.length - 1] };
           if (ctx.playedTrend()) bodyReq.trend = { id: ctx.playedTrend() };
           return { body: bodyReq, key: JSON.stringify(bodyReq) };
+        },
+        // clés préfixées rainbowUp. / rainbowDown. ; en mode 1 Rainbow les deux visent le même formulaire
+        onFieldErrors: (map) => {
+          const pick = (prefix) => Object.fromEntries(Object.entries(map || {}).filter(([k]) => k.startsWith(prefix)).map(([k, m]) => [k.slice(prefix.length), m]));
+          const up = pick('rainbowUp.'), down = pick('rainbowDown.');
+          if (insts.length === 1) { insts[0].setErrors(Object.assign(up, down)); return; }
+          insts[0].setErrors(up); insts[insts.length - 1].setErrors(down);
         },
       });
       insts = VIEWS[ctx.view].map((r) => X.presetScreen(cfg, null, { regime: r, embedded: true, ctx, noSim: true, onChange: () => sim.touch(), mirrorButton: () => sim.mirrorButton() }));

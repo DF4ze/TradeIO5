@@ -17,6 +17,7 @@ import fr.ses10doigts.tradeIO5.service.dca.atr.RainbowSetSelector.RangeMapping;
 import fr.ses10doigts.tradeIO5.service.expert.ExpertApiException;
 import fr.ses10doigts.tradeIO5.service.expert.ExpertContext;
 import fr.ses10doigts.tradeIO5.service.expert.ExpertPresetValidator;
+import fr.ses10doigts.tradeIO5.service.expert.ExpertValidationException;
 import fr.ses10doigts.tradeIO5.service.expert.RainbowPresetService;
 import fr.ses10doigts.tradeIO5.service.expert.TrendPresetService;
 import fr.ses10doigts.tradeIO5.service.tree.trend.TrendMixCalculator;
@@ -25,9 +26,12 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 /**
  * Résout une {@link SimulationRequest} : presets par {@code id} (système ou propres à l'appelant, 404 sinon, mêmes droits que les
@@ -87,13 +91,26 @@ public class SimulationRequestResolver {
 
     private ResolvedSimulation affectation(ExpertContext ctx, String asset, SimulationRequest request, AssetAffectation affectation,
                                            TrendSettings trend) {
-        RainbowSettings up = rainbow(ctx, asset, request.rainbowUp(), defaultRainbow(affectation, TrendRegime.UP), BasePresetRole.RAINBOW_BULL);
-        RainbowSettings down = rainbow(ctx, asset, request.rainbowDown(), defaultRainbow(affectation, TrendRegime.DOWN), BasePresetRole.RAINBOW_BEAR);
+        RainbowSettings up = prefixed("rainbowUp.",
+                () -> rainbow(ctx, asset, request.rainbowUp(), defaultRainbow(affectation, TrendRegime.UP), BasePresetRole.RAINBOW_BULL));
+        RainbowSettings down = prefixed("rainbowDown.",
+                () -> rainbow(ctx, asset, request.rainbowDown(), defaultRainbow(affectation, TrendRegime.DOWN), BasePresetRole.RAINBOW_BEAR));
         int required = Math.max(
                 SimulationEligibility.requiredPoints(trend.params(), up.set().tuning(), up.analysisMonths()),
                 SimulationEligibility.requiredPoints(trend.params(), down.set().tuning(), down.analysisMonths()));
         return new ResolvedSimulation(SimulationType.AFFECTATION, asset, trend.params(), trend.mapping(), trend.label(), up.set(),
                 down.set(), null, required, firstNonNull(trend.provider(), up.provider(), down.provider()));
+    }
+
+    /** Préfixe les champs en erreur, pour que l'écran sache lequel des deux Rainbows marquer. */
+    private static <T> T prefixed(String prefix, Supplier<T> resolution) {
+        try {
+            return resolution.get();
+        } catch (ExpertValidationException e) {
+            Map<String, String> fields = new LinkedHashMap<>();
+            e.getFields().forEach((field, message) -> fields.put(prefix + field, message));
+            throw new ExpertValidationException(fields);
+        }
     }
 
     // ---------------------------------------------------------------- Trend

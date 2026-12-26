@@ -80,7 +80,10 @@
       case 'SIMULATION_NOT_FOUND': return 'Résultat expiré : relancez la simulation.';
       case 'EXPERT_MODE_REQUIRED': return "L'Espace Expert exige le mode d'affichage Expert (Réglages utilisateur).";
       case 'PRESET_SYSTEM_READ_ONLY': return 'Preset système : dupliquez-le pour l’adapter.';
-      case 'VALIDATION': return 'Réglages invalides : voir les champs signalés.';
+      case 'VALIDATION': {
+        const list = Object.entries(e.details || {}).map(([k, m]) => k.replace('rainbowUp.', 'Bull · ').replace('rainbowDown.', 'Bear · ') + ' : ' + m).join(' ; ');
+        return list ? 'Réglages invalides — ' + list : e.message;
+      }
       default: return e.message;
     }
   };
@@ -355,11 +358,20 @@
       /** map { 'tuning.smaPeriod': 'message', … } (ou clés nues) ; renvoie les messages sans champ. */
       setErrors(map) {
         errBoxes.forEach((box) => { box.textContent = ''; });
+        body.querySelectorAll('.is-invalid').forEach((el) => { el.classList.remove('is-invalid'); el.removeAttribute('title'); });
         const rest = [];
+        let first = null;
         Object.entries(map || {}).forEach(([key, msg]) => {
           const box = errBoxes.get(key) || [...errBoxes.entries()].find(([k]) => k.split('.').pop() === key.split('.').pop())?.[1];
-          if (box) box.textContent = msg; else rest.push(key + ' ' + msg);
+          if (!box) { rest.push(key + ' ' + msg); return; }
+          box.textContent = msg;
+          const input = box.parentElement && box.parentElement.querySelector('input, select');
+          if (input) { input.classList.add('is-invalid'); input.title = 'Valeur refusée : ' + msg; }
+          const det = box.closest('details');
+          if (det) det.open = true; // un champ en erreur ne reste pas caché dans un bloc replié
+          first = first || box.parentElement;
         });
+        if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
         TIO.mount(summary, rest.length ? h('div', { class: 'banner banner--down', role: 'alert' }, rest.join(' ; ')) : null);
       },
     };
@@ -556,6 +568,7 @@
       const req = cfg.build();
       if (!req || job) return;
       if (reference) reference.beforeRun();
+      if (cfg.onFieldErrors) cfg.onFieldErrors({});
       TIO.mount(status);
       btn.disabled = true; cancel.hidden = false; syncMirrors();
       const prog = h('div', { class: 'row small muted' });

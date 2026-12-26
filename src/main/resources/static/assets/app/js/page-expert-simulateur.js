@@ -37,6 +37,7 @@
     function field(label, k, ph, hint, tip, step) {
       const i = h('input', { type: 'number', step: step || 'any', placeholder: ph, value: st[k], 'aria-label': label });
       i.addEventListener('input', () => { st[k] = i.value; touch(); });
+      i.dataset.err = k;
       return ui.field(tip ? ui.labelTip(label, tip) : label, i, hint);
     }
     // nom du wallet, suivi de l'exchange seulement s'il apporte une information (« OKX · OKX » → « OKX »)
@@ -81,10 +82,15 @@
         bag.addEventListener('input', () => { s.bagPercent = bag.value; touch(); });
         const mn = h('input', { type: 'number', step: 'any', min: '0', value: s.minBuy, placeholder: 'exchange', 'aria-label': 'Mise minimale ' + l.asset });
         mn.addEventListener('input', () => { s.minBuy = mn.value; touch(); });
-        return h('tr', null, h('td', null, on), h('td', null, l.asset, h('div', { class: 'small muted' }, (l.affectationName ? l.affectationName + X.AFFECTED : '—') + ' · ' + (l.source || '—'))),
+        base.dataset.err = 'links[' + l.bindingId + '].baseAmount';
+        bag.dataset.err = 'links[' + l.bindingId + '].bagPercent';
+        mn.dataset.err = 'links[' + l.bindingId + '].minBuyUsd';
+        return h('tr', { 'data-err': 'links[' + l.bindingId + ']' }, h('td', null, on), h('td', null, l.asset, h('div', { class: 'small muted' }, (l.affectationName ? l.affectationName + X.AFFECTED : '—') + ' · ' + (l.source || '—'))),
           h('td', { class: 'num' }, l.priority), h('td', null, psel(l, 'trend', 'trend', 'Trend')), h('td', null, psel(l, 'rainbow', 'up', 'Rainbow UP')), h('td', null, psel(l, 'rainbow', 'down', 'Rainbow DOWN')), h('td', null, base), h('td', null, bag), h('td', null, mn),
           h('td', { class: 'small muted' }, l.usable ? '' : (l.unusableReason || 'inutilisable')));
       });
+      macro.dataset.err = 'macroMode';
+      pct.dataset.err = 'macroIntensity';
       TIO.mount(formBox,
         h('fieldset', { class: 'xgroup' }, h('legend', null, 'Wallet & capital'), h('div', { class: 'xgrid' },
           ui.field(ui.labelTip('Wallet', 'Wallet réel simulé. Sa valeur actuelle sert de capital de départ par défaut ; les liens listés plus bas en dépendent.'), wsel, d.wallet ? 'Valeur réelle : ' + real + (d.wallet.asOf ? ' (au ' + F.dayLong(d.wallet.asOf) + ')' : '') : 'Valeur réelle inconnue'),
@@ -108,16 +114,33 @@
 
     // ------------------------------------------------------------ simulation
     function setIdle() { btn.disabled = !anyLink(); cancel.hidden = true; }
+    /** Met en rouge les champs refusés par le serveur (clés de la validation FULL) ; {} efface. */
+    function markErrors(map) {
+      formBox.querySelectorAll('.is-invalid').forEach((el) => { el.classList.remove('is-invalid'); el.removeAttribute('title'); });
+      const byName = { cash0: ['cash'] };
+      // « modulation » : un seul message serveur, le champ se déduit du libellé
+      const modulation = [[/bande/i, ['min', 'max']], [/puissance/i, ['power']], [/biais/i, ['bias']], [/marge/i, ['margin']]];
+      let first = null;
+      Object.entries(map || {}).forEach(([key, msg]) => {
+        const names = key === 'modulation' ? modulation.filter(([re]) => re.test(msg)).flatMap((m) => m[1]) : byName[key] || [key];
+        const targets = key === 'from' ? [...rangeBox.querySelectorAll('input[type=date]')]
+          : [...formBox.querySelectorAll('[data-err]')].filter((el) => names.includes(el.dataset.err));
+        targets.forEach((el) => { el.classList.add('is-invalid'); el.title = msg; first = first || el; });
+      });
+      if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
     function run() {
       if (st.job || !anyLink()) return;
       const b = body(), k = JSON.stringify(b);
       btn.disabled = true; cancel.hidden = false;
+      markErrors({});
       const prog = h('div', { class: 'row small muted' }); TIO.mount(statusBox, prog);
       st.job = X.simulate(b, {
         onProgress: (t, pct) => TIO.mount(prog, t + ' ' + pct + ' %', ui.bar(pct)),
         onDone: (res) => { st.job = null; setIdle(); TIO.mount(statusBox); st.res = res; st.lastKey = k; stale.hidden = true; btn.textContent = 'Relancer'; showResult(res);
           X.memory.set('FULL', st.walletId, '', { range: st.range, cash: st.cash, min: st.min, max: st.max, power: st.power, bias: st.bias, margin: st.margin, macroMode: st.macroMode, macroPct: st.macroPct, costs: st.costs, links: st.links }); },
-        onError: (e) => { st.job = null; setIdle(); TIO.mount(statusBox, h('div', { class: 'banner banner--down', role: 'alert' }, X.errorText(e))); },
+        onError: (e) => { st.job = null; setIdle(); TIO.mount(statusBox, h('div', { class: 'banner banner--down', role: 'alert' }, X.errorText(e)));
+          if (e.code === 'VALIDATION') markErrors(e.details); },
       });
     }
     btn.addEventListener('click', run);

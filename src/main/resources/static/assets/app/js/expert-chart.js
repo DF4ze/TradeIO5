@@ -539,7 +539,7 @@
     function markers() {
       const d = data, cols = d.cols, out = [];
       const f = (x, dg) => F.num(x, dg == null ? 0 : dg);
-      const amt = (x) => f(x, Math.abs(x) < 10 ? 1 : 0); // petits montants : 0,1 près
+      const amt = (x) => f(x, Math.abs(x) < 10 && Math.round(x * 10) % 10 !== 0 ? 1 : 0); // petits montants : 0,1 près, sans ",0"
       for (let i = 0; i < d.d.length; i++) {
         const t = d.d[i];
         if (cols.set && i > 0 && cols.set[i] !== cols.set[i - 1]) out.push({ time: t, position: 'belowBar', shape: 'square', color: cols.set[i] ? C.up : C.down, text: cols.set[i] ? 'Bull' : 'Bear', size: 0.6 });
@@ -561,7 +561,7 @@
         if (cols.blocked && cols.blocked[i]) {
           const b = cols.blocked[i], sell = b === 2;
           out.push({ time: t, position: sell ? 'aboveBar' : 'belowBar', shape: sell ? 'arrowDown' : 'arrowUp', color: C.muted,
-            text: (b === 3 ? 'sous minimum ' : 'bloqué ') + (sell ? '-' : '+') + amt(cols.blockedAmt[i]) });
+            text: (b === 3 ? 'sous min ' : 'bloqué ' + (sell ? '-' : '+')) + amt(cols.blockedAmt[i]) });
         }
         if (cols.moonEntry[i]) out.push({ time: t, position: 'aboveBar', shape: 'arrowDown', color: C.warn, text: 'MOON' });
         if (sw !== 1 && cols.sellKind[i] === 2) out.push({ time: t, position: 'aboveBar', shape: 'arrowDown', color: C.s1, text: 'STOP MOON -' + amt(cols.sellProc[i]) });
