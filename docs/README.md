@@ -2,7 +2,7 @@
 statut: index
 sujet: Table de routage de la documentation
 modifié_le: 2026-12-25
-empreinte: 6c507c2519
+empreinte: 81076a26de
 ---
 # TradeIO-5 — Documentation
 
@@ -31,6 +31,7 @@ Table de routage : ne lire que la ligne utile. Hiérarchie de confiance : `decis
 | [`decisions/full-autonome-v1.md`](decisions/full-autonome-v1.md) | cible Full Autonome v1 : exposition constante par profil (table de calage, marge k), acquis mesurés, E1 et E2 mesurés (coupure au switch : E1 `COUPURE_UTILE` mais fragile, E2 `COUPURE_NON_ROBUSTE` ; PAXG non conclu), D1a mesuré (preset existant générique sur actifs jamais vus), C5 fait (taux par profil éditables en admin, proposition d'onboarding au taux du profil), D1b fait (proposition, alerte, validation admin), reste à faire (arbitrage des bandes de profil) |
 | [`decisions/architecture-interface.md`](decisions/architecture-interface.md) | UX, pages, charte, logo |
 | [`decisions/definition-pnl.md`](decisions/definition-pnl.md) | calcul du PnL |
+| [`decisions/participation.md`](decisions/participation.md) | participation sur bénéfices, niveaux d'accès |
 | [`decisions/docteur-admin-ux.md`](decisions/docteur-admin-ux.md) | Docteur, page admin d'exécution, kill switch |
 | [`decisions/espace-expert.md`](decisions/espace-expert.md) | presets système/expert, options au switch Bull / Bear |
 | [`decisions/flyway-defauts-presets.md`](decisions/flyway-defauts-presets.md) | Flyway, défauts, sauvegarde DB |
@@ -107,7 +108,7 @@ Table de routage : ne lire que la ligne utile. Hiérarchie de confiance : `decis
 | [`operations/spread-probe.md`](operations/spread-probe.md) | comparer spread/slippage OKX, Revolut X, Bitvavo dans la durée (collecte VPS) |
 
 ## Reste à faire (known-gaps)
-[`rainbow-dca-chantiers-ouverts`](known-gaps/rainbow-dca-chantiers-ouverts.md) (objectif en cours : DCA intelligent) · [`rainbow-dca-idees`](known-gaps/rainbow-dca-idees.md) · [`front-gaps`](known-gaps/front-gaps.md) · [`mcp-reliquats`](known-gaps/mcp-reliquats.md) (tests MCP à jouer) · [`securite-plan-durcissement`](known-gaps/securite-plan-durcissement.md) (actions sécurité ordonnées, préalable à l'ouverture Internet) · [`doctor-diagnostic`](known-gaps/doctor-diagnostic.md) · [`notifications`](known-gaps/notifications.md) · [`nettoyages`](known-gaps/nettoyages.md) · [`code-level-inconsistencies`](known-gaps/code-level-inconsistencies.md) · [`etudes-a-mener`](known-gaps/etudes-a-mener.md) (frais exchanges, légal / tarification, mentions des API, veille YouTube, tour du MCP, logs)
+[`priorites`](known-gaps/priorites.md) · [`rainbow-dca-chantiers-ouverts`](known-gaps/rainbow-dca-chantiers-ouverts.md) (objectif en cours : DCA intelligent) · [`rainbow-dca-idees`](known-gaps/rainbow-dca-idees.md) · [`front-gaps`](known-gaps/front-gaps.md) · [`mcp-reliquats`](known-gaps/mcp-reliquats.md) (tests MCP à jouer) · [`securite-plan-durcissement`](known-gaps/securite-plan-durcissement.md) (actions sécurité ordonnées, préalable à l'ouverture Internet) · [`doctor-diagnostic`](known-gaps/doctor-diagnostic.md) · [`notifications`](known-gaps/notifications.md) · [`nettoyages`](known-gaps/nettoyages.md) · [`code-level-inconsistencies`](known-gaps/code-level-inconsistencies.md) · [`etudes-a-mener`](known-gaps/etudes-a-mener.md) (frais exchanges, légal / tarification, mentions des API, veille YouTube, tour du MCP, logs)
 
 ## Interface, sécurité, mind-set
 | Doc | Lire si… |

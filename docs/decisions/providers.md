@@ -3,8 +3,8 @@ statut: decision
 sujet: providers
 cree_le: 2026-11-10
 origine: memoire-claude-migree
-modifié_le: 2026-12-06
-empreinte: 1b28792bb1
+modifié_le: 2026-12-25
+empreinte: e4953b772e
 ---
 # providers
 
@@ -12,7 +12,7 @@ empreinte: 1b28792bb1
 
 - Providers : OKX, Binance, Kraken ; planifiés : One Trading, Bitvavo, Revolut X, Gate EU.
 - Revolut X : paires de clés par user (READ/TRADE), chiffrées ; BTC-USDC / ETH-USDC.
-- Monétisation/ouverture légale : étude juridique, commission de performance en %, amis d'abord.
+- Monétisation : [participation](participation.md).
 
 ## Protocole d'ajout d'un provider (ordre imposé)
 

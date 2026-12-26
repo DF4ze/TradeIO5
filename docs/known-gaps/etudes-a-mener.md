@@ -2,7 +2,7 @@
 statut: gap
 sujet: Études à mener (frais des exchanges, cadre légal / tarification, mentions des API, veille YouTube, tour du MCP, traces d'inscription, logs applicatifs)
 modifié_le: 2026-12-25
-empreinte: 2eda06dc94
+empreinte: 518fc9f681
 ---
 # Études à mener
 
@@ -27,7 +27,7 @@ But : dans les grandes lignes, quel modèle de prix reste du simple éditeur / l
 
 Étude ouverte : [monétisation](../etudes/etude-monetisation.md), décision de Clem attendue.
 
-Position antérieure (commission de performance) : [providers](../decisions/providers.md) => à réexaminer selon le résultat.
+Position de Clem : [participation](../decisions/participation.md).
 
 ## 3. Mentions et conditions d'utilisation des sources de données
 

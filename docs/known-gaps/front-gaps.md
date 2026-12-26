@@ -1,8 +1,8 @@
 ---
 statut: gap
 vérifié_le: 2026-11-08
-modifié_le: 2026-12-12
-empreinte: 79e2cb2e95
+modifié_le: 2026-12-25
+empreinte: 789fa7f614
 ---
 # Front — écarts restants
 
@@ -19,6 +19,10 @@ Vérifié le : 2026-11-08.
 
 | Sujet | Détail |
 |---|---|
+| **Déclarer un bug** | bouton pour envoyer un message directement à Clem |
+| **Volet gauche réductible** | flèche en haut à droite du nom de l'app ; réduit => icônes seules |
+| **Kill switch (mode admin)** | icône gros interrupteur rouge / vert |
+| **Compteur d'alertes** | reporté sur le menu Administration |
 | **Gestion des utilisateurs (admin)** | invitation automatique (envoi de la clé par l'ami) à la place du collage manuel ; rôle « lecture seule » |
 | **Guide de première visite** | un nouvel utilisateur arrive sur une page d'accueil vide. Fenêtre guide par-dessus l'app : providers (ajout) puis actifs, etc. |
 | **Pages d'aide** | une ou plusieurs pages pour comprendre le fonctionnement de l'application à la demande |

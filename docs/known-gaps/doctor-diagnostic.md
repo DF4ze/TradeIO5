@@ -1,8 +1,8 @@
 ---
 statut: gap
 vérifié_le: 2026-11-06
-modifié_le: 2026-12-13
-empreinte: 87d9d644a2
+modifié_le: 2026-12-25
+empreinte: 5a7b5ca07c
 ---
 # Docteur / Diagnostic Admin — reste à faire
 
@@ -14,6 +14,7 @@ Vérifié le : 2026-11-06. Le socle, le moteur, l'API et l'onglet Admin sont en 
 - `DecisionOrchestratorJob` (cron 06:00) exclu du périmètre.
 
 ## TODO
+- [ ] **Étude des alertes**, une par une : pertinence, couverture du périmètre, fréquence de déclenchement observée, efficacité des messages.
 - [ ] **Type de rejet de step** (`FUNDS`, `MIN_SIZE`, `CAP`, `TECHNICAL`) posé par l'exécuteur : aujourd'hui un step `REJECTED` n'a qu'un `last_error` texte, donc toute alarme de rejet reste SYSTEM (règle du doute). Avec un type, un rejet « solde insuffisant » passerait STRATEGY. Voir [`architecture/12-doctor.md`](../architecture/12-doctor.md) § Catégories.
 - [ ] Agrégation des logs ERROR/WARN par signature (V1 : simple comptage 24 h en mémoire, vidé au redémarrage).
 - [ ] Contrôles non faits en V1 : fraîcheur des candles (B3), ping des providers (B1/B2), test des credentials (C3), jobs secondaires (A6), écarts de config.
