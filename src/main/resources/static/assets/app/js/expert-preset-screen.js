@@ -136,7 +136,7 @@
 
     // ---- rendu
     function presetSelect() {
-      const mk = (list) => list.map((p) => h('option', { value: String(p.id) }, p.name + ((p.usedBy || []).length ? ' · installé' : '')));
+      const mk = (list) => list.map((p) => h('option', { value: String(p.id) }, ((p.usedBy || []).length ? '★ ' : '') + p.name));
       const vis = visible(), sys = vis.filter((p) => p.origin === 'SYSTEM'), mine = vis.filter((p) => p.origin !== 'SYSTEM');
       const sel = h('select', null, sys.length ? h('optgroup', { label: 'Système' }, mk(sys)) : null, mine.length ? h('optgroup', { label: 'Mes presets' }, mk(mine)) : null);
       sel.value = st.header ? String(st.header.id) : '';
@@ -354,13 +354,13 @@
       try { const d = await X.preset('trend', id); ctx.trendInfo = { id, name: d.header.name, settings: { trend: d.trend, rangeMapping: d.rangeMapping } }; } catch (e) { /* sans écarts Trend */ }
     }
     function trendSelect() {
-      const mk = (list) => list.map((t) => h('option', { value: String(t.id) }, t.name));
+      const mk = (list) => list.map((t) => h('option', { value: String(t.id) }, (t.id === ctx.affTrendId ? '★ ' : '') + t.name));
       const sys = ctx.trends.filter((t) => t.origin === 'SYSTEM'), mine = ctx.trends.filter((t) => t.origin !== 'SYSTEM');
-      const sel = h('select', null, h('option', { value: '' }, ctx.affTrend ? ctx.affTrend + ' (Affectation, défaut)' : 'Trend de mon Affectation (défaut)'),
+      const sel = h('select', null, h('option', { value: '' }, ctx.affTrend ? '★ ' + ctx.affTrend + ' (Affectation, défaut)' : 'Trend de mon Affectation (défaut)'),
         sys.length ? h('optgroup', { label: 'Système' }, mk(sys)) : null, mine.length ? h('optgroup', { label: 'Mes presets' }, mk(mine)) : null);
       sel.value = ctx.trendId ? String(ctx.trendId) : '';
       sel.addEventListener('change', async () => { ctx.trendId = Number(sel.value) || null; X.setParam('trend', sel.value); await loadTrendInfo(); touchAll(); });
-      return ui.field('Trend', sel, 'Trend qui donne le régime Up / Down (simulation seule, ne change pas ton Affectation)');
+      return ui.field('Trend', sel, 'Trend qui donne le régime Up / Down (simulation seule, ne change pas ton Affectation). ★ = affecté');
     }
     ctx.saveRange = () => store.set(RANGE_KEY, JSON.stringify(ctx.range));
     let savedRange = null;

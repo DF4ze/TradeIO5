@@ -59,6 +59,8 @@ Rejeu fidèle à la prod multi-liens d'un wallet (onglet Simulateur), politique 
 
 ## Front (`static/assets/app/js/`)
 
+**Repère ★** dans les menus de presets : preset affecté (onglets Trend / Rainbow : installé dans une Affectation de l'utilisateur ; menu Trend du régime : Affectation Système de l'actif ; Simulateur : Affectation du lien).
+
 **1 ou 2 Rainbows** : le menu « Régime simulé » de l'onglet Rainbow propose UP, DOWN, **1 Rainbow** et **2 Rainbows**. « 1 Rainbow » = un seul formulaire (tous les champs de switch), simulé en `AFFECTATION` avec `rainbowUp` = `rainbowDown`. La référence 📌 garde le même en-tête en 1 et 2 Rainbows (comparaison possible ; écart « Nombre de Rainbows » listé, restauration des réglages seulement dans le même mode). L'écran Affectation a un menu « Nombre de Rainbows » (état déduit de `up == down`, aucune colonne). Le choix « Régime » d'un preset est UP, DOWN ou **Unique** (requête `BOTH` ⇒ `regime` nul, proposé partout).
 
 

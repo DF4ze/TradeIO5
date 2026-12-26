@@ -54,7 +54,7 @@
         // Rainbow : seuls les presets taggés du régime (ou non taggés) ; le preset courant reste toujours listé
         const list = (st.presets[kind + ':' + l.asset] || []).filter((p) => !slot || !p.regime || p.regime === slot || String(p.id) === s[key]);
         const i = h('select', { 'aria-label': label + ' ' + l.asset, disabled: !l.usable }, s[key] === '' ? h('option', { value: '' }, '—') : null,
-          list.map((p) => h('option', { value: String(p.id) }, p.name)));
+          list.map((p) => h('option', { value: String(p.id) }, (String(p.id) === s['def' + key] ? '★ ' : '') + p.name)));
         i.value = s[key];
         i.addEventListener('change', () => { s[key] = i.value; touch(); });
         return i;
