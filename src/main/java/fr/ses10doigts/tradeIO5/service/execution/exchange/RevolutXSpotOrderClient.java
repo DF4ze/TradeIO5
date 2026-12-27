@@ -103,7 +103,7 @@ public class RevolutXSpotOrderClient implements SpotOrderPort {
                 request.sz().toPlainString(), request.px().toPlainString());
         Reply reply = call(HttpMethod.POST, credential, ORDERS_PATH, null, body, "envoi");
         if (reply.credentialRefused()) {
-            throw new TradeCredentialRejectedException("Revolut X : clé Trade refusée HTTP " + reply.status());
+            throw refused(reply, "envoi");
         }
         if (reply.status() == 400) {
             String message = RevolutXRequests.errorOf(reply.body());
@@ -280,9 +280,17 @@ public class RevolutXSpotOrderClient implements SpotOrderPort {
         }
     }
 
+    /** 401 / 403 : le motif renvoyé par Revolut X est loggué et porté par l'exception (journal du plan). */
+    private static TradeCredentialRejectedException refused(Reply reply, String what) {
+        String reason = RevolutXRequests.abbreviate(RevolutXRequests.errorOf(reply.body()));
+        log.warn("Revolut X clé Trade refusée HTTP {} ({}) : {}", reply.status(), what, reason);
+        return new TradeCredentialRejectedException("Revolut X : clé Trade refusée HTTP " + reply.status()
+                + (reason.isBlank() ? "" : " : " + reason));
+    }
+
     private static void requireReadable(Reply reply, String what) {
         if (reply.credentialRefused()) {
-            throw new TradeCredentialRejectedException("Revolut X : clé Trade refusée HTTP " + reply.status());
+            throw refused(reply, what);
         }
         if (!reply.ok()) {
             throw new ExchangeUnavailableException("Revolut X : " + what + " en erreur HTTP " + reply.status());

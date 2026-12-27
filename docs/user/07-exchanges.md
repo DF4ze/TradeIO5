@@ -7,8 +7,8 @@ groupe: Pages
 ordre: 9
 résumé: Clés API (permissions, retraits désactivés, restriction d'IP) et tutoriel par exchange.
 public: true
-modifié_le: 2026-12-18
-empreinte: 4ce583bc7e
+modifié_le: 2026-12-27
+empreinte: bd08c55231
 ---
 # Exchanges
 
@@ -44,7 +44,7 @@ Pour certains exchanges (aujourd'hui Revolut X), la clé se **génère en trois 
 Pour chaque exchange, ouvert dans le détail :
 - **Tester** : vérifie que la clé fonctionne (utile après une erreur) ;
 - **Remplacer** : saisissez la nouvelle clé (par exemple après une rotation) ;
-- **Supprimer** : retire la clé. Supprimer la clé d'écriture coupe immédiatement la possibilité d'ordres réels.
+- **Supprimer** (confirmation en deux clics, avec les actifs touchés) : retire la clé. Supprimer la clé de **lecture** **archive** les actifs liés à l'exchange. Supprimer la clé d'**écriture** coupe immédiatement leur exécution réelle.
 
 Les pastilles **Lecture / Écriture** de la liste indiquent d'un coup d'œil ce qui est enregistré, avec les actifs liés.
 

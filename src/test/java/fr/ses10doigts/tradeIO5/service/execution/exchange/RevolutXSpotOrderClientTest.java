@@ -130,6 +130,11 @@ class RevolutXSpotOrderClientTest {
         assertTrue(rejected.getMessage().contains("No such pair"));
         status.set(401);
         assertThrows(TradeCredentialRejectedException.class, () -> client.submit(cred(), request()));
+        status.set(403);
+        routes.put("/api/1.0/orders", "{\"message\":\"Missing permission\"}");
+        TradeCredentialRejectedException refused = assertThrows(TradeCredentialRejectedException.class,
+                () -> client.submit(cred(), request()));
+        assertTrue(refused.getMessage().contains("HTTP 403 : Missing permission"));
         for (int code : new int[]{409, 429, 500}) {
             status.set(code);
             assertThrows(ExchangeUnavailableException.class, () -> client.submit(cred(), request()));

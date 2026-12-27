@@ -108,6 +108,13 @@
     }
     const perm = (text, warn) => h('div', { class: 'perm' + (warn ? ' perm--warn' : '') }, h('span', { 'aria-hidden': 'true' }, warn ? '⚠' : '✓'), text);
 
+    /** Conséquence du retrait d'une clé sur les actifs liés (tous exchanges). */
+    function deletionEffect(read, linked) {
+      if (!linked.length) return 'Aucun actif lié.';
+      return read ? 'Actifs liés qui seront archivés : ' + linked.join(', ') + '.'
+        : 'L\'exécution réelle sera coupée pour : ' + linked.join(', ') + '.';
+    }
+
     function keyCard(scope, ex, needsPassphrase) {
       const read = scope === 'READ';
       const state = ex ? (read ? ex.read : ex.trade) : { configured: false };
@@ -130,9 +137,15 @@
           row.appendChild(test);
         }
         row.appendChild(h('button', { class: 'btn', type: 'button', onclick: () => { st.replace[scope] = true; render(); } }, 'Remplacer'));
+        const armed = st.confirm === scope;
         row.appendChild(h('button', { class: 'btn btn--danger', type: 'button', onclick: async () => {
-          try { await TIO.api('DELETE', '/api/exchanges/' + st.sel + '/keys/' + scope); TIO.toast('Clé supprimée'); await reload(); } catch (e) { TIO.toast(e.message, true); }
-        } }, 'Supprimer la clé'));
+          if (!armed) { st.confirm = scope; render(); return; }
+          try { await TIO.api('DELETE', '/api/exchanges/' + st.sel + '/keys/' + scope); TIO.toast('Clé supprimée'); st.confirm = false; await reload(); } catch (e) { TIO.toast(e.message, true); }
+        } }, armed ? 'Confirmer la suppression' : 'Supprimer la clé'));
+        if (armed) {
+          row.appendChild(h('button', { class: 'btn', type: 'button', onclick: () => { st.confirm = false; render(); } }, 'Annuler'));
+          body.push(h('div', { class: 'perm perm--warn', role: 'alert' }, h('span', { 'aria-hidden': 'true' }, '⚠'), deletionEffect(read, ex.linkedAssets)));
+        }
         body.push(row);
       } else {
         const sup = supported();
@@ -211,9 +224,9 @@
         danger = h('section', { class: 'card card--danger' },
           h('div', { class: 'note' }, 'Supprimer retire les deux clés. ' + linked),
           h('div', { class: 'row' }, h('button', { class: 'btn btn--danger', type: 'button', onclick: async () => {
-            if (!st.confirm) { st.confirm = true; render(); return; }
+            if (st.confirm !== 'exchange') { st.confirm = 'exchange'; render(); return; }
             try { await TIO.api('DELETE', '/api/exchanges/' + st.sel); TIO.toast('Exchange supprimé'); st.sel = null; st.confirm = false; await reload(); } catch (e) { TIO.toast(e.message, true); }
-          } }, st.confirm ? 'Confirmer la suppression' : 'Supprimer cet exchange')));
+          } }, st.confirm === 'exchange' ? 'Confirmer la suppression' : 'Supprimer cet exchange')));
       }
       const ip = st.data.serverIp ? h('section', { class: 'card' }, h('div', { class: 'card-title' }, 'Adresse IP de TradeIO'),
         h('div', { class: 'note' }, 'Sécurisez votre clé API : n\'autorisez que cette adresse IP dans la restriction d\'IP de la clé. C\'est très vivement conseillé !'),

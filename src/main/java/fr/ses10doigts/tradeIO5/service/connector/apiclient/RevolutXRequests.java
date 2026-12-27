@@ -218,7 +218,8 @@ public final class RevolutXRequests {
      */
     public static JsonNode requireJson(Reply reply, String what) {
         if (reply.credentialRefused()) {
-            throw new CredentialRejectedException("Revolut X : clé refusée (HTTP " + reply.status() + ") sur " + what);
+            throw new CredentialRejectedException("Revolut X : clé refusée (HTTP " + reply.status() + ") sur " + what + " "
+                    + abbreviate(errorOf(reply.body())));
         }
         if (!reply.ok()) {
             throw new BalanceUnavailableException("Revolut X : " + what + " en erreur HTTP " + reply.status() + " "
