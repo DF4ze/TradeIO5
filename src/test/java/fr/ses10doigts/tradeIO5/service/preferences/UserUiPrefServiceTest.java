@@ -106,6 +106,14 @@ class UserUiPrefServiceTest {
     }
 
     @Test
+    @DisplayName("home.touchHint : seul le booléen dismissed est gardé ; sinon refusé")
+    void touchHint() throws Exception {
+        JsonNode out = service.put(user, "home.touchHint", json("{\"dismissed\":true,\"x\":1}"));
+        assertEquals("{\"dismissed\":true}", mapper.writeValueAsString(out));
+        assertThrows(IllegalArgumentException.class, () -> service.put(user, "home.touchHint", json("{}")));
+    }
+
+    @Test
     @DisplayName("Clé inconnue refusée en lecture, écriture et suppression")
     void unknownKey() throws Exception {
         assertThrows(IllegalArgumentException.class, () -> service.get(user, "autre"));

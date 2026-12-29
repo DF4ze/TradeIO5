@@ -52,7 +52,7 @@
       const path = TIO.isNum(cur.feeTestPct)
         ? 'Chemin d\'achat : ' + routeText(cur) + ' · Fee Test ' + F.pct(Number(cur.feeTestPct), 2) + (lvl ? ' (' + lvl[0].toLowerCase() + ')' : '') + ' pour ' + F.usd(Number(cur.feeTestAmount), 0) + '.'
         : 'Chemin d\'achat et Fee Test non calculés pour le moment.';
-      const msg = 'Mettre ' + sym + ' sous la gestion de TradeIO sur ' + (b.exchange || 'l\'exchange') + ' ? ' + path
+      const msg = 'Mettre ' + sym + ' sous la gestion de TradeIO sur ' + (TIO.providerName(b.exchange) || 'l\'exchange') + ' ? ' + path
         + ' Des ordres réels pourront partir sur cet exchange (dans les plafonds). Vous validez ici le premier ordre réel.';
       zone.appendChild(confirmRow(msg, 'Mettre sous gestion',
         () => call(async () => {

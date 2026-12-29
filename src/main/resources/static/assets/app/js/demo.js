@@ -290,6 +290,7 @@
       if (p === '/api/rainbow-live/affectations') return [{ id: 11, assetSymbol: q.get('asset') || 'BTC', name: 'Trend de base', enabled: true, complete: true }];
       if (p === '/api/user/preferences') return prefs;
       if (p === '/api/user/ui-prefs/home.layout') { if (!homeLayout) throw new TIO.ApiError(404, 'Aucune préférence'); return { key: 'home.layout', value: homeLayout }; }
+      if (p === '/api/user/ui-prefs/home.touchHint') return { key: 'home.touchHint', value: { dismissed: true } };
       if (p === '/api/user/notifications/preferences') return notificationMatrix();
       if (p === '/api/user/modulation-settings') return modulation;
       if (p === '/api/user/modulation-settings/macro') return { mode: 'OFF', intensity: 0, state: 'OBSERVE', intensityMax: 0.5, score: -0.4 };
@@ -303,6 +304,7 @@
     }
     if (method === 'PUT') {
       if (p === '/api/user/ui-prefs/home.layout') { homeLayout = body.value; return { key: 'home.layout', value: homeLayout }; }
+      if (p === '/api/user/ui-prefs/home.touchHint') return { key: 'home.touchHint', value: body.value };
       if (p === '/api/user/preferences') { prefs = Object.assign({}, prefs, body, { caps: Object.assign({}, prefs.caps, { maxOrderUsd: body.maxOrderUsd ?? null, maxDayUsd: body.maxDayUsd ?? null }) }); return prefs; }
       if (p === '/api/user/preferences/profile') { const R = { PRUDENT: [20, 50], BALANCED: [30, 70], DYNAMIC: [40, 90], FULL: [0, 100] }[body.profile]; modulation.settings.exposureMin = R[0]; modulation.settings.exposureMax = R[1]; prefs.startingProfile = body.profile; modulation.profile = body.profile; return { profile: body.profile, modulation: modulation.settings }; }
       if (p === '/api/user/modulation-settings') { modulation = Object.assign({}, modulation, { profile: 'CUSTOM', settings: Object.assign({}, modulation.settings, body) }); prefs.startingProfile = 'CUSTOM'; return modulation; }

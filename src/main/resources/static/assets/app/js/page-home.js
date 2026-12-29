@@ -32,7 +32,7 @@
   }
 
   function unavailableNote(list) {
-    return list && list.length ? ui.note('Soldes indisponibles : ' + list.map((u) => u.walletName + ' (' + u.reason + ')').join(', ') + '. Ils ne sont pas comptés.') : null;
+    return list && list.length ? ui.note('Soldes indisponibles : ' + list.map((u) => TIO.walletName(u.walletName) + ' (' + u.reason + ')').join(', ') + '. Ils ne sont pas comptés.') : null;
   }
 
 
@@ -102,7 +102,7 @@
       const gross = TIO.isNum(p.total) ? p.total + p.fees : null;
       const byProvider = new Map();
       assets.forEach((a) => (a.parts || []).forEach((x) => {
-        const k = x.walletId, e = byProvider.get(k) || { name: (x.exchange ? exchangeName(x.exchange) + ' · ' : '') + (x.walletName || ('wallet ' + k)), fees: 0, volume: 0 };
+        const k = x.walletId, e = byProvider.get(k) || { name: TIO.walletTitle(x.exchange, x.walletName || ('wallet ' + k)), fees: 0, volume: 0 };
         e.fees += x.fees; e.volume += x.volume; byProvider.set(k, e);
       }));
       const row = (name, fees, volume) => h('div', { class: 'hold-row' }, h('div', { class: 'grow' }, h('div', { class: 'num' }, name),
@@ -135,7 +135,7 @@
       multi ? h('span', { class: 'chev', 'aria-hidden': 'true' }, '›') : null);
     if (!multi) return head;
     const body = h('div', { class: 'fold-body' }, line.parts.map((p) => h('div', { class: 'hold-row' },
-      h('div', { class: 'grow' }, h('span', { class: 'muted small' }, exchangeName(p.exchange) + ' · ' + p.walletName)),
+      h('div', { class: 'grow' }, h('span', { class: 'muted small' }, TIO.walletTitle(p.exchange, p.walletName))),
       h('div', { class: 'r num small' }, F.qty(p.quantity) + ' · ' + F.usd(p.value)))));
     const d = h('details', { class: 'fold' }, h('summary', null, head), body);
     return d;
@@ -169,16 +169,16 @@
     const card = ui.widget('Exposition', () => Promise.all([holdings(), TIO.safe(settings(), null), TIO.safe(TIO.getOnce('/api/rainbow-live/wallets'), [])]), ([hold, m, wallets]) => {
       const priced = hold.assets.filter((l) => TIO.isNum(l.value) && l.value > 0 && hold.total > 0 && l.value / hold.total * 100 >= DONUT_MIN_PCT);
       if (!priced.length) return ui.empty('Aucune position valorisée', 'La répartition apparaît dès qu\'un solde est lisible.');
-      const assets = priced.filter((l) => !l.stable), stables = priced.filter((l) => l.stable);
+      const assets = priced.filter((l) => !l.stable).sort((a, b) => b.value - a.value), stables = priced.filter((l) => l.stable);
       const segments = assets.map((l, i) => ({ label: l.assetSymbol, value: l.value, pct: l.value / hold.total * 100, color: 'var(--s' + (i % 7) + ')', group: 'assets' }))
         .concat(stables.map((l, i) => ({ label: l.assetSymbol, value: l.value, pct: l.value / hold.total * 100, color: 'color-mix(in srgb, var(--muted) ' + Math.max(35, 85 - i * 20) + '%, var(--surface))', group: 'stable' })));
       const donut = TIO.charts.donut(segments, { label: 'Répartition actifs et stablecoins', centerValue: F.pct(hold.exposurePct, 0), centerLabel: 'en actifs', valueFmt: (s) => F.usd(s.value, 0) });
       const rows = size === 'S' ? segments.slice(0, 4) : segments;
-      const legend = h('div', { class: 'stack', style: { flex: '1 1 140px' } }, rows.map((s) => h('div', { class: 'row' },
+      const legend = h('div', size === 'S' ? { class: 'stack donut-legend' } : { class: 'stack', style: { flex: '1 1 140px' } }, rows.map((s) => h('div', { class: 'row' },
         h('i', { class: 'dot', style: { '--c': s.color } }), h('span', { class: 'num' }, s.label), h('span', { class: 'grow' }),
         h('span', { class: 'num muted' }, F.pct(s.value / hold.total * 100, 1)))),
-      rows.length < segments.length ? h('div', { class: 'muted small' }, '+ ' + (segments.length - rows.length) + ' autres') : null);
-      const main = h('div', { class: 'donut-wrap' }, donut, legend);
+      rows.length < segments.length ? h('div', { class: 'muted small' }, '+ ' + (segments.length - rows.length) + (segments.length - rows.length > 1 ? ' autres' : ' autre')) : null);
+      const main = h('div', { class: 'donut-wrap' + (size === 'S' ? ' donut-wrap--col' : '') }, donut, legend);
       const xd = size === 'L' ? null : exchangeDetail(m, wallets);
       if (size === 'S') return [main, xd];
       const lim = m && m.settings && TIO.isNum(m.settings.exposureMin) && TIO.isNum(m.settings.exposureMax) ? m.settings : null;
@@ -312,7 +312,7 @@
           h('div', { class: 'grow' }, h('div', { class: 'num' }, symbol), h('div', { class: 'muted small' }, list.length + ' exchanges')),
           groupChip(list), h('span', { class: 'chev', 'aria-hidden': 'true' }, '›'));
         return h('details', { class: 'fold', open: size === 'M' }, h('summary', null, head),
-          h('div', { class: 'fold-body' }, h('div', { class: 'list' }, list.map((it) => decisionRow(it, exchangeName(it.exchange) + ' · ' + it.walletName)))));
+          h('div', { class: 'fold-body' }, h('div', { class: 'list' }, list.map((it) => decisionRow(it, TIO.walletTitle(it.exchange, it.walletName))))));
       }));
     });
   }
@@ -390,7 +390,7 @@
     const m = new Map();
     ((hold && hold.assets) || []).filter((l) => l.stable).forEach((l) => (l.parts || []).forEach((p) => {
       if (!TIO.isNum(p.value) || p.value <= 0) return;
-      const e = m.get(p.walletId) || { label: exchangeName(p.exchange) + (p.walletName && p.walletName !== p.exchange ? ' · ' + p.walletName : ''), value: 0 };
+      const e = m.get(p.walletId) || { label: TIO.walletTitle(p.exchange, p.walletName), value: 0 };
       e.value += p.value;
       m.set(p.walletId, e);
     }));
@@ -417,20 +417,50 @@
     onSelect(card);
     return card;
   }
+  /** Taille S : la liste prend la hauteur laissée par les tuiles voisines (sans l'imposer), au moins FIT_MIN lignes ; « + N autres actifs » déplie tout. */
+  const FIT_MIN = 3;
+  function fitList(list, state) {
+    const rows = Array.from(list.children);
+    const view = h('div', { class: 'fit-view' }, list);
+    const more = h('button', { class: 'fit-more small', type: 'button' });
+    const box = h('div', { class: 'fit' }, view, rows.length > FIT_MIN ? more : null);
+    const bottom = (row) => row.offsetTop + row.offsetHeight;
+    const fit = () => {
+      if (!view.clientWidth) return;
+      if (!state.open) view.style.minHeight = bottom(rows[Math.min(FIT_MIN, rows.length) - 1]) + 'px';
+      let hidden = 0;
+      rows.forEach((row) => {
+        const out = !state.open && bottom(row) > view.clientHeight + 1;
+        row.style.visibility = out ? 'hidden' : '';
+        if (out) hidden++;
+      });
+      more.textContent = state.open ? 'Réduire' : '+ ' + hidden + (hidden > 1 ? ' autres actifs' : ' autre actif');
+      more.setAttribute('aria-expanded', String(state.open));
+      more.style.visibility = state.open || hidden ? '' : 'hidden';
+    };
+    more.addEventListener('click', () => { state.open = !state.open; box.classList.toggle('open', state.open); fit(); });
+    box.classList.toggle('open', state.open);
+    new g.ResizeObserver(fit).observe(view);
+    return box;
+  }
+
   function priceCard(size) {
+    const fitState = { open: false };
     const card = ui.widget('Prix moyen vs cours', () => TIO.get('/api/portfolio/asset-performance' + walletQs()), (assets) => {
       const all = assets.filter((a) => TIO.isNum(a.price) && TIO.isNum(a.avgBuyPrice) && a.avgBuyPrice > 0);
-      const rows = size === 'S' ? all.slice(0, 3) : all;
+      const rows = all;
       if (!rows.length) return ui.empty('Pas encore d\'achat', 'Le prix moyen vient de vos achats enregistrés sur l\'exchange (manuels ou TradeIO).');
-      return [h('div', { class: 'pva-list' }, rows.map((a) => {
+      const list = h('div', { class: 'pva-list' }, rows.map((a) => {
         const diff = (a.price / a.avgBuyPrice - 1) * 100;
         return h('div', { class: 'pva' },
           h('div', { class: 'pva-head' }, ui.coin(a.assetSymbol), h('span', { class: 'num pva-sym' }, a.assetSymbol),
             h('span', { class: 'num pva-vals' }, h('span', { class: TIO.sign(diff) }, F.price(a.avgBuyPrice)), ' / ' + F.price(a.price)),
             h('span', { class: 'num pva-diff ' + TIO.sign(diff) }, (diff > 0 ? '▲ ' : diff < 0 ? '▽ ' : '') + F.signedPct(diff))),
           TIO.charts.priceVsAvg(a.price, a.avgBuyPrice, { bare: true }));
-      })), rows.length < all.length ? h('div', { class: 'muted small' }, '+ ' + (all.length - rows.length) + ' autres actifs') : null];
+      }));
+      return size === 'S' ? fitList(list, fitState) : list;
     });
+    if (size === 'S') card.classList.add('card--fit');
     onSelect(card);
     return card;
   }
@@ -452,12 +482,6 @@
     return det ? [head, band, det] : [head, band];
   }
   /** « Détail par exchange » : une ligne d'exposition par wallet (la bande s'applique à chacun séparément) ; null hors vue « tous les portefeuilles » ou avec un seul wallet. */
-  /** Nom d'un wallet pour l'affichage : nom « joli » de l'exchange ; suffixé du nom du wallet si deux wallets partagent le même exchange. */
-  function walletLabel(w, wallets) {
-    if (!w.exchange) return w.name;
-    const nice = TIO.providerName(w.exchange);
-    return wallets.filter((x) => x.exchange === w.exchange).length > 1 && w.name ? nice + ' · ' + w.name : nice;
-  }
   function exchangeDetail(m, wallets) {
     if (!(sel.wallet === null && wallets.length > 1) || !m) return null;
     const min = m.settings.exposureMin, max = m.settings.exposureMax;
@@ -469,7 +493,7 @@
       if (!det.open || det.dataset.loaded) return;
       det.dataset.loaded = '1';
       Promise.all(wallets.map((w) => TIO.safe(TIO.getOnce('/api/portfolio/holdings' + TIO.qs({ walletId: w.id })), null)))
-        .then((hs) => TIO.mount(body, wallets.map((w, i) => ui.exposureRow({ compact: true, name: walletLabel(w, wallets), min, max, marginPct, value: hs[i] ? hs[i].exposurePct : null }))));
+        .then((hs) => TIO.mount(body, wallets.map((w, i) => ui.exposureRow({ compact: true, name: ui.walletLabel(w, wallets), min, max, marginPct, value: hs[i] ? hs[i].exposurePct : null }))));
     });
     return det;
   }

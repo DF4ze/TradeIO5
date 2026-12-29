@@ -122,7 +122,7 @@
       pa && pa.simulated ? h('div', { class: 'muted small' }, 'Simulation : le plan est chiffré comme un vrai, mais rien n\'est envoyé à l\'exchange.') : null,
       pa && pa.warning ? h('div', { class: 'warn small' }, pa.warning) : null,
       pa && pa.steps && pa.steps.length ? h('div', { class: 'stack' }, h('strong', { class: 'small' }, 'Ordres'), pa.steps.map(stepLine)) : null,
-      row.decision && (row.decision.action === 'BUY' || row.decision.action === 'SELL') ? h('details', null, h('summary', { class: 'small' }, 'Pourquoi ce montant ?'), h('div', { class: 'stack' }, TIO.explain.why(row.symbol, row.decision, row.wallet || (row.exchange ? TIO.providerName(row.exchange) : null), row.planAsset))) : null,
+      row.decision && (row.decision.action === 'BUY' || row.decision.action === 'SELL') ? h('details', null, h('summary', { class: 'small' }, 'Pourquoi ce montant ?'), h('div', { class: 'stack' }, TIO.explain.why(row.symbol, row.decision, TIO.walletName(row.wallet) || TIO.providerName(row.exchange) || null, row.planAsset))) : null,
       plan ? eventsBlock(plan) : null);
   }
 
@@ -142,7 +142,7 @@
         h('a', { class: 'jr-coin', href: ficheHref(row), tabindex: '-1', 'aria-hidden': 'true' }, ui.coin(row.symbol)),
         h('div', { class: 'jr-asset-txt' },
           h('a', { class: 'jr-link', href: ficheHref(row), title: 'Voir ' + row.symbol + ' sur la courbe' }, h('strong', null, row.symbol)),
-          row.exchange ? null : h('span', { class: 'muted small' }, row.wallet || F.dash))),
+          row.exchange ? null : h('span', { class: 'muted small' }, TIO.walletName(row.wallet) || F.dash))),
       h('div', { class: 'jr-dec' }, decisionChip, outChip, carry ? ui.chip(carry, 'accent') : null),
       h('div', { class: 'jr-state' }, st ? h('span', { class: 'jr-dot jr-dot--' + st.tone, 'aria-hidden': 'true' }) : null,
         st ? h('div', null, h('strong', null, st.label), h('div', { class: 'muted small' }, st.detail)) : h('span', { class: 'muted' }, F.dash)),

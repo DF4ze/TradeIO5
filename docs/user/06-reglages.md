@@ -7,8 +7,8 @@ groupe: Pages
 ordre: 8
 résumé: Réglages utilisateur et stratégiques.
 public: true
-modifié_le: 2026-12-19
-empreinte: 422f0a1776
+modifié_le: 2026-12-29
+empreinte: 10725ae473
 ---
 # Réglages
 
@@ -33,7 +33,7 @@ Sous le profil, une note indique le **plafond de baisse (drawdown)** associé : 
 
 ## La modulation (mode d'affichage Avancé)
 
-- **Bande** : bornes Min et Max d'exposition. La bande affiche votre exposition actuelle pour que vous placiez les bornes en connaissance de cause.
+- **Bande** : bornes Min et Max d'exposition. La bande affiche votre exposition actuelle pour que vous placiez les bornes en connaissance de cause. Les curseurs sont en haut ; l'aperçu en dessous est en lecture seule et **Détail par exchange** déplie la situation de chaque compte.
 - **Marge de régulation** : largeur de la zone de transition près de chaque borne. Plus elle est grande, plus la zone libre (où TradeIO ne corrige rien) est étroite et plus la régulation commence tôt.
 - **Puissance** : agit sur tous les montants, achats et ventes. 1× = neutre ; au-dessus, TradeIO investit et vend plus fort ; en dessous, plus doucement.
 - **Biais achat / vente** : plus positif = achats favorisés, plus négatif = ventes favorisées. 0 = neutre.

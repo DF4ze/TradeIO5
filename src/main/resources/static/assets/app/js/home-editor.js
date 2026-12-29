@@ -9,6 +9,8 @@
 
   let home = null, state = null, grid = null;
   let editBtn = null, bar = null, drawer = null, live = null;
+  const HINT_URL = '/api/user/ui-prefs/home.touchHint';
+  let hint = null, hintNeeded = false;
   let snapshot = null, undo = null, undoTimer = null, lastFocus = null;
 
   const reduced = () => !!(g.matchMedia && g.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -202,6 +204,34 @@
     e.preventDefault();
   }
 
+  // ---------- astuce tactile (poignée), jusqu'à « Compris » ----------
+  const touch = () => !!(g.matchMedia && g.matchMedia('(pointer: coarse)').matches);
+  /** 404 = jamais lue ; toute autre erreur => pas d'astuce. */
+  async function loadHint() {
+    if (!touch()) return;
+    try {
+      const res = await TIO.get(HINT_URL);
+      hintNeeded = !(res && res.value && res.value.dismissed);
+    } catch (e) { hintNeeded = !!e && e.status === 404; }
+    if (hintNeeded && state.editing) showHint();
+  }
+  function showHint() {
+    if (hint) return;
+    hint = h('div', { class: 'hw-hint', role: 'note' }, h('span', null, 'Pour déplacer une tuile, faites glisser sa poignée ⋮⋮.'),
+      h('button', { class: 'btn btn--primary', type: 'button', onclick: dismissHint }, 'Compris'));
+    document.body.appendChild(hint);
+    grid.classList.add('hinting');
+  }
+  function hideHint() {
+    if (hint) { hint.remove(); hint = null; }
+    grid.classList.remove('hinting');
+  }
+  async function dismissHint() {
+    hintNeeded = false;
+    hideHint();
+    try { await TIO.put(HINT_URL, { value: { dismissed: true } }); } catch (e) { /* non enregistré : l'astuce reviendra */ }
+  }
+
   // ---------- entrée / sortie du mode édition ----------
   function enter() {
     if (state.editing) return;
@@ -212,6 +242,7 @@
     decorateAll();
     editBtn.hidden = true;
     bar.hidden = false;
+    if (hintNeeded) showHint();
     announce('Mode personnalisation : glissez les widgets ou utilisez les flèches sur la poignée.');
   }
   function leave() {
@@ -219,6 +250,7 @@
     snapshot = null; undo = null;
     g.clearTimeout(undoTimer);
     closeDrawer();
+    hideHint();
     undecorateAll();
     grid.classList.remove('editing', 'dragging');
     document.body.classList.remove('home-editing');
@@ -332,6 +364,7 @@
     toolsEl.appendChild(live);
     document.body.appendChild(bar);
     watchLongPress();
+    loadHint();
     home.editor = { open: (catalog) => { enter(); if (catalog) openDrawer(); } };
   }
 

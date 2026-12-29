@@ -1,12 +1,12 @@
 ---
 statut: courant
-vérifié_le: 2026-10-27
-modifié_le: 2026-12-13
-empreinte: 9dd02ef5e3
+vérifié_le: 2026-12-28
+modifié_le: 2026-12-28
+empreinte: d8a2afa19b
 ---
 # Veille média (YouTube)
 
-Vérifié le : 2026-10-27 (`YoutubeRssClient` retry ; 2026-09-12 : `service/tree/media/{TranscriptExtractionService,TranscriptClaimExtractionService}`, `service/scheduler/{MediaWatchIngestionJob,MediaWatchExtractionJob}`).
+Vérifié le : 2026-12-28 (code ↔ doc complet : crons, retry RSS, Shorts, fenêtres 14 j, découpage 15/30 min, sujets, scoring Macro ; `service/tree/media/{TranscriptExtractionService,TranscriptClaimExtractionService}`, `service/scheduler/{MediaWatchIngestionJob,MediaWatchExtractionJob}`).
 
 ## Pipeline en 2 jobs planifiés
 

@@ -74,6 +74,12 @@
   /** Nom d'affichage d'un provider (code enum -> libellé). Un code inconnu est mis en forme (REVOLUT_X -> Revolut X). */
   const PROVIDER_NAMES = { OKX: 'OKX', KRAKEN: 'Kraken', REVOLUT_X: 'Revolut X', BINANCE: 'Binance', ONE_TRADING: 'One Trading', BITVAVO: 'Bitvavo', GATE_EU: 'Gate EU' };
   TIO.providerName = (code) => !code ? '' : (PROVIDER_NAMES[code] || String(code).toLowerCase().split('_').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' '));
+  /** Titre « Exchange · wallet » : un nom de wallet resté au code (ONE_TRADING) est mis en forme et jamais répété. */
+  TIO.walletName = (name) => PROVIDER_NAMES[name] || name || '';
+  TIO.walletTitle = (exchange, name) => {
+    const ex = TIO.providerName(exchange), w = TIO.walletName(name);
+    return !ex ? w : !w || w === ex ? ex : ex + ' · ' + w;
+  };
   TIO.get = (url) => TIO.api('GET', url);
   TIO.put = (url, body) => TIO.api('PUT', url, body);
   TIO.post = (url, body) => TIO.api('POST', url, body);

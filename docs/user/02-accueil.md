@@ -7,8 +7,8 @@ groupe: Pages
 ordre: 4
 résumé: Widgets de l'accueil et leur taille.
 public: true
-modifié_le: 2026-12-18
-empreinte: 64ac695e68
+modifié_le: 2026-12-29
+empreinte: 0faf733cc6
 ---
 # Accueil
 
@@ -36,7 +36,7 @@ En haut de chaque page, des pastilles indiquent l'état global :
 - **Exposition** : la part de vos comptes investie en cryptos (hors stablecoins) face à celle gardée en cash. Une piste montre vos limites Min et Max (votre bande, voir [Réglages](#reglages)) et un repère indique où vous êtes. Avec plusieurs exchanges, un dépli donne le détail pour chacun.
 - **Zone libre** : la bande d'exposition en détail : les marges où TradeIO commence à réguler, et la zone libre entre elles où il ne corrige rien.
 - **Cash et autonomie** : vos stablecoins disponibles et le **nombre de jours d'achats** qu'ils couvrent au rythme actuel. C'est votre jauge de carburant.
-- **Prix moyen vs cours** : pour chaque actif, votre prix moyen d'achat face au cours du jour : vous voyez d'un coup d'œil si vous êtes en gain ou en perte.
+- **Prix moyen vs cours** : pour chaque actif, votre prix moyen d'achat face au cours du jour : vous voyez d'un coup d'œil si vous êtes en gain ou en perte. En petite taille, la carte affiche autant d'actifs que sa hauteur le permet ; **+ N autres actifs** les montre tous.
 - **Transactions** : tous vos achats et ventes par exchange, manuels et TradeIO, avec l'origine, la quantité, le prix, le montant et les frais. Un bouton **Actualiser** relit l'exchange.
 - **Frais** : le poids des frais face au capital investi, au volume échangé et aux gains, par exchange et par actif.
 - **Décisions du jour** : ce que TradeIO fait aujourd'hui, actif par actif (un dépli par exchange si plusieurs).
@@ -57,6 +57,8 @@ Le bouton d'édition ouvre le **mode édition** :
 - **retirer** une carte ;
 - **ajouter** n'importe quelle carte depuis le catalogue ;
 - **réinitialiser** pour revenir à l'écran de départ.
+
+Sur téléphone et tablette, déplacez une carte en faisant glisser sa poignée **⋮⋮** (glisser ailleurs fait défiler la page). Une astuce le rappelle tant que vous n'avez pas touché **Compris**.
 
 Votre disposition est enregistrée sur votre compte. Tant que vous n'avez rien enregistré, l'écran suit votre mode d'affichage : Simple (l'essentiel) ou Avancé (plus de cartes).
 

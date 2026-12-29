@@ -74,7 +74,7 @@ class HomeLayoutFrontTest {
     void editor() throws Exception {
         String ed = res(JS + "home-editor.js");
         for (String needed : new String[] {"pointermove", "pointerup", "animate(", "prefers-reduced-motion", "aria-live", "ArrowUp", "home.persist()", "L.same(snapshot, state.widgets)",
-                "'Terminé'", "'Annuler'", "'+ Ajouter un widget'", "Réinitialiser l\\'accueil", "LONG_PRESS_MS"}) {
+                "'Terminé'", "'Annuler'", "'+ Ajouter un widget'", "Réinitialiser l\\'accueil", "LONG_PRESS_MS", "/api/user/ui-prefs/home.touchHint", "(pointer: coarse)"}) {
             assertTrue(ed.contains(needed), "home-editor.js : " + needed);
         }
     }

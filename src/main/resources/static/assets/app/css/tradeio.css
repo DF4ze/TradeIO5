@@ -417,6 +417,10 @@ details.fold > .fold-body { padding: 0 0 6px 48px; }
 .fold-body .hold-row { padding: 6px 0; }
 .donut-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; }
 .donut-box { width: 190px; height: 190px; flex: none; }
+/* Exposition S : camembert en haut, liste dessous sur toute la largeur */
+.donut-wrap--col { flex-direction: column; align-items: stretch; gap: 16px; }
+.donut-wrap--col .donut-box { width: 180px; height: 180px; align-self: center; }
+.donut-legend { gap: 6px; font-size: 15px; }
 .donut { width: 100%; height: 100%; display: block; overflow: visible; }
 .donut .d-lbl { font-size: 11px; fill: var(--muted); }
 .donut .d-val { font-size: 22px; font-weight: 700; fill: var(--text); }
@@ -453,6 +457,15 @@ details.fold > .fold-body { padding: 0 0 6px 48px; }
 .pva-sym { font-weight: 700; }
 .pva-vals { font-size: 12px; white-space: nowrap; }
 .pva-diff { margin-left: auto; font-size: 13px; white-space: nowrap; }
+/* Liste ajustée à la hauteur de la tuile (fitList) : basis 0 => elle ne pousse pas la ligne de la grille ; .open = tout affiché */
+.card--fit > .stack { flex: 1 1 auto; }
+.fit { flex: 1 1 auto; display: flex; flex-direction: column; gap: 10px; }
+.fit-view { position: relative; flex: 1 1 0; }
+.fit-view > * { position: absolute; inset: 0; overflow: hidden; }
+.fit.open .fit-view { flex: none; min-height: 0 !important; }
+.fit.open .fit-view > * { position: relative; }
+.fit-more { align-self: flex-start; background: none; border: 0; padding: 2px 0; font: inherit; font-size: 12px; color: var(--muted); cursor: pointer; }
+.fit-more:hover { color: var(--text); text-decoration: underline; }
 
 /* Bande d'exposition (ui.exposureBand) : même épaisseur que les curseurs (piste 6 px). Hors bande hachuré ; marges = zone grise translucide
    qui rougit vers la borne ; zone libre verte. */
@@ -484,6 +497,8 @@ details.fold > .fold-body { padding: 0 0 6px 48px; }
 .xdet-grid { display: grid; gap: 8px; margin-top: 6px; }
 .xdet-grid > .xwrow { grid-template-columns: 78px minmax(0, 1fr) 44px 20px; gap: 10px; }
 .xdet-grid .xwrow-name { max-width: none; }
+.xdet-grid--wide > .xwrow { grid-template-columns: 96px minmax(0, 1fr) 44px 20px; }
+.band-preview { background: var(--bg); border-radius: 18px; padding: 10px 14px; }
 .xwrow .chip--dot { width: 20px; height: 20px; padding: 0; border: 0; background: transparent; justify-content: center; font-size: 0; gap: 0; }
 .xwrow .chip--dot::before { width: 10px; height: 10px; }
 .xdetail > summary { cursor: pointer; font-size: 12px; color: var(--muted); list-style: none; }
@@ -825,6 +840,15 @@ body.home-editing .tio-main { padding-bottom: 170px; }
   border-radius: 999px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); max-width: calc(100vw - 16px);
 }
 @media (min-width: 900px) { .hw-bar { bottom: 20px; margin-left: 109px; } }
+.hw-hint {
+  position: fixed; z-index: 30; left: 50%; bottom: calc(152px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+  width: max-content; max-width: calc(100vw - 24px); border-radius: var(--r); background: var(--surface); border: 1px solid var(--accent); box-shadow: var(--shadow); font-size: 13px;
+}
+.hw-hint .btn { flex: none; }
+.home-grid.editing.hinting .hw-grip { border-color: var(--accent); animation: hw-grip-pulse 1.2s ease-out infinite; }
+@keyframes hw-grip-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 80%, transparent); } 100% { box-shadow: 0 0 0 10px transparent; } }
+@media (prefers-reduced-motion: reduce) { .home-grid.editing.hinting .hw-grip { animation: none; } }
+@media (min-width: 900px) { .hw-hint { bottom: 84px; margin-left: 109px; } }
 .toast--undo { display: flex; align-items: center; gap: 12px; padding-right: 8px; z-index: 45; }
 .toast--undo .btn { min-height: 30px; padding: 0 12px; }
 

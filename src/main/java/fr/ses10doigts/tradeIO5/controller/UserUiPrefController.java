@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Préférences d'affichage de l'utilisateur connecté, synchronisées entre ses appareils (aujourd'hui la disposition de l'accueil, clé {@code home.layout}).
+ * Préférences d'affichage de l'utilisateur connecté, synchronisées entre ses appareils (disposition de l'accueil {@code home.layout}, astuce tactile lue {@code home.touchHint}).
  * {@code GET} : 404 tant que rien n'est enregistré (le front applique alors le modèle du mode d'affichage) ; {@code PUT} valide et normalise ;
  * {@code DELETE} revient au modèle. Valeur ou clé invalide : 400, rien n'est écrit.
  */

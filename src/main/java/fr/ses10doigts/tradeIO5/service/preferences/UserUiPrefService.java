@@ -33,6 +33,8 @@ public class UserUiPrefService {
 
     /** Clé de la disposition de l'accueil (widgets × taille). */
     public static final String HOME_LAYOUT = "home.layout";
+    /** Clé « astuce tactile de l'accueil lue » ({@code {dismissed: true}}). */
+    public static final String HOME_TOUCH_HINT = "home.touchHint";
     /** Identifiants de widgets de l'accueil : à tenir alignés avec le registre {@code WIDGETS} de {@code page-home.js}. */
     public static final Set<String> HOME_WIDGET_IDS = Set.of("patrimoine", "profits", "holdings", "exposure", "price", "transactions", "decisions", "journal", "cash",
             "freezone", "power", "bias", "carry", "fees", "macro",
@@ -57,7 +59,7 @@ public class UserUiPrefService {
     @Transactional
     public JsonNode put(User user, String key, JsonNode value) {
         requireKnown(key);
-        JsonNode normalized = HOME_LAYOUT.equals(key) ? normalizeHomeLayout(value) : value;
+        JsonNode normalized = HOME_LAYOUT.equals(key) ? normalizeHomeLayout(value) : normalizeTouchHint(value);
         String json = write(normalized);
         if (json.length() > MAX_JSON_CHARS) throw new IllegalArgumentException("Préférence trop volumineuse (" + MAX_JSON_CHARS + " caractères au plus)");
         UserUiPref pref = repository.findByUserAndPrefKey(user, key)
@@ -77,7 +79,12 @@ public class UserUiPrefService {
     }
 
     private static void requireKnown(String key) {
-        if (!HOME_LAYOUT.equals(key)) throw new IllegalArgumentException("Préférence inconnue : " + key);
+        if (!HOME_LAYOUT.equals(key) && !HOME_TOUCH_HINT.equals(key)) throw new IllegalArgumentException("Préférence inconnue : " + key);
+    }
+
+    private ObjectNode normalizeTouchHint(JsonNode value) {
+        if (value == null || !value.path("dismissed").isBoolean()) throw new IllegalArgumentException("Astuce invalide : {dismissed: booléen} attendu");
+        return mapper.createObjectNode().put("dismissed", value.path("dismissed").asBoolean());
     }
 
     /** {@code {version:1, widgets:[{id, size, params?}]}} : ids connus, tailles S/M/L, sans doublon, ≤ 30 ; seuls les champs connus sont gardés. */

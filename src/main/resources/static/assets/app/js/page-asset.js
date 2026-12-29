@@ -67,7 +67,7 @@
       h('span', null, 'Carry en cours : ' + F.usd(carryLine) + ', repris au prochain achat.'), ui.resetCarryButton(b.id, () => g.location.reload())) : null;
 
     // --- en-tête ---
-    const headCard = ui.card(null, h('div', { class: 'row' }, ui.coin(sym), h('div', { class: 'grow' }, h('div', { class: 'num value-lg' }, sym), h('div', { class: 'muted small' }, b.walletName + (b.exchange ? ' · ' + TIO.providerName(b.exchange) : ''))),
+    const headCard = ui.card(null, h('div', { class: 'row' }, ui.coin(sym), h('div', { class: 'grow' }, h('div', { class: 'num value-lg' }, sym), h('div', { class: 'muted small' }, TIO.walletTitle(b.exchange, b.walletName))),
       ui.statusChip(b.tradability, null)),
       h('div', { class: 'stats' }, ui.stat('Cours', F.price(perf && perf.price)), ui.stat('Position', F.qty(perf && perf.quantity)), ui.stat('Valeur', F.usd(perf && perf.value, 0)),
         ui.stat('Latent', h('span', null, ui.profit(perf && perf.pnl), perf && TIO.isNum(perf.pnlPct) ? ' (' + F.signedPct(perf.pnlPct) + ')' : '')), ui.stat('Réalisé', ui.profit(perf && perf.realizedPnl)), ui.stat('Total', ui.profit(perf && perf.totalPnl)), ui.stat('Prix moyen', F.price(perf && perf.avgBuyPrice))),
@@ -119,9 +119,9 @@
     const pipeBox = h('div', { class: 'stack' }), whyBox = h('div', { class: 'stack' }), listBox = h('div', { class: 'list' });
     const paint = () => {
       const d = state.selected;
-      TIO.mount(listBox, decisions.slice(0, 10).map((x) => decisionRow(x, x === d, () => { state.selected = x; paint(); }, b.walletName, TIO.explain.assetOf(sym, planFor(x)))));
+      TIO.mount(listBox, decisions.slice(0, 10).map((x) => decisionRow(x, x === d, () => { state.selected = x; paint(); }, TIO.walletName(b.walletName), TIO.explain.assetOf(sym, planFor(x)))));
       TIO.mount(pipeBox, d ? [h('div', { class: 'muted small' }, 'Décision du ' + F.dayLong(d.day)), pipeline(sym, d, planFor(d))] : ui.empty('Aucune décision', 'La première décision arrive après la prochaine passe.'));
-      TIO.mount(whyBox, d ? why(sym, d, b.walletName, TIO.explain.assetOf(sym, planFor(d))) : ui.empty('Aucune décision'));
+      TIO.mount(whyBox, d ? why(sym, d, TIO.walletName(b.walletName), TIO.explain.assetOf(sym, planFor(d))) : ui.empty('Aucune décision'));
     };
     paint();
 
