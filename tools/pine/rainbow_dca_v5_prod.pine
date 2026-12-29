@@ -1,4 +1,4 @@
-// © TradeIO — Rainbow DCA × Trend v5 : miroir des Affectations Système de la PROD (relevé du 2026-12-24).
+// © TradeIO — Rainbow DCA × Trend v5 : miroir des Affectations Système de la PROD (relevé du 2026-12-27).
 // Actif détecté depuis le graphique ; Trend (Mix / SMA seule / 2 SMA) -> jeu Bear/Bull ; options de switch.
 // Logique : RainbowAtrStrategy / RainbowAtrReplay / TrendMixCalculator (Java). Graphique D1, paire USDC de l'exchange du lien.
 // Hors périmètre : réglages utilisateur (exposition, puissance, biais, plafonds), wallet réel, retour dans la bande.
@@ -37,18 +37,18 @@ w1        = f_p(14,    14,    14,    20,    14,    14)
 w2        = f_p(30,    30,    30,    40,    30,    30)
 w3        = f_p(60,    60,    60,    80,    60,    60)
 // jeu SMA principal (= Bear en 2 SMA)
-tSmaP     = f_p(75, 100, 100, 50, 15, 75)
-tAtrP     = f_p(5,     5,     5,     5,     5,     5)
-tBearK    = f_p(1.25,  1.25,  1.25,  1.5,   2.0,   2.0)
-tBullK    = f_p(1.7,   1.25,  1.25,  3.4,   2.0,   2.0)
-tWickDn   = f_p(true, true, true, false, true, false)
+tSmaP     = f_p(75, 100, 50, 50, 15, 75)
+tAtrP     = f_p(5, 5, 7, 5, 5, 5)
+tBearK    = f_p(1.25, 1.25, 2.5, 1.5, 2.0, 2.0)
+tBullK    = f_p(1.7, 1.25, 2.5, 3.4, 2.0, 2.0)
+tWickDn   = f_p(true, true, false, false, true, false)
 tWickUp   = f_p(false, false, false, false, false, false)
-// 2 SMA (XRP) : jeu Bull, avec "les 2 SMA d'accord"
-dualSma   = k == "XRP"
+// 2 SMA (XRP, PAXG) : jeu Bull, avec "les 2 SMA d'accord"
+dualSma   = k == "XRP" or k == "PAXG"
 uSmaP     = 25
-uAtrP     = 5
-uBearK    = 2.25
-uBullK    = 2.25
+uAtrP     = k == "PAXG" ? 2 : 5
+uBearK    = k == "PAXG" ? 1.25 : 2.25
+uBullK    = k == "PAXG" ? 1.25 : 2.25
 uWickDn   = true
 uWickUp   = true
 // confirmations (clôtures consécutives) : toutes à 1 en prod
@@ -61,14 +61,14 @@ exitT     = 0.10
 slopeK    = 400.0
 
 // ================== Presets Rainbow (rainbow_preset) ==================
-// ---- BULL (Trend UP)   BTC#15 ETH#26 PAXG#5 SOL#23 TAO#9 XRP#32
+// ---- BULL (Trend UP)   BTC#15 ETH#26 PAXG#34 SOL#23 TAO#9 XRP#32
 bu_smaP = f_p(36, 26, 40, 36, 25, 36)
 bu_atrP = f_p(14,   14,   30,   14,   14,   14)
 bu_d2   = f_p(1.0, 2.0, 0.0, 1.0, 2.0, 2.5)
 bu_u12  = f_p(0.0,  0.0,  2.0,  0.0,  0.0,  0.0)
 bu_u3   = f_p(2.5, 2.5, 5.0, 2.5, 1.8, 2.0)
 bu_cd   = f_p(10,   10,   3,    5,    10,   10)
-bu_sf   = f_p(0.2, 0.2, 0.2, 0.2, 0.3, 1.0)
+bu_sf   = f_p(0.2, 0.2, 1.0, 0.2, 0.3, 1.0)
 bu_cdOn = f_p(true, true, true, true, false, true)
 bu_ath  = f_p(true, true, true, false, true, true)
 bu_rB   = f_p(60.0, 60.0, 15.0, 60.0, 60.0, 60.0)
@@ -76,20 +76,20 @@ bu_rS   = f_p(30.0, 30.0, 10.0, 30.0, 30.0, 30.0)
 bu_bMin = f_p(0.5,  0.5,  1.0,  0.5,  0.5,  0.5)
 bu_bMax = f_p(4.0,  4.0,  1.0,  4.0,  4.0,  4.0)
 bu_sMax = f_p(2.0,  4.0,  3.0,  2.0,  2.0,  4.0)
-bu_sMin = f_p(1.0,  1.0,  0.5,  1.0,  1.0,  1.0)
+bu_sMin = f_p(1.0, 1.0, 1.0, 1.0, 1.0, 1.0)
 bu_mOn  = f_p(true, true, true, true, true, true)
 bu_mRes = f_p(30.0, 30.0, 75.0, 30.0, 30.0, 30.0)
 bu_mTr  = f_p(9.0,  9.0,  8.0,  9.0,  9.0,  9.0)
 bu_mSt  = f_p(100.0, 100.0, 50.0, 100.0, 100.0, 100.0)
-bu_rebuy = f_p(20.0, 20.0, 0.0, 20.0, 20.0, 20.0)     // % du cash restant au switch Bear -> Bull
-// ---- BEAR (Trend DOWN) BTC#16 ETH#18 PAXG#6 SOL#22 TAO#10 XRP#32
+bu_rebuy = f_p(20.0, 20.0, 20.0, 20.0, 20.0, 20.0)     // % du cash restant au switch Bear -> Bull
+// ---- BEAR (Trend DOWN) BTC#16 ETH#18 PAXG#33 SOL#22 TAO#10 XRP#32
 be_smaP = f_p(36, 26, 24, 36, 25, 36)
 be_atrP = f_p(14,   14,   14,   14,   14,   14)
-be_d2   = f_p(3.0,  2.7,  2.7,  2.0,  3.0,  2.5)
+be_d2   = f_p(3.0, 2.7, 3.0, 2.0, 3.0, 2.5)
 be_u12  = f_p(0.0,  0.0,  0.0,  0.0,  0.0,  0.0)
-be_u3   = f_p(2.5, 1.7, 1.7, 2.5, 1.5, 2.0)
+be_u3   = f_p(2.5, 1.7, 1.25, 2.5, 1.5, 2.0)
 be_cd   = f_p(10,   10,   1,    20,   10,   10)
-be_sf   = f_p(1.0, 0.2, 0.2, 0.2, 1.0, 1.0)
+be_sf   = f_p(1.0, 0.2, 1.0, 0.2, 1.0, 1.0)
 be_cdOn = f_p(true, true, false, true, false, true)
 be_ath  = f_p(true, true, true, false, true, true)
 be_rB   = f_p(60.0, 60.0, 30.0, 60.0, 60.0, 60.0)
@@ -102,10 +102,13 @@ be_mOn  = f_p(true, false, false, true, true, true)
 be_mRes = f_p(30.0, 50.0, 75.0, 30.0, 30.0, 30.0)
 be_mTr  = f_p(9.0,  10.0, 8.0,  9.0,  9.0,  9.0)
 be_mSt  = f_p(100.0, 50.0, 50.0, 100.0, 100.0, 100.0)
-be_sellAll = f_p(true, true, false, true, true, true)   // vente totale au switch Bull -> Bear
-be_swCd    = f_p(15, 30, 0, 30, 15, 0)      // jours sans achat après ce switch
+be_sellAll = f_p(true, true, true, true, true, true)   // vente totale au switch Bull -> Bear
+be_swCd    = f_p(15, 30, 15, 30, 15, 0)      // jours sans achat après ce switch
+// achat bloqué après vente jusqu'à DOWN2 (désactivé sur SOL)
+bu_lock  = f_p(true, true, true, false, true, true)
+be_lock  = f_p(true, true, true, false, true, true)
 
-// Communs à tous les presets prod : réentrées en trailing stop (achat 3 %, vente 5 % — sauf TAO Bear : 3 %), verrou jusqu'à DOWN2,
+// Communs à tous les presets prod : réentrées en trailing stop (achat 3 %, vente 5 % — sauf TAO Bear : 3 %),
 // pas de vente en cooldown, réserve moon figée, DOWN1 = SMA, multiplicateurs X2 / X1 / X0.5 / armé.
 TRAIL_UP = 1.03
 TRAIL_DN = f_p(0.95, 0.95, 0.95, 0.95, 0.95, 0.95)        // Bull
@@ -413,6 +416,9 @@ if barstate.islast
                 sold := true
             reserve := 0.0
 
+        if not (bu ? bu_lock : be_lock)
+            locked := false     // verrou hérité d'un jeu sans l'option
+
         // ---- switch ----
         switchSell = swOn and toBear and be_sellAll
         rebuyPct = swOn and toBull ? bu_rebuy : 0.0
@@ -444,7 +450,7 @@ if barstate.islast
                 q = math.min(pos * math.min(1.0, (bu ? bu_sf : be_sf) * sellFac), math.max(pos - reserve, 0.0))
                 if q > 0
                     sellQty := q
-                    locked := true
+                    locked := bu ? bu_lock : be_lock
                     sold := true
                     buyArmed := false
                     lowArm := na

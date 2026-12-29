@@ -1,8 +1,8 @@
 ---
 statut: gap
 vérifié_le: 2026-12-14
-modifié_le: 2026-12-18
-empreinte: 5cbb62631e
+modifié_le: 2026-12-27
+empreinte: c9b6b26b74
 ---
 # Rainbow DCA ATR — chantiers ouverts
 
@@ -37,7 +37,7 @@ Le Java a beaucoup évolué depuis `tools/pine/` : mise à niveau complète à p
 
 Le branchement Trend → jeux Bull/Bear est fait (cf. tableau). Décisions : Trend double **abandonnée** (2026-10-09) ; `RANGE` n'est pas un switch (la dernière direction décisive de la régression est mémorisée, repli sur le régime de la SMA) ; le jeu actif est réévalué chaque jour, y compris pendant un armement en cours.
 
-Reste : les constantes du Trend Mix ont été réglées à la main sur BTC et servent par défaut à ETH et PAXG ; à valider par actif à l'œil sous le pine (le bench automatique n'apporte pas d'edge, cf. §1).
+Reste : les constantes du Trend Mix de base ont été réglées à la main sur BTC ; BTC, ETH et PAXG sont recalibrés à la main en prod (Affectations Système) ; à valider par actif à l'œil sous le pine (le bench automatique n'apporte pas d'edge, cf. §1).
 
 ## 3. Bande d'exposition, puissance et biais
 
@@ -92,10 +92,6 @@ OKX, Kraken, One Trading, Bitvavo, Revolut X et Gate EU sont gérés (soldes, ca
 - **Fait** : un achat `BELOW_MIN` est reporté et cumulé jusqu'à ce que l'ordre passe ; remis à zéro si le base amount du preset change ; pas de sur-achat ; seul `BELOW_MIN` côté achat déclenche le report (vente et autres blocages : carry inchangé). Cf. [`../architecture/10-execution-plan.md`](../architecture/10-execution-plan.md) § Carry. Exposé en lecture (`carryInUsd` / `carryOutUsd` par actif du plan).
 - **Fait (affichage)** : notification `CARRY` (une par lien tant que le report dure, clôturée à l'achat), puce « Carry » sur le lien (Actifs gérés), « repris / reporté » par exécution (Journal), carte Accueil. Pas d'interrupteur : le carry reste automatique (décision 2026-12-06, option « afficher seulement »).
 - **Fait** (2026-12-18) : reliquat d'exécution reporté, reset du carry (lien / global), alarme Docteur `CARRY`, messages du Journal : [`../decisions/carry-reliquat-reset-surveillance.md`](../decisions/carry-reliquat-reset-surveillance.md). **Reste** : un rejet sans aucun remplissage n'est pas reporté (pas de carry sur manque de fonds) ; un reset fait après la création du plan du jour n'agit qu'au plan suivant. Aucun carry sur `INSUFFICIENT_FUNDS` (décision 2026-12-06) ; TODO différé : détecter le retour des fonds, prévenir qu'un carry va être joué, permettre de l'annuler. Écart connu : le carry n'est remis à zéro que si le `baseAmount` du **preset** change, pas celui du lien (`OrderPlanService.carryInOf`) ; l'UI le signale.
-
-## 6. Preset Bull PAXG
-
-Constat du 2026-10-05 : trop de ventes, le bag ne gonfle pas. Réglage manuel par Clem (pas de chantier de code).
 
 ## 6b. Presets système et Stratégie Wallet (reste à faire)
 
