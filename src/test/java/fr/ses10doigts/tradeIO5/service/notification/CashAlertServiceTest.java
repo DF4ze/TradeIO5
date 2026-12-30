@@ -36,7 +36,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** Dépense de 10 / jour par wallet, seuil 7 jours. */
+/** Dépense de 10 / jour par wallet, paliers 30 / 14 / 7 jours. */
 class CashAlertServiceTest {
 
     private static final LocalDate DAY = LocalDate.of(2026, 12, 16);
@@ -56,8 +56,8 @@ class CashAlertServiceTest {
         PortfolioQueryService portfolio = mock(PortfolioQueryService.class);
         when(portfolio.autonomy(eq(user), anyDouble(), anyLong()))
                 .thenAnswer(i -> new AutonomyDto(i.getArgument(1), i.<Double>getArgument(1) / 10, 10.0));
-        NotificationSettingsService settings = mock(NotificationSettingsService.class);
-        when(settings.get(user)).thenReturn(new NotificationSettingsService.Settings(600, null, null, "UTC", 7));
+        CashAlertSettingService settings = mock(CashAlertSettingService.class);
+        when(settings.tiers()).thenReturn(new CashAlertSettingService.Tiers(30, 14, 7));
         notifications = mock(NotificationService.class);
         DomainClock clock = mock(DomainClock.class);
         when(clock.now()).thenReturn(Instant.parse("2026-12-16T23:56:00Z"));
@@ -95,16 +95,17 @@ class CashAlertServiceTest {
         wallet(3, 500.0);
         service.evaluate(user, DAY);
         NotificationEvent event = published();
-        assertEquals("CASH_LOW:1,2", event.dedupKey());
+        assertEquals("CASH_LOW:1@7,2@7", event.dedupKey());
         String head = event.message().lines().findFirst().orElseThrow();
         assertTrue(head.contains("w1 3 j") && head.contains("w2 0 j"));
         assertFalse(head.contains("USDC"));
+        assertTrue(event.message().contains("virement manuel) : w3 500 USDC"));
     }
 
     @Test
     void pasDeRappelAvantSeptJours() {
         wallet(1, 30.0);
-        open("CASH_LOW:1", "2026-12-10T23:56:00Z");
+        open("CASH_LOW:1@7", "2026-12-10T23:56:00Z");
         service.evaluate(user, DAY);
         verify(notifications, never()).publish(any(), any());
         verify(notifications, never()).clear(any());
@@ -113,37 +114,54 @@ class CashAlertServiceTest {
     @Test
     void rappelAuSeptiemeJour() {
         wallet(1, 30.0);
-        Notification n = open("CASH_LOW:1", "2026-12-09T23:56:00Z");
+        Notification n = open("CASH_LOW:1@7", "2026-12-09T23:56:00Z");
         service.evaluate(user, DAY);
         verify(notifications).clear(n);
-        assertEquals("CASH_LOW:1", published().dedupKey());
+        assertEquals("CASH_LOW:1@7", published().dedupKey());
     }
 
     @Test
     void nouveauWalletSousLeSeuilAlerteImmediatement() {
         wallet(1, 30.0);
         wallet(2, 0.0);
-        open("CASH_LOW:1", "2026-12-15T23:56:00Z");
+        open("CASH_LOW:1@7", "2026-12-15T23:56:00Z");
         service.evaluate(user, DAY);
-        assertEquals("CASH_LOW:1,2", published().dedupKey());
+        assertEquals("CASH_LOW:1@7,2@7", published().dedupKey());
     }
 
     @Test
     void margeDeSortie() {
         wallet(1, 75.0);
-        open("CASH_LOW:1", "2026-12-15T23:56:00Z");
+        open("CASH_LOW:1@7", "2026-12-15T23:56:00Z");
         service.evaluate(user, DAY);
         verify(notifications, never()).clear(any());
-        read.getFirst().setCashUsd(80.0);
+        read.getFirst().setCashUsd(310.0);
         service.evaluate(user, DAY);
         verify(notifications).clear(any());
+    }
+
+    @Test
+    void palierPlusUrgentAlerteImmediatement() {
+        wallet(1, 100.0);
+        open("CASH_LOW:1@30", "2026-12-15T23:56:00Z");
+        service.evaluate(user, DAY);
+        assertEquals("CASH_LOW:1@14", published().dedupKey());
+    }
+
+    @Test
+    void retourAUnPalierPlusLargeSansNouvelleRemise() {
+        wallet(1, 200.0);
+        Notification n = open("CASH_LOW:1@7", "2026-12-15T23:56:00Z");
+        service.evaluate(user, DAY);
+        verify(notifications).amend(eq(n), eq("CASH_LOW:1@30"), any());
+        verify(notifications, never()).publish(any(), any());
     }
 
     @Test
     void walletIllisibleNOuvreNiNeClot() {
         wallet(1, null);
         service.evaluate(user, DAY);
-        open("CASH_LOW:1", "2026-12-01T23:56:00Z");
+        open("CASH_LOW:1@7", "2026-12-01T23:56:00Z");
         service.evaluate(user, DAY);
         verify(notifications, never()).publish(any(), any());
         verify(notifications, never()).clear(any());

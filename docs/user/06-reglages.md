@@ -8,7 +8,7 @@ ordre: 8
 résumé: Réglages utilisateur et stratégiques.
 public: true
 modifié_le: 2026-12-30
-empreinte: cb8bfdcfee
+empreinte: b719b30f33
 ---
 # Réglages
 
@@ -86,7 +86,7 @@ Un tableau **événements × canaux** : pour chaque type d'événement, choisiss
 - les événements **critiques** sont toujours dans l'appli (verrouillé) ;
 - le **récap quotidien** regroupe les ordres exécutés (heure réglable, 10 h par défaut, dans votre fuseau) ; sur e-mail et Telegram il ne contient ni montants, seulement les comptes et actifs ;
 - les **heures calmes** (désactivées par défaut) diffèrent les envois Telegram et e-mail ;
-- l'alerte **cash bas** prévient quand votre autonomie passe sous un nombre de jours que vous réglez ;
+- l'alerte **cash bas** prévient quand le cash d'un exchange ne couvre plus qu'environ 30, puis 14, puis 7 jours d'achats (paliers fixés par l'administrateur) et indique le cash disponible sur vos autres exchanges ;
 - un **achat reporté** (carry) est notifié une fois par lien.
 
 ## E-mail, mot de passe, accès agents

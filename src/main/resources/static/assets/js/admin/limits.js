@@ -74,6 +74,13 @@
     byId('adm-ret-min').value = r.minLinkValueUsd;
   }
 
+  /* Paliers de l'alerte cash bas (GET/PUT /api/admin/cash-alert). */
+  function renderCash(c) {
+    byId('adm-cash-early').value = c.earlyDays;
+    byId('adm-cash-mid').value = c.midDays;
+    byId('adm-cash-urgent').value = c.urgentDays;
+  }
+
   /* Surveillance du plafond : liens réels qui le dépassent (ou l'approchent) et valeur proposée, à valider d'un clic. */
   function renderProposal(p) {
     const box = byId('adm-lim-proposal');
@@ -97,6 +104,7 @@
     render(await api('GET', '/api/admin/limits'));
     renderReturn(await api('GET', '/api/admin/return-limits'));
     renderProposal(await api('GET', '/api/admin/limits/proposal'));
+    renderCash(await api('GET', '/api/admin/cash-alert'));
   }
 
   function body(useDefaults) {
@@ -118,6 +126,13 @@
     run(byId('adm-ret-save'), async () => renderReturn(await api('PUT', '/api/admin/return-limits', {
       enabled: byId('adm-ret-enabled').checked, maxOrderUsd: Number(byId('adm-ret-order').value), maxDayUsd: Number(byId('adm-ret-day').value),
       minLinkValueUsd: Number(byId('adm-ret-min').value) })));
+  });
+
+  byId('adm-cash-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    run(byId('adm-cash-save'), async () => renderCash(await api('PUT', '/api/admin/cash-alert', {
+      earlyDays: Number(byId('adm-cash-early').value), midDays: Number(byId('adm-cash-mid').value),
+      urgentDays: Number(byId('adm-cash-urgent').value) })));
   });
 
   core.register('limits', { load: () => run(null, load), show: () => run(null, load) });

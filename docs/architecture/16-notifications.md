@@ -2,8 +2,8 @@
 statut: courant
 sujet: Notifications — modèle Event → Notification → Delivery, catalogue et matrice événement × canal par user, notification à la transition, flux user / admin, On App, Telegram, Mail, récap, heures calmes, fuseau, cloche
 vérifié_le: 2026-12-02
-modifié_le: 2026-12-16
-empreinte: b0cd748543
+modifié_le: 2026-12-30
+empreinte: 06ab522e81
 ---
 # Notifications
 
@@ -14,7 +14,7 @@ Décisions (dont défauts et verrous) : [`../decisions/notifications.md`](../dec
 - `notification` (`Notification`) : une ligne par destinataire (`user_id`), `flow` USER / ADMIN, `type` (`NotificationType` : les `AlertType`, `REGIME_SWITCH`, `BAND_LIMIT`, `ORDER_CLAMPED`, `CARRY`, `CASH_LOW`, `DAILY_RECAP`, `DOCTOR_ALARM`, `ASSET_TO_VALIDATE`), `severity` (INFO / WARNING / ERROR), `dedup_key`, `message` (≤ 500), `asset_symbol`, `provider` (exchange cité, facultatif : wallet du lien ; absent des événements par actif seul comme le switch de régime), `created_at`, `read_at` (lu), `cleared_at` (condition disparue).
 - `notification_delivery` : une ligne par notification et par canal (`ON_APP` / `MAIL` / `TELEGRAM`), `status` PENDING / SENT / FAILED / SKIPPED, `attempts`, `sent_at`, `error`. ON_APP : créée `SENT` si la case App est cochée ; **sans elle la notification n'apparaît ni dans la cloche, ni dans la liste, ni dans les compteurs**. TELEGRAM et MAIL : `PENDING` si éligible, `next_attempt_at` (prochain essai), `defer_until` (fin des heures calmes), unique `(notification_id, channel)`.
 - `notification_preference` : écarts au défaut, une ligne par `(user_id, event_code, channel)` avec `enabled`.
-- Migrations `V12` à `V17`, `V19` (voir [`07-security.md`](07-security.md)), `V21` (fuseau), `V22__notification_preference.sql` (table, enum), `V28__notification_carry.sql` (valeur `CARRY` de l'enum `notification.type`), `V31__notification_retour_bande.sql` (valeurs `RETURN_DONE`, `RETURN_CANCELLED`, `RETURN_SIGNAL_OPPOSITE`), `V34__notification_provider.sql` (colonne `provider`), `V45__alerte_cash_bas.sql` (valeur `CASH_LOW`, colonne `user_trading_settings.cash_alert_days`), `V23__notification_preference_reprise.sql` (reprise des anciens réglages en lignes explicites pour les comptes existants) ; FK `ON DELETE CASCADE`.
+- Migrations `V12` à `V17`, `V19` (voir [`07-security.md`](07-security.md)), `V21` (fuseau), `V22__notification_preference.sql` (table, enum), `V28__notification_carry.sql` (valeur `CARRY` de l'enum `notification.type`), `V31__notification_retour_bande.sql` (valeurs `RETURN_DONE`, `RETURN_CANCELLED`, `RETURN_SIGNAL_OPPOSITE`), `V34__notification_provider.sql` (colonne `provider`), `V45__alerte_cash_bas.sql` (valeur `CASH_LOW`), `V57__paliers_alerte_cash.sql` (table `cash_alert_setting`), `V23__notification_preference_reprise.sql` (reprise des anciens réglages en lignes explicites pour les comptes existants) ; FK `ON DELETE CASCADE`.
 
 ## Catalogue et préférences
 - **`NotificationCatalog`** : source unique des événements (flux, thème, gravité C / I / N, libellé, aide, canaux proposés, défauts, verrous) ; son ordre est celui de l'écran. Canaux de préférence (`PreferenceChannel`) : `ON_APP`, `TELEGRAM`, `MAIL`, `RECAP`. Un événement = un `NotificationType`, sauf `DOCTOR_ALARM` scindé en `SYSTEM_CRIT` (ERROR) / `SYSTEM_WARN`.
@@ -40,10 +40,10 @@ Un admin est aussi un user : il reçoit le flux USER pour **ses propres** actifs
 
 ## Cash bas
 `CashAlertService.evaluateAll`, appelé à la fin de `RainbowLivePass2355Job` (1 fois par jour ; un échec n'affecte pas la passe ; un run manuel admin ne le déclenche pas). Aucun appel exchange : cash des instantanés de portefeuille du jour (statut `OK`), autonomie par `PortfolioQueryService.autonomy(user, cash, walletId)`, pour chaque wallet ayant au moins un lien non désactivé.
-- Seuil : `user_trading_settings.cash_alert_days` (jours, 1 à `CASH_ALERT_DAYS_MAX` ; nul = `CASH_ALERT_DAYS` = 7), réglage « Alerte cash bas » des Réglages utilisateur (`cashAlertDays` de `/api/user/notifications/settings`). Alerte si autonomie < seuil ; `days` nul (aucune dépense) => rien.
-- **Une notification ouverte par user** (WARNING), wallets regroupés, `dedupKey` = `CASH_LOW:<ids triés>`. Rappel (clôture + nouvelle notification) tous les `CASH_ALERT_REMINDER_DAYS` jours ; immédiat si un nouveau wallet passe sous le seuil. Un wallet déjà signalé n'en sort qu'à seuil + `CASH_ALERT_MARGIN_DAYS`. Liste réduite : texte mis à jour sans nouvelle remise ; vide : clôture.
+- Paliers : 3 seuils en jours, strictement décroissants (1 à `CASH_ALERT_DAYS_MAX`), communs à tous les users, table `cash_alert_setting` (ligne absente = 30 / 14 / 7, `NotificationDefaults`). Admin : onglet Plafonds, `GET`/`PUT /api/admin/cash-alert` (`CashAlertSettingService`, journal `LIMITS`). `days` nul (aucune dépense) => rien.
+- **Une notification ouverte par user** (WARNING), wallets regroupés, `dedupKey` = `CASH_LOW:<wallet>@<palier>,…`. Rappel (clôture + nouvelle notification) tous les `CASH_ALERT_REMINDER_DAYS` jours ; immédiat si un wallet franchit un palier plus urgent (nouveau wallet compris). Un palier signalé n'est quitté qu'à palier + `CASH_ALERT_MARGIN_DAYS`. Liste réduite ou palier plus large : texte mis à jour sans nouvelle remise ; vide : clôture.
 - Wallet illisible ce jour-là : n'ouvre rien et ne clôt rien.
-- Message : 1re ligne = wallets et jours restants (seule à sortir sur Mail / Telegram), puis cash et dépense moyenne par wallet (dans l'app).
+- Message : 1re ligne = palier le plus urgent, wallets et jours restants (seule à sortir sur Mail / Telegram), puis cash et dépense moyenne par wallet, puis le cash des autres wallets liés, à virer à la main (dans l'app).
 
 ## Canal On App (API)
 `/api/user/notifications` (`UserNotificationController`, authentifié) : liste paginée (`?unread=&page=&size`, 100 max), `GET /unread-count` → `{user, admin, total}`, `POST /{id}/read` (404 si la notification n'est pas la sienne), `POST /read-all`. Détail : [`../api/rest-endpoints.md`](../api/rest-endpoints.md).

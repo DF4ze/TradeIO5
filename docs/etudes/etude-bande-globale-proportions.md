@@ -2,7 +2,7 @@
 statut: journal
 sujet: Bande d'exposition globale, alerte cash par paliers, proportions entre actifs
 modifié_le: 2026-12-30
-empreinte: 6a3d429f84
+empreinte: 8f6b32b393
 ---
 # Étude : bande globale, alerte cash, proportions entre actifs (2026-12-30)
 
@@ -13,10 +13,8 @@ Relevé prod (bande 0-20 %) : global 17,4 % ; One Trading 24,2 % (achats BTC/ETH
 ## Lot 1 : bande globale (codé)
 Décision : [`../decisions/modulation-exposition-puissance.md`](../decisions/modulation-exposition-puissance.md) ; mécanique : [`../architecture/08d-rainbow-modulation.md`](../architecture/08d-rainbow-modulation.md).
 
-## Lot 2 : alerte cash par paliers
-Existant : `CASH_LOW` (`CashAlertService`), un seuil en jours (défaut 7, réglable), rappel 7 j.
-Proposé : paliers 30 / 14 / 7 jours d'autonomie ; le message cite le wallet qui a du cash (virement manuel).
-Ouvert : paliers fixes ou réglables (devenir de `cash_alert_days`).
+## Lot 2 : alerte cash par paliers (codé)
+Décrit dans [`16-notifications.md`](../architecture/16-notifications.md) (« Cash bas »).
 
 ## Lot 3 : tuile « proportions » (après l'expo)
 - Plafond par actif, en % de l'expo **max** (pas de l'investi actuel, sinon le 1er achat est bloqué).

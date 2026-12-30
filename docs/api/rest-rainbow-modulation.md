@@ -3,7 +3,7 @@ statut: courant
 sujet: Endpoints REST : limites, modulation, taux de base, actifs admin, optimiseur, retour dans la bande
 vérifié_le: 2026-11-07
 modifié_le: 2026-12-30
-empreinte: e9ee977a3a
+empreinte: 70f5a94754
 ---
 # Endpoints REST — Modulation, limites, taux de base, nouveaux actifs, retour dans la bande
 
@@ -18,6 +18,7 @@ Les réglages module les quantités des achats/ventes du Rainbow (cf. [`../archi
 | GET | `/api/admin/limits` | ADMIN | `{parameters{absoluteMaxOrderUsd, feeWarnPct, feeRedPct : {value, defaultValue, max}}, updatedAt, updatedBy}` |
 | PUT | `/api/admin/limits` | ADMIN | Corps = jeu complet des 3 valeurs ⇒ même forme que le GET ; valeur absente, ≤ 0 ou au-delà du maximum, avertissement > bloquant ⇒ 400 `{error}` ; journal `LIMITS` |
 | GET | `/api/admin/limits/proposal` | ADMIN | `{currentCapUsd, proposedCapUsd (nul si aucun), lines[{username, asset, walletId, dcaUsd, rebuyUsd, rebuyPct, walletTotalUsd}]}` : liens réels au-dessus de 80 % du plafond ([`12`](../architecture/12-doctor.md), `BUY_CEILING`) |
+| GET / PUT | `/api/admin/cash-alert` | ADMIN | `{earlyDays, midDays, urgentDays}` : paliers de l'alerte cash bas ([`16`](../architecture/16-notifications.md#cash-bas)) ; non strictement décroissants ou hors 1-365 ⇒ 400 `{error}` ; journal `LIMITS` |
 | GET / PUT | `/api/admin/return-limits` | ADMIN | `{enabled, maxOrderUsd, maxDayUsd, minLinkValueUsd}` : interrupteur du retour dans la bande (défaut coupé), plafonds dédiés par ordre / par jour et seuil des petits montants (valeur tradable minimale d'un lien, USD, ≥ 0, 0 = aucun filtre ; champ absent au PUT ⇒ inchangé) ; PUT validé (jour ≥ ordre, 400 sinon), journal `LIMITS` cible `execution-return-limits` |
 | GET | `/api/admin/rainbow-modulation` | ADMIN | `{parameters{<nom>{value, defaultValue, min, max}}, updatedAt, updatedBy}` (13 paramètres dont les 4 plafonds de drawdown `drawdownCap{Prudent,Balanced,Dynamic,Full}Pct`, bornes absolues incluses) |
 | PUT | `/api/admin/rainbow-modulation` | ADMIN | Corps = jeu complet `{regulationMarginPct, sellBoostMax, biasMax, powerMin, powerMax, minBandWidthPts, modulationProductMax, autonomyDays, cashBrakeDivisor, drawdownCapPrudentPct, drawdownCapBalancedPct, drawdownCapDynamicPct, drawdownCapFullPct}` (plafonds en % négatifs, ordre Prudent ≤ Équilibré ≤ Dynamique ≤ Full en amplitude) ⇒ même forme que le GET ; hors bornes ou `powerMin ≤ 1 ≤ powerMax` violé ⇒ 400 `{error}` ; journal `MODULATION` |

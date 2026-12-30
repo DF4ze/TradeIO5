@@ -31,10 +31,12 @@ public final class NotificationDefaults {
 
     private NotificationDefaults() {
     }
-    /** Seuil d'autonomie (jours) de l'alerte cash bas quand le user n'en a pas choisi. */
-    public static final int CASH_ALERT_DAYS = 7;
-    public static final int CASH_ALERT_DAYS_MAX = 90;
-    /** Marge de sortie de l'alerte (jours au-dessus du seuil), contre le clignotement. */
+    /** Paliers d'autonomie (jours) de l'alerte cash bas tant que l'admin n'en a pas réglé. */
+    public static final int CASH_ALERT_EARLY_DAYS = 30;
+    public static final int CASH_ALERT_MID_DAYS = 14;
+    public static final int CASH_ALERT_URGENT_DAYS = 7;
+    public static final int CASH_ALERT_DAYS_MAX = 365;
+    /** Marge de sortie de l'alerte (jours au-dessus du palier), contre le clignotement. */
     public static final int CASH_ALERT_MARGIN_DAYS = 1;
     public static final int CASH_ALERT_REMINDER_DAYS = 7;
 

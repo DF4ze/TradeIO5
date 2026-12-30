@@ -40,4 +40,22 @@
 		</div>
 		<div class="col-12"><button type="submit" class="btn btn-primary" id="adm-ret-save">Enregistrer le retour</button></div>
 	</form>
+	<hr>
+	<h5>Alerte cash bas</h5>
+	<p class="small text-muted">Paliers d'autonomie (jours d'achats couverts par le cash d'un wallet), strictement décroissants. Une alerte à chaque palier franchi, rappel tous les 7 jours. Communs à tous les utilisateurs.</p>
+	<form id="adm-cash-form" class="row g-3" novalidate>
+		<div class="col-12 col-lg-4">
+			<label class="form-label" for="adm-cash-early">Premier palier (j)</label>
+			<input type="number" class="form-control" id="adm-cash-early" step="1" min="3" max="365" required>
+		</div>
+		<div class="col-12 col-lg-4">
+			<label class="form-label" for="adm-cash-mid">Palier intermédiaire (j)</label>
+			<input type="number" class="form-control" id="adm-cash-mid" step="1" min="2" required>
+		</div>
+		<div class="col-12 col-lg-4">
+			<label class="form-label" for="adm-cash-urgent">Palier urgent (j)</label>
+			<input type="number" class="form-control" id="adm-cash-urgent" step="1" min="1" required>
+		</div>
+		<div class="col-12"><button type="submit" class="btn btn-primary" id="adm-cash-save">Enregistrer les paliers</button></div>
+	</form>
 </div>
