@@ -18,7 +18,7 @@ public record RegimeBandPolicy(double bullMin, double bullMax, double bearMin, d
     }
 
     private static ModulationSettings band(ModulationSettings base, double min, double max) {
-        return new ModulationSettings(min, max, base.power(), base.bias(), base.regulationMarginPct(), base.macro());
+        return new ModulationSettings(min, max, base.power(), base.bias(), base.regulationMarginPct(), base.macro(), base.assetCaps());
     }
 
     @Override

@@ -87,6 +87,25 @@
     return card;
   }
 
+  /** Proportions : plafond facultatif par actif, en % de l'exposition max (vide = libre). Ne bloque que les achats. */
+  function proportionsCard() {
+    const card = ui.widget('Proportions entre actifs', () => TIO.safe(TIO.get(MOD + '/asset-caps'), null), (d) => {
+      card.hidden = !d || !d.assets.length;
+      if (card.hidden) return null;
+      const inputs = d.assets.map((asset) => [asset, h('input', { class: 'input', type: 'number', min: '0', max: '100', step: 'any', inputmode: 'decimal', placeholder: 'libre', 'aria-label': 'Plafond ' + asset,
+        value: TIO.isNum(d.caps[asset]) ? String(d.caps[asset]) : '' })]);
+      return [h('div', { class: 'note' }, 'Plafond par actif, en % de votre exposition maximale (' + F.pct(d.exposureMax, 0) + '). Vide : pas de limite. Un plafond atteint bloque les achats de cet actif, sans rien vendre.'),
+        h('div', { class: 'grid grid--3' }, inputs.map(([asset, input]) => ui.field(asset + ' (%)', input))),
+        h('div', { class: 'row' }, h('button', { class: 'btn btn--primary', type: 'button', onclick: async () => {
+          const caps = {};
+          Object.entries(d.caps).forEach(([asset, pct]) => { if (!d.assets.includes(asset)) caps[asset] = pct; });
+          inputs.forEach(([asset, input]) => { if (input.value !== '') caps[asset] = Number(input.value); });
+          try { await TIO.put(MOD + '/asset-caps', { caps }); TIO.toast('Proportions enregistrées'); card.reload(); } catch (e) { fail(e); }
+        } }, 'Enregistrer'))];
+    }, { span: true });
+    return card;
+  }
+
   const RET = '/api/user/return-requests';
   const RET_STATUS = { ACTIVE: ['En cours', 'accent'], DONE: ['Terminé', 'ok'], CANCELLED: ['Annulé', 'warn'] };
   const RET_END = { IN_BAND: 'exposition revenue dans la bande', BAND_CHANGED: 'bande modifiée', CANCELLED_BY_USER: 'annulé par vous', NO_ELIGIBLE_LINK: 'aucun lien au-dessus du seuil des petits montants' };
@@ -275,7 +294,7 @@
       const profile = profileCard(state);
       const mod = advanced ? modulationCard(state) : null;
       const hist = advanced ? historyCard(state) : null;
-      return [profile, mod, advanced ? macroCard(state) : null, returnCard(), assetsWidget(), carryCard(), advanced ? capsCard(state) : null, hist];
+      return [profile, mod, advanced ? proportionsCard() : null, advanced ? macroCard(state) : null, returnCard(), assetsWidget(), carryCard(), advanced ? capsCard(state) : null, hist];
     });
     build();
     TIO.mount(root, ui.pageHeader('Réglages stratégiques', 'Comment TradeIO achète et vend pour vous.'), ui.demoBanner(), ui.settingsTabs('strategy'), holder);

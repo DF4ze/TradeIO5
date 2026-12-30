@@ -10,7 +10,7 @@
     action: { BUY: 'Achat', SELL: 'Vente', NONE: 'Rien à faire', BLOCKED: 'Bloqué' },
     block: {
       NONE: 'Aucun blocage', INSUFFICIENT_CASH: 'Cash insuffisant', UNAVAILABLE: 'Données indisponibles',
-      NOT_TRADABLE_WITHOUT_FIAT: 'Actif non tradable sans monnaie fiat', BAND_LIMIT: "Bande d'exposition atteinte", EXPOSURE_UNKNOWN: 'Exposition globale incalculable',
+      NOT_TRADABLE_WITHOUT_FIAT: 'Actif non tradable sans monnaie fiat', BAND_LIMIT: "Bande d'exposition atteinte", EXPOSURE_UNKNOWN: 'Exposition globale incalculable', ASSET_CAP: "Plafond de l'actif atteint",
       NO_PATH: "Aucun chemin d'achat", BELOW_MIN: "Sous le minimum de l'exchange",
       INSUFFICIENT_FUNDS_AFTER_FEES: 'Fonds insuffisants après frais', READING_UNAVAILABLE: 'Lecture des soldes indisponible',
       CAP_ORDER: 'Plafond par ordre', CAP_COMPUTED: 'Montant anormal', CAP_DAY: 'Plafond par jour', CAP_ORDER_CLAMPED: 'Ordre limité au plafond', CAP_ABSOLUTE_ORDER_CLAMPED: 'Ordre limité au plafond absolu',
@@ -31,7 +31,7 @@
     fee: { GREEN: 'Frais OK', WARNING: 'Frais élevés', RED: 'Frais excessifs' },
   };
   const OK = new Set(['OK', 'TRADABLE_VIA_INTERMEDIARY', 'EXECUTED', 'FILLED', 'GREEN', 'PLANNED', 'EXECUTING', 'SUBMITTED']);
-  const WARN = new Set(['PARTIAL', 'EXPIRED', 'WARNING', 'SUPERSEDED', 'BELOW_MIN', 'BAND_LIMIT', 'INSUFFICIENT_CASH', 'EXPOSURE_UNKNOWN', 'CAP_ORDER', 'CAP_DAY', 'DISABLED', 'NO_ACTION']);
+  const WARN = new Set(['PARTIAL', 'EXPIRED', 'WARNING', 'SUPERSEDED', 'BELOW_MIN', 'BAND_LIMIT', 'INSUFFICIENT_CASH', 'EXPOSURE_UNKNOWN', 'ASSET_CAP', 'CAP_ORDER', 'CAP_DAY', 'DISABLED', 'NO_ACTION']);
   const DOWN = new Set(['BLOCKED', 'FAILED', 'REJECTED', 'RED', 'ERROR', 'CREDENTIAL_INVALID', 'WALLET_DISABLED', 'PROVIDER_UNSUPPORTED',
     'NOT_TRADABLE_WITHOUT_FIAT', 'NO_PATH', 'INSUFFICIENT_FUNDS_AFTER_FEES', 'CANCELLED', 'CANCELED']);
   /** Code métier → 'ok' | 'warn' | 'down' | 'unknown' (donnée absente ou code inconnu). */

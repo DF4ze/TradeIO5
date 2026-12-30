@@ -2,7 +2,7 @@
 statut: journal
 sujet: Bande d'exposition globale, alerte cash par paliers, proportions entre actifs
 modifié_le: 2026-12-30
-empreinte: 8f6b32b393
+empreinte: d290d6bcae
 ---
 # Étude : bande globale, alerte cash, proportions entre actifs (2026-12-30)
 
@@ -16,10 +16,5 @@ Décision : [`../decisions/modulation-exposition-puissance.md`](../decisions/mod
 ## Lot 2 : alerte cash par paliers (codé)
 Décrit dans [`16-notifications.md`](../architecture/16-notifications.md) (« Cash bas »).
 
-## Lot 3 : tuile « proportions » (après l'expo)
-- Plafond par actif, en % de l'expo **max** (pas de l'investi actuel, sinon le 1er achat est bloqué).
-- Ex. total 1000 $, expo max 30 %, BTC 60 %, ETH 40 % => BTC <= 180 $, ETH <= 120 $.
-- Actif sans plafond = libre. Option désactivée par défaut.
-- Garde-fou de concentration : aucun gain attendu ; coût à mesurer au simulateur.
-
-Ouvert : plafond atteint => achat bloqué seul (reco) ou vente forcée (penchant d'octobre).
+## Lot 3 : plafonds par actif (codé)
+Décision : [`modulation-exposition-puissance`](../decisions/modulation-exposition-puissance.md) ; description : [`08d`](../architecture/08d-rainbow-modulation.md). Reste à mesurer au simulateur : coût du garde-fou.

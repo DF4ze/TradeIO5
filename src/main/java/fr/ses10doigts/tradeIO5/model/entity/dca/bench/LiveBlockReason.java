@@ -12,5 +12,7 @@ public enum LiveBlockReason {
     /** Quantité du signal ramenée à 0 par la modulation (bande d'exposition, plafond dur). */
     BAND_LIMIT,
     /** Achat bloqué : exposition globale incalculable (wallet illisible sans instantané récent, ou prix manquant). */
-    EXPOSURE_UNKNOWN
+    EXPOSURE_UNKNOWN,
+    /** Achat ramené à 0 : plafond de l'actif (proportions de l'utilisateur) atteint. */
+    ASSET_CAP
 }

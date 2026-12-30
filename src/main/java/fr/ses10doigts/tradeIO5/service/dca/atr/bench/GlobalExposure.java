@@ -23,7 +23,10 @@ import java.util.function.BiFunction;
 record GlobalExposure(ExposureLedger ledger, Map<Long, PortfolioReading> readings, Map<Long, PortfolioReading> statuses) {
 
     /** Dernier instantané {@code OK} et valorisé d'un wallet. */
-    record Fallback(LocalDate day, double cash, double assets) {
+    record Fallback(LocalDate day, double cash, double assets, Map<String, Double> byAsset) {
+        Fallback(LocalDate day, double cash, double assets) {
+            this(day, cash, assets, Map.of());
+        }
     }
 
     /** @param price cours d'un actif détenu sur un wallet ({@code null} = inconnu) */
@@ -33,6 +36,7 @@ record GlobalExposure(ExposureLedger ledger, Map<Long, PortfolioReading> reading
         Map<Long, PortfolioReading> statuses = new LinkedHashMap<>();
         double assets = 0.0;
         double cash = 0.0;
+        Map<String, Double> byAsset = new LinkedHashMap<>();
         boolean blocked = false;
         for (WalletBalance balance : balances) {
             Long walletId = balance.wallet().getId();
@@ -54,6 +58,7 @@ record GlobalExposure(ExposureLedger ledger, Map<Long, PortfolioReading> reading
                         blocked = true;
                     } else {
                         assets += position.getValue() * close;
+                        byAsset.merge(position.getKey(), position.getValue() * close, Double::sum);
                     }
                 }
                 continue;
@@ -63,12 +68,13 @@ record GlobalExposure(ExposureLedger ledger, Map<Long, PortfolioReading> reading
                 log.warn("Exposition globale user={} : wallet {} illisible, instantané du {} utilisé", userId, walletId, last.day());
                 cash += last.cash();
                 assets += last.assets();
+                last.byAsset().forEach((asset, value) -> byAsset.merge(asset, value, Double::sum));
             } else {
                 log.warn("Exposition globale user={} : wallet {} illisible sans instantané récent, achats bloqués", userId, walletId);
                 blocked = true;
             }
         }
-        ExposureLedger ledger = blocked ? ExposureLedger.buysBlocked() : ExposureLedger.ofValues(assets, assets + cash);
+        ExposureLedger ledger = blocked ? ExposureLedger.buysBlocked() : ExposureLedger.ofValues(assets, assets + cash, byAsset);
         return new GlobalExposure(ledger, readings, statuses);
     }
 }

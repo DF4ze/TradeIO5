@@ -90,6 +90,7 @@
   function why(sym, d, pa) {
     const m = TIO.parseMod(d.modulation);
     if (!m) return ui.empty('Pas de détail pour ce jour', 'Le détail du calcul est conservé à partir de la première passe.');
+    if (d.blockReason === 'ASSET_CAP') return [h('p', null, 'Achat annulé : le plafond fixé pour cet actif (Proportions entre actifs) est atteint.')];
     if (d.blockReason === 'BAND_LIMIT') return [h('p', null, TIO.bandLimitText(d.modulation) || TIO.blockLabel('BAND_LIMIT'))];
     const final = TIO.isNum(m.finalAmountUsd) ? m.finalAmountUsd : m.modulatedBuyUsd;
     if (m.switch) return [h('p', null, switchTitle(m) + ' : ' + switchText(m) + '. Ni puissance ni biais ne s\'appliquent.'), m.rebuy ? h('p', { class: 'muted' }, rebuyText(m.rebuy)) : null];
@@ -134,6 +135,7 @@
         calc('× Facteur de bande', F.num(m.bandBuy, 2), m.exposureStatus === 'UNKNOWN' ? 'exposition inconnue : bande ignorée' : 'exposition globale ' + F.pct(m.exposureBefore, 0) + ' · bande ' + F.pct(m.bandMin, 0) + ' – ' + F.pct(m.bandMax, 0)),
         calc('= Montant modulé', F.usd(m.modulatedBuyUsd), m.productCapped ? 'produit plafonné à ' + F.num(m.productMax, 1) + '×' : null),
         TIO.isNum(m.cashBrakeFromUsd) ? calc('Frein cash', 'actif', F.usd(m.cashBrakeFromUsd) + ' demandés : achat limité au cash du wallet ÷ diviseur, sans report') : null,
+        TIO.isNum(m.assetCapFromUsd) ? calc("Plafond de l'actif", 'actif', F.usd(m.assetCapFromUsd) + ' demandés : achat limité à la part fixée pour cet actif') : null,
         calc('Après plafonds', F.usd(final), m.hardCap ? 'plafond de bande atteint' : 'cash, position, plafonds'),
         cp && cp.cin > 0 ? calc('+ Carry repris', F.usd(cp.cin), 'reliquat non dépensé des jours précédents') : null,
         cp && cp.cin > 0 ? calc('= Mise visée', F.usd(cp.wanted)) : null,

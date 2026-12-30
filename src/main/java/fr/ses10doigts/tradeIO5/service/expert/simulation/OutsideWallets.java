@@ -18,12 +18,18 @@ public record OutsideWallets(Outside constant, Map<LocalDate, Outside> byDay) {
 
     public static final OutsideWallets NONE = new OutsideWallets(Outside.ZERO, Map.of());
 
-    public record Outside(double cash, double assetsValue) {
+    public record Outside(double cash, double assetsValue, Map<String, Double> byAsset) {
         public static final Outside ZERO = new Outside(0.0, 0.0);
+
+        public Outside(double cash, double assetsValue) {
+            this(cash, assetsValue, Map.of());
+        }
 
         Outside plus(PortfolioSnapshot s) {
             double c = s.getCashUsd() == null ? 0.0 : s.getCashUsd();
-            return new Outside(cash + c, assetsValue + s.getTotalValue() - c);
+            Map<String, Double> held = new HashMap<>(byAsset);
+            s.getAssets().stream().filter(a -> a.getValue() != null).forEach(a -> held.merge(a.getAssetSymbol(), a.getValue(), Double::sum));
+            return new Outside(cash + c, assetsValue + s.getTotalValue() - c, held);
         }
     }
 

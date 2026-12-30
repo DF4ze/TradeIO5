@@ -1,5 +1,6 @@
 package fr.ses10doigts.tradeIO5.service.dca.atr.bench;
 
+import java.util.HashMap;
 import java.util.Map;
 
 /**
@@ -15,6 +16,7 @@ public final class ExposureLedger {
     private static final ExposureLedger BUYS_BLOCKED = new ExposureLedger(0.0, 0.0, false, true);
 
     private double assetsValue;
+    private final Map<String, Double> byAsset = new HashMap<>();
     private final double totalValue;
     private final boolean known;
     private final boolean buysBlocked;
@@ -59,6 +61,33 @@ public final class ExposureLedger {
     /** Exposition connue à partir de valeurs déjà calculées (simulation) ; inconnue si {@code totalValue <= 0}. */
     public static ExposureLedger ofValues(double assetsValue, double totalValue) {
         return totalValue > 0.0 ? new ExposureLedger(Math.max(0.0, assetsValue), totalValue, true, false) : UNKNOWN;
+    }
+
+    /** Idem avec la valeur détenue par actif (plafonds par actif). */
+    public static ExposureLedger ofValues(double assetsValue, double totalValue, Map<String, Double> byAsset) {
+        ExposureLedger ledger = ofValues(assetsValue, totalValue);
+        if (ledger.known) {
+            ledger.byAsset.putAll(byAsset);
+        }
+        return ledger;
+    }
+
+    public double assetValue(String asset) {
+        return byAsset.getOrDefault(asset, 0.0);
+    }
+
+    public void applyBuy(String asset, double usd) {
+        if (known) {
+            applyBuy(usd);
+            byAsset.merge(asset, usd, Double::sum);
+        }
+    }
+
+    public void applySell(String asset, double usd) {
+        if (known) {
+            applySell(usd);
+            byAsset.merge(asset, -usd, (held, sold) -> Math.max(0.0, held + sold));
+        }
     }
 
     public boolean isKnown() {

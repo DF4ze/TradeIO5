@@ -8,7 +8,7 @@ ordre: 8
 résumé: Réglages utilisateur et stratégiques.
 public: true
 modifié_le: 2026-12-30
-empreinte: b719b30f33
+empreinte: 79b2f4eda1
 ---
 # Réglages
 
@@ -43,6 +43,12 @@ La bande s'applique à l'**exposition globale** : positions ÷ (positions + cash
 Quand le cash d'un exchange diminue, les achats **ralentissent** : un achat ne dépasse pas une fraction du cash restant (1/10 par défaut). La part non achetée n'est pas reportée.
 
 L'**historique** conserve chaque changement (profil choisi ou modification manuelle), avec l'avant et l'après.
+
+## Proportions entre actifs (Avancé)
+
+Facultatif. Vous pouvez donner à chaque actif un **plafond**, en % de votre exposition maximale. Exemple : portefeuille de 1 000 $, exposition max 30 %, BTC 60 % et ETH 40 % => au plus 180 $ de BTC et 120 $ d'ETH (tous exchanges réunis). Un actif laissé vide n'a pas de limite.
+
+Un plafond atteint **bloque les achats** de cet actif (ordres du signal, retour dans la bande et rachat au retour en tendance haussière compris) ; rien n'est vendu pour y revenir. Des plafonds bas peuvent empêcher d'atteindre votre exposition minimale.
 
 ## Que se passe-t-il hors de la bande ?
 

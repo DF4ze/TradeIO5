@@ -401,7 +401,7 @@ public final class MultiLinkReplayEngine {
                 ceilingMax = settings.macro().ceilingPct(settings.exposureMin(), settings.exposureMax(), dayScore,
                         ModulationDefaults.EXPOSURE_CEILING_PCT);
                 settings = new ModulationSettings(settings.exposureMin(), ceilingMax, settings.power(), settings.bias(),
-                        settings.regulationMarginPct(), settings.macro());
+                        settings.regulationMarginPct(), settings.macro(), settings.assetCaps());
             }
             OutsideWallets.Outside outside = in.outside().at(day);
             double cashBefore = cash;
@@ -796,6 +796,7 @@ public final class MultiLinkReplayEngine {
     private static ExposureLedger globalExposure(double cash, Map<String, Double> positions, Map<String, Double> closes,
                                                  OutsideWallets.Outside outside) {
         double assets = 0.0;
+        Map<String, Double> byAsset = new HashMap<>(outside.byAsset());
         for (Map.Entry<String, Double> position : positions.entrySet()) {
             if (position.getValue() <= 0.0) {
                 continue;
@@ -805,8 +806,9 @@ public final class MultiLinkReplayEngine {
                 return ExposureLedger.unknown();
             }
             assets += position.getValue() * close;
+            byAsset.merge(position.getKey(), position.getValue() * close, Double::sum);
         }
-        return ExposureLedger.ofValues(assets + outside.assetsValue(), assets + cash + outside.assetsValue() + outside.cash());
+        return ExposureLedger.ofValues(assets + outside.assetsValue(), assets + cash + outside.assetsValue() + outside.cash(), byAsset);
     }
 
     private static String assetOf(List<Link> links, Long id) {

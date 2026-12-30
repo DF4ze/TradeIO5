@@ -21,6 +21,9 @@ import fr.ses10doigts.tradeIO5.service.UserTradingSettingsService;
 import fr.ses10doigts.tradeIO5.service.modulation.ModulationDefaults;
 import fr.ses10doigts.tradeIO5.service.UserTradingSettingsService.ModulationSettings;
 import fr.ses10doigts.tradeIO5.service.modulation.RainbowModulationControlService;
+import fr.ses10doigts.tradeIO5.model.entity.dca.bench.RainbowLiveBinding;
+import fr.ses10doigts.tradeIO5.repository.dca.bench.RainbowLiveBindingRepository;
+import fr.ses10doigts.tradeIO5.security.model.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -46,6 +49,7 @@ public class UserModulationSettingsController {
     private final RainbowModulationControlService controlService;
     private final IAuthenticationFacade authenticationFacade;
     private final ObjectProvider<MacroScoreService> macroScores;
+    private final RainbowLiveBindingRepository bindings;
 
     /** Corps du PUT : bande, puissance et biais obligatoires ; {@code regulationMarginPct} facultatif (absent = inchangé). */
     public record ModulationSettingsRequest(Double exposureMin, Double exposureMax, Double power, Double bias, Double regulationMarginPct) {
@@ -123,6 +127,31 @@ public class UserModulationSettingsController {
         MacroScoreService scores = macroScores.getIfAvailable();
         return new MacroDto(settings.macro().mode(), settings.macro().intensity(), control.effectiveMacroState(),
                 control.macroIntensityCap(), scores == null ? null : scores.scoreFor(LocalDate.now(ZoneOffset.UTC)));
+    }
+
+    /** Plafonds par actif : {@code assets} = actifs liés du user ; {@code caps} en % de {@code exposureMax}. */
+    public record AssetCapsDto(List<String> assets, Map<String, Double> caps, double exposureMax) {
+    }
+
+    public record AssetCapsRequest(Map<String, Double> caps) {
+    }
+
+    @GetMapping("/asset-caps")
+    public AssetCapsDto assetCaps() {
+        var user = authenticationFacade.getConnectedUser();
+        return assetCapsDto(user, settingsService.getModulationSettings(user));
+    }
+
+    @PutMapping("/asset-caps")
+    public AssetCapsDto putAssetCaps(@RequestBody AssetCapsRequest request) {
+        var user = authenticationFacade.getConnectedUser();
+        return assetCapsDto(user, settingsService.setAssetCaps(user, request.caps()));
+    }
+
+    private AssetCapsDto assetCapsDto(User user, ModulationSettings settings) {
+        List<String> assets = bindings.findByUserOrderByPriorityAscAssetSymbolAsc(user).stream().map(RainbowLiveBinding::getAssetSymbol)
+                .distinct().toList();
+        return new AssetCapsDto(assets, settings.assetCaps(), settings.exposureMax());
     }
 
     /** Historique des changements de modulation (profil choisi ou paramètre modifié), du plus récent au plus ancien. */

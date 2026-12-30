@@ -43,7 +43,8 @@ class UserModulationSettingsControllerTest {
         when(facade.getConnectedUser()).thenReturn(user);
         when(control.current()).thenReturn(RainbowModulationControl.defaults(Instant.EPOCH, null));
         mockMvc = MockMvcBuilders.standaloneSetup(new UserModulationSettingsController(settings, modulation, control, facade,
-                mock(org.springframework.beans.factory.ObjectProvider.class))).build();
+                mock(org.springframework.beans.factory.ObjectProvider.class),
+                mock(fr.ses10doigts.tradeIO5.repository.dca.bench.RainbowLiveBindingRepository.class))).build();
     }
 
     @Test

@@ -1,5 +1,6 @@
 package fr.ses10doigts.tradeIO5.service.dca.atr.bench;
 
+import fr.ses10doigts.tradeIO5.service.modulation.ModulationDefaults;
 import fr.ses10doigts.tradeIO5.service.modulation.MacroInfluence;
 import fr.ses10doigts.tradeIO5.model.entity.modulation.RainbowModulationControl;
 import fr.ses10doigts.tradeIO5.service.UserTradingSettingsService.ModulationSettings;
@@ -73,6 +74,16 @@ public final class LiveModulation {
     public double brakeBuy(double amountUsd, double walletCashLeft) {
         double divisor = limits.effectiveCashBrakeDivisor();
         return divisor > 0.0 && walletCashLeft > 0.0 ? Math.min(amountUsd, walletCashLeft / divisor) : amountUsd;
+    }
+
+    /** Achat borné à la place restante sous le plafond de l'actif (% de l'expo max x total global) ; sans plafond : inchangé. */
+    public double capBuyToAsset(String asset, double amountUsd) {
+        Double pct = settings.assetCaps().get(asset);
+        if (pct == null || exposure == null || !exposure.isKnown()) {
+            return amountUsd;
+        }
+        double cap = pct / ModulationDefaults.PERCENT * settings.exposureMax() / ModulationDefaults.PERCENT * exposure.totalValue();
+        return Math.max(0.0, Math.min(amountUsd, cap - exposure.assetValue(asset)));
     }
 
     /** Achat borné par le seul plafond dur de la bande d'exposition (exposition inconnue : montant inchangé). */

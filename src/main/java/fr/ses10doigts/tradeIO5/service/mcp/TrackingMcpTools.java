@@ -57,7 +57,7 @@ public class TrackingMcpTools extends McpUserTools {
     private static final List<String> MODULATION_KEYS = List.of("signalBuyUsd", "signalSellQty", "power", "bias", "sideBuy",
             "sideSell", "macroMode", "macroScore", "macroBuy", "macroSell", "macroApplied", "bandMin", "bandMax",
             "exposureStatus", "exposureBefore", "bandBuy", "bandSell", "productBuy", "productSell", "productCapped", "hardCap",
-            "modulatedBuyUsd", "modulatedSellQty", "cashBrakeFromUsd");
+            "modulatedBuyUsd", "modulatedSellQty", "cashBrakeFromUsd", "assetCapFromUsd");
 
     private final HomeOverviewService homeService;
     private final PortfolioQueryService portfolioService;

@@ -12,6 +12,7 @@ import fr.ses10doigts.tradeIO5.repository.UserTradingSettingsRepository;
 import fr.ses10doigts.tradeIO5.security.model.User;
 import fr.ses10doigts.tradeIO5.service.modulation.ModulationDefaults;
 import fr.ses10doigts.tradeIO5.service.modulation.RainbowModulationControlService;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -33,10 +34,21 @@ public class UserTradingSettingsService {
      * de la largeur de bande ({@code null} = défaut admin).
      */
     public record ModulationSettings(double exposureMin, double exposureMax, double power, double bias, Double regulationMarginPct,
-                                     MacroInfluence macro) {
+                                     MacroInfluence macro, Map<String, Double> assetCaps) {
 
         public ModulationSettings {
             macro = macro == null ? MacroInfluence.OFF : macro;
+            assetCaps = assetCaps == null ? Map.of() : Map.copyOf(assetCaps);
+        }
+
+        public ModulationSettings(double exposureMin, double exposureMax, double power, double bias, Double regulationMarginPct,
+                                  MacroInfluence macro) {
+            this(exposureMin, exposureMax, power, bias, regulationMarginPct, macro, Map.of());
+        }
+
+        /** Plafonds par actif, en % de l'exposition max (actif absent = libre). */
+        public ModulationSettings withAssetCaps(Map<String, Double> caps) {
+            return new ModulationSettings(exposureMin, exposureMax, power, bias, regulationMarginPct, macro, caps);
         }
 
         public ModulationSettings(double exposureMin, double exposureMax, double power, double bias, Double regulationMarginPct) {
@@ -118,7 +130,17 @@ public class UserTradingSettingsService {
             settings.setRegulationMarginPct(regulationMarginPct);
         }
         userTradingSettingsRepository.save(settings);
-        return new ModulationSettings(exposureMin, exposureMax, power, bias, settings.getRegulationMarginPct(), macroOf(settings));
+        return new ModulationSettings(exposureMin, exposureMax, power, bias, settings.getRegulationMarginPct(), macroOf(settings),
+                AssetCaps.parse(settings.getAssetCaps()));
+    }
+
+    /** Remplace les plafonds par actif (% de l'exposition max, 0 à 100 ; vide = aucun) ; {@link IllegalArgumentException} si invalide. */
+    public ModulationSettings setAssetCaps(User user, Map<String, Double> caps) {
+        String stored = AssetCaps.format(caps);
+        UserTradingSettings settings = userTradingSettingsRepository.findByUser(user)
+                .orElseGet(() -> UserTradingSettings.builder().user(user).riskCursor(DEFAULT_RISK_CURSOR).build());
+        settings.setAssetCaps(stored);
+        return storedOrNeutral(userTradingSettingsRepository.save(settings));
     }
 
     /** Influence macro (mode + intensité 0..1, plafonnée par l'admin) ; {@link IllegalArgumentException} si hors bornes. */
@@ -174,7 +196,7 @@ public class UserTradingSettingsService {
         return new ModulationSettings(min, max,
                 Math.clamp(stored.power(), limits.getPowerMin().doubleValue(), limits.getPowerMax().doubleValue()),
                 Math.clamp(stored.bias(), -biasMax, biasMax), stored.regulationMarginPct() == null ? null : clampMargin(stored.regulationMarginPct()),
-                stored.macro().capped(limits.macroIntensityCap()));
+                stored.macro().capped(limits.macroIntensityCap()), stored.assetCaps());
     }
 
     private static double clampMargin(double marginPct) {
@@ -202,7 +224,8 @@ public class UserTradingSettingsService {
                 s.getExposureMin() == null ? ModulationDefaults.NEUTRAL_EXPOSURE_MIN : s.getExposureMin(),
                 s.getExposureMax() == null ? ModulationDefaults.NEUTRAL_EXPOSURE_MAX : s.getExposureMax(),
                 s.getPower() == null ? ModulationDefaults.NEUTRAL_POWER : s.getPower(),
-                s.getBias() == null ? ModulationDefaults.NEUTRAL_BIAS : s.getBias(), s.getRegulationMarginPct(), macroOf(s));
+                s.getBias() == null ? ModulationDefaults.NEUTRAL_BIAS : s.getBias(), s.getRegulationMarginPct(), macroOf(s),
+                AssetCaps.parse(s.getAssetCaps()));
     }
 
     private static void validate(RainbowModulationControl limits, double exposureMin, double exposureMax, double power,

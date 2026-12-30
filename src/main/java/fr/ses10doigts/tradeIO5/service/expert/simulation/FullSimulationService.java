@@ -311,7 +311,7 @@ public class FullSimulationService {
                 req.power() != null ? req.power() : base.power(),
                 req.bias() != null ? req.bias() : base.bias(),
                 req.regulationMarginPct() != null ? req.regulationMarginPct() : base.regulationMarginPct(),
-                macroOf(req, base, errors));
+                macroOf(req, base, errors), base.assetCaps());
         try {
             settingsService.validateModulation(settings.exposureMin(), settings.exposureMax(), settings.power(), settings.bias(),
                     settings.regulationMarginPct());
@@ -548,7 +548,7 @@ public class FullSimulationService {
             MultiLinkReplayEngine.Result r = chosen;
             if (mode != s.macro().mode()) {
                 ModulationSettings variant = new ModulationSettings(s.exposureMin(), s.exposureMax(), s.power(), s.bias(),
-                        s.regulationMarginPct(), new MacroInfluence(mode, intensity));
+                        s.regulationMarginPct(), new MacroInfluence(mode, intensity), s.assetCaps());
                 r = run(data, variant, plan.policy() == null ? null : ModulationPolicies.from(plan.policy()), plan.athCap(),
                         plan.returnReplay());
             }

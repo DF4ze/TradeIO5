@@ -4,7 +4,7 @@ sujet: modulation-exposition-puissance
 cree_le: 2026-11-10
 origine: memoire-claude-migree
 modifié_le: 2026-12-30
-empreinte: 5d721ec1e1
+empreinte: 426dcba751
 ---
 # modulation-exposition-puissance
 
@@ -31,6 +31,7 @@ empreinte: 5d721ec1e1
   - **Wallet illisible** (ou actif détenu sans cours) : dernier instantané de 2 jours au plus, sinon achats bloqués et ventes libres.
   - **Frein cash** : achat = min(signal, cash du wallet ÷ N), N = 10, réglable admin (0 = coupé). Progressif, part freinée non reportée, sous le minimum de l'exchange = pas d'ordre ; achats du signal seulement (ni rachat, ni retour).
   - **Retour dans la bande** : une demande par utilisateur ; un achat de retour reste borné au cash de chaque wallet.
+- **Plafonds par actif (2026-12-30)** : option par utilisateur, coupée par défaut ; plafond en % de l'expo **max** ; plafond atteint => **blocage des achats seuls**, jamais de vente forcée.
 - **Influence macro (2026-12-14)** : sélecteur Off (défaut) / A frein achat / B frein + vente accentuée / C symétrique + intensité, par utilisateur, Réglages stratégiques en vue Avancée ; pas dans les presets Rainbow. Intensité plafonnée à 50 % au départ (réglable admin). Switchs et retour dans la bande non touchés. Disponible sur **tous les actifs**. Champ dédié (pas `riskCursor`). Ordre : simulateur → mesure → live en observation → activation. Mécanique : [`08d`](../architecture/08d-rainbow-modulation.md#influence-macro). Piste suivante (2026-12-15) : le score module le **plafond d'exposition max** (macro + ⇒ plafond haut, expo min toujours 0), avec ou sans vente immédiate du surplus ; lissage du score à prévoir en prod ; mesure par phases bull/bear plutôt que par années : [bench](../etudes/etude-bench-macro-plafond.md). Le Rainbow doit être paramétré à la main sur chaque actif avant de tester la macro dessus : tester sur un Rainbow approximatif ne donne que de l'approximatif (reste à faire dans l'étude).
 - Modulateur loggé en JSON.
 - baseAmount côté user.

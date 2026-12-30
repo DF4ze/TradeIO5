@@ -445,9 +445,9 @@ public class RainbowLiveExecutionService {
                     .filter(previous -> previous.getActionAmountUsdc() != null)
                     .ifPresent(previous -> {
                         if (previous.getActionType() == RainbowLiveAction.BUY) {
-                            modulation.exposure().applyBuy(previous.getActionAmountUsdc());
+                            modulation.exposure().applyBuy(slot.assetSymbol(), previous.getActionAmountUsdc());
                         } else if (previous.getActionType() == RainbowLiveAction.SELL) {
-                            modulation.exposure().applySell(previous.getActionAmountUsdc());
+                            modulation.exposure().applySell(slot.assetSymbol(), previous.getActionAmountUsdc());
                         }
                     });
         }
@@ -457,7 +457,9 @@ public class RainbowLiveExecutionService {
         Map<Long, GlobalExposure.Fallback> out = new HashMap<>();
         snapshotService.latestValued(user.getId()).forEach((walletId, s) -> {
             double cash = s.getCashUsd() == null ? 0.0 : s.getCashUsd();
-            out.put(walletId, new GlobalExposure.Fallback(s.getDay(), cash, s.getTotalValue() - cash));
+            Map<String, Double> byAsset = new HashMap<>();
+            s.getAssets().stream().filter(a -> a.getValue() != null).forEach(a -> byAsset.put(a.getAssetSymbol(), a.getValue()));
+            out.put(walletId, new GlobalExposure.Fallback(s.getDay(), cash, s.getTotalValue() - cash, byAsset));
         });
         return out;
     }

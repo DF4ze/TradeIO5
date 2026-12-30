@@ -155,7 +155,7 @@ public class FullReplayService {
                 req.exposureMax() != null ? req.exposureMax() : base.exposureMax(),
                 req.power() != null ? req.power() : base.power(),
                 req.bias() != null ? req.bias() : base.bias(),
-                req.regulationMarginPct() != null ? req.regulationMarginPct() : base.regulationMarginPct());
+                req.regulationMarginPct() != null ? req.regulationMarginPct() : base.regulationMarginPct()).withAssetCaps(base.assetCaps());
         boolean overridden = req.exposureMin() != null || req.exposureMax() != null || req.power() != null
                 || req.bias() != null || req.regulationMarginPct() != null;
         RainbowModulationControl limits = modulationControl.current();
@@ -527,7 +527,7 @@ public class FullReplayService {
                 if (n.hasNonNull("bandMin") && n.hasNonNull("bandMax") && n.hasNonNull("power") && n.hasNonNull("bias")) {
                     parsed.put(run.getDay(), new ModulationSettings(n.get("bandMin").asDouble(), n.get("bandMax").asDouble(),
                             n.get("power").asDouble(), n.get("bias").asDouble(),
-                            n.hasNonNull("marginPct") ? n.get("marginPct").asDouble() : fallback.regulationMarginPct(), macroOf(n)));
+                            n.hasNonNull("marginPct") ? n.get("marginPct").asDouble() : fallback.regulationMarginPct(), macroOf(n)).withAssetCaps(fallback.assetCaps()));
                 }
             } catch (java.io.IOException e) {
                 log.warn("Parité : journal de modulation illisible le {} : {}", run.getDay(), e.getMessage());

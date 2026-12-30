@@ -51,6 +51,10 @@ public class UserTradingSettings {
     /** Borne haute de la bande d'exposition, en % (null => 100). */
     private Double exposureMax;
 
+    /** Plafonds par actif, % de l'exposition max ({@code AssetCaps}) ; null = aucun. */
+    @Column(name = "asset_caps", length = 1000)
+    private String assetCaps;
+
     /** Puissance : multiplicateur des montants d'achat et de vente (null => 1). */
     private Double power;
 

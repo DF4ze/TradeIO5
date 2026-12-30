@@ -154,7 +154,7 @@
       else if (outcome === 'BLOCKED') cat = 'blocked';
       else if (plan && PLAN_NOT_PLAYED.has(plan.status) && !(plan.status === 'EXPIRED' && pa && pa.simulated)) { cat = 'none'; notes.push('plan ' + (TIO.labels.plan[plan.status] || plan.status).toLowerCase()); }
       else cat = st && st.buyKind === 'TRIGGERED' ? 'boost' : 'buy';
-    } else if (r.action === 'BLOCKED' || (d && d.blockReason === 'BAND_LIMIT') || outcome === 'BLOCKED') cat = 'blocked';
+    } else if (r.action === 'BLOCKED' || (d && (d.blockReason === 'BAND_LIMIT' || d.blockReason === 'ASSET_CAP')) || outcome === 'BLOCKED') cat = 'blocked';
     else cat = 'none';
     r.cat = cat;
     r.note = notes.join(' · ');

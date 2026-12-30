@@ -2,7 +2,7 @@
 statut: courant
 vérifié_le: 2026-11-07
 modifié_le: 2026-12-30
-empreinte: 9d654bd1c1
+empreinte: 0b21c39cdb
 ---
 # Rainbow live — Modulation (admin + utilisateur)
 
@@ -28,6 +28,7 @@ Suite de [`08-rainbow-live.md`](08-rainbow-live.md) (Rainbow DCA ATR live — Af
 - **Chaîne** (`LiveModulation`) : quantité du signal × `puissance·(1 ± biais)` × facteur macro (voir « Influence macro ») × facteur de bande ; le produit par côté est plafonné à `modulationProductMax` ; puis plafond dur, puis les plafonds existants (cash du `CashLedger`, position tradable). Montant final = ce que lit le plan d'ordres.
 - **Exposition globale** (`GlobalExposure` ⇒ `ExposureLedger`, un par utilisateur et par passe) : tous les wallets activés ou liés lisibles (`RealPortfolioSource#readWallets`), `P` = Σ quantité × clôture D1 des actifs liés (actif sans clôture dans la passe : `UsdValuationService.latestPrice`), `V = P + cash USDC` constant ; achat accepté ⇒ `P +=`, vente ⇒ `P −=` pour le lien suivant (ordre `priority`) ; rejeu du même jour : les actions d'origine mettent le ledger à jour. Wallet illisible (réponse vide avec un dernier instantané non nul comprise) ⇒ dernier instantané de `WALLET_FALLBACK_MAX_AGE_DAYS` (2) jours au plus ; sinon, ou sans cours, **achats bloqués** (`NONE` + `EXPOSURE_UNKNOWN`), ventes libres. `V = 0` ⇒ pas de modulation de bande, `exposureStatus = UNKNOWN` au journal.
 - **Frein cash** (`LiveModulation#brakeBuy`) : achat du signal ≤ cash restant du wallet ÷ `cashBrakeDivisor` (`rainbow_modulation_control.cash_brake_divisor`, défaut 10, [0, 100], 0 = coupé), après la modulation ; part freinée non reportée ; journal `cashBrakeFromUsd` (montant avant frein). Rachat et retour non freinés.
+- **Plafonds par actif** (`LiveModulation#capBuyToAsset`) : `user_trading_settings.asset_caps` (`AssetCaps`, `BTC:60.0,ETH:40.0`, V58 ; `ModulationSettings.assetCaps`, vide = option coupée). Plafond USD = % × exposition max × `V` globale ; achat ≤ plafond − valeur globale de l'actif (`ExposureLedger#assetValue`, instantanés compris). Borne tous les achats (signal, retour, rachat au switch), live et simulateur ; les ventes ne changent pas. Signal ramené à 0 ⇒ `NONE` + `ASSET_CAP` ; journal `assetCapFromUsd`. Non historisés (ni profil, ni historique de modulation). L'aperçu du retour ne les déduit pas.
 - **`BAND_LIMIT`** (`LiveBlockReason`) : le signal voulait une action mais la modulation l'a ramenée à 0 ⇒ `NONE` + `BAND_LIMIT`.
 - **Journal** : `RainbowLiveLiveBlock.modulation` (JSON, colonne `live_modulation`) : montants du signal, puissance, biais, facteurs de côté, bande, exposition avant/après, `l` haute/basse, facteurs de bande et produit, plafonds atteints, paramètres admin utilisés, montant final. Exposé en `modulation` dans le snapshot de `GET /api/rainbow-live/live-wallet`. Hors de `OrderPlanner.inputsHash` (qui ne lit que statut, action, montant, quantité, carry, cash) : le rejeu du même jour reste `unchanged`.
 - Réglages neutres (aucune ligne ou colonnes nulles) ⇒ montants identiques à ceux d'avant la modulation (test de non-régression).
