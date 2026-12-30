@@ -1,5 +1,6 @@
 package fr.ses10doigts.tradeIO5.service.expert.simulation;
 
+import fr.ses10doigts.tradeIO5.repository.portfolio.PortfolioSnapshotRepository;
 import fr.ses10doigts.tradeIO5.model.enumerate.MacroMode;
 import fr.ses10doigts.tradeIO5.service.modulation.MacroInfluence;
 import fr.ses10doigts.tradeIO5.service.macro.insight.MacroScoreService;
@@ -122,6 +123,7 @@ public class FullSimulationService {
     private final RainbowModulationControlService modulationControl;
     private final ReplayCostsFactory costsFactory;
     private final EpisodeResultStore episodeStore;
+    private final PortfolioSnapshotRepository snapshotRepository;
     private final SimulationEligibility eligibility;
     private final UserModulationService userModulation;
     private final TrendPresetService trendPresets;
@@ -176,7 +178,8 @@ public class FullSimulationService {
      * ({@link PolicyCompareService}). {@code metas} / {@code dsByLink} servent à l'assemblage du résultat complet.
      */
     public record Loaded(List<MultiLinkReplayEngine.Link> links, List<FullLinkMetaDto> metas, Map<Long, RainbowAtrDataset> dsByLink,
-                  double cash0, MultiLinkReplayEngine.Costs costs, List<String> warnings, Map<LocalDate, Double> macroScores) {
+                  double cash0, MultiLinkReplayEngine.Costs costs, List<String> warnings, Map<LocalDate, Double> macroScores,
+                  OutsideWallets outside) {
     }
 
     /** Rappels du thread de calcul : changements d'état de la simulation et annulation. */
@@ -533,7 +536,7 @@ public class FullSimulationService {
                                      MultiLinkReplayEngine.ReturnReplay returnReplay) {
         return MultiLinkReplayEngine.run(new MultiLinkReplayEngine.Input(data.links(), data.cash0(), settings,
                 modulationControl.current(), Map.of(), Map.of(), Map.of(), Map.of(), data.costs(), policy, athCap, null, returnReplay)
-                .withMacroScores(data.macroScores()));
+                .withMacroScores(data.macroScores()).withOutside(data.outside()));
     }
 
     /** Rejoue Off / A / B / C à la même intensité sur les données chargées ; {@code chosen} est le rejeu déjà calculé. */
@@ -671,7 +674,13 @@ public class FullSimulationService {
         if (hooks.cancelled().getAsBoolean()) {
             return null;
         }
-        return new Loaded(links, metas, dsByLink, cash0, costs, warnings, macroScoresFor(plan));
+        OutsideWallets outside = OutsideWallets.constant(snapshotRepository.latestValuedByUser(user.getId()), plan.walletId());
+        if (outside.constant().cash() + outside.constant().assetsValue() > 0.0) {
+            warnings.add("Exposition globale : les autres wallets (dernier instantané : "
+                    + Math.round(outside.constant().assetsValue()) + " USDC d'actifs, " + Math.round(outside.constant().cash())
+                    + " USDC de cash) sont pris en compte, constants sur la plage.");
+        }
+        return new Loaded(links, metas, dsByLink, cash0, costs, warnings, macroScoresFor(plan), outside);
     }
 
     /** Bloc drawdown : mesures stratégie / DCA fixe et verdict de la stratégie face aux plafonds admin des 4 profils. */

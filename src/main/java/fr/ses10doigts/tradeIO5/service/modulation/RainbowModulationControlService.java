@@ -25,7 +25,16 @@ public class RainbowModulationControlService {
     public record Params(BigDecimal regulationMarginPct, BigDecimal sellBoostMax, BigDecimal biasMax, BigDecimal powerMin,
                          BigDecimal powerMax, BigDecimal minBandWidthPts, BigDecimal modulationProductMax,
                          Integer autonomyDays, BigDecimal drawdownCapPrudentPct, BigDecimal drawdownCapBalancedPct,
-                         BigDecimal drawdownCapDynamicPct, BigDecimal drawdownCapFullPct) {
+                         BigDecimal drawdownCapDynamicPct, BigDecimal drawdownCapFullPct, BigDecimal cashBrakeDivisor) {
+
+        /** Jeu sans frein d'achat : la valeur en base est conservée. */
+        public Params(BigDecimal regulationMarginPct, BigDecimal sellBoostMax, BigDecimal biasMax, BigDecimal powerMin,
+                      BigDecimal powerMax, BigDecimal minBandWidthPts, BigDecimal modulationProductMax, Integer autonomyDays,
+                      BigDecimal drawdownCapPrudentPct, BigDecimal drawdownCapBalancedPct, BigDecimal drawdownCapDynamicPct,
+                      BigDecimal drawdownCapFullPct) {
+            this(regulationMarginPct, sellBoostMax, biasMax, powerMin, powerMax, minBandWidthPts, modulationProductMax,
+                    autonomyDays, drawdownCapPrudentPct, drawdownCapBalancedPct, drawdownCapDynamicPct, drawdownCapFullPct, null);
+        }
 
         /** Jeu sans plafonds de drawdown : ils prennent leurs défauts (usage Java ; un PUT JSON doit les fournir). */
         public Params(BigDecimal regulationMarginPct, BigDecimal sellBoostMax, BigDecimal biasMax, BigDecimal powerMin,
@@ -44,7 +53,8 @@ public class RainbowModulationControlService {
             return new Params(c.getRegulationMarginPct(), c.getSellBoostMax(), c.getBiasMax(), c.getPowerMin(),
                     c.getPowerMax(), c.getMinBandWidthPts(), c.getModulationProductMax(),
                     c.getAutonomyDays(), c.getDrawdownCapPrudentPct(), c.getDrawdownCapBalancedPct(),
-                    c.getDrawdownCapDynamicPct(), c.getDrawdownCapFullPct());
+                    c.getDrawdownCapDynamicPct(), c.getDrawdownCapFullPct(),
+                    BigDecimal.valueOf(c.effectiveCashBrakeDivisor()));
         }
     }
 
@@ -75,6 +85,9 @@ public class RainbowModulationControlService {
         control.setDrawdownCapBalancedPct(params.drawdownCapBalancedPct());
         control.setDrawdownCapDynamicPct(params.drawdownCapDynamicPct());
         control.setDrawdownCapFullPct(params.drawdownCapFullPct());
+        if (params.cashBrakeDivisor() != null) {
+            control.setCashBrakeDivisor(params.cashBrakeDivisor());
+        }
         control.setUpdatedAt(clock.now());
         control.setUpdatedBy(by);
         RainbowModulationControl saved = repository.save(control);
@@ -132,6 +145,9 @@ public class RainbowModulationControlService {
         check(ModulationDefaults.DRAWDOWN_CAP_BALANCED_PCT, p.drawdownCapBalancedPct());
         check(ModulationDefaults.DRAWDOWN_CAP_DYNAMIC_PCT, p.drawdownCapDynamicPct());
         check(ModulationDefaults.DRAWDOWN_CAP_FULL_PCT, p.drawdownCapFullPct());
+        if (p.cashBrakeDivisor() != null) {
+            check(ModulationDefaults.CASH_BRAKE_DIVISOR, p.cashBrakeDivisor());
+        }
         if (p.drawdownCapPrudentPct().compareTo(p.drawdownCapBalancedPct()) < 0
                 || p.drawdownCapBalancedPct().compareTo(p.drawdownCapDynamicPct()) < 0
                 || p.drawdownCapDynamicPct().compareTo(p.drawdownCapFullPct()) < 0) {

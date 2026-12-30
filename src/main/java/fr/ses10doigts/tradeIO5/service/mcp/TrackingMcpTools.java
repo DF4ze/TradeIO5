@@ -57,7 +57,7 @@ public class TrackingMcpTools extends McpUserTools {
     private static final List<String> MODULATION_KEYS = List.of("signalBuyUsd", "signalSellQty", "power", "bias", "sideBuy",
             "sideSell", "macroMode", "macroScore", "macroBuy", "macroSell", "macroApplied", "bandMin", "bandMax",
             "exposureStatus", "exposureBefore", "bandBuy", "bandSell", "productBuy", "productSell", "productCapped", "hardCap",
-            "modulatedBuyUsd", "modulatedSellQty");
+            "modulatedBuyUsd", "modulatedSellQty", "cashBrakeFromUsd");
 
     private final HomeOverviewService homeService;
     private final PortfolioQueryService portfolioService;
@@ -94,8 +94,9 @@ public class TrackingMcpTools extends McpUserTools {
     @Tool(name = "get_exposure", description = "Exposition actuelle (part des actifs hors cash dans la valeur), globale, par wallet et "
             + "par actif ; bande voulue par l'utilisateur (bandMinPct / bandMaxPct), réglages de modulation appliqués ; par lien : "
             + "montant de base, preset, régime, taux de base de référence (fraction du cash par jour selon le profil, "
-            + "indicatif, sans effet sur les ordres) et exposition vue par la dernière passe (celle qui a dimensionné le montant : elle ne "
-            + "compte que les actifs liés et le cash USDC) ; prochaine passe. Réponse rejouée 60 s.")
+            + "indicatif, sans effet sur les ordres) et exposition vue par la dernière passe (celle qui a dimensionné le montant : globale, "
+            + "tous wallets réunis, actifs liés et cash USDC) ; la bande s'applique à cette exposition globale, celle par wallet est "
+            + "indicative ; prochaine passe. Réponse rejouée 60 s.")
     public String getExposure(@ToolParam(description = "Limiter à un actif (BTC, ETH)", required = false) String assetSymbol,
                               @ToolParam(description = "Limiter à un wallet (id rendu par get_holdings)", required = false) Long walletId) {
         return toJsonOrError("get_exposure", () -> {

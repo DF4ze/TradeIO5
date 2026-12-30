@@ -237,6 +237,25 @@ public final class ReturnCore {
     }
 
     /**
+     * Achat : borne chaque part au cash restant du wallet du lien (aucun transfert entre wallets), dans l'ordre de service.
+     *
+     * @param walletOfLink lien → wallet
+     * @param cashByWallet cash disponible par wallet
+     */
+    public static <K> Map<K, Double> capToCash(Map<K, Double> shares, Map<K, Long> walletOfLink, Map<Long, Double> cashByWallet) {
+        Map<Long, Double> left = new LinkedHashMap<>(cashByWallet);
+        Map<K, Double> capped = new LinkedHashMap<>();
+        shares.forEach((link, share) -> {
+            Long wallet = walletOfLink.get(link);
+            double cash = Math.max(0.0, left.getOrDefault(wallet, 0.0));
+            double usd = Math.min(share, cash);
+            left.put(wallet, cash - usd);
+            capped.put(link, usd);
+        });
+        return capped;
+    }
+
+    /**
      * Arbitrage avec le signal Rainbow du jour (lien, en USD) : sens opposé ⇒ le retour l'emporte et {@code signalOpposite} est vrai
      * (donnée du journal) ; même sens ⇒ le plus grand des deux, sans cumul ; pas de signal ⇒ le retour. Retour nul ⇒ le signal.
      *

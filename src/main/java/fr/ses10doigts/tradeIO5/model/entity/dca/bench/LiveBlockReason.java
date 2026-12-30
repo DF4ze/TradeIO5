@@ -10,5 +10,7 @@ public enum LiveBlockReason {
     /** Couple (actif, exchange) non tradable sans passer par une monnaie fiat : exécution bloquée. */
     NOT_TRADABLE_WITHOUT_FIAT,
     /** Quantité du signal ramenée à 0 par la modulation (bande d'exposition, plafond dur). */
-    BAND_LIMIT
+    BAND_LIMIT,
+    /** Achat bloqué : exposition globale incalculable (wallet illisible sans instantané récent, ou prix manquant). */
+    EXPOSURE_UNKNOWN
 }

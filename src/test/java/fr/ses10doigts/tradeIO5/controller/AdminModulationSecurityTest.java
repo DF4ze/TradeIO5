@@ -92,7 +92,7 @@ class AdminModulationSecurityTest {
         assertEquals(0, new java.math.BigDecimal("5").compareTo(margin.min()));
         assertEquals(0, new java.math.BigDecimal("50").compareTo(margin.max()));
         assertEquals(0, new java.math.BigDecimal("25").compareTo(margin.defaultValue()));
-        assertEquals(12, controller.get().parameters().size(), "taux de base et marge k : onglet « Taux de base »");
+        assertEquals(13, controller.get().parameters().size(), "taux de base et marge k : onglet « Taux de base »");
         assertFalse(controller.get().parameters().containsKey("baseRateBtcPrudent"));
         assertFalse(controller.get().parameters().containsKey("baseRateMarginK"));
 

@@ -482,30 +482,13 @@ details.fold > .fold-body { padding: 0 0 6px 48px; }
 .xb-lbl--l { transform: none; }
 .xb-lbl--r { transform: translateX(-100%); }
 .xb-now { font-weight: 800; font-size: 13px; color: var(--text); bottom: 0; }
-.rslider .rdot--ghost { width: 16px; height: 16px; margin-left: -8px; top: 6px; background: color-mix(in srgb, #f4f5fb 12%, transparent); border: 2px solid color-mix(in srgb, #f4f5fb 55%, transparent); box-shadow: none; }
-.xb-now--ghost { color: var(--muted); font-weight: 700; }
 .xb-edge { font-weight: 700; color: var(--text); }
 /* limites en lecture seule : barres = Min / Max, rond = exposition actuelle */
 .lbar .lb-band { position: absolute; left: 0; right: 0; top: 11px; height: 6px; border-radius: 999px; background: var(--spectrum); clip-path: inset(0 var(--hi) 0 var(--lo)); }
 .lbar .lb-edge { position: absolute; top: 5px; width: 3px; height: 18px; border-radius: 2px; background: var(--text); }
 /* une ligne par exchange : nom | piste | % | statut */
-.xwrow { display: grid; grid-template-columns: minmax(56px, auto) minmax(0, 1fr) 40px auto; gap: 10px; align-items: center; font-size: 12.5px; }
-.xwrow-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 110px; }
-.xwrow-val { text-align: right; }
-.xwrow .chip { cursor: help; }
 /* détail par exchange : une ligne = Nom | piste | % | pastille d'info, colonnes de largeur fixe => tout est aligné comme dans un tableau */
-.xdet-grid { display: grid; gap: 8px; margin-top: 6px; }
-.xdet-grid > .xwrow { grid-template-columns: 78px minmax(0, 1fr) 44px 20px; gap: 10px; }
-.xdet-grid .xwrow-name { max-width: none; }
-.xdet-grid--wide > .xwrow { grid-template-columns: 96px minmax(0, 1fr) 44px 20px; }
 .band-preview { background: var(--bg); border-radius: 18px; padding: 10px 14px; }
-.xwrow .chip--dot { width: 20px; height: 20px; padding: 0; border: 0; background: transparent; justify-content: center; font-size: 0; gap: 0; }
-.xwrow .chip--dot::before { width: 10px; height: 10px; }
-.xdetail > summary { cursor: pointer; font-size: 12px; color: var(--muted); list-style: none; }
-.xdetail > summary::-webkit-details-marker { display: none; }
-.xdetail > summary::after { content: " ›"; display: inline-block; transition: transform .15s; }
-.xdetail[open] > summary::after { transform: rotate(90deg); }
-.xdetail .stack { margin-top: 6px; }
 
 /* ---------- Actifs gérés : groupes par provider, lignes repliables ---------- */
 .provider { gap: 6px; }

@@ -1,5 +1,8 @@
 package fr.ses10doigts.tradeIO5.service.dca.atr.bench;
 
+import java.util.stream.Collectors;
+import java.util.Set;
+import fr.ses10doigts.tradeIO5.service.portfolio.UsdValuationService;
 import fr.ses10doigts.tradeIO5.service.logging.LogContext;
 import fr.ses10doigts.tradeIO5.model.enumerate.MacroState;
 import fr.ses10doigts.tradeIO5.service.macro.insight.MacroScoreService;
@@ -52,7 +55,8 @@ import java.util.Optional;
  * <p>
  * Signal par affectation, live par lien : chaque affectation produit un signal ({@link LiveDemand}) ; chaque lien (binding) le
  * dimensionne sur son portefeuille réel ({@link LiveSizing}, snapshot enregistré dans le run du lien par
- * {@link RainbowLiveBindingRunService}). Par utilisateur, les liens sont servis par {@code priority} croissante et se
+ * {@link RainbowLiveBindingRunService}). La bande d'exposition porte sur tous les wallets ({@link GlobalExposure}), le cash
+ * reste propre à chaque wallet. Par utilisateur, les liens sont servis par {@code priority} croissante et se
  * partagent un {@link CashLedger} par wallet. Rejeu du même jour : action live d'origine conservée.
  * <p>
  * Signal par lien sur la source du lien : les candles D1 (720 j, chemin natif hors Bucket) viennent de l'exchange du wallet
@@ -84,6 +88,8 @@ public class RainbowLiveExecutionService {
     private final ObjectProvider<MacroScoreService> macroScores;
     private static final MacroScoreService.Reading NO_MACRO = new MacroScoreService.Reading(null, Map.of());
     private final PortfolioSnapshotService snapshotService;
+    /** Cours de repli d'un actif détenu sans signal du jour ; facultatif. */
+    private final ObjectProvider<UsdValuationService> valuation;
     /** Retour dans la bande : bean facultatif (absent ⇒ passe strictement inchangée). */
     private final ObjectProvider<ReturnLiveService> returnLive;
 
@@ -399,10 +405,23 @@ public class RainbowLiveExecutionService {
         RainbowModulationControl limits = modulationControl.current();
         MacroState macroState = limits.effectiveMacroState();
         boolean macroWanted = macroState != MacroState.OFF && userSettings.macro().active();
-        ModulationPass modulation = new ModulationPass(userSettings, limits,
-                closesOf(affectationById, demands), new ExposureBook(), new HashMap<>(),
-                live == null ? null : live.begin(user.getId()), slots, macroWanted ? macroReadingOf(ctx.day()) : NO_MACRO,
-                macroState == MacroState.ACTIVE);
+        Map<String, Double> closes = closesOf(affectationById, demands);
+        List<WalletBalance> balances = List.of();
+        GlobalExposure global;
+        try {
+            balances = slots.isEmpty() ? List.of() : realPortfolioSource.readWallets(user);
+            global = GlobalExposure.of(user.getId(), balances, fallbacksOf(user), ctx.day(),
+                    (asset, balance) -> closes.computeIfAbsent(asset, a -> fallbackPrice(a, balance)));
+        } catch (Exception e) {
+            counters.errors++;
+            log.error("Bench Rainbow : exposition globale incalculable pour user={}, achats bloqués", user.getId(), e);
+            global = new GlobalExposure(ExposureLedger.buysBlocked(), Map.of(), Map.of());
+        }
+        ModulationPass modulation = new ModulationPass(userSettings, limits, closes, global.ledger(),
+                global.ledger().isKnown() ? global.ledger().assetsValue() : null,
+                new HashMap<>(), global.readings(), live == null ? null : live.begin(user.getId()), slots,
+                macroWanted ? macroReadingOf(ctx.day()) : NO_MACRO, macroState == MacroState.ACTIVE);
+        replayDay(ctx.day(), slots, modulation);
         for (LiveSlot slot : slots) {
             try {
                 LinkSignal signal = signalOf(ctx, slot, affectationById.get(slot.affectationId()), demands, affectationSeries,
@@ -415,6 +434,62 @@ public class RainbowLiveExecutionService {
             }
         }
         recordSnapshots(ctx.day(), user, slots, modulation);
+        recordUnlinkedSnapshots(ctx.day(), user, slots, balances, global, modulation);
+    }
+
+    /** Actions déjà décidées ce jour-là, reportées sur le ledger global avant de dimensionner les autres liens. */
+    private void replayDay(LocalDate day, List<LiveSlot> slots, ModulationPass modulation) {
+        for (LiveSlot slot : slots) {
+            bindingRepository.findById(slot.bindingId())
+                    .flatMap(binding -> bindingRunService.snapshotOf(binding, day))
+                    .filter(previous -> previous.getActionAmountUsdc() != null)
+                    .ifPresent(previous -> {
+                        if (previous.getActionType() == RainbowLiveAction.BUY) {
+                            modulation.exposure().applyBuy(previous.getActionAmountUsdc());
+                        } else if (previous.getActionType() == RainbowLiveAction.SELL) {
+                            modulation.exposure().applySell(previous.getActionAmountUsdc());
+                        }
+                    });
+        }
+    }
+
+    private Map<Long, GlobalExposure.Fallback> fallbacksOf(User user) {
+        Map<Long, GlobalExposure.Fallback> out = new HashMap<>();
+        snapshotService.latestValued(user.getId()).forEach((walletId, s) -> {
+            double cash = s.getCashUsd() == null ? 0.0 : s.getCashUsd();
+            out.put(walletId, new GlobalExposure.Fallback(s.getDay(), cash, s.getTotalValue() - cash));
+        });
+        return out;
+    }
+
+    private Double fallbackPrice(String asset, WalletBalance balance) {
+        UsdValuationService service = valuation.getIfAvailable();
+        if (service == null) {
+            return null;
+        }
+        MarketDataSource source = LiveCandleSource.of(balance.wallet());
+        return service.latestPrice(asset, source == null ? Set.of() : Set.of(source));
+    }
+
+    /** Instantané des wallets sans lien : sert de repli à l'exposition globale si leur lecture échoue un autre jour. */
+    private void recordUnlinkedSnapshots(LocalDate day, User user, List<LiveSlot> slots, List<WalletBalance> balances,
+                                         GlobalExposure global, ModulationPass modulation) {
+        Set<Long> linked = slots.stream().map(LiveSlot::walletId).collect(Collectors.toSet());
+        for (WalletBalance balance : balances) {
+            Long walletId = balance.wallet().getId();
+            PortfolioReading reading = global.statuses().get(walletId);
+            if (linked.contains(walletId) || reading == null) {
+                continue;
+            }
+            try {
+                if (!snapshotService.exists(user.getId(), walletId, day)) {
+                    snapshotService.record(user, balance.wallet(), day, reading, List.of(), modulation.closes(),
+                            modulation.settings());
+                }
+            } catch (Exception e) {
+                log.error("Bench Rainbow : instantané patrimoine impossible user={} wallet={} jour {}", user.getId(), walletId, day, e);
+            }
+        }
     }
 
     /**
@@ -431,7 +506,7 @@ public class RainbowLiveExecutionService {
                 if (snapshotService.exists(user.getId(), walletId, day)) {
                     return;
                 }
-                PortfolioReading reading = modulation.readings().get(walletId);
+                PortfolioReading reading = modulation.linkReadings().get(walletId);
                 RainbowLiveBinding binding = reading == null ? null
                         : bindingRepository.findById(walletSlots.getFirst().bindingId()).orElse(null);
                 if (binding == null) {
@@ -590,24 +665,21 @@ public class RainbowLiveExecutionService {
                     && previous.getActionAmountUsdc() != null) {
                 modulation.returns().noteReplayed(previous.getActionAmountUsdc());
             }
-            if (previous.getActionType() != null && previous.getActionAmountUsdc() != null) {
-                modulation.book().replay(slot.walletId(), previous.getActionType(), previous.getActionAmountUsdc());
-            }
             return;
         }
         if (signal == null) {
             return;
         }
         PortfolioReading reading = realPortfolioSource.read(binding);
-        modulation.readings().putIfAbsent(slot.walletId(), reading);
+        modulation.linkReadings().putIfAbsent(slot.walletId(), reading);
         RainbowLiveLiveBlock block = new RainbowLiveLiveBlock();
-        ExposureLedger exposure = modulation.book().ledgerFor(slot.walletId(), reading, modulation.closes());
-        LiveModulation linkModulation = new LiveModulation(modulation.settings(), modulation.limits(), exposure,
+        LiveModulation linkModulation = new LiveModulation(modulation.settings(), modulation.limits(), modulation.exposure(),
                 modulation.macro().score(), modulation.macroApplied(), modulation.macro().inputs());
-        ReturnCore.LinkOrder returnOrder = modulation.returns() == null ? null
-                : modulation.returns().orderFor(slot.bindingId(), slot.walletId(), day, modulation.settings().exposureMin(),
-                modulation.settings().exposureMax(), LiveModulation.marginPct(modulation.settings(), modulation.limits()), reading,
-                modulation.closes(), modulation.returns().linksOf(slot.walletId(), modulation.slots()));
+        ReturnCore.LinkOrder returnOrder = modulation.returns() == null || modulation.startAssets() == null ? null
+                : modulation.returns().orderFor(slot.bindingId(), day, modulation.settings().exposureMin(),
+                modulation.settings().exposureMax(), LiveModulation.marginPct(modulation.settings(), modulation.limits()),
+                modulation.startAssets(), modulation.exposure().totalValue(), modulation.walletReadings(), modulation.closes(),
+                modulation.slots());
         LiveSizing.of(asset, reading, ledgerOf(ledgers, slot.walletId(), reading), slot.bagPercent(), linkModulation)
                 .apply(block, signal.demand().withLinkBaseAmount(binding.getBaseAmount()), returnOrder);
         block.setCandleSource(signal.source());
@@ -645,7 +717,8 @@ public class RainbowLiveExecutionService {
     }
 
     private record ModulationPass(ModulationSettings settings, RainbowModulationControl limits, Map<String, Double> closes,
-                                  ExposureBook book, Map<Long, PortfolioReading> readings, ReturnLiveService.Pass returns,
+                                  ExposureLedger exposure, Double startAssets, Map<Long, PortfolioReading> linkReadings,
+                                  Map<Long, PortfolioReading> walletReadings, ReturnLiveService.Pass returns,
                                   List<LiveSlot> slots, MacroScoreService.Reading macro, boolean macroApplied) {
     }
 

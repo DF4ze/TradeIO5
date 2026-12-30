@@ -32,7 +32,8 @@ import java.util.Map;
 import java.util.TreeSet;
 
 /**
- * Rejeu complet MULTI-LIENS d'UN wallet, sans I/O : N liens (actifs) partagent le même cash USDC et la même exposition, comme la
+ * Rejeu complet MULTI-LIENS d'UN wallet, sans I/O : N liens (actifs) partagent le même cash USDC et l'exposition globale
+ * ({@link OutsideWallets} = autres wallets), comme la
  * passe quotidienne live ({@code RainbowLiveExecutionService#runLinks}). Par jour : signal de chaque lien ({@link LinkSignalReplay}),
  * puis liens servis dans l'ordre {@link LiveSlot#SERVICE_ORDER} : achat accepté ⇒ cash réservé (tout-ou-rien), les ventes ne
  * créditent PAS le cash le jour même, chaque action acceptée met à jour l'exposition ({@code P}) du lien suivant ({@code V} constant).
@@ -81,10 +82,11 @@ public final class MultiLinkReplayEngine {
                         Map<LocalDate, ModulationSettings> settingsByDay, Map<LocalDate, Pin> pinned,
                         Map<String, Double> frozenQty, Map<String, Map<LocalDate, Double>> frozenCloses, Costs costs,
                         ModulationPolicy policy, AthCap athCap, SwitchCut cut, ReturnReplay returnReplay,
-                        Map<LocalDate, Double> macroScores) {
+                        Map<LocalDate, Double> macroScores, OutsideWallets outside) {
 
         public Input {
             macroScores = macroScores == null ? Map.of() : macroScores;
+            outside = outside == null ? OutsideWallets.NONE : outside;
         }
 
         /** Sans score macro. */
@@ -93,13 +95,19 @@ public final class MultiLinkReplayEngine {
                      Map<String, Double> frozenQty, Map<String, Map<LocalDate, Double>> frozenCloses, Costs costs,
                      ModulationPolicy policy, AthCap athCap, SwitchCut cut, ReturnReplay returnReplay) {
             this(links, cash0, settings, limits, settingsByDay, pinned, frozenQty, frozenCloses, costs, policy, athCap, cut,
-                    returnReplay, Map.of());
+                    returnReplay, Map.of(), OutsideWallets.NONE);
         }
 
         /** Même demande avec le score macro jour par jour (jour absent = aucun effet). */
         public Input withMacroScores(Map<LocalDate, Double> scores) {
             return new Input(links, cash0, settings, limits, settingsByDay, pinned, frozenQty, frozenCloses, costs, policy,
-                    athCap, cut, returnReplay, scores);
+                    athCap, cut, returnReplay, scores, outside);
+        }
+
+        /** Même demande avec la part des autres wallets dans l'exposition globale. */
+        public Input withOutside(OutsideWallets others) {
+            return new Input(links, cash0, settings, limits, settingsByDay, pinned, frozenQty, frozenCloses, costs, policy,
+                    athCap, cut, returnReplay, macroScores, others);
         }
 
         /** Sans demande de retour dans la bande. */
@@ -381,7 +389,7 @@ public final class MultiLinkReplayEngine {
             ModulationSettings settings = in.settingsByDay().getOrDefault(day, in.settings());
             ModulationSettings userSettings = settings;
             if (in.policy() != null) {
-                DayState state = dayState(day, cash, positions, closes, peak, lastAssets, prepared, links, regimeRuns);
+                DayState state = dayState(day, cash, positions, closes, in.outside().at(day), peak, lastAssets, prepared, links, regimeRuns);
                 settings = UserTradingSettingsService.clamp(in.policy().settingsFor(state, settings), in.limits());
                 policyDays.add(new PolicyDay(day, settings, state.exposurePct(), state.drawdownPct()));
             }
@@ -395,22 +403,23 @@ public final class MultiLinkReplayEngine {
                 settings = new ModulationSettings(settings.exposureMin(), ceilingMax, settings.power(), settings.bias(),
                         settings.regulationMarginPct(), settings.macro());
             }
+            OutsideWallets.Outside outside = in.outside().at(day);
             double cashBefore = cash;
             Map<String, Double> qtyBefore = new HashMap<>(qty);
 
             Map<Long, ReturnCore.LinkOrder> returnOrders = Map.of();
             if (returnStatus == ReturnStatus.ACTIVE && !day.isBefore(returnReplay.startDay()) && !prepared.isEmpty()) {
-                ExposureLedger start = ExposureLedger.of(new PortfolioReading(cash, positions, null, PortfolioStatus.OK, 0L), closes);
+                ExposureLedger start = globalExposure(cash, positions, closes, outside);
                 if (returnBand != null && (Math.abs(returnBand[0] - userSettings.exposureMin()) > EPSILON
                         || Math.abs(returnBand[1] - userSettings.exposureMax()) > EPSILON)) {
                     returnStatus = ReturnStatus.CANCELLED; // changement de bande : ancienne demande annulée
                 } else if (start.isKnown()) {
                     if (returnRequest == null) {
-                        returnRequest = returnRequestOf(returnReplay, links, prepared, qty, positions, closes, cash);
+                        returnRequest = returnRequestOf(returnReplay, links, prepared, qty, positions, closes, cash, outside);
                         returnBand = new double[]{userSettings.exposureMin(), userSettings.exposureMax()};
                     }
                     ReturnOutcome outcome = returnOrdersOf(returnReplay, returnRequest, returnFMax, start, links, prepared, qty, closes,
-                            LiveModulation.marginPct(userSettings, in.limits()));
+                            LiveModulation.marginPct(userSettings, in.limits()), cash);
                     returnOrders = outcome.orders();
                     if (outcome.status() != ReturnStatus.ACTIVE) {
                         returnStatus = outcome.status();
@@ -418,7 +427,7 @@ public final class MultiLinkReplayEngine {
                 }
             }
             if (ceiling && settings.macro().mode().sellsSurplus() && returnOrders.isEmpty() && !prepared.isEmpty()) {
-                returnOrders = ceilingSellOrders(ceilingMax, links, prepared, qty, positions, closes, cash);
+                returnOrders = ceilingSellOrders(ceilingMax, links, prepared, qty, globalExposure(cash, positions, closes, outside), closes);
             }
             CashLedger ledger = null;
             ExposureLedger exposure = null;
@@ -432,7 +441,7 @@ public final class MultiLinkReplayEngine {
                 }
                 if (ledger == null) {
                     ledger = new CashLedger(cash);
-                    exposure = ExposureLedger.of(new PortfolioReading(cash, positions, null, PortfolioStatus.OK, 0L), closes);
+                    exposure = globalExposure(cash, positions, closes, outside);
                 }
                 if (pin != null) {
                     double wanted = pin.reservedBefore().getOrDefault(id, 0.0);
@@ -606,7 +615,8 @@ public final class MultiLinkReplayEngine {
      */
     private static ReturnCore.Request returnRequestOf(ReturnReplay replay, List<Link> links,
                                                       Map<Long, LinkSignalReplay.Prepared> prepared, Map<String, Double> qty,
-                                                      Map<String, Double> positions, Map<String, Double> closes, double cash) {
+                                                      Map<String, Double> positions, Map<String, Double> closes, double cash,
+                                                      OutsideWallets.Outside outside) {
         if (replay.mode() == ReturnMode.IMMEDIATE) {
             return ReturnCore.Request.immediate(replay.direction(), replay.bandMin(), replay.bandMax());
         }
@@ -618,7 +628,7 @@ public final class MultiLinkReplayEngine {
                 holdings.put(asset, new double[]{closes.get(asset), qty.getOrDefault(asset, 0.0)});
             }
         }
-        double other = 0.0;
+        double other = outside.assetsValue();
         for (Map.Entry<String, Double> position : positions.entrySet()) {
             if (!holdings.containsKey(position.getKey())) {
                 other += position.getValue() * closes.getOrDefault(position.getKey(), 0.0);
@@ -626,7 +636,7 @@ public final class MultiLinkReplayEngine {
         }
         double bandPct = replay.direction() == ReturnDirection.SELL ? replay.bandMax() : replay.bandMin();
         return new ReturnCore.Request(replay.direction(), ReturnMode.LIMIT_PRICE, replay.bandMin(), replay.bandMax(),
-                ReturnCore.limitLegs(replay.direction(), bandPct, replay.limitPct(), holdings, cash, other));
+                ReturnCore.limitLegs(replay.direction(), bandPct, replay.limitPct(), holdings, cash + outside.cash(), other));
     }
 
     /** Moyenne des scores disponibles sur les {@link MacroMode#SMOOTH_DAYS} derniers jours (jour inclus) ; aucun score ⇒ {@code null}. */
@@ -649,9 +659,8 @@ public final class MultiLinkReplayEngine {
      */
     private static Map<Long, ReturnCore.LinkOrder> ceilingSellOrders(double ceilingPct, List<Link> links,
                                                                        Map<Long, LinkSignalReplay.Prepared> prepared,
-                                                                       Map<String, Double> qty, Map<String, Double> positions,
-                                                                       Map<String, Double> closes, double cash) {
-        ExposureLedger ledger = ExposureLedger.of(new PortfolioReading(cash, positions, null, PortfolioStatus.OK, 0L), closes);
+                                                                       Map<String, Double> qty, ExposureLedger ledger,
+                                                                       Map<String, Double> closes) {
         if (!ledger.isKnown()) {
             return Map.of();
         }
@@ -693,7 +702,7 @@ public final class MultiLinkReplayEngine {
                                                                   Map<String, Double> fMax, ExposureLedger start, List<Link> links,
                                                                   Map<Long, LinkSignalReplay.Prepared> prepared,
                                                                   Map<String, Double> qty, Map<String, Double> closes,
-                                                                  double marginPct) {
+                                                                  double marginPct, double cash) {
         Map<String, ReturnCore.Quote> quotes = new HashMap<>();
         Map<Long, Double> weights = new LinkedHashMap<>();
         for (Link link : links) {
@@ -704,6 +713,9 @@ public final class MultiLinkReplayEngine {
             }
             double price = closes.get(asset);
             quotes.putIfAbsent(asset, new ReturnCore.Quote(price, qty.getOrDefault(asset, 0.0)));
+            if (request.direction() == ReturnDirection.BUY && !(cash > 0.0)) {
+                continue;
+            }
             weights.put(id, qty.getOrDefault(asset, 0.0) * link.slot().bagPercent() / ModulationDefaults.PERCENT * price);
         }
         ReturnCore.Day day = ReturnCore.compute(request, fMax, new ReturnCore.Market(start.assetsValue(), start.totalValue(), quotes),
@@ -711,6 +723,9 @@ public final class MultiLinkReplayEngine {
         fMax.putAll(day.fMax());
         if (day.status() == ReturnStatus.DONE) {
             return new ReturnOutcome(ReturnStatus.DONE, Map.of());
+        }
+        if (weights.isEmpty()) {
+            return new ReturnOutcome(ReturnStatus.ACTIVE, Map.of());
         }
         ReturnCore.Split<Long> split = ReturnCore.split(day.orderUsd(), weights, request.direction() == ReturnDirection.SELL,
                 replay.minLinkValueUsd(), replay.orderCapUsd());
@@ -732,7 +747,15 @@ public final class MultiLinkReplayEngine {
             info.put("excludedLinks", split.excluded());
         }
         Map<Long, ReturnCore.LinkOrder> orders = new HashMap<>();
-        split.shares().forEach((id, usd) -> orders.put(id, new ReturnCore.LinkOrder(request.direction(), usd, info)));
+        double cashLeft = cash;
+        for (Map.Entry<Long, Double> share : split.shares().entrySet()) {
+            double usd = share.getValue();
+            if (request.direction() == ReturnDirection.BUY) { // achat borné au cash du wallet (ReturnCore.capToCash en live)
+                usd = Math.min(usd, Math.max(0.0, cashLeft));
+                cashLeft -= usd;
+            }
+            orders.put(share.getKey(), new ReturnCore.LinkOrder(request.direction(), usd, info));
+        }
         return new ReturnOutcome(ReturnStatus.ACTIVE, orders);
     }
 
@@ -742,7 +765,7 @@ public final class MultiLinkReplayEngine {
      * pour les barres actives seulement).
      */
     private static DayState dayState(LocalDate day, double cash, Map<String, Double> positions, Map<String, Double> closes,
-                                     double peak, double lastAssets, Map<Long, LinkSignalReplay.Prepared> prepared, List<Link> links,
+                                     OutsideWallets.Outside outside, double peak, double lastAssets, Map<Long, LinkSignalReplay.Prepared> prepared, List<Link> links,
                                      Map<String, RegimeRun> regimeRuns) {
         ExposureLedger ledger = ExposureLedger.of(new PortfolioReading(cash, positions, null, PortfolioStatus.OK, 0L), closes);
         double assets = ledger.isKnown() ? ledger.assetsValue() : lastAssets;
@@ -763,8 +786,27 @@ public final class MultiLinkReplayEngine {
             daysByAsset.put(asset, current.days());
         }
         double drawdown = peak > 0 ? Math.min(0.0, 100.0 * (total / peak - 1.0)) : 0.0;
-        return new DayState(day, cash, assets, total, peak, drawdown, ledger.isKnown() ? ledger.exposurePct() : null, regimeByAsset,
+        ExposureLedger global = globalExposure(cash, positions, closes, outside);
+        Double exposurePct = global.isKnown() ? global.exposurePct() : null;
+        return new DayState(day, cash, assets, total, peak, drawdown, exposurePct, regimeByAsset,
                 daysByAsset);
+    }
+
+    /** Exposition globale du jour : wallet rejoué + autres wallets ; inconnue si un actif détenu n'a pas de prix. */
+    private static ExposureLedger globalExposure(double cash, Map<String, Double> positions, Map<String, Double> closes,
+                                                 OutsideWallets.Outside outside) {
+        double assets = 0.0;
+        for (Map.Entry<String, Double> position : positions.entrySet()) {
+            if (position.getValue() <= 0.0) {
+                continue;
+            }
+            Double close = closes.get(position.getKey());
+            if (close == null || !(close > 0.0)) {
+                return ExposureLedger.unknown();
+            }
+            assets += position.getValue() * close;
+        }
+        return ExposureLedger.ofValues(assets + outside.assetsValue(), assets + cash + outside.assetsValue() + outside.cash());
     }
 
     private static String assetOf(List<Link> links, Long id) {

@@ -3,8 +3,8 @@ statut: decision
 sujet: modulation-exposition-puissance
 cree_le: 2026-11-10
 origine: memoire-claude-migree
-modifié_le: 2026-12-15
-empreinte: 1fd374b686
+modifié_le: 2026-12-30
+empreinte: 5d721ec1e1
 ---
 # modulation-exposition-puissance
 
@@ -23,11 +23,14 @@ empreinte: 1fd374b686
     - **Annulation automatique** quand l'exposition revient dans la bande (élargissement de la bande ou mouvement du prix) ; changement de bande en cours = ancienne demande annulée, nouvelle demande proposée.
     - **Déclenchement** au changement de bande, après un aperçu (quantité, plafonds, étalement estimé « ≈ Y $ sur X jours », estimation dépendante du cours) puis confirmation ; kill switch, lien exécutable et confirmé exigés, liens en simulation exclus du réel.
     - **Notifications** : alerte explicite quand le signal voulait l'inverse (« une vente aura lieu à la place d'un achat, élargissez la bande pour garder l'achat »), retour terminé / annulé.
-    - **Répartition** entre liens d'un même wallet : au prorata de la valeur tradable. **Cible** du retour = la borne elle-même (le mécanisme des bornes prend ensuite le relais).
+    - **Répartition** entre liens : au prorata de la valeur tradable. **Cible** du retour = la borne elle-même (le mécanisme des bornes prend ensuite le relais).
     - **Rythme du retour** (C immédiat et A) : vente (ou achat) du jour = `min(plafond de retour du jour, écart à la borne, max(écart / 2, marge en USD))`, écart recalculé chaque jour sur l'exposition réelle. Mode prix limite X : cible par le prix (interpolation vers X), mêmes plafond du jour et plancher.
     - **Petits montants** (2026-12-07) : pas de retour pour un montant trop petit (abandon, jamais de carry côté vente). Seuil de valeur **global admin** (onglet Plafonds, en USD) sur la **valeur tradable du lien** : un lien sous le seuil est **exclu du prorata** ; si aucun lien n'est éligible, la demande est annulée avec notification et motif.
     - **Livraison** : moteur éteint par défaut (interrupteur admin `returnEnabled`) ; le simulateur reproduit le retour avant l'allumage en prod (lots 1 et 2 : back, API, écran des Réglages stratégiques, notifications).
-- **Portée de la bande (2026-12-11)** : un réglage unique par utilisateur (bande, marge, puissance, biais), **appliqué à chaque wallet séparément** (exposition = positions ÷ (positions + cash USDC) du wallet ; cash par pool wallet). L'exposition tous wallets confondus n'est qu'un **total indicatif, non régulé**. Tout affichage et tout message nomment l'exchange concerné (« Achat annulé : OKX à 78 %, au-dessus de la bande 30 – 70 % »).
+- **Portée de la bande (2026-12-30)** : un réglage unique par utilisateur, appliqué à l'**exposition globale** (tous wallets, avec ou sans lien : positions ÷ (positions + cash USDC)). Le cash reste local, aucun transfert : achat ≤ min(marge globale, cash du wallet), vente ≤ min(excès global, position du wallet) ; marge partagée dans l'ordre de `priority` des liens. Aucune bande sur le détail par exchange.
+  - **Wallet illisible** (ou actif détenu sans cours) : dernier instantané de 2 jours au plus, sinon achats bloqués et ventes libres.
+  - **Frein cash** : achat = min(signal, cash du wallet ÷ N), N = 10, réglable admin (0 = coupé). Progressif, part freinée non reportée, sous le minimum de l'exchange = pas d'ordre ; achats du signal seulement (ni rachat, ni retour).
+  - **Retour dans la bande** : une demande par utilisateur ; un achat de retour reste borné au cash de chaque wallet.
 - **Influence macro (2026-12-14)** : sélecteur Off (défaut) / A frein achat / B frein + vente accentuée / C symétrique + intensité, par utilisateur, Réglages stratégiques en vue Avancée ; pas dans les presets Rainbow. Intensité plafonnée à 50 % au départ (réglable admin). Switchs et retour dans la bande non touchés. Disponible sur **tous les actifs**. Champ dédié (pas `riskCursor`). Ordre : simulateur → mesure → live en observation → activation. Mécanique : [`08d`](../architecture/08d-rainbow-modulation.md#influence-macro). Piste suivante (2026-12-15) : le score module le **plafond d'exposition max** (macro + ⇒ plafond haut, expo min toujours 0), avec ou sans vente immédiate du surplus ; lissage du score à prévoir en prod ; mesure par phases bull/bear plutôt que par années : [bench](../etudes/etude-bench-macro-plafond.md). Le Rainbow doit être paramétré à la main sur chaque actif avant de tester la macro dessus : tester sur un Rainbow approximatif ne donne que de l'approximatif (reste à faire dans l'étude).
 - Modulateur loggé en JSON.
 - baseAmount côté user.

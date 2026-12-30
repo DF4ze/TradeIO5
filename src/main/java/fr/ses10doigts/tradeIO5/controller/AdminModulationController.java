@@ -55,6 +55,7 @@ public class AdminModulationController {
             values.put(ModulationDefaults.POWER_MAX, c.getPowerMax());
             values.put(ModulationDefaults.MIN_BAND_WIDTH_PTS, c.getMinBandWidthPts());
             values.put(ModulationDefaults.MODULATION_PRODUCT_MAX, c.getModulationProductMax());
+            values.put(ModulationDefaults.CASH_BRAKE_DIVISOR, java.math.BigDecimal.valueOf(c.effectiveCashBrakeDivisor()));
             values.put(ModulationDefaults.AUTONOMY_DAYS, c.getAutonomyDays());
             values.put(ModulationDefaults.DRAWDOWN_CAP_PRUDENT_PCT, c.getDrawdownCapPrudentPct());
             values.put(ModulationDefaults.DRAWDOWN_CAP_BALANCED_PCT, c.getDrawdownCapBalancedPct());

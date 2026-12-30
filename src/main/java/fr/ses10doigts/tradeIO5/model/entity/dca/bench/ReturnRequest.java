@@ -19,12 +19,12 @@ import java.time.Instant;
 import java.time.LocalDate;
 
 /**
- * Demande de retour dans la bande d'exposition d'un wallet (une seule {@code ACTIVE} par utilisateur et wallet). Jamais supprimée :
+ * Demande de retour dans la bande d'exposition globale (une seule {@code ACTIVE} par utilisateur). Jamais supprimée :
  * {@code DONE} / {@code CANCELLED} restent en base. La bande demandée est figée à la création ; les jambes (prix de départ, prix
  * limite, quantités de départ et d'arrivée par actif, JSON) sont figées au premier jour calculé.
  */
 @Entity
-@Table(name = "return_request", indexes = @Index(name = "ix_return_request_wallet", columnList = "user_id,wallet_id,status"))
+@Table(name = "return_request", indexes = @Index(name = "ix_return_request_user", columnList = "user_id,status"))
 @Getter
 @Setter
 @Builder
@@ -40,9 +40,6 @@ public class ReturnRequest {
 
     @Column(name = "user_id", nullable = false)
     private Long userId;
-
-    @Column(name = "wallet_id", nullable = false)
-    private Long walletId;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 8)

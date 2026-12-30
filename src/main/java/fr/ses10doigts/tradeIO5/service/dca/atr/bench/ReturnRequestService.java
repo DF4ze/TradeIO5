@@ -47,17 +47,24 @@ public class ReturnRequestService {
     private final ReturnRequestDayRepository days;
     private final DomainClock clock;
 
-    /** Ordres de retour du jour d'un wallet par lien (montant déjà plafonné) et leur somme. */
+    /** Ordres de retour du jour d'un utilisateur par lien (montant déjà plafonné) et leur somme. */
     public record DayPlan(Map<Long, ReturnCore.LinkOrder> orders, double totalUsd) {
     }
 
-    /** Un lien du wallet pour le calcul du jour : actif, part de position tradable (%). */
-    public record LinkRef(String asset, double bagPercent) {
+    /** Un lien pour le calcul du jour : wallet, actif, part de position tradable (%). */
+    public record LinkRef(Long walletId, String asset, double bagPercent) {
     }
 
-    /** Crée une demande {@code ACTIVE} ; refuse s'il en existe déjà une pour (utilisateur, wallet). */
+    /**
+     * Portefeuille global au début de la passe : valeur des actifs et valeur totale de tous les wallets (repli sur instantané
+     * compris), et lectures exploitables par wallet (seuls leurs liens peuvent recevoir un ordre).
+     */
+    public record Holdings(double assetsValue, double totalValue, Map<Long, PortfolioReading> readings) {
+    }
+
+    /** Crée une demande {@code ACTIVE} ; refuse s'il en existe déjà une pour l'utilisateur. */
     @Transactional
-    public ReturnRequest create(Long userId, Long walletId, ReturnDirection direction, ReturnMode mode, Double limitPct,
+    public ReturnRequest create(Long userId, ReturnDirection direction, ReturnMode mode, Double limitPct,
                                 double bandMin, double bandMax, LocalDate startDay) {
         if (direction == null || mode == null || startDay == null || bandMin < 0 || bandMax > ModulationDefaults.PERCENT
                 || bandMin > bandMax) {
@@ -66,13 +73,13 @@ public class ReturnRequestService {
         if (mode == ReturnMode.LIMIT_PRICE && (limitPct == null || limitPct < 0 || limitPct >= ModulationDefaults.PERCENT)) {
             throw new IllegalArgumentException("Mode prix limite : mouvement limite attendu entre 0 et 100 % (exclu)");
         }
-        if (requests.findFirstByUserIdAndWalletIdAndStatus(userId, walletId, ReturnStatus.ACTIVE).isPresent()) {
-            throw new IllegalStateException("Une demande de retour est déjà ACTIVE pour ce wallet");
+        if (requests.findFirstByUserIdAndStatus(userId, ReturnStatus.ACTIVE).isPresent()) {
+            throw new IllegalStateException("Une demande de retour est déjà ACTIVE");
         }
-        ReturnRequest saved = requests.save(ReturnRequest.builder().userId(userId).walletId(walletId).direction(direction).mode(mode)
+        ReturnRequest saved = requests.save(ReturnRequest.builder().userId(userId).direction(direction).mode(mode)
                 .status(ReturnStatus.ACTIVE).bandMin(bandMin).bandMax(bandMax).limitPct(mode == ReturnMode.LIMIT_PRICE ? limitPct : null)
                 .startDay(startDay).createdAt(clock.now()).build());
-        log.info("Retour dans la bande créé : id={} user={} wallet={} {} {} bande {}-{} %", saved.getId(), userId, walletId, direction,
+        log.info("Retour dans la bande créé : id={} user={} {} {} bande {}-{} %", saved.getId(), userId, direction,
                 mode, bandMin, bandMax);
         return saved;
     }
@@ -93,13 +100,13 @@ public class ReturnRequestService {
     }
 
     @Transactional(readOnly = true)
-    public Optional<ReturnRequest> active(Long userId, Long walletId) {
-        return requests.findFirstByUserIdAndWalletIdAndStatus(userId, walletId, ReturnStatus.ACTIVE);
+    public Optional<ReturnRequest> active(Long userId) {
+        return requests.findFirstByUserIdAndStatus(userId, ReturnStatus.ACTIVE);
     }
 
     @Transactional(readOnly = true)
-    public List<ReturnRequest> historyOf(Long userId, Long walletId) {
-        return requests.findByUserIdAndWalletIdOrderByCreatedAtDesc(userId, walletId);
+    public List<ReturnRequest> historyOf(Long userId) {
+        return requests.findByUserIdOrderByCreatedAtDesc(userId);
     }
 
     @Transactional(readOnly = true)
@@ -107,31 +114,24 @@ public class ReturnRequestService {
         return days.findByRequestIdOrderByDayAsc(requestId);
     }
 
-    /** Demandes {@code ACTIVE} de l'utilisateur, par wallet. */
-    @Transactional(readOnly = true)
-    public Map<Long, ReturnRequest> activeByWallet(Long userId) {
-        Map<Long, ReturnRequest> byWallet = new LinkedHashMap<>();
-        requests.findByUserIdAndStatus(userId, ReturnStatus.ACTIVE).forEach(r -> byWallet.putIfAbsent(r.getWalletId(), r));
-        return byWallet;
-    }
-
     /**
-     * Calcul du jour d'une demande {@code ACTIVE} d'un wallet ; {@code null} si rien à faire (pas de demande, pas encore démarrée,
-     * bande changée ⇒ annulée, exposition inconnue, exposition revenue dans la bande ⇒ terminée).
+     * Calcul du jour de la demande {@code ACTIVE} d'un utilisateur ; {@code null} si rien à faire (pas de demande, pas encore
+     * démarrée, bande changée ⇒ annulée, exposition inconnue ou revenue dans la bande ⇒ terminée, aucun lien servable). À l'achat,
+     * les liens d'un wallet sans cash sont écartés et chaque part est bornée au cash de son wallet.
      *
-     * @param links         liens du wallet dans l'ordre de service (clé : binding)
-     * @param closes        clôture du jour par actif
-     * @param dayCapUsd     plafond de retour restant du jour pour l'utilisateur (USD)
-     * @param orderCapUsd   plafond absolu d'un ordre de retour (USD)
-     * @param marginPct     marge de régulation de l'utilisateur (% de la largeur de bande)
+     * @param links           liens dans l'ordre de service (clé : binding)
+     * @param closes          clôture du jour par actif
+     * @param dayCapUsd       plafond de retour restant du jour pour l'utilisateur (USD)
+     * @param orderCapUsd     plafond absolu d'un ordre de retour (USD)
+     * @param marginPct       marge de régulation de l'utilisateur (% de la largeur de bande)
      * @param minLinkValueUsd seuil des petits montants : un lien de valeur tradable plus faible est exclu du prorata ; aucun lien
      *                        éligible ⇒ demande annulée ({@link #END_NO_ELIGIBLE_LINK}), aucun ordre
      */
     @Transactional
-    public DayPlan planDay(Long userId, Long walletId, LocalDate day, double userBandMin, double userBandMax, PortfolioReading reading,
+    public DayPlan planDay(Long userId, LocalDate day, double userBandMin, double userBandMax, Holdings portfolio,
                            Map<String, Double> closes, Map<Long, LinkRef> links, double marginPct, double dayCapUsd, double orderCapUsd,
                            double minLinkValueUsd) {
-        ReturnRequest request = requests.findFirstByUserIdAndWalletIdAndStatus(userId, walletId, ReturnStatus.ACTIVE).orElse(null);
+        ReturnRequest request = requests.findFirstByUserIdAndStatus(userId, ReturnStatus.ACTIVE).orElse(null);
         if (request == null || day.isBefore(request.getStartDay()) || links.isEmpty()) {
             return null;
         }
@@ -142,36 +142,50 @@ public class ReturnRequestService {
             }
             return null;
         }
-        ExposureLedger exposure = ExposureLedger.of(reading, closes);
-        if (!exposure.isKnown()) {
+        if (!(portfolio.totalValue() > 0.0)) {
             return null;
         }
-        ReturnCore.Request core = coreRequest(request, links, reading, closes, exposure);
+        boolean buy = request.getDirection() == ReturnDirection.BUY;
+        Map<String, Double> held = new LinkedHashMap<>();
+        Map<Long, Double> cashByWallet = new LinkedHashMap<>();
+        portfolio.readings().forEach((walletId, reading) -> {
+            cashByWallet.put(walletId, reading.cash());
+            reading.positions().forEach((asset, qty) -> held.merge(asset, qty, Double::sum));
+        });
+        ReturnCore.Request core = coreRequest(request, links, held, closes, portfolio);
         Map<String, Double> previous = previousFMax(request.getId(), day);
         Map<String, ReturnCore.Quote> quotes = new LinkedHashMap<>();
         Map<Long, Double> weights = new LinkedHashMap<>();
+        Map<Long, Long> walletOfLink = new LinkedHashMap<>();
         links.forEach((bindingId, link) -> {
             double price = closes.getOrDefault(link.asset(), 0.0);
-            double qty = reading.quantity(link.asset());
-            quotes.putIfAbsent(link.asset(), new ReturnCore.Quote(price, qty));
-            weights.put(bindingId, qty * link.bagPercent() / ModulationDefaults.PERCENT * price);
+            quotes.putIfAbsent(link.asset(), new ReturnCore.Quote(price, held.getOrDefault(link.asset(), 0.0)));
+            PortfolioReading reading = portfolio.readings().get(link.walletId());
+            if (reading == null || (buy && !(reading.cash() > 0.0))) {
+                return;
+            }
+            walletOfLink.put(bindingId, link.walletId());
+            weights.put(bindingId, reading.quantity(link.asset()) * link.bagPercent() / ModulationDefaults.PERCENT * price);
         });
-        ReturnCore.Day result = ReturnCore.compute(core, previous, new ReturnCore.Market(exposure.assetsValue(), exposure.totalValue(),
-                quotes), marginPct, dayCapUsd);
+        ReturnCore.Day result = ReturnCore.compute(core, previous,
+                new ReturnCore.Market(portfolio.assetsValue(), portfolio.totalValue(), quotes), marginPct, dayCapUsd);
         if (result.status() == ReturnStatus.DONE) {
             if (!replay) {
                 end(request, ReturnStatus.DONE, END_IN_BAND);
             }
             return null;
         }
-        ReturnCore.Split<Long> split = ReturnCore.split(result.orderUsd(), weights, request.getDirection() == ReturnDirection.SELL,
-                minLinkValueUsd, orderCapUsd);
+        if (weights.isEmpty()) {
+            return null; // aucun wallet servable aujourd'hui (illisible ou sans cash) : la demande reste active
+        }
+        ReturnCore.Split<Long> split = ReturnCore.split(result.orderUsd(), weights, !buy, minLinkValueUsd, orderCapUsd);
         if (split.noEligible()) {
             if (!replay) {
                 end(request, ReturnStatus.CANCELLED, END_NO_ELIGIBLE_LINK);
             }
             return null;
         }
+        Map<Long, Double> shares = buy ? ReturnCore.capToCash(split.shares(), walletOfLink, cashByWallet) : split.shares();
         Map<String, Object> info = new LinkedHashMap<>();
         info.put("requestId", request.getId());
         info.put("mode", request.getMode().name());
@@ -189,7 +203,7 @@ public class ReturnRequestService {
         }
         Map<Long, ReturnCore.LinkOrder> orders = new LinkedHashMap<>();
         double[] total = {0.0};
-        split.shares().forEach((id, usd) -> {
+        shares.forEach((id, usd) -> {
             total[0] += usd;
             orders.put(id, new ReturnCore.LinkOrder(request.getDirection(), usd, info));
         });
@@ -201,24 +215,19 @@ public class ReturnRequestService {
     }
 
     /** Demande figée : immédiate ⇒ aucune jambe ; prix limite ⇒ jambes figées au premier jour calculé (JSON sur la demande). */
-    private ReturnCore.Request coreRequest(ReturnRequest request, Map<Long, LinkRef> links, PortfolioReading reading,
-                                           Map<String, Double> closes, ExposureLedger exposure) {
+    private ReturnCore.Request coreRequest(ReturnRequest request, Map<Long, LinkRef> links, Map<String, Double> held,
+                                           Map<String, Double> closes, Holdings portfolio) {
         if (request.getMode() == ReturnMode.IMMEDIATE) {
             return ReturnCore.Request.immediate(request.getDirection(), request.getBandMin(), request.getBandMax());
         }
         if (request.getLegsJson() == null) {
             Map<String, double[]> holdings = new LinkedHashMap<>();
             links.values().forEach(link -> holdings.putIfAbsent(link.asset(),
-                    new double[]{closes.getOrDefault(link.asset(), 0.0), reading.quantity(link.asset())}));
-            double other = 0.0;
-            for (Map.Entry<String, Double> position : reading.positions().entrySet()) {
-                if (!holdings.containsKey(position.getKey())) {
-                    other += position.getValue() * closes.getOrDefault(position.getKey(), 0.0);
-                }
-            }
+                    new double[]{closes.getOrDefault(link.asset(), 0.0), held.getOrDefault(link.asset(), 0.0)}));
+            double legsValue = holdings.values().stream().mapToDouble(h -> h[0] * h[1]).sum();
             double bandPct = request.getDirection() == ReturnDirection.SELL ? request.getBandMax() : request.getBandMin();
             List<ReturnCore.Leg> legs = ReturnCore.limitLegs(request.getDirection(), bandPct, request.getLimitPct(), holdings,
-                    reading.cash(), other);
+                    portfolio.totalValue() - portfolio.assetsValue(), Math.max(0.0, portfolio.assetsValue() - legsValue));
             request.setLegsJson(write(legs));
             requests.save(request);
         }

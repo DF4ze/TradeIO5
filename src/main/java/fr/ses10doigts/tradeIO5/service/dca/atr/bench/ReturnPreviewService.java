@@ -1,5 +1,6 @@
 package fr.ses10doigts.tradeIO5.service.dca.atr.bench;
 
+import java.time.LocalDate;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.BindingExecutionMode;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.RainbowLiveBinding;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.ReturnDirection;
@@ -7,7 +8,6 @@ import fr.ses10doigts.tradeIO5.model.entity.dca.bench.ReturnMode;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.ReturnRequest;
 import fr.ses10doigts.tradeIO5.model.entity.portfolio.PortfolioSnapshot;
 import fr.ses10doigts.tradeIO5.model.entity.portfolio.PortfolioSnapshotAsset;
-import fr.ses10doigts.tradeIO5.model.entity.dca.bench.PortfolioStatus;
 import fr.ses10doigts.tradeIO5.repository.dca.bench.RainbowLiveBindingRepository;
 import fr.ses10doigts.tradeIO5.repository.portfolio.PortfolioSnapshotRepository;
 import fr.ses10doigts.tradeIO5.security.model.User;
@@ -28,11 +28,11 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Aperçu (dry-run) et création d'une demande de retour dans la bande pour l'utilisateur connecté. Lecture base seule : dernier
- * instantané du wallet (valeurs et cours du dernier 23:55) ; le calcul est celui de {@link ReturnCore} (même rythme que la passe
+ * Aperçu (dry-run) et création d'une demande de retour dans la bande pour l'utilisateur connecté. Exposition globale. Lecture base seule : dernier
+ * instantané de chaque wallet (valeurs et cours du dernier 23:55) ; le calcul est celui de {@link ReturnCore} (même rythme que la passe
  * live), à cours constant. Le sens est déduit de la position par rapport à la bande (au-dessus du max ⇒ vente, sous le min ⇒ achat).
- * Refus (409, {@link ReturnRefusedException}) : retour coupé, kill switch actif (création seulement : l'aperçu passe avec un avertissement), aucun lien réel (actif et confirmé) sur le
- * wallet, instantané absent ou inexploitable, bande déjà respectée, demande déjà active.
+ * Refus (409, {@link ReturnRefusedException}) : retour coupé, kill switch actif (création seulement : l'aperçu passe avec un avertissement), aucun lien réel (actif et confirmé),
+ * instantané absent ou inexploitable, bande déjà respectée, demande déjà active.
  */
 @Service
 @RequiredArgsConstructor
@@ -58,29 +58,29 @@ public class ReturnPreviewService {
 
     /**
      * Aperçu. {@code estimatedDays} nul en mode prix limite (dépend du cours futur) ou au-delà de {@link #MAX_ESTIMATED_DAYS}.
-     * {@code firstDayUsd} : ordre du wallet du premier jour (cours constant), déjà plafonné.
+     * {@code firstDayUsd} : ordre du premier jour (cours constant), déjà plafonné.
      */
-    public record Preview(Long walletId, ReturnDirection direction, ReturnMode mode, Double limitPct, double bandMin, double bandMax,
+    public record Preview(ReturnDirection direction, ReturnMode mode, Double limitPct, double bandMin, double bandMax,
                           double exposurePct, double gapUsd, double marginUsd, double firstDayUsd, double dayCapUsd, double orderCapUsd,
                           boolean capped, Integer estimatedDays, double estimatedTotalUsd, List<LegView> legs, List<String> warnings,
                           double minLinkValueUsd, List<ExcludedLink> excludedLinks, boolean noEligibleLink) {
     }
 
     @Transactional(readOnly = true)
-    public Preview preview(User user, Long walletId, ReturnMode mode, Double limitPct) {
-        return build(user, walletId, mode, limitPct, false).preview();
+    public Preview preview(User user, ReturnMode mode, Double limitPct) {
+        return build(user, mode, limitPct, false).preview();
     }
 
     /** Crée la demande (mêmes contrôles que l'aperçu) ; la bande et le sens sont ceux de l'aperçu. */
     @Transactional
-    public ReturnRequest create(User user, Long walletId, ReturnMode mode, Double limitPct) {
-        Built built = build(user, walletId, mode, limitPct, true);
+    public ReturnRequest create(User user, ReturnMode mode, Double limitPct) {
+        Built built = build(user, mode, limitPct, true);
         Preview p = built.preview();
         if (p.noEligibleLink()) {
             throw new ReturnRefusedException("NO_ELIGIBLE_LINK", noEligibleMessage(p.minLinkValueUsd()));
         }
-        return requests.create(user.getId(), walletId, p.direction(), mode, limitPct, p.bandMin(), p.bandMax(),
-                fr.ses10doigts.tradeIO5.service.dca.atr.bench.RainbowLiveExecutionService.dayFor(clock.now()));
+        return requests.create(user.getId(), p.direction(), mode, limitPct, p.bandMin(), p.bandMax(),
+                RainbowLiveExecutionService.dayFor(clock.now()));
     }
 
     private record Built(Preview preview) {
@@ -91,7 +91,34 @@ public class ReturnPreviewService {
                 + " USD), le retour n'aboutirait pas (ordres sous le minimum du provider)";
     }
 
-    private Built build(User user, Long walletId, ReturnMode mode, Double limitPct, boolean forCreate) {
+    /**
+     * Dernier instantané exploitable de chaque wallet vu par les dernières passes ; un wallet illisible sans instantané assez
+     * récent ({@link ModulationDefaults#WALLET_FALLBACK_MAX_AGE_DAYS}) rend l'exposition inconnue.
+     */
+    private List<PortfolioSnapshot> recentSnapshots(Long userId) {
+        LocalDate oldest = RainbowLiveExecutionService.dayFor(clock.now()).minusDays(ModulationDefaults.WALLET_FALLBACK_MAX_AGE_DAYS);
+        Map<Long, PortfolioSnapshot> valued = new LinkedHashMap<>();
+        snapshots.latestValuedByUser(userId).forEach(v -> valued.put(v.getWallet().getId(), v));
+        List<PortfolioSnapshot> out = new ArrayList<>();
+        for (PortfolioSnapshot latest : snapshots.latestByUser(userId)) {
+            if (latest.getDay().isBefore(oldest)) {
+                continue;
+            }
+            PortfolioSnapshot usable = valued.get(latest.getWallet().getId());
+            if (usable == null || usable.getDay().isBefore(oldest) || usable.getAssetsValue() == null) {
+                throw new ReturnRefusedException("NO_SNAPSHOT", "Exposition inconnue : un wallet est illisible depuis trop longtemps "
+                        + "(lecture des soldes ou prix manquant)");
+            }
+            out.add(usable);
+        }
+        if (out.isEmpty()) {
+            throw new ReturnRefusedException("NO_SNAPSHOT", "Exposition inconnue : aucun instantané récent "
+                    + "(écrit par la passe quotidienne de 23:55 UTC)");
+        }
+        return out;
+    }
+
+    private Built build(User user, ReturnMode mode, Double limitPct, boolean forCreate) {
         if (mode == null) {
             throw new IllegalArgumentException("Mode de retour manquant");
         }
@@ -103,30 +130,24 @@ public class ReturnPreviewService {
         if (killSwitch && forCreate) {
             throw new ReturnRefusedException("KILL_SWITCH", "Kill switch actif : aucune demande de retour possible");
         }
-        List<RainbowLiveBinding> walletLinks = bindings.findByUserOrderByPriorityAscAssetSymbolAsc(user).stream()
-                .filter(b -> b.getWallet() != null && walletId.equals(b.getWallet().getId()) && !b.isArchived()).toList();
-        long real = walletLinks.stream().filter(b -> b.executionMode() == BindingExecutionMode.ACTIVE && b.firstLiveValidated()).count();
+        List<RainbowLiveBinding> links = bindings.findByUserOrderByPriorityAscAssetSymbolAsc(user).stream()
+                .filter(b -> b.getWallet() != null && !b.isArchived()).toList();
+        long real = links.stream().filter(b -> b.executionMode() == BindingExecutionMode.ACTIVE && b.firstLiveValidated()).count();
         if (real == 0) {
-            throw new ReturnRefusedException("NO_REAL_LINK", walletLinks.isEmpty() ? "Aucun lien sur ce wallet"
-                    : "Aucun lien en exécution réelle confirmée sur ce wallet (les liens en simulation sont exclus)");
+            throw new ReturnRefusedException("NO_REAL_LINK", links.isEmpty() ? "Aucun lien"
+                    : "Aucun lien en exécution réelle confirmée (les liens en simulation sont exclus)");
         }
-        if (requests.active(user.getId(), walletId).isPresent()) {
-            throw new ReturnRefusedException("ALREADY_ACTIVE", "Une demande de retour est déjà active pour ce wallet");
+        if (requests.active(user.getId()).isPresent()) {
+            throw new ReturnRefusedException("ALREADY_ACTIVE", "Une demande de retour est déjà active");
         }
-        PortfolioSnapshot snapshot = snapshots.latestByUser(user.getId()).stream()
-                .filter(s -> s.getWallet() != null && walletId.equals(s.getWallet().getId())).findFirst().orElse(null);
-        if (snapshot == null) {
-            throw new ReturnRefusedException("NO_SNAPSHOT", "Exposition du wallet inconnue : aucun instantané pour ce wallet "
-                    + "(le premier est écrit par la passe quotidienne de 23:55 UTC)");
-        }
-        if (snapshot.getStatus() != PortfolioStatus.OK || snapshot.getTotalValue() == null || snapshot.getAssetsValue() == null
-                || !(snapshot.getTotalValue() > 0.0)) {
-            throw new ReturnRefusedException("NO_SNAPSHOT", "Exposition du wallet inconnue : le dernier instantané (" + snapshot.getDay()
-                    + ") est inexploitable (lecture des soldes ou prix manquant)");
-        }
+        List<PortfolioSnapshot> wallets = recentSnapshots(user.getId());
         ModulationSettings band = settings.effectiveSettings(user);
-        double assets = snapshot.getAssetsValue();
-        double total = snapshot.getTotalValue();
+        double assets = wallets.stream().mapToDouble(PortfolioSnapshot::getAssetsValue).sum();
+        double total = wallets.stream().mapToDouble(PortfolioSnapshot::getTotalValue).sum();
+        double cash = total - assets;
+        if (!(total > 0.0)) {
+            throw new ReturnRefusedException("NO_SNAPSHOT", "Exposition inconnue : aucun solde");
+        }
         ReturnDirection direction = assets > band.exposureMax() / ModulationDefaults.PERCENT * total + EPSILON ? ReturnDirection.SELL
                 : assets < band.exposureMin() / ModulationDefaults.PERCENT * total - EPSILON ? ReturnDirection.BUY : null;
         if (direction == null) {
@@ -142,10 +163,15 @@ public class ReturnPreviewService {
 
         Map<String, ReturnCore.Quote> quotes = new LinkedHashMap<>();
         Map<String, double[]> holdings = new LinkedHashMap<>();
-        for (PortfolioSnapshotAsset a : snapshot.getAssets()) {
-            if (a.getPrice() != null && a.getPrice() > 0.0 && a.getQuantity() > 0.0) {
-                quotes.put(a.getAssetSymbol(), new ReturnCore.Quote(a.getPrice(), a.getQuantity()));
-                holdings.put(a.getAssetSymbol(), new double[]{a.getPrice(), a.getQuantity()});
+        Map<Long, PortfolioSnapshot> byWallet = new LinkedHashMap<>();
+        for (PortfolioSnapshot snapshot : wallets) {
+            byWallet.put(snapshot.getWallet().getId(), snapshot);
+            for (PortfolioSnapshotAsset a : snapshot.getAssets()) {
+                if (a.getPrice() != null && a.getPrice() > 0.0 && a.getQuantity() > 0.0) {
+                    double qty = a.getQuantity() + (holdings.containsKey(a.getAssetSymbol()) ? holdings.get(a.getAssetSymbol())[1] : 0.0);
+                    quotes.put(a.getAssetSymbol(), new ReturnCore.Quote(a.getPrice(), qty));
+                    holdings.put(a.getAssetSymbol(), new double[]{a.getPrice(), qty});
+                }
             }
         }
         List<String> warnings = new ArrayList<>();
@@ -155,8 +181,7 @@ public class ReturnPreviewService {
         List<ReturnCore.Leg> legs = List.of();
         ReturnCore.Request core;
         if (mode == ReturnMode.LIMIT_PRICE) {
-            legs = ReturnCore.limitLegs(direction, bandPct, limitPct, holdings, snapshot.getCashUsd() == null ? 0.0 : snapshot.getCashUsd(),
-                    0.0);
+            legs = ReturnCore.limitLegs(direction, bandPct, limitPct, holdings, cash, 0.0);
             core = new ReturnCore.Request(direction, mode, band.exposureMin(), band.exposureMax(), legs);
             warnings.add("Mode prix limite : le rythme dépend du cours, aucune durée estimée");
         } else {
@@ -193,14 +218,33 @@ public class ReturnPreviewService {
         }
         double minLink = limits.minLinkValueUsd().doubleValue();
         Map<Long, Double> weights = new LinkedHashMap<>();
-        for (RainbowLiveBinding link : walletLinks) {
-            ReturnCore.Quote quote = quotes.get(link.getAssetSymbol());
-            weights.put(link.getId(), quote == null ? 0.0 : quote.heldQty() * link.getBagPercent() / ModulationDefaults.PERCENT * quote.price());
+        Map<Long, Long> walletOfLink = new LinkedHashMap<>();
+        Map<Long, Double> cashByWallet = new LinkedHashMap<>();
+        byWallet.forEach((walletId, snapshot) -> cashByWallet.put(walletId, snapshot.getCashUsd() == null ? 0.0 : snapshot.getCashUsd()));
+        boolean buy = direction == ReturnDirection.BUY;
+        for (RainbowLiveBinding link : links) {
+            Long walletId = link.getWallet().getId();
+            PortfolioSnapshot snapshot = byWallet.get(walletId);
+            if (snapshot == null || (buy && !(cashByWallet.get(walletId) > 0.0))) {
+                continue;
+            }
+            double value = snapshot.getAssets().stream()
+                    .filter(a -> a.getAssetSymbol().equals(link.getAssetSymbol()) && a.getPrice() != null)
+                    .mapToDouble(a -> a.getQuantity() * a.getPrice()).sum();
+            walletOfLink.put(link.getId(), walletId);
+            weights.put(link.getId(), value * link.getBagPercent() / ModulationDefaults.PERCENT);
         }
-        ReturnCore.Split<Long> split = ReturnCore.split(first.orderUsd(), weights, direction == ReturnDirection.SELL, minLink, orderCap);
-        List<ExcludedLink> excluded = walletLinks.stream().filter(l -> split.excluded().containsKey(l.getId()))
+        ReturnCore.Split<Long> split = ReturnCore.split(first.orderUsd(), weights, !buy, minLink, orderCap);
+        List<ExcludedLink> excluded = links.stream().filter(l -> split.excluded().containsKey(l.getId()))
                 .map(l -> new ExcludedLink(l.getAssetSymbol(), split.excluded().get(l.getId()))).toList();
         double firstDayUsd = first.orderUsd();
+        if (buy) {
+            firstDayUsd = ReturnCore.capToCash(split.shares(), walletOfLink, cashByWallet).values().stream()
+                    .mapToDouble(Double::doubleValue).sum();
+            if (weights.isEmpty()) {
+                warnings.add("Aucun wallet avec du cash : aucun ordre tant qu'il n'est pas réapprovisionné");
+            }
+        }
         if (split.noEligible()) {
             warnings.add(noEligibleMessage(minLink));
             firstDayUsd = 0.0;
@@ -211,7 +255,7 @@ public class ReturnPreviewService {
                     + " ; l'ordre est réparti sur les autres liens");
         }
         List<LegView> legViews = legs.stream().map(l -> new LegView(l.asset(), l.startPrice(), l.startQty(), l.limitPrice(), l.goalQty())).toList();
-        return new Built(new Preview(walletId, direction, mode, mode == ReturnMode.LIMIT_PRICE ? limitPct : null, band.exposureMin(),
+        return new Built(new Preview(direction, mode, mode == ReturnMode.LIMIT_PRICE ? limitPct : null, band.exposureMin(),
                 band.exposureMax(), total > 0 ? assets / total * ModulationDefaults.PERCENT : 0.0, first.gapUsd(), first.marginUsd(),
                 firstDayUsd, dayCap, orderCap, first.capped(), days, estimatedTotal, legViews, warnings, minLink, excluded,
                 split.noEligible()));

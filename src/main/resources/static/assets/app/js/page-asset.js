@@ -11,7 +11,7 @@
     const t = d.action;
     const chip = t === 'BUY' ? ui.chip('▲ Achat ' + F.usd(d.amountUsdc), 'ok') : t === 'SELL' ? ui.chip('▽ Vente', 'down')
       : t === 'BLOCKED' ? ui.chip('Bloqué · ' + TIO.blockLabel(d.blockReason), 'warn') : ui.chip('Rien à faire', 'plain');
-    if (d.blockReason === 'BAND_LIMIT') { const tip = TIO.bandLimitText(d.modulation, where); if (tip) chip.setAttribute('data-tip', tip); }
+    if (d.blockReason === 'BAND_LIMIT') { const tip = TIO.bandLimitText(d.modulation); if (tip) chip.setAttribute('data-tip', tip); }
     const carry = pa && ui.carryLabel(pa.carryInUsd, pa.carryOutUsd);
     return h('button', { class: 'item', type: 'button', 'aria-pressed': String(selected), style: { background: 'transparent', border: '0', 'border-top': '1px solid var(--line)', width: '100%', 'text-align': 'left', cursor: 'pointer', color: 'inherit' }, onclick: onPick },
       h('span', { class: 'num', style: { width: '64px' } }, F.day(d.day)), chip, carry ? h('span', { class: 'muted small' }, 'carry ' + carry) : null, h('span', { class: 'grow' }), selected ? h('span', { class: 'chip chip--accent chip--plain' }, 'Détail ci-dessous') : null);
@@ -121,7 +121,7 @@
       const d = state.selected;
       TIO.mount(listBox, decisions.slice(0, 10).map((x) => decisionRow(x, x === d, () => { state.selected = x; paint(); }, TIO.walletName(b.walletName), TIO.explain.assetOf(sym, planFor(x)))));
       TIO.mount(pipeBox, d ? [h('div', { class: 'muted small' }, 'Décision du ' + F.dayLong(d.day)), pipeline(sym, d, planFor(d))] : ui.empty('Aucune décision', 'La première décision arrive après la prochaine passe.'));
-      TIO.mount(whyBox, d ? why(sym, d, TIO.walletName(b.walletName), TIO.explain.assetOf(sym, planFor(d))) : ui.empty('Aucune décision'));
+      TIO.mount(whyBox, d ? why(sym, d, TIO.explain.assetOf(sym, planFor(d))) : ui.empty('Aucune décision'));
     };
     paint();
 

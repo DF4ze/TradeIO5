@@ -69,8 +69,17 @@ public final class LiveModulation {
         return exposure;
     }
 
+    /** Frein : achat borné au cash restant du wallet / N ({@code cashBrakeDivisor}, 0 = coupé). Sans cash : inchangé. */
+    public double brakeBuy(double amountUsd, double walletCashLeft) {
+        double divisor = limits.effectiveCashBrakeDivisor();
+        return divisor > 0.0 && walletCashLeft > 0.0 ? Math.min(amountUsd, walletCashLeft / divisor) : amountUsd;
+    }
+
     /** Achat borné par le seul plafond dur de la bande d'exposition (exposition inconnue : montant inchangé). */
     public double capBuyToBand(double amountUsd) {
+        if (exposure != null && exposure.isBuyBlocked()) {
+            return 0.0;
+        }
         if (exposure == null || !exposure.isKnown()) {
             return amountUsd;
         }
@@ -96,6 +105,9 @@ public final class LiveModulation {
         double buy = signalBuyUsd * productBuy;
         double sell = signalSellQty * productSell;
         boolean hardCap = false;
+        if (exposure != null && exposure.isBuyBlocked()) {
+            buy = 0.0;
+        }
         if (known) {
             double buyCap = ExposureModulator.buyCapUsd(exposure.assetsValue(), exposure.totalValue(), band);
             double sellCap = ExposureModulator.sellCapUsd(exposure.assetsValue(), exposure.totalValue(), band) / close;

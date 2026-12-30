@@ -1,8 +1,8 @@
 ---
 statut: index
 sujet: Index des études actives
-modifié_le: 2026-12-24
-empreinte: 1c1b33acd2
+modifié_le: 2026-12-29
+empreinte: da7825a9f7
 ---
 # Études (journal de conception daté)
 
@@ -70,3 +70,4 @@ empreinte: 1c1b33acd2
 | [`etude-mcp-agentique.md`](etude-mcp-agentique.md) | MCP agentique : mini roadmap (auth par user, soldes / liens / frais, exposition / décisions / PnL) |  |
 | [`etude-aide-utilisateur.md`](etude-aide-utilisateur.md) | Aide utilisateur : `docs/user/` source unique, page Aide, tools MCP, lots |  |
 | [`etude-plafonds-ordres.md`](../archive/etudes/etude-plafonds-ordres.md) | Révision des plafonds d'ordres : flux contre stock, étalement, parité simulateur / live |  |
+| [`etude-bande-globale-proportions.md`](etude-bande-globale-proportions.md) | Bande d'exposition globale, alerte cash par paliers, proportions entre actifs | 2026-12-30 |

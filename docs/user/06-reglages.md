@@ -7,8 +7,8 @@ groupe: Pages
 ordre: 8
 résumé: Réglages utilisateur et stratégiques.
 public: true
-modifié_le: 2026-12-29
-empreinte: 10725ae473
+modifié_le: 2026-12-30
+empreinte: cb8bfdcfee
 ---
 # Réglages
 
@@ -33,18 +33,20 @@ Sous le profil, une note indique le **plafond de baisse (drawdown)** associé : 
 
 ## La modulation (mode d'affichage Avancé)
 
-- **Bande** : bornes Min et Max d'exposition. La bande affiche votre exposition actuelle pour que vous placiez les bornes en connaissance de cause. Les curseurs sont en haut ; l'aperçu en dessous est en lecture seule et **Détail par exchange** déplie la situation de chaque compte.
+- **Bande** : bornes Min et Max d'exposition. La bande porte sur votre exposition **tous exchanges réunis** et l'affiche pour que vous placiez les bornes en connaissance de cause. Les curseurs sont en haut ; l'aperçu en dessous est en lecture seule.
 - **Marge de régulation** : largeur de la zone de transition près de chaque borne. Plus elle est grande, plus la zone libre (où TradeIO ne corrige rien) est étroite et plus la régulation commence tôt.
 - **Puissance** : agit sur tous les montants, achats et ventes. 1× = neutre ; au-dessus, TradeIO investit et vend plus fort ; en dessous, plus doucement.
 - **Biais achat / vente** : plus positif = achats favorisés, plus négatif = ventes favorisées. 0 = neutre.
 
-Important : la bande s'applique **à chaque exchange séparément** (exposition = positions ÷ positions + cash du compte). L'exposition « tous comptes confondus » n'est qu'indicative. Les messages citent toujours l'exchange concerné (par exemple « Achat annulé : OKX à 78 %, au-dessus de la bande 30 – 70 % »).
+La bande s'applique à l'**exposition globale** : positions ÷ (positions + cash), tous vos exchanges réunis. Aucun argent n'est déplacé entre exchanges : un achat se fait avec le cash de l'exchange concerné, une vente avec ce qu'il détient. Si un exchange est illisible depuis plus de 2 jours, les achats sont suspendus.
+
+Quand le cash d'un exchange diminue, les achats **ralentissent** : un achat ne dépasse pas une fraction du cash restant (1/10 par défaut). La part non achetée n'est pas reportée.
 
 L'**historique** conserve chaque changement (profil choisi ou modification manuelle), avec l'avant et l'après.
 
 ## Que se passe-t-il hors de la bande ?
 
-Si l'exposition sort de la bande (par exemple vous avez resserré la bande, ou le marché a beaucoup bougé), TradeIO évite d'acheter quand vous êtes au-dessus de la borne haute (et de vendre sous la borne basse). Un bloc **Retour dans la bande** (par exchange réel, s'il est activé par l'administrateur) vous permet de ramener l'exposition dans la bande par des **ordres étalés** sur plusieurs jours, sans attendre un signal. Vous voyez d'abord un **aperçu** (écart, premier ordre, plafonds, durée estimée), puis vous **confirmez**. Le retour s'annule tout seul quand l'exposition est revenue dans la bande, et vous pouvez l'**annuler** à la main. Deux modes : immédiat, ou jusqu'à un **prix limite** que vous fixez.
+Si l'exposition sort de la bande (par exemple vous avez resserré la bande, ou le marché a beaucoup bougé), TradeIO évite d'acheter quand vous êtes au-dessus de la borne haute (et de vendre sous la borne basse). Un bloc **Retour dans la bande** (s'il est activé par l'administrateur) vous permet de ramener l'exposition dans la bande par des **ordres étalés** sur plusieurs jours, sans attendre un signal. Vous voyez d'abord un **aperçu** (écart, premier ordre, plafonds, durée estimée), puis vous **confirmez**. Le retour s'annule tout seul quand l'exposition est revenue dans la bande, et vous pouvez l'**annuler** à la main. Deux modes : immédiat, ou jusqu'à un **prix limite** que vous fixez.
 
 ## Influence macro (Avancé)
 

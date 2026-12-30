@@ -1,5 +1,8 @@
 package fr.ses10doigts.tradeIO5.service.dca.atr.bench;
 
+import java.util.LinkedHashMap;
+import java.util.ArrayList;
+import fr.ses10doigts.tradeIO5.repository.WalletRepository;
 import fr.ses10doigts.tradeIO5.model.entity.currency.AssetGroup;
 import fr.ses10doigts.tradeIO5.model.entity.currency.Wallet;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.PortfolioStatus;
@@ -48,10 +51,12 @@ public class RealPortfolioSource implements RainbowPortfolioSource {
     private final TransitStockRepository transitRepository;
     private final AssetRegistry registry;
     private final DomainClock clock;
+    private final WalletRepository walletRepository;
 
     public RealPortfolioSource(RainbowLiveBindingRepository bindingRepository, BindingCheck bindingCheck,
                                List<ReadOnlyBalanceReader> readers, AssetGroupService groupService,
-                               TransitStockRepository transitRepository, AssetRegistry registry, DomainClock clock) {
+                               TransitStockRepository transitRepository, AssetRegistry registry, DomainClock clock,
+                               WalletRepository walletRepository) {
         this.bindingRepository = bindingRepository;
         this.bindingCheck = bindingCheck;
         this.readers = readers.stream().collect(Collectors.toMap(ReadOnlyBalanceReader::getProviderCode, Function.identity()));
@@ -59,6 +64,7 @@ public class RealPortfolioSource implements RainbowPortfolioSource {
         this.transitRepository = transitRepository;
         this.registry = registry;
         this.clock = clock;
+        this.walletRepository = walletRepository;
     }
 
     @Override
@@ -70,6 +76,50 @@ public class RealPortfolioSource implements RainbowPortfolioSource {
     }
 
     /** Lecture du portefeuille réel du lien. Ne lève pas pour une panne exchange : statut {@code UNAVAILABLE}. */
+    /**
+     * Soldes de tous les wallets lisibles de l'utilisateur (actifs et clé présents, plus ceux de ses liens), pour l'exposition
+     * globale : sans contrôle de lien.
+     */
+    List<WalletBalance> readWallets(User user) {
+        Map<Long, Wallet> wallets = new LinkedHashMap<>();
+        walletRepository.findByUserAndEnabledTrue(user).forEach(w -> wallets.put(w.getId(), w));
+        bindingRepository.findByUserOrderByPriorityAscAssetSymbolAsc(user)
+                .forEach(b -> wallets.put(b.getWallet().getId(), b.getWallet()));
+        Set<String> tracked = new TreeSet<>(registry.linkedAssets(user));
+        List<WalletBalance> out = new ArrayList<>();
+        for (Wallet wallet : wallets.values()) {
+            ReadOnlyBalanceReader reader = readers.get(wallet.getWebProviderCode());
+            if (reader == null || wallet.getCredential() == null) {
+                continue;
+            }
+            Instant now = clock.now();
+            try {
+                out.add(balanceOf(wallet, reader.getAvailableBalances(wallet.getCredential()), tracked, now));
+            } catch (RuntimeException e) {
+                log.warn("Lecture live indisponible wallet={} : {}", wallet.getId(), e.getMessage());
+                out.add(new WalletBalance(wallet, PortfolioReading.unavailable(wallet.getId(), now), false));
+            }
+        }
+        return out;
+    }
+
+    private WalletBalance balanceOf(Wallet wallet, Map<String, BigDecimal> balances, Set<String> tracked, Instant now) {
+        Map<String, BigDecimal> transit = transitRepository.findByWalletIdAndResolvedAtIsNull(wallet.getId()).stream()
+                .collect(Collectors.toMap(TransitStock::getCurrency, TransitStock::getQuantity, BigDecimal::add));
+        Map<String, Double> positions = new HashMap<>();
+        for (String symbol : tracked) {
+            BigDecimal qty = balances.get(symbol);
+            if (qty != null) {
+                positions.put(symbol, qty.subtract(transit.getOrDefault(symbol, BigDecimal.ZERO)).max(BigDecimal.ZERO).doubleValue());
+            }
+        }
+        Map<String, Double> cashByMember = groupService.byMember(AssetGroup.USD, balances);
+        boolean cashPresent = groupService.members(AssetGroup.USD).stream().anyMatch(balances::containsKey);
+        double cash = cashByMember.values().stream().mapToDouble(Double::doubleValue).sum();
+        return new WalletBalance(wallet, new PortfolioReading(cash, cashByMember, positions, now, PortfolioStatus.OK, wallet.getId()),
+                positions.isEmpty() && !cashPresent);
+    }
+
     public PortfolioReading read(RainbowLiveBinding binding) {
         String asset = binding.getAssetSymbol();
         Wallet wallet = binding.getWallet();
@@ -98,27 +148,15 @@ public class RealPortfolioSource implements RainbowPortfolioSource {
         }
 
         // position d'un lien = solde réel du wallet - stock en transit de la même devise (intermédiaire d'un achat en cours)
-        Map<String, BigDecimal> transit = transitRepository.findByWalletIdAndResolvedAtIsNull(wallet.getId()).stream()
-                .collect(Collectors.toMap(TransitStock::getCurrency, TransitStock::getQuantity, BigDecimal::add));
-        Map<String, Double> positions = new HashMap<>();
         Set<String> tracked = new TreeSet<>(registry.linkedAssets(binding.getUser()));
         tracked.add(asset);
-        for (String symbol : tracked) {
-            BigDecimal qty = balances.get(symbol);
-            if (qty != null) {
-                positions.put(symbol, qty.subtract(transit.getOrDefault(symbol, BigDecimal.ZERO)).max(BigDecimal.ZERO).doubleValue());
-            }
-        }
-        Map<String, Double> cashByMember = groupService.byMember(AssetGroup.USD, balances);
-        boolean cashPresent = groupService.members(AssetGroup.USD).stream().anyMatch(balances::containsKey);
-        if (positions.isEmpty() && !cashPresent) {
+        WalletBalance balance = balanceOf(wallet, balances, tracked, now);
+        if (balance.empty()) {
             log.warn("Lecture live vide suspecte binding={} actif={} wallet={} : aucun solde des actifs liés ni de cash USD, ignorée",
                     binding.getId(), asset, wallet.getId());
             return PortfolioReading.unavailable(wallet.getId(), now);
         }
-        double cash = cashByMember.values().stream().mapToDouble(Double::doubleValue).sum();
-        PortfolioReading reading = new PortfolioReading(cash, cashByMember, positions, now, PortfolioStatus.OK,
-                wallet.getId());
+        PortfolioReading reading = balance.reading();
         log.debug("Lecture live binding={} actif={} wallet={} cash={} position={}", binding.getId(), asset,
                 wallet.getId(), reading.cash(), reading.quantity(asset));
         return reading;

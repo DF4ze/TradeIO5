@@ -12,9 +12,9 @@ public interface ReturnRequestRepository extends JpaRepository<ReturnRequest, Lo
     /** Demandes de l'utilisateur terminées ou annulées depuis {@code since} (notifications). */
     java.util.List<ReturnRequest> findByUserIdAndEndedAtAfter(Long userId, java.time.Instant since);
 
-    Optional<ReturnRequest> findFirstByUserIdAndWalletIdAndStatus(Long userId, Long walletId, ReturnStatus status);
+    Optional<ReturnRequest> findFirstByUserIdAndStatus(Long userId, ReturnStatus status);
 
     List<ReturnRequest> findByUserIdAndStatus(Long userId, ReturnStatus status);
 
-    List<ReturnRequest> findByUserIdAndWalletIdOrderByCreatedAtDesc(Long userId, Long walletId);
+    List<ReturnRequest> findByUserIdOrderByCreatedAtDesc(Long userId);
 }

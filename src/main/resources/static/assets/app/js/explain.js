@@ -87,11 +87,10 @@
   }
 
   /** « Pourquoi ce montant ? » : Simple = une phrase ; Avancé = chaîne de calcul ; Expert = journal brut. */
-  /** where = nom du wallet / exchange : la bande s'applique à l'exposition de cet exchange seul. */
-  function why(sym, d, where, pa) {
+  function why(sym, d, pa) {
     const m = TIO.parseMod(d.modulation);
     if (!m) return ui.empty('Pas de détail pour ce jour', 'Le détail du calcul est conservé à partir de la première passe.');
-    if (d.blockReason === 'BAND_LIMIT') return [h('p', null, TIO.bandLimitText(d.modulation, where) || TIO.blockLabel('BAND_LIMIT'))];
+    if (d.blockReason === 'BAND_LIMIT') return [h('p', null, TIO.bandLimitText(d.modulation) || TIO.blockLabel('BAND_LIMIT'))];
     const final = TIO.isNum(m.finalAmountUsd) ? m.finalAmountUsd : m.modulatedBuyUsd;
     if (m.switch) return [h('p', null, switchTitle(m) + ' : ' + switchText(m) + '. Ni puissance ni biais ne s\'appliquent.'), m.rebuy ? h('p', { class: 'muted' }, rebuyText(m.rebuy)) : null];
     const ret = m.return;
@@ -132,14 +131,15 @@
         calc('Signal du jour', F.usd(m.signalBuyUsd)),
         calc(m.macroApplied ? '× Puissance, biais et macro' : '× Puissance et biais', F.num(m.sideBuy, 2), 'puissance ' + F.num(m.power, 2) + ' · biais ' + F.num(m.bias, 2)),
         macroLine(m, false),
-        calc('× Facteur de bande', F.num(m.bandBuy, 2), m.exposureStatus === 'UNKNOWN' ? 'exposition inconnue : bande ignorée' : 'exposition ' + (where ? where + ' ' : 'de l\'exchange ') + F.pct(m.exposureBefore, 0) + ' · bande ' + F.pct(m.bandMin, 0) + ' – ' + F.pct(m.bandMax, 0)),
+        calc('× Facteur de bande', F.num(m.bandBuy, 2), m.exposureStatus === 'UNKNOWN' ? 'exposition inconnue : bande ignorée' : 'exposition globale ' + F.pct(m.exposureBefore, 0) + ' · bande ' + F.pct(m.bandMin, 0) + ' – ' + F.pct(m.bandMax, 0)),
         calc('= Montant modulé', F.usd(m.modulatedBuyUsd), m.productCapped ? 'produit plafonné à ' + F.num(m.productMax, 1) + '×' : null),
+        TIO.isNum(m.cashBrakeFromUsd) ? calc('Frein cash', 'actif', F.usd(m.cashBrakeFromUsd) + ' demandés : achat limité au cash du wallet ÷ diviseur, sans report') : null,
         calc('Après plafonds', F.usd(final), m.hardCap ? 'plafond de bande atteint' : 'cash, position, plafonds'),
         cp && cp.cin > 0 ? calc('+ Carry repris', F.usd(cp.cin), 'reliquat non dépensé des jours précédents') : null,
         cp && cp.cin > 0 ? calc('= Mise visée', F.usd(cp.wanted)) : null,
         cp && cp.cap > 0 ? calc('Plafond par ordre', F.usd(cp.cap), cp.clamped ? 'atteint · dépensé ' + F.usd(cp.spent) : null) : null,
         cp && cp.cout > 0 ? calc('Reporté au prochain achat', F.usd(cp.cout)) : null,
-        TIO.isNum(m.exposureBefore) && TIO.isNum(m.exposureAfter) ? calc('Exposition' + (where ? ' · ' + where : ''), F.pct(m.exposureBefore, 1) + ' → ' + F.pct(m.exposureAfter, 1), 'propre à cet exchange') : null));
+        TIO.isNum(m.exposureBefore) && TIO.isNum(m.exposureAfter) ? calc('Exposition globale', F.pct(m.exposureBefore, 1) + ' → ' + F.pct(m.exposureAfter, 1), 'tous les portefeuilles') : null));
     }
     if (TIO.modeAtLeast('expert')) {
       out.push(h('details', null, h('summary', null, 'Journal brut'), h('table', { class: 'tbl' }, h('tbody', null,

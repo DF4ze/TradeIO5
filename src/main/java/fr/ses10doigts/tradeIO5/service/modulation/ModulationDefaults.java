@@ -42,6 +42,10 @@ public final class ModulationDefaults {
     public static final String DRAWDOWN_CAP_FULL_PCT = "drawdownCapFullPct";
     /** Marge k du calage des taux (plafond de calage = plafond / k) : information seulement, non utilisée par le calcul. */
     public static final String BASE_RATE_MARGIN_K = "baseRateMarginK";
+    /** Frein d'achat : un achat est borné au cash restant du wallet divisé par ce nombre ; 0 = frein coupé. */
+    public static final String CASH_BRAKE_DIVISOR = "cashBrakeDivisor";
+    /** Âge maximal du dernier instantané qui remplace la lecture d'un wallet illisible. */
+    public static final int WALLET_FALLBACK_MAX_AGE_DAYS = 2;
 
     /**
      * Taux de base d'un actif : montant de base par jour / cash alloué au lien (bande neutre, marge k), un par profil. Source
@@ -103,6 +107,7 @@ public final class ModulationDefaults {
         limits.put(DRAWDOWN_CAP_DYNAMIC_PCT, Limit.of("-40", "-100", "0"));
         limits.put(DRAWDOWN_CAP_FULL_PCT, Limit.of("-60", "-100", "0"));
         limits.put(BASE_RATE_MARGIN_K, Limit.of("1.1", "1", "3"));
+        limits.put(CASH_BRAKE_DIVISOR, Limit.of("10", "0", "100"));
         LIMITS = Collections.unmodifiableMap(limits);
     }
 

@@ -26,6 +26,22 @@ class LiveSizingModulationTest {
 
     private final RainbowModulationControl limits = RainbowModulationControl.defaults(Instant.EPOCH, null);
 
+    /** Frein cash coupé : ces tests portent sur la modulation seule (le frein a son test). */
+    @org.junit.jupiter.api.BeforeEach
+    void noCashBrake() {
+        limits.setCashBrakeDivisor(java.math.BigDecimal.ZERO);
+    }
+
+    @Test
+    @DisplayName("Frein cash : achat limité au cash du wallet ÷ 10, montant voulu au journal")
+    void cashBrake() {
+        limits.setCashBrakeDivisor(java.math.BigDecimal.TEN);
+        RainbowLiveLiveBlock block = size(reading(200, 0), NEUTRAL, buy(50), 100);
+        assertEquals(RainbowLiveAction.BUY, block.getActionType());
+        assertEquals(20.0, block.getActionAmountUsdc(), 1e-9);
+        assertTrue(block.getModulation().contains("\"cashBrakeFromUsd\":50.0"));
+    }
+
     private static PortfolioReading reading(double cash, double btc) {
         return new PortfolioReading(cash, Map.of("BTC", btc), Instant.EPOCH, PortfolioStatus.OK, 1L);
     }

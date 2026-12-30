@@ -1,7 +1,6 @@
 package fr.ses10doigts.tradeIO5.service.dca.atr.bench;
 
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.PortfolioStatus;
-import fr.ses10doigts.tradeIO5.model.entity.dca.bench.RainbowLiveAction;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -10,11 +9,9 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@DisplayName("ExposureLedger / ExposureBook")
+@DisplayName("ExposureLedger")
 class ExposureLedgerTest {
 
     private static PortfolioReading reading(double cash, Map<String, Double> positions) {
@@ -59,27 +56,11 @@ class ExposureLedgerTest {
     }
 
     @Test
-    @DisplayName("Book : un seul ledger par wallet, lecture non OK sans ledger => null")
-    void bookCreatesOncePerWallet() {
-        ExposureBook book = new ExposureBook();
-        Map<String, Double> closes = Map.of("BTC", 100.0);
-        ExposureLedger first = book.ledgerFor(1L, reading(500, Map.of("BTC", 5.0)), closes);
-        assertSame(first, book.ledgerFor(1L, reading(999, Map.of("BTC", 9.0)), closes));
-        assertNull(book.ledgerFor(2L, PortfolioReading.unavailable(2L, Instant.EPOCH), closes));
-    }
-
-    @Test
-    @DisplayName("Rejeu : l'action d'origine met à jour le ledger existant, ou est appliquée à sa création")
-    void replay() {
-        Map<String, Double> closes = Map.of("BTC", 100.0);
-        ExposureBook existing = new ExposureBook();
-        ExposureLedger ledger = existing.ledgerFor(1L, reading(500, Map.of("BTC", 5.0)), closes);
-        existing.replay(1L, RainbowLiveAction.BUY, 100);
-        assertEquals(600.0, ledger.assetsValue(), 1e-9);
-
-        ExposureBook late = new ExposureBook();
-        late.replay(1L, RainbowLiveAction.SELL, 200);
-        late.replay(1L, RainbowLiveAction.NONE, 999);
-        assertEquals(300.0, late.ledgerFor(1L, reading(500, Map.of("BTC", 5.0)), closes).assetsValue(), 1e-9);
+    @DisplayName("Achats bloqués : exposition inconnue, drapeau d'achat levé")
+    void buysBlocked() {
+        ExposureLedger ledger = ExposureLedger.buysBlocked();
+        assertFalse(ledger.isKnown());
+        assertTrue(ledger.isBuyBlocked());
+        assertFalse(ExposureLedger.unknown().isBuyBlocked());
     }
 }

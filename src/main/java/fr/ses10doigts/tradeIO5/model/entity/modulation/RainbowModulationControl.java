@@ -65,6 +65,10 @@ public class RainbowModulationControl {
     @Column(name = "modulation_product_max", nullable = false, precision = 10, scale = 4)
     private BigDecimal modulationProductMax;
 
+    /** Frein d'achat : achat borné au cash restant du wallet / ce nombre (0 = coupé ; null = défaut). */
+    @Column(name = "cash_brake_divisor", precision = 10, scale = 4)
+    private BigDecimal cashBrakeDivisor;
+
     @Column(name = "autonomy_days", nullable = false)
     private int autonomyDays;
 
@@ -110,6 +114,7 @@ public class RainbowModulationControl {
                 .powerMax(def(ModulationDefaults.POWER_MAX))
                 .minBandWidthPts(def(ModulationDefaults.MIN_BAND_WIDTH_PTS))
                 .modulationProductMax(def(ModulationDefaults.MODULATION_PRODUCT_MAX))
+                .cashBrakeDivisor(def(ModulationDefaults.CASH_BRAKE_DIVISOR))
                 .autonomyDays(def(ModulationDefaults.AUTONOMY_DAYS).intValueExact())
                 .drawdownCapPrudentPct(def(ModulationDefaults.DRAWDOWN_CAP_PRUDENT_PCT))
                 .drawdownCapBalancedPct(def(ModulationDefaults.DRAWDOWN_CAP_BALANCED_PCT))
@@ -117,6 +122,11 @@ public class RainbowModulationControl {
                 .drawdownCapFullPct(def(ModulationDefaults.DRAWDOWN_CAP_FULL_PCT))
                 .baseRateMarginK(def(ModulationDefaults.BASE_RATE_MARGIN_K))
                 .updatedAt(now).updatedBy(by).build();
+    }
+
+    public double effectiveCashBrakeDivisor() {
+        BigDecimal divisor = cashBrakeDivisor != null ? cashBrakeDivisor : def(ModulationDefaults.CASH_BRAKE_DIVISOR);
+        return divisor.doubleValue();
     }
 
     /** Plafonds de drawdown (en % négatifs) des 4 profils choisissables, dans l'ordre Prudent → Full ; {@code CUSTOM} n'en a pas. */

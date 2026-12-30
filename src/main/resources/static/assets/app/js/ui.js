@@ -10,7 +10,7 @@
     action: { BUY: 'Achat', SELL: 'Vente', NONE: 'Rien à faire', BLOCKED: 'Bloqué' },
     block: {
       NONE: 'Aucun blocage', INSUFFICIENT_CASH: 'Cash insuffisant', UNAVAILABLE: 'Données indisponibles',
-      NOT_TRADABLE_WITHOUT_FIAT: 'Actif non tradable sans monnaie fiat', BAND_LIMIT: "Bande d'exposition atteinte",
+      NOT_TRADABLE_WITHOUT_FIAT: 'Actif non tradable sans monnaie fiat', BAND_LIMIT: "Bande d'exposition atteinte", EXPOSURE_UNKNOWN: 'Exposition globale incalculable',
       NO_PATH: "Aucun chemin d'achat", BELOW_MIN: "Sous le minimum de l'exchange",
       INSUFFICIENT_FUNDS_AFTER_FEES: 'Fonds insuffisants après frais', READING_UNAVAILABLE: 'Lecture des soldes indisponible',
       CAP_ORDER: 'Plafond par ordre', CAP_COMPUTED: 'Montant anormal', CAP_DAY: 'Plafond par jour', CAP_ORDER_CLAMPED: 'Ordre limité au plafond', CAP_ABSOLUTE_ORDER_CLAMPED: 'Ordre limité au plafond absolu',
@@ -31,7 +31,7 @@
     fee: { GREEN: 'Frais OK', WARNING: 'Frais élevés', RED: 'Frais excessifs' },
   };
   const OK = new Set(['OK', 'TRADABLE_VIA_INTERMEDIARY', 'EXECUTED', 'FILLED', 'GREEN', 'PLANNED', 'EXECUTING', 'SUBMITTED']);
-  const WARN = new Set(['PARTIAL', 'EXPIRED', 'WARNING', 'SUPERSEDED', 'BELOW_MIN', 'BAND_LIMIT', 'INSUFFICIENT_CASH', 'CAP_ORDER', 'CAP_DAY', 'DISABLED', 'NO_ACTION']);
+  const WARN = new Set(['PARTIAL', 'EXPIRED', 'WARNING', 'SUPERSEDED', 'BELOW_MIN', 'BAND_LIMIT', 'INSUFFICIENT_CASH', 'EXPOSURE_UNKNOWN', 'CAP_ORDER', 'CAP_DAY', 'DISABLED', 'NO_ACTION']);
   const DOWN = new Set(['BLOCKED', 'FAILED', 'REJECTED', 'RED', 'ERROR', 'CREDENTIAL_INVALID', 'WALLET_DISABLED', 'PROVIDER_UNSUPPORTED',
     'NOT_TRADABLE_WITHOUT_FIAT', 'NO_PATH', 'INSUFFICIENT_FUNDS_AFTER_FEES', 'CANCELLED', 'CANCELED']);
   /** Code métier → 'ok' | 'warn' | 'down' | 'unknown' (donnée absente ou code inconnu). */
@@ -449,22 +449,21 @@
       'Vert = zone libre (aucune modulation). Rouge = marge de régulation : TradeIO réduit les achats (marge haute) ou les ventes (marge basse). Hachuré = hors bande : achats ou ventes bloqués.',
       'La bande est un réglage unique, appliqué à chaque exchange séparément (cash et positions de l\'exchange). Réglable dans Réglages › Stratégie.'];
   };
-  /** Piste de bande (6 px, segments hors bande / marges / zone libre) + repère rond ; partagée par la bande détaillée et les lignes par exchange. */
-  function bandTrack(min, max, marginPct, v, ghost) {
+  /** Piste de bande (6 px, segments hors bande / marges / zone libre) + repère rond ; de la bande détaillée. */
+  function bandTrack(min, max, marginPct, v) {
     const width = max - min, marginPts = TIO.clamp((marginPct || 0) / 100 * width, 0, width / 2);
     const fmin = min + marginPts, fmax = max - marginPts;
     const pos = (x) => TIO.clamp(x, 0, 100) + '%';
     const seg = (cls, from, to) => h('i', { class: 'xb-seg ' + cls, style: { left: pos(from), width: TIO.clamp(to - from, 0, 100) + '%' } });
     const track = h('div', { class: 'rslider', style: { '--halo': 'var(--s3)' } });
     track.appendChild(h('div', { class: 'xb-bar' }, seg('xb-out', 0, min), seg('xb-mlow', min, fmin), seg('xb-free', fmin, fmax), seg('xb-mhigh', fmax, max), seg('xb-out', max, 100)));
-    if (TIO.isNum(v)) track.appendChild(h('i', { class: 'rdot' + (ghost ? ' rdot--ghost' : ''), style: { left: pos(v) } }));
+    if (TIO.isNum(v)) track.appendChild(h('i', { class: 'rdot', style: { left: pos(v) } }));
     return { track, fmin, fmax };
   }
   /**
    * Bande d'exposition : hors bande (hachuré), marges de régulation, zone libre, Min / Max, point = exposition actuelle.
    * Légende et explications : en infobulle (ui.exposureBandTip), pas dans le widget.
-   * o : { min, max, marginPct (% de la largeur de bande), value (exposition actuelle, facultative),
-   *       ghost (repère translucide : total agrégé de plusieurs wallets, indicatif et non régulé) }
+   * o : { min, max, marginPct (% de la largeur de bande), value (exposition globale actuelle, facultative) }
    */
   ui.exposureBand = function (o) {
     const min = o.min, max = o.max;
@@ -473,10 +472,10 @@
     // un libellé ancré sur sa position, rabattu vers l'intérieur près des bords pour ne pas déborder
     const label = (cls, at, text) => h('span', { class: 'xb-lbl ' + cls + (at < 12 ? ' xb-lbl--l' : at > 88 ? ' xb-lbl--r' : ''), style: { left: pos(at) } }, text);
     const v = TIO.isNum(o.value) ? o.value : null;
-    const { track, fmin, fmax } = bandTrack(min, max, o.marginPct, v, o.ghost);
+    const { track, fmin, fmax } = bandTrack(min, max, o.marginPct, v);
     const root = h('div', { class: 'xband', role: 'img',
       'aria-label': 'Bande d\'exposition de ' + pct(min) + ' à ' + pct(max) + ', zone libre de ' + pct(fmin) + ' à ' + pct(fmax) + (v !== null ? ', exposition actuelle ' + pct(v) : '') });
-    root.appendChild(h('div', { class: 'xb-top' }, v !== null ? label('xb-now' + (o.ghost ? ' xb-now--ghost' : ''), v, (o.ghost ? 'Total ' : '') + pct(v)) : null));
+    root.appendChild(h('div', { class: 'xb-top' }, v !== null ? label('xb-now', v, pct(v)) : null));
     root.appendChild(track);
     root.appendChild(h('div', { class: 'xb-scale' }, label('xb-edge', min, 'Min ' + pct(min)), label('xb-edge', max, 'Max ' + pct(max))));
     root.status = ui.exposureStatus(v, min, max, o.marginPct);
@@ -486,20 +485,6 @@
   ui.walletLabel = function (w, wallets) {
     if (!w.exchange) return TIO.walletName(w.name);
     return wallets.filter((x) => x.exchange === w.exchange).length > 1 ? TIO.walletTitle(w.exchange, w.name) : TIO.providerName(w.exchange);
-  };
-  /**
-   * Ligne compacte d'un exchange : nom | piste de bande + repère | exposition | puce de statut (effet en infobulle).
-   * o : { name, min, max, marginPct, value, compact } ; compact : la puce de statut devient une pastille seule (le texte reste en infobulle et pour les lecteurs d'écran).
-   */
-  ui.exposureRow = function (o) {
-    const v = TIO.isNum(o.value) ? o.value : null;
-    const st = ui.exposureStatus(v, o.min, o.max, o.marginPct);
-    const chip = st ? ui.chip(st[0], st[1]) : ui.chip('Inconnue', 'unknown');
-    if (o.compact) chip.classList.add('chip--dot');
-    chip.setAttribute('data-tip', st ? o.name + ' à ' + TIO.fmt.pct(v, 0) + ' : ' + st[2] + '.' : 'Exposition inconnue (solde ou cours illisible) : la bande est ignorée pour cet exchange.');
-    return h('div', { class: 'xwrow', role: 'img', 'aria-label': o.name + ', exposition ' + (v === null ? 'inconnue' : TIO.fmt.pct(v, 0)) + (st ? ', ' + st[0] : '') },
-      h('span', { class: 'xwrow-name' }, o.name), bandTrack(o.min, o.max, o.marginPct, v).track,
-      h('span', { class: 'num xwrow-val' }, v === null ? TIO.fmt.dash : TIO.fmt.pct(v, 0)), chip);
   };
   /**
    * Limites d'exposition en lecture seule sur une seule piste : barres = Min / Max, rond = exposition actuelle (charte : barre = limite, rond = position).
@@ -519,15 +504,15 @@
   };
   /**
    * Explication d'un signal annulé par la bande (BAND_LIMIT), depuis le journal de modulation : sens, exchange, exposition, bande.
-   * where = nom du wallet / exchange (facultatif). Null sans journal exploitable.
+   * Exposition globale (tous les exchanges). Null sans journal exploitable.
    */
-  TIO.bandLimitText = function (modulation, where) {
+  TIO.bandLimitText = function (modulation) {
     const m = TIO.parseMod(modulation);
     if (!m || !TIO.isNum(m.bandMin) || !TIO.isNum(m.bandMax)) return null;
     const side = m.signalBuyUsd > 0 ? 'Achat annulé' : 'Vente annulée', x = m.exposureBefore;
     const pos = TIO.isNum(x) ? (x > m.bandMax ? 'au-dessus de' : x < m.bandMin ? 'en dessous de' : 'dans la marge de') : 'hors de';
-    return side + ' : ' + (where || 'cet exchange') + (TIO.isNum(x) ? ' à ' + TIO.fmt.pct(x, 0) : '') + ', ' + pos + ' la bande '
-      + TIO.fmt.pct(m.bandMin, 0) + ' – ' + TIO.fmt.pct(m.bandMax, 0) + ' (exposition propre à cet exchange).';
+    return side + ' : exposition globale' + (TIO.isNum(x) ? ' à ' + TIO.fmt.pct(x, 0) : '') + ', ' + pos + ' la bande '
+      + TIO.fmt.pct(m.bandMin, 0) + ' – ' + TIO.fmt.pct(m.bandMax, 0) + '.';
   };
   ui.alerts = function () {
     const box = h('div', { class: 'stack' });

@@ -159,6 +159,10 @@ class RainbowLiveReturnTest {
             RainbowLiveBinding b = inv.getArgument(0);
             return readingByWallet.getOrDefault(b.getWallet().getId(), reading);
         });
+        when(realSource.readWallets(any(User.class))).thenAnswer(inv -> slots.stream().map(LiveSlot::walletId).distinct()
+                .map(id -> new WalletBalance(realWalletRepository.findById(id).orElseThrow(),
+                        readingByWallet.getOrDefault(id, reading), false))
+                .toList());
     }
 
     private Wallet newWallet(String name) {
@@ -262,14 +266,14 @@ class RainbowLiveReturnTest {
     @DisplayName("Interrupteur coupé (défaut) : une demande ACTIVE ne change RIEN (même bloc live que sans demande)")
     void switchOffIsIdentical() {
         RainbowLiveBinding link = overExposedLink();
-        returnService.create(alice.getId(), walletId, ReturnDirection.SELL, ReturnMode.IMMEDIATE, null, 0, 30, LAST_DAY);
+        returnService.create(alice.getId(), ReturnDirection.SELL, ReturnMode.IMMEDIATE, null, 0, 30, LAST_DAY);
 
         service.runPass(ASOF_2355);
 
         RainbowLiveLiveBlock b = live2355(link);
         assertTrue(b.getModulation() == null || !b.getModulation().contains("\"return\""));
         assertEquals(0, returnDayRepository.count());
-        assertEquals(ReturnStatus.ACTIVE, returnService.active(alice.getId(), walletId).orElseThrow().getStatus());
+        assertEquals(ReturnStatus.ACTIVE, returnService.active(alice.getId()).orElseThrow().getStatus());
     }
 
     @Test
@@ -299,7 +303,7 @@ class RainbowLiveReturnTest {
     void activeReturnSells() {
         returnSwitch(true);
         RainbowLiveBinding link = overExposedLink();
-        returnService.create(alice.getId(), walletId, ReturnDirection.SELL, ReturnMode.IMMEDIATE, null, 0, 30, LAST_DAY);
+        returnService.create(alice.getId(), ReturnDirection.SELL, ReturnMode.IMMEDIATE, null, 0, 30, LAST_DAY);
 
         service.runPass(ASOF_2355);
 
@@ -311,7 +315,7 @@ class RainbowLiveReturnTest {
         // l'achat du signal (au-dessus du max de la bande) est déjà ramené à 0 par la bande : pas de signal effectif inverse
         assertTrue(b.getModulation().contains("\"signalOpposite\":false"));
         assertEquals(1, returnDayRepository.count());
-        assertEquals(ReturnStatus.ACTIVE, returnService.active(alice.getId(), walletId).orElseThrow().getStatus());
+        assertEquals(ReturnStatus.ACTIVE, returnService.active(alice.getId()).orElseThrow().getStatus());
 
         service.runPass(ASOF_2355); // rejeu du même jour : action d'origine conservée, état inchangé
         RainbowLiveLiveBlock replay = live2355(link);
@@ -328,12 +332,12 @@ class RainbowLiveReturnTest {
         AssetAffectation btc = presetsAllAssets().get("BTC");
         RainbowLiveBinding link = bind(btc, 0, 100);
         reading = reading(PortfolioStatus.OK, 1000.0, Map.of("BTC", 0.4));
-        returnService.create(alice.getId(), walletId, ReturnDirection.SELL, ReturnMode.IMMEDIATE, null, 0, 100, LAST_DAY);
+        returnService.create(alice.getId(), ReturnDirection.SELL, ReturnMode.IMMEDIATE, null, 0, 100, LAST_DAY);
 
         service.runPass(ASOF_2355);
 
         assertEquals(RainbowLiveAction.BUY, live2355(link).getActionType());
-        assertEquals(ReturnStatus.DONE, returnService.historyOf(alice.getId(), walletId).getFirst().getStatus());
+        assertEquals(ReturnStatus.DONE, returnService.historyOf(alice.getId()).getFirst().getStatus());
         assertEquals(0, returnDayRepository.count());
     }
 
@@ -342,11 +346,11 @@ class RainbowLiveReturnTest {
     void bandChangeCancels() {
         returnSwitch(true);
         RainbowLiveBinding link = overExposedLink();
-        returnService.create(alice.getId(), walletId, ReturnDirection.SELL, ReturnMode.IMMEDIATE, null, 0, 20, LAST_DAY);
+        returnService.create(alice.getId(), ReturnDirection.SELL, ReturnMode.IMMEDIATE, null, 0, 20, LAST_DAY);
 
         service.runPass(ASOF_2355);
 
         assertTrue(live2355(link).getModulation() == null || !live2355(link).getModulation().contains("\"applied\":true"));
-        assertEquals(ReturnStatus.CANCELLED, returnService.historyOf(alice.getId(), walletId).getFirst().getStatus());
+        assertEquals(ReturnStatus.CANCELLED, returnService.historyOf(alice.getId()).getFirst().getStatus());
     }
 }

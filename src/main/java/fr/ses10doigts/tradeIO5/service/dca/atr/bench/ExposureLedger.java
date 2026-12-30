@@ -3,23 +3,27 @@ package fr.ses10doigts.tradeIO5.service.dca.atr.bench;
 import java.util.Map;
 
 /**
- * Exposition d'un (utilisateur, wallet) pour une passe, calquée sur {@link CashLedger} : {@code P} = valeur des actifs du
- * périmètre (quantité x clôture D1), {@code V} = {@code P} + cash USDC, constant pendant la passe (un achat déplace du cash vers
- * les actifs, une vente l'inverse). Chaque action acceptée met à jour {@code P} pour le lien suivant. Exposition <b>inconnue</b>
- * (prix manquant pour un actif détenu, {@code V = 0}) : aucune modulation de bande, jamais un 0 silencieux. Non thread-safe.
+ * Exposition <b>globale</b> d'un utilisateur (tous wallets) pour une passe : {@code P} = valeur des actifs liés (quantité x clôture
+ * D1), {@code V} = {@code P} + cash USDC, constant pendant la passe (un achat déplace du cash vers les actifs, une vente l'inverse).
+ * Chaque action acceptée met à jour {@code P} pour le lien suivant. Le cash disponible reste local à chaque wallet
+ * ({@link CashLedger}). {@link #unknown()} : aucune modulation de bande ; {@link #buysBlocked()} : achats bloqués, ventes libres.
+ * Non thread-safe.
  */
 public final class ExposureLedger {
 
-    private static final ExposureLedger UNKNOWN = new ExposureLedger(0.0, 0.0, false);
+    private static final ExposureLedger UNKNOWN = new ExposureLedger(0.0, 0.0, false, false);
+    private static final ExposureLedger BUYS_BLOCKED = new ExposureLedger(0.0, 0.0, false, true);
 
     private double assetsValue;
     private final double totalValue;
     private final boolean known;
+    private final boolean buysBlocked;
 
-    private ExposureLedger(double assetsValue, double totalValue, boolean known) {
+    private ExposureLedger(double assetsValue, double totalValue, boolean known, boolean buysBlocked) {
         this.assetsValue = assetsValue;
         this.totalValue = totalValue;
         this.known = known;
+        this.buysBlocked = buysBlocked;
     }
 
     public static ExposureLedger unknown() {
@@ -27,6 +31,15 @@ public final class ExposureLedger {
     }
 
     /** Valorise la lecture avec les clôtures de la passe ; inconnue si un actif détenu n'a pas de prix ou si {@code V = 0}. */
+    /** Exposition globale incalculable (wallet illisible, prix manquant) : achats bloqués, ventes libres. */
+    public static ExposureLedger buysBlocked() {
+        return BUYS_BLOCKED;
+    }
+
+    public boolean isBuyBlocked() {
+        return buysBlocked;
+    }
+
     public static ExposureLedger of(PortfolioReading reading, Map<String, Double> closes) {
         double assets = 0.0;
         for (Map.Entry<String, Double> position : reading.positions().entrySet()) {
@@ -40,12 +53,12 @@ public final class ExposureLedger {
             assets += position.getValue() * close;
         }
         double total = assets + reading.cash();
-        return total > 0.0 ? new ExposureLedger(assets, total, true) : UNKNOWN;
+        return total > 0.0 ? new ExposureLedger(assets, total, true, false) : UNKNOWN;
     }
 
     /** Exposition connue à partir de valeurs déjà calculées (simulation) ; inconnue si {@code totalValue <= 0}. */
     public static ExposureLedger ofValues(double assetsValue, double totalValue) {
-        return totalValue > 0.0 ? new ExposureLedger(Math.max(0.0, assetsValue), totalValue, true) : UNKNOWN;
+        return totalValue > 0.0 ? new ExposureLedger(Math.max(0.0, assetsValue), totalValue, true, false) : UNKNOWN;
     }
 
     public boolean isKnown() {

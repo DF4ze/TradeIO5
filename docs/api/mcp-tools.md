@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-12-16
-modifié_le: 2026-12-19
-empreinte: b16d0ea264
+modifié_le: 2026-12-30
+empreinte: 2d70f47a6c
 ---
 # Tools MCP exposés
 
@@ -40,7 +40,7 @@ Montants en USD. Vaut aussi pour `TrackingMcpTools`. Lecture seule : aucun ordre
 
 | Tool | Réponse |
 |---|---|
-| `get_exposure(assetSymbol?, walletId?)` | exposition live globale, par wallet et par actif ; réglages de modulation effectifs (`bandMinPct` / `bandMaxPct`…) ; par lien : montant de base, preset, jeu actif, régime, `baseRates` (indicatifs, sans effet sur les ordres), `lastPassExposurePct` ; `nextPassAt` |
+| `get_exposure(assetSymbol?, walletId?)` | exposition live globale, par wallet et par actif ; réglages de modulation effectifs (`bandMinPct` / `bandMaxPct`…) ; par lien : montant de base, preset, jeu actif, régime, `baseRates` (indicatifs, sans effet sur les ordres), `lastPassExposurePct` ; `nextPassAt`. La bande porte sur l'exposition globale, celle par wallet est indicative |
 | `get_decisions(from?, to?, assetSymbol?, walletId?, limit?, page?)` | par lien et par jour : action, montant, raison de blocage, `why` (état stratégie, zone, multiplicateurs, journal de modulation), `execution` |
 | `get_pnl(walletId?, period?)` | latent, réalisé (cumulé et période `7d`/`30d`/`90d`/`1y`/`all`), frais, détail par actif, `notCovered` |
 | `get_transactions(walletId?, assetSymbol?, from?, to?, page?)` | trades avec frais, 50 par page, `total` / `nextPage`, `lastKnownTradeAt` |

@@ -62,7 +62,7 @@
     if (s.liveActionType === 'SELL') return ui.chip('▽ Vente ' + F.qty(s.liveActionQuantity), 'down');
     if (s.liveActionType === 'BLOCKED') {
       const chip = ui.chip('Bloqué · ' + TIO.blockLabel(s.blockReason), 'warn');
-      const tip = s.blockReason === 'BAND_LIMIT' ? TIO.bandLimitText(s.modulation, where) : null;
+      const tip = s.blockReason === 'BAND_LIMIT' ? TIO.bandLimitText(s.modulation) : null;
       if (tip) chip.setAttribute('data-tip', tip);
       return chip;
     }

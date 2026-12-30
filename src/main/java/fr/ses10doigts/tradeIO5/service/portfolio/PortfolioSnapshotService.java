@@ -1,5 +1,7 @@
 package fr.ses10doigts.tradeIO5.service.portfolio;
 
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import fr.ses10doigts.tradeIO5.model.entity.currency.Wallet;
 import fr.ses10doigts.tradeIO5.model.entity.portfolio.PortfolioPriceBasis;
 import fr.ses10doigts.tradeIO5.model.entity.portfolio.PortfolioSnapshot;
@@ -37,6 +39,13 @@ public class PortfolioSnapshotService {
     @Transactional(readOnly = true)
     public boolean exists(Long userId, Long walletId, LocalDate day) {
         return snapshotRepository.existsByUserIdAndWalletIdAndDay(userId, walletId, day);
+    }
+
+    /** Dernier instantané valorisé par wallet ({@code totalValue} renseigné). */
+    @Transactional(readOnly = true)
+    public Map<Long, PortfolioSnapshot> latestValued(Long userId) {
+        return snapshotRepository.latestValuedByUser(userId).stream()
+                .collect(Collectors.toMap(s -> s.getWallet().getId(), Function.identity(), (a, b) -> a));
     }
 
     /**

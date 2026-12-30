@@ -29,7 +29,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class MultiLinkReplayEngineTest {
 
     private static final LocalDate START = LocalDate.parse("2024-06-10");
-    private static final RainbowModulationControl LIMITS = RainbowModulationControl.defaults(Instant.EPOCH, null);
+    /** Frein cash coupé : ces tests portent sur le cash réel. */
+    private static final RainbowModulationControl LIMITS = noBrake();
+
+    private static RainbowModulationControl noBrake() {
+        RainbowModulationControl limits = RainbowModulationControl.defaults(Instant.EPOCH, null);
+        limits.setCashBrakeDivisor(java.math.BigDecimal.ZERO);
+        return limits;
+    }
 
     private final List<MarketData> candles = SimulationFixtures.csv("BTC");
     private final RainbowAtrDataset ds = RainbowAtrDataset.fromMarketData(candles);

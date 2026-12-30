@@ -109,6 +109,7 @@ class RainbowLiveRealCashTest {
     @Autowired private fr.ses10doigts.tradeIO5.repository.portfolio.PortfolioSnapshotRepository snapshotRepository;
     @Autowired private UserRepository userRepository;
     @Autowired private jakarta.persistence.EntityManager em;
+    @Autowired private fr.ses10doigts.tradeIO5.repository.modulation.RainbowModulationControlRepository modulationControlRepository;
 
     private final Map<String, List<MarketData>> candlesByAsset = new HashMap<>();
     /** Liens (bindings) et lecture servie par le port simulé (par défaut, ou par wallet). */
@@ -127,6 +128,10 @@ class RainbowLiveRealCashTest {
         wallet = newWallet("OKX");
         walletId = wallet.getId();
         reading = reading(PortfolioStatus.OK, 1000.0, Map.of());
+        // frein cash coupé : ces tests portent sur le cash réel et son partage
+        var control = fr.ses10doigts.tradeIO5.model.entity.modulation.RainbowModulationControl.defaults(Instant.EPOCH, null);
+        control.setCashBrakeDivisor(java.math.BigDecimal.ZERO);
+        modulationControlRepository.save(control);
         for (String a : AssetRegistry.SEED_ASSETS) {
             serve(a, flat(N, 100));
         }
@@ -148,6 +153,10 @@ class RainbowLiveRealCashTest {
             RainbowLiveBinding b = inv.getArgument(0);
             return readingByWallet.getOrDefault(b.getWallet().getId(), reading);
         });
+        when(realSource.readWallets(any(User.class))).thenAnswer(inv -> slots.stream().map(LiveSlot::walletId).distinct()
+                .map(id -> new WalletBalance(realWalletRepository.findById(id).orElseThrow(),
+                        readingByWallet.getOrDefault(id, reading), false))
+                .toList());
     }
 
     private Wallet newWallet(String name) {
@@ -507,6 +516,12 @@ class RainbowLiveRealCashTest {
         RainbowLiveBinding ethKraken = bind(p.get("ETH"), 2, 100, kraken);
         reading = reading(PortfolioStatus.UNAVAILABLE, 0, Map.of());
         readingByWallet.put(kraken.getId(), reading(kraken.getId(), PortfolioStatus.OK, 70.0, Map.of()));
+        // exposition globale : le wallet en panne est repris de son instantané de la veille (sinon achats bloqués partout)
+        snapshotRepository.save(fr.ses10doigts.tradeIO5.model.entity.portfolio.PortfolioSnapshot.builder()
+                .user(alice).wallet(wallet).day(LAST_DAY.minusDays(1)).status(PortfolioStatus.OK)
+                .priceBasis(fr.ses10doigts.tradeIO5.model.entity.portfolio.PortfolioPriceBasis.values()[0])
+                .cashUsd(100.0).assetsValue(0.0).totalValue(100.0).exposurePct(0.0)
+                .fetchedAt(ASOF_2355.minusSeconds(86_400)).recordedAt(ASOF_2355.minusSeconds(86_400)).build());
 
         var summary = service.runPass(ASOF_2355);
 

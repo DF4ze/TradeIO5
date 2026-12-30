@@ -23,7 +23,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Instant;
@@ -46,13 +45,13 @@ public class UserReturnRequestController {
     private final IAuthenticationFacade authenticationFacade;
 
     /** Corps de l'aperçu et de la création ; {@code limitPct} : mouvement limite en % (mode {@code LIMIT_PRICE} seulement). */
-    public record ReturnBody(Long walletId, ReturnMode mode, Double limitPct) {
+    public record ReturnBody(ReturnMode mode, Double limitPct) {
     }
 
     public record DayDto(LocalDate day, double amountUsd, String fmaxJson) {
     }
 
-    public record RequestDto(Long id, Long walletId, ReturnDirection direction, ReturnMode mode, ReturnStatus status, double bandMin,
+    public record RequestDto(Long id, ReturnDirection direction, ReturnMode mode, ReturnStatus status, double bandMin,
                              double bandMax, Double limitPct, LocalDate startDay, Instant createdAt, Instant endedAt, String endReason,
                              List<DayDto> days) {
     }
@@ -66,12 +65,12 @@ public class UserReturnRequestController {
 
     @PostMapping("/preview")
     public Preview preview(@RequestBody ReturnBody body) {
-        return previewService.preview(authenticationFacade.getConnectedUser(), body.walletId(), body.mode(), body.limitPct());
+        return previewService.preview(authenticationFacade.getConnectedUser(), body.mode(), body.limitPct());
     }
 
     @PostMapping
     public ResponseEntity<RequestDto> create(@RequestBody ReturnBody body) {
-        ReturnRequest created = previewService.create(authenticationFacade.getConnectedUser(), body.walletId(), body.mode(), body.limitPct());
+        ReturnRequest created = previewService.create(authenticationFacade.getConnectedUser(), body.mode(), body.limitPct());
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(created));
     }
 
@@ -86,16 +85,16 @@ public class UserReturnRequestController {
     }
 
     @GetMapping
-    public StateDto state(@RequestParam Long walletId) {
+    public StateDto state() {
         Long userId = authenticationFacade.getConnectedUser().getId();
-        List<RequestDto> history = requestService.historyOf(userId, walletId).stream().map(this::toDto).toList();
+        List<RequestDto> history = requestService.historyOf(userId).stream().map(this::toDto).toList();
         RequestDto active = history.stream().filter(r -> r.status() == ReturnStatus.ACTIVE).findFirst().orElse(null);
         return new StateDto(ReturnLimits.of(executionControl.current()).enabled(), active, history);
     }
 
     private RequestDto toDto(ReturnRequest r) {
         List<DayDto> days = requestService.daysOf(r.getId()).stream().map(UserReturnRequestController::dayOf).toList();
-        return new RequestDto(r.getId(), r.getWalletId(), r.getDirection(), r.getMode(), r.getStatus(), r.getBandMin(), r.getBandMax(),
+        return new RequestDto(r.getId(), r.getDirection(), r.getMode(), r.getStatus(), r.getBandMin(), r.getBandMax(),
                 r.getLimitPct(), r.getStartDay(), r.getCreatedAt(), r.getEndedAt(), r.getEndReason(), days);
     }
 

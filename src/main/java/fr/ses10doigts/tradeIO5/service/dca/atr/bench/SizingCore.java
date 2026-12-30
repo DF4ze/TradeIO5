@@ -104,7 +104,7 @@ public final class SizingCore {
     }
 
     /** Signal du jour modulé, sans effet de bord : {@code {action, montant USD}} (la vente l'emporte sur l'achat, comme ci-dessous). */
-    private static ReturnSignal signalOf(LiveDemand demand, double tradable, LiveModulation modulation) {
+    private static ReturnSignal signalOf(LiveDemand demand, double tradable, CashLedger ledger, LiveModulation modulation) {
         double buyAmount = demand.buyAmount();
         double signalSell = demand.sellQty(tradable);
         double sellQty = signalSell;
@@ -116,6 +116,9 @@ public final class SizingCore {
         if (signalSell > 0) {
             double qty = Math.min(sellQty, tradable);
             return new ReturnSignal(qty > EPSILON ? RainbowLiveAction.SELL : RainbowLiveAction.NONE, qty * demand.close());
+        }
+        if (modulation != null && buyAmount > EPSILON) {
+            buyAmount = modulation.brakeBuy(buyAmount, ledger.remaining());
         }
         if (demand.buyAmount() > EPSILON && buyAmount > EPSILON) {
             return new ReturnSignal(RainbowLiveAction.BUY, buyAmount);
@@ -136,7 +139,7 @@ public final class SizingCore {
         if (wanted <= EPSILON) {
             return null;
         }
-        ReturnSignal signal = signalOf(demand, tradable, modulation);
+        ReturnSignal signal = signalOf(demand, tradable, ledger, modulation);
         ReturnCore.Resolution resolution = ReturnCore.resolve(order.direction(), wanted, signal.action(), signal.usd());
         if (!resolution.fromReturn()) {
             return null;
@@ -205,6 +208,10 @@ public final class SizingCore {
             buyAmount = modulated.buyAmount();
             sellQty = modulated.sellQty();
         }
+        double unbraked = buyAmount;
+        if (modulation != null && buyAmount > EPSILON) {
+            buyAmount = modulation.brakeBuy(buyAmount, ledger.remaining());
+        }
         if (buyAmount > 0 && signalSell > 0) {
             log.warn("Bench Rainbow live : achat ET vente sur la même bougie pour {} : la vente l'emporte", assetSymbol);
         }
@@ -230,7 +237,8 @@ public final class SizingCore {
                     reason = LiveBlockReason.INSUFFICIENT_CASH;
                 }
             } else if (modulated != null) {
-                reason = LiveBlockReason.BAND_LIMIT;
+                reason = modulation.exposure() != null && modulation.exposure().isBuyBlocked()
+                        ? LiveBlockReason.EXPOSURE_UNKNOWN : LiveBlockReason.BAND_LIMIT;
             }
         }
         Map<String, Object> journal = null;
@@ -239,6 +247,9 @@ public final class SizingCore {
             journal.put("action", action.name());
             journal.put("finalAmountUsd", amount);
             journal.put("finalQuantity", quantity);
+            if (buyAmount < unbraked - EPSILON && signalSell <= 0) {
+                journal.put("cashBrakeFromUsd", Math.round(unbraked * 1e6) / 1e6);
+            }
             ExposureLedger exposure = modulation.exposure();
             if (exposure != null && exposure.isKnown()) {
                 journal.put("exposureAfter", Math.round(exposure.exposurePct() * 1e6) / 1e6);
@@ -273,7 +284,9 @@ public final class SizingCore {
         double amount = modulation == null ? wanted : modulation.capBuyToBand(wanted);
         if (amount <= EPSILON) {
             log.debug("Bench Rainbow live : rachat au switch de {} ramené à 0 par la bande d'exposition", assetSymbol);
-            return rebuyDecision(demand, cash, RainbowLiveAction.NONE, LiveBlockReason.BAND_LIMIT, wanted, null, null);
+            LiveBlockReason why = modulation.exposure() != null && modulation.exposure().isBuyBlocked()
+                    ? LiveBlockReason.EXPOSURE_UNKNOWN : LiveBlockReason.BAND_LIMIT;
+            return rebuyDecision(demand, cash, RainbowLiveAction.NONE, why, wanted, null, null);
         }
         double quantity = amount / demand.close();
         if (!ledger.tryReserve(amount)) {

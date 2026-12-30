@@ -1,5 +1,7 @@
 package fr.ses10doigts.tradeIO5.service.expert.simulation;
 
+import fr.ses10doigts.tradeIO5.service.modulation.ModulationDefaults;
+import fr.ses10doigts.tradeIO5.repository.portfolio.PortfolioSnapshotRepository;
 import fr.ses10doigts.tradeIO5.model.enumerate.MacroMode;
 import fr.ses10doigts.tradeIO5.service.modulation.MacroInfluence;
 import fr.ses10doigts.tradeIO5.model.dto.expert.EpisodeDtos;
@@ -122,6 +124,7 @@ public class FullReplayService {
     private final ReplayCostsFactory costsFactory;
     private final RainbowLiveOrderPlanRepository planRepository;
     private final EpisodeResultStore episodeStore;
+    private final PortfolioSnapshotRepository snapshotRepository;
 
     /** Données d'un lien nécessaires au rejeu et à la comparaison. */
     private record LinkData(RainbowLiveBinding binding, LiveSlot slot, List<RainbowLiveBindingRun> runs,
@@ -192,6 +195,10 @@ public class FullReplayService {
                 settingsByDay, engineLinks, bindings.size(), recordedMacroScores(allRuns));
     }
 
+    private OutsideWallets outsideConstant(User user, Long walletId) {
+        return OutsideWallets.constant(snapshotRepository.latestValuedByUser(user.getId()), walletId);
+    }
+
     @Transactional(readOnly = true)
     public ParityReport parity(User user, Request request) {
         Setup su = setup(user, request);
@@ -211,12 +218,14 @@ public class FullReplayService {
         Map<LocalDate, MultiLinkReplayEngine.Pin> pinned = pins(links);
         List<MultiLinkReplayEngine.Link> engineLinks = su.engineLinks();
         int bindingCount = su.bindingCount();
+        OutsideWallets outsidePinned = OutsideWallets.daily(snapshotRepository.findByUserIdAndDayBetweenOrderByDayAsc(user.getId(),
+                firstDay.minusDays(ModulationDefaults.WALLET_FALLBACK_MAX_AGE_DAYS), lastDay), walletId, firstDay, lastDay);
         MultiLinkReplayEngine.Result free = MultiLinkReplayEngine.run(new MultiLinkReplayEngine.Input(engineLinks, cash0, settings,
                 limits, settingsByDay, Map.of(), Map.of(), Map.of(), null, null, null, null, req.returnReplay())
-                .withMacroScores(su.macroScores()));
+                .withMacroScores(su.macroScores()).withOutside(outsideConstant(user, walletId)));
         MultiLinkReplayEngine.Result pinnedResult = MultiLinkReplayEngine.run(new MultiLinkReplayEngine.Input(engineLinks, cash0,
                 settings, limits, settingsByDay, pinned, Map.of(), Map.of(), null, null, null, null, req.returnReplay())
-                .withMacroScores(su.macroScores()));
+                .withMacroScores(su.macroScores()).withOutside(outsidePinned));
 
         Map<String, Integer> causes = new LinkedHashMap<>();
         List<ParityReport.Row> rows = new ArrayList<>();
@@ -257,7 +266,7 @@ public class FullReplayService {
         log.info("Parité rejeu wallet={} ({} lien(s)) : {}/{} jours-liens identiques (décision), {} inexpliqués", walletId,
                 links.size(), totalPinned.matching(), totalPinned.compared(), totalPinned.unexplained());
         ParityReport.CostReport costReport = req.withCosts()
-                ? costReport(user, links, engineLinks, cash0, settings, limits, settingsByDay, pinned, notes, req.returnReplay(),
+                ? costReport(user, links, engineLinks, cash0, settings, limits, settingsByDay, pinned, outsidePinned, notes, req.returnReplay(),
                         su.macroScores()) : null;
         return new ParityReport(walletId, firstDay, lastDay, cash0, totalPinned, totalFree, pinnedResult.finalValue(),
                 pinnedResult.fixedFinalValue(), ACCEPTANCE_PCT, accepted, reports, rows, causes, notes, costReport);
@@ -274,15 +283,15 @@ public class FullReplayService {
     private ParityReport.CostReport costReport(User user, List<LinkData> links, List<MultiLinkReplayEngine.Link> engineLinks,
                                                double cash0, ModulationSettings settings, RainbowModulationControl limits,
                                                Map<LocalDate, ModulationSettings> settingsByDay,
-                                               Map<LocalDate, MultiLinkReplayEngine.Pin> pinned, List<String> notes,
-                                               MultiLinkReplayEngine.ReturnReplay returnReplay,
+                                               Map<LocalDate, MultiLinkReplayEngine.Pin> pinned, OutsideWallets outside,
+                                               List<String> notes, MultiLinkReplayEngine.ReturnReplay returnReplay,
                                                Map<LocalDate, Double> macroScores) {
         try {
             ReplayCostsFactory.Built built = buildCosts(links);
             OrderReplay.Schedule schedule = built.schedule();
             MultiLinkReplayEngine.Result costed = MultiLinkReplayEngine.run(new MultiLinkReplayEngine.Input(engineLinks, cash0,
                     settings, limits, settingsByDay, pinned, Map.of(), Map.of(), built.costs(), null, null, null, returnReplay)
-                    .withMacroScores(macroScores));
+                    .withMacroScores(macroScores).withOutside(outside));
             List<ParityReport.Row> rows = new ArrayList<>();
             int plans = 0;
             int outcomeOk = 0;
@@ -349,7 +358,7 @@ public class FullReplayService {
         }
         MultiLinkReplayEngine.Result result = MultiLinkReplayEngine.run(new MultiLinkReplayEngine.Input(su.engineLinks(), su.cash0(),
                 su.settings(), su.limits(), su.settingsByDay(), Map.of(), Map.of(), Map.of(), costs, null, null, null,
-                su.req().returnReplay()).withMacroScores(su.macroScores()));
+                su.req().returnReplay()).withMacroScores(su.macroScores()).withOutside(outsideConstant(user, su.walletId())));
         notes.add("Rejeu libre (wallet simulé en continu) " + (costs == null ? "sans" : "avec") + " frais ; PnL au prix moyen pondéré, "
                 + "position d'ouverture valorisée au cours du 1er jour de la plage ; actifs détenus sans lien exclus.");
         List<EpisodeTimeline.AssetSeries> series = EpisodeSeries.build(result, su.engineLinks());

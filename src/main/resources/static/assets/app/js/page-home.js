@@ -179,15 +179,14 @@
         h('span', { class: 'num muted' }, F.pct(s.value / hold.total * 100, 1)))),
       rows.length < segments.length ? h('div', { class: 'muted small' }, '+ ' + (segments.length - rows.length) + (segments.length - rows.length > 1 ? ' autres' : ' autre')) : null);
       const main = h('div', { class: 'donut-wrap' + (size === 'S' ? ' donut-wrap--col' : '') }, donut, legend);
-      const xd = size === 'L' ? null : exchangeDetail(m, wallets);
-      if (size === 'S') return [main, xd];
+      if (size === 'S') return [main];
       const lim = m && m.settings && TIO.isNum(m.settings.exposureMin) && TIO.isNum(m.settings.exposureMax) ? m.settings : null;
       if (size === 'M') {
         // limites en lecture seule sur une piste : barres = Min / Max, rond = exposition actuelle (réglables dans Réglages › Stratégie)
-        return [main, lim ? ui.limitsBar({ min: lim.exposureMin, max: lim.exposureMax, value: hold.exposurePct }) : null, xd];
+        return [main, lim ? ui.limitsBar({ min: lim.exposureMin, max: lim.exposureMax, value: hold.exposurePct }) : null];
       }
-      // L : + bande d'exposition (zone libre, marges) et détail par exchange
-      return [main].concat(m ? zoneNodes(hold, m, wallets, info, true) : []);
+      // L : + bande d'exposition (zone libre, marges)
+      return [main].concat(m ? zoneNodes(hold, m, info) : []);
     }, size === 'L' ? { info } : {});
     onSelect(card);
     return card;
@@ -466,41 +465,24 @@
   }
 
   // ---------- zone libre / modulation ----------
-  /** Bande d'exposition du portefeuille sélectionné ; avec `detail`, « Détail par exchange » déplie une ligne par wallet (la bande s'applique à chacun séparément). */
-  function zoneNodes(hold, m, wallets, info, detail) {
+  /** Bande d'exposition, réglée sur l'exposition globale ; sur un seul portefeuille, son exposition n'est qu'indicative. */
+  function zoneNodes(hold, m, info) {
     const min = m.settings.exposureMin, max = m.settings.exposureMax;
     const marginPct = TIO.isNum(m.settings.regulationMarginPct) ? m.settings.regulationMarginPct : m.limits.marginDefaultPct;
-    const multi = sel.wallet === null && wallets.length > 1;
-    const band = ui.exposureBand({ min, max, marginPct, value: hold.exposurePct, ghost: multi });
+    const one = sel.wallet !== null;
+    const band = ui.exposureBand({ min, max, marginPct, value: hold.exposurePct });
     const st = band.status;
-    info.set(ui.exposureBandTip(min, max, marginPct).concat(multi ? ['Tous les portefeuilles : exposition agrégée, indicative (non régulée). Le détail par exchange montre celle que TradeIO régule.'] : []));
-    const chip = st ? ui.chip(multi ? 'Total · ' + st[0] : st[0], st[1]) : null;
-    if (chip && !multi) chip.setAttribute('data-tip', st[2] + '.');
-    const head = st ? h('div', { class: 'row' }, chip, h('span', { class: 'muted small' }, 'Exposition ' + (multi ? 'totale ' : '') + F.pct(hold.exposurePct, 0)))
+    info.set(ui.exposureBandTip(min, max, marginPct).concat(one ? ['Portefeuille seul : indicatif. TradeIO régule l\'exposition de tous les portefeuilles réunis.'] : []));
+    const chip = st ? ui.chip(st[0], st[1]) : null;
+    if (chip) chip.setAttribute('data-tip', st[2] + '.');
+    const head = st ? h('div', { class: 'row' }, chip, h('span', { class: 'muted small' }, 'Exposition ' + (one ? 'de ce portefeuille ' : 'globale ') + F.pct(hold.exposurePct, 0)))
       : h('div', { class: 'muted small' }, 'Exposition inconnue (aucun solde lisible).');
-    const det = detail ? exchangeDetail(m, wallets) : null;
-    return det ? [head, band, det] : [head, band];
-  }
-  /** « Détail par exchange » : une ligne d'exposition par wallet (la bande s'applique à chacun séparément) ; null hors vue « tous les portefeuilles » ou avec un seul wallet. */
-  function exchangeDetail(m, wallets) {
-    if (!(sel.wallet === null && wallets.length > 1) || !m) return null;
-    const min = m.settings.exposureMin, max = m.settings.exposureMax;
-    const marginPct = TIO.isNum(m.settings.regulationMarginPct) ? m.settings.regulationMarginPct : m.limits.marginDefaultPct;
-    const body = h('div', { class: 'xdet-grid' }, ui.loading(2));
-    const det = h('details', { class: 'xdetail' }, h('summary', null, 'Détail par exchange'), body);
-    // chargé à la première ouverture seulement (une lecture de soldes par wallet)
-    det.addEventListener('toggle', () => {
-      if (!det.open || det.dataset.loaded) return;
-      det.dataset.loaded = '1';
-      Promise.all(wallets.map((w) => TIO.safe(TIO.getOnce('/api/portfolio/holdings' + TIO.qs({ walletId: w.id })), null)))
-        .then((hs) => TIO.mount(body, wallets.map((w, i) => ui.exposureRow({ compact: true, name: ui.walletLabel(w, wallets), min, max, marginPct, value: hs[i] ? hs[i].exposurePct : null }))));
-    });
-    return det;
+    return [head, band];
   }
   function freeZoneCard(size) {
     const info = ui.info();
     const card = ui.widget('Zone libre', () => Promise.all([holdings(), settings(), TIO.safe(TIO.getOnce('/api/rainbow-live/wallets'), [])]),
-      ([hold, m, wallets]) => zoneNodes(hold, m, wallets, info, size === 'M'), { info });
+      ([hold, m]) => zoneNodes(hold, m, info), { info });
     onSelect(card);
     return card;
   }
@@ -600,7 +582,7 @@
     { id: 'patrimoine', title: 'Patrimoine', desc: 'Valeur totale, variation et courbe du patrimoine.', sizes: ['S', 'M', 'L'], defaultSize: 'L', build: patrimoineCard },
     { id: 'profits', title: 'Profits', desc: 'Gains réalisés, latents et total depuis le début.', sizes: ['S', 'M', 'L'], defaultSize: 'L', build: profitsCard },
     { id: 'holdings', title: 'Détail par actif', desc: 'Soldes et valeur de chaque actif, par exchange.', sizes: ['S', 'M'], defaultSize: 'M', build: holdingsCard },
-    { id: 'exposure', title: 'Exposition', desc: 'Répartition actifs / stablecoins, limites, bande d\'exposition et détail par exchange.', sizes: ['S', 'M', 'L'], defaultSize: 'S', build: donutCard },
+    { id: 'exposure', title: 'Exposition', desc: 'Répartition actifs / stablecoins, limites et bande d\'exposition.', sizes: ['S', 'M', 'L'], defaultSize: 'S', build: donutCard },
     { id: 'price', title: 'Prix moyen vs cours', desc: 'Votre prix moyen d\'achat face au cours, actif par actif.', sizes: ['S', 'M'], defaultSize: 'M', build: priceCard },
     { id: 'transactions', title: 'Transactions', desc: 'Achats et ventes par exchange, manuels et TradeIO.', sizes: ['L'], defaultSize: 'L', build: transactionsCard },
     { id: 'decisions', title: 'Décisions du jour', desc: 'Ce que TradeIO fait aujourd\'hui, actif par actif.', sizes: ['S', 'M'], defaultSize: 'S', build: decisionsCard },

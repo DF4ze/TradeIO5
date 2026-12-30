@@ -18,4 +18,10 @@ public interface PortfolioSnapshotRepository extends JpaRepository<PortfolioSnap
     @Query("select s from PortfolioSnapshot s where s.user.id = :userId and s.day = "
             + "(select max(s2.day) from PortfolioSnapshot s2 where s2.wallet = s.wallet and s2.user.id = :userId)")
     List<PortfolioSnapshot> latestByUser(@Param("userId") Long userId);
+
+    /** Dernier instantané lisible et valorisé de chaque wallet de l'utilisateur. */
+    @Query("select s from PortfolioSnapshot s where s.user.id = :userId and s.totalValue is not null and s.day = "
+            + "(select max(s2.day) from PortfolioSnapshot s2 where s2.wallet = s.wallet and s2.user.id = :userId "
+            + "and s2.totalValue is not null)")
+    List<PortfolioSnapshot> latestValuedByUser(@Param("userId") Long userId);
 }

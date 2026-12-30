@@ -64,7 +64,8 @@ class RealPortfolioSourceTest {
         when(groups.members(AssetGroup.USD)).thenReturn(List.of("USDC", "USDT"));
         when(groups.byMember(eq(AssetGroup.USD), any())).thenCallRealMethod();
         when(registry.linkedAssets(any())).thenReturn(AssetRegistry.SEED_ASSETS);
-        source = new RealPortfolioSource(bindings, bindingCheck, List.of(reader), groups, transit, registry, new FixedDomainClock(NOW));
+        source = new RealPortfolioSource(bindings, bindingCheck, List.of(reader), groups, transit, registry, new FixedDomainClock(NOW),
+                mock(fr.ses10doigts.tradeIO5.repository.WalletRepository.class));
     }
 
     @Test
