@@ -7,8 +7,8 @@ groupe: Démarrer
 ordre: 1
 résumé: Ce que fait TradeIO, pour qui, comment et pourquoi.
 public: true
-modifié_le: 2026-12-18
-empreinte: 94d90b3ee6
+modifié_le: 2026-12-30
+empreinte: b2fc615265
 ---
 # À quoi ça sert ?
 
@@ -44,7 +44,7 @@ TradeIO ajoute une couche d'intelligence par-dessus :
 - il **ajuste le montant** : plus quand le marché est bas et que l'occasion se présente, moins (ou rien) quand il est trop haut ;
 - il peut **vendre une partie** quand le marché est très haut, pour sécuriser des gains ;
 - il tient compte du **contexte économique** (grandes annonces, humeur du marché) et peut lever le pied les jours à risque ;
-- il respecte **votre profil** : la part de votre argent que vous acceptez de garder en cryptos (voir [Réglages](#reglages)).
+- il respecte **votre réglage d'exposition** : la part de votre argent que vous acceptez de garder en cryptos (voir [Réglages](#reglages)).
 
 Tout est exprimé en **USDC** (un stablecoin indexé sur le dollar), pour que les comparaisons soient simples.
 

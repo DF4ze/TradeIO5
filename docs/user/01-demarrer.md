@@ -5,10 +5,10 @@ id: demarrer
 titre: Comment démarrer ?
 groupe: Démarrer
 ordre: 3
-résumé: Ajouter un exchange, choisir ses actifs, régler son profil.
+résumé: Ajouter un exchange, choisir ses actifs, régler son exposition.
 public: true
-modifié_le: 2026-12-18
-empreinte: a4dfd3f520
+modifié_le: 2026-12-30
+empreinte: 1b32650916
 ---
 # Comment démarrer ?
 
@@ -39,9 +39,9 @@ Dans [Actifs gérés](#actifs-geres), utilisez le bouton d'ajout :
 
 Chaque couple actif + exchange s'appelle un **lien**. Un lien nouvellement créé n'envoie pas encore d'ordres réels.
 
-## 3. Régler votre profil
+## 3. Régler votre exposition
 
-Dans [Réglages](#reglages), choisissez un profil : **Prudent**, **Équilibré**, **Dynamique** ou **Full**. Il fixe la part de votre argent que TradeIO peut investir en cryptos. En cas de doute, commencez par Prudent ou Équilibré : vous pourrez changer plus tard.
+Dans [Réglages](#reglages) (mode d'affichage **Avancé**), réglez la **bande d'exposition** : la part de votre argent que TradeIO peut investir en cryptos. En cas de doute, restez prudent : vous pourrez changer plus tard.
 
 ## 4. Vérifier en simulation
 

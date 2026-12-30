@@ -8,7 +8,7 @@ ordre: 8
 résumé: Réglages utilisateur et stratégiques.
 public: true
 modifié_le: 2026-12-30
-empreinte: 79b2f4eda1
+empreinte: 1a00447a16
 ---
 # Réglages
 
@@ -16,24 +16,9 @@ Deux onglets : **Stratégie** (comment TradeIO investit) et **Utilisateur** (vot
 
 # Onglet Stratégie
 
-## Votre profil
-
-Le profil fixe la **bande d'exposition** : la part de votre patrimoine que TradeIO accepte de garder en cryptos (le reste est en stablecoins). TradeIO cherche à rester dans cette bande en achetant ou vendant en conséquence.
-
-| Profil | Bande |
-|---|---|
-| **Prudent** | 20 – 50 % |
-| **Équilibré** | 30 – 70 % |
-| **Dynamique** | 40 – 90 % |
-| **Full** | 0 – 100 % (toute l'échelle) |
-
-Choisir un profil remplace la bande, mais **conserve** vos réglages de puissance, de biais et de marge. Dès que vous modifiez un réglage à la main, le profil passe en **Custom** (puce « Custom (non enregistré) » tant que vous n'avez pas enregistré). Le plus simple : choisissez le profil qui vous ressemble et laissez faire.
-
-Sous le profil, une note indique le **plafond de baisse (drawdown)** associé : c'est un repère utilisé par le simulateur, il n'a **aucun effet sur les ordres**.
-
 ## La modulation (mode d'affichage Avancé)
 
-- **Bande** : bornes Min et Max d'exposition. La bande porte sur votre exposition **tous exchanges réunis** et l'affiche pour que vous placiez les bornes en connaissance de cause. Les curseurs sont en haut ; l'aperçu en dessous est en lecture seule.
+- **Bande** : bornes Min et Max d'exposition, c'est-à-dire la part de votre patrimoine que TradeIO accepte de garder en cryptos (le reste en stablecoins). La bande porte sur votre exposition **tous exchanges réunis** et l'affiche pour que vous placiez les bornes en connaissance de cause, avec, à déplier, le détail de chaque exchange (actifs, cash, exposition) à titre d'information. Les curseurs sont en haut ; l'aperçu en dessous est en lecture seule.
 - **Marge de régulation** : largeur de la zone de transition près de chaque borne. Plus elle est grande, plus la zone libre (où TradeIO ne corrige rien) est étroite et plus la régulation commence tôt.
 - **Puissance** : agit sur tous les montants, achats et ventes. 1× = neutre ; au-dessus, TradeIO investit et vend plus fort ; en dessous, plus doucement.
 - **Biais achat / vente** : plus positif = achats favorisés, plus négatif = ventes favorisées. 0 = neutre.
@@ -42,11 +27,11 @@ La bande s'applique à l'**exposition globale** : positions ÷ (positions + cash
 
 Quand le cash d'un exchange diminue, les achats **ralentissent** : un achat ne dépasse pas une fraction du cash restant (1/10 par défaut). La part non achetée n'est pas reportée.
 
-L'**historique** conserve chaque changement (profil choisi ou modification manuelle), avec l'avant et l'après.
+L'**historique** conserve chaque changement (modification manuelle), avec l'avant et l'après.
 
 ## Proportions entre actifs (Avancé)
 
-Facultatif. Vous pouvez donner à chaque actif un **plafond**, en % de votre exposition maximale. Exemple : portefeuille de 1 000 $, exposition max 30 %, BTC 60 % et ETH 40 % => au plus 180 $ de BTC et 120 $ d'ETH (tous exchanges réunis). Un actif laissé vide n'a pas de limite.
+Facultatif. Vous pouvez donner à chaque actif un **plafond**, en % de votre exposition maximale. Exemple : portefeuille de 1 000 $, exposition max 30 %, BTC 60 % et ETH 40 % => au plus 180 $ de BTC et 120 $ d'ETH (tous exchanges réunis). Un actif laissé vide n'a pas de limite. Chaque champ rappelle la part **actuelle** de l'actif, dans la même unité que le plafond ; survolez le nom de l'actif pour voir ce que chaque exchange en détient et comment il se répartit entre eux.
 
 Un plafond atteint **bloque les achats** de cet actif (ordres du signal, retour dans la bande et rachat au retour en tendance haussière compris) ; rien n'est vendu pour y revenir. Des plafonds bas peuvent empêcher d'atteindre votre exposition minimale.
 

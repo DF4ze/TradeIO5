@@ -1,8 +1,8 @@
 ---
 statut: gap
 vérifié_le: 2026-11-08
-modifié_le: 2026-12-26
-empreinte: 789fa7f614
+modifié_le: 2026-12-30
+empreinte: a7c39d8af2
 ---
 # Front — écarts restants
 
@@ -19,6 +19,7 @@ Vérifié le : 2026-11-08.
 
 | Sujet | Détail |
 |---|---|
+| **Sélection de profil « puissance »** (Réglages stratégiques) | remplace la tuile « Profil de départ » retirée : choix d'un profil réglant la puissance d'achat/vente, accessible aussi hors mode Avancé (où la bande n'a plus de réglage à l'écran) |
 | **Déclarer un bug** | bouton pour envoyer un message directement à Clem |
 | **Volet gauche réductible** | flèche en haut à droite du nom de l'app ; réduit => icônes seules |
 | **Kill switch (mode admin)** | icône gros interrupteur rouge / vert |

@@ -7,8 +7,8 @@ groupe: Pages
 ordre: 11
 résumé: Trend, Rainbow, affectations et simulateur : comprendre et régler finement la stratégie.
 public: true
-modifié_le: 2026-12-22
-empreinte: 081baeb552
+modifié_le: 2026-12-30
+empreinte: 5279680940
 ---
 # Espace Expert
 
@@ -86,4 +86,4 @@ Dans chaque onglet, après avoir modifié le formulaire (même sans enregistrer 
 
 - Modifier le jeu de réglages ou l'affectation d'un lien **réinitialise le moteur** de ce lien : il repart à froid.
 - Une bonne simulation ne garantit rien : le passé n'annonce pas l'avenir. Utilisez-la pour **comprendre**, pas pour prédire.
-- Si vous n'êtes pas sûr, gardez l'affectation Système et ajustez plutôt votre profil dans [Réglages](#reglages).
+- Si vous n'êtes pas sûr, gardez l'affectation Système et ajustez plutôt votre modulation dans [Réglages](#reglages).
