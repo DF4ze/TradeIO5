@@ -1,7 +1,7 @@
 ---
 statut: courant
-modifié_le: 2026-12-24
-empreinte: ff4e2db1a6
+modifié_le: 2026-12-31
+empreinte: a21cd838e5
 ---
 # Coding rules
 
@@ -25,6 +25,7 @@ Règles de développement pour ce projet, à respecter par tout contributeur (hu
   est mineur. Cf. `CachingMarketDataApiClient` (mémoïsation en mémoire des trous H1 définitifs,
   2026-09-13) et `MacroMarketOpinion` (rate-limit Twelve Data sur DXY, 17/08) pour deux précédents
   concrets sur ce projet.
+- **Textes affichés** (écran, aide, mail, notification) : suivre le [lexique UX](decisions/lexique.md).
 - **Utiliser Lombok**
 - **Logger via `@Slf4j`** (Lombok) : jamais de `LoggerFactory.getLogger(...)` ni de champ `Logger` déclaré à la main ; utiliser le champ `log` généré. Exception : logger nommé dynamiquement/logback (tests qui attachent un appender).
 - **Loguer** Mettre en INFO les points clés comme les changements d'état, mettre en DEBUG les valeurs clés.
