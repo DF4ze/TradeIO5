@@ -580,7 +580,8 @@
       return out;
     }
 
-    const series = (arr) => data.d.map((t, i) => ({ time: t, value: arr[i] })).filter((p) => p.value !== null && p.value !== undefined);
+    // jour sans valeur => point vide (jamais retiré) : les graphiques se synchronisent par index, tous doivent couvrir les mêmes jours
+    const series = (arr) => data.d.map((t, i) => (arr[i] === null || arr[i] === undefined ? { time: t } : { time: t, value: arr[i] }));
 
     /**
      * Prix de revient moyen pondéré = coût de la position / quantité ; une vente ne le change pas. Position nulle : courbe coupée
