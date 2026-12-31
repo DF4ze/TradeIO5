@@ -1,8 +1,8 @@
 ---
 statut: gap
 vérifié_le: 2026-11-08
-modifié_le: 2026-12-30
-empreinte: a7c39d8af2
+modifié_le: 2026-12-31
+empreinte: 257e0836a0
 ---
 # Front — écarts restants
 
@@ -34,3 +34,5 @@ Vérifié le : 2026-11-08.
 | Réglages utilisateur : export | CSV des ordres et du PnL |
 | Réglages utilisateur : suppression du compte | + export RGPD |
 | Autres idées | pause par lien, fréquence de passe, stablecoin de passerelle préféré, devise d'affichage, fuseau horaire, mode discret, « revenir aux valeurs du profil » |
+| **Date de départ globale du comptage** (à étudier) | un seul réglage utilisateur appliqué à toutes les courbes / stats (accueil, Actifs gérés, fiche…), date exacte libre, pour repartir après des manipulations (transferts entre providers) ; aujourd'hui seule la fiche actif a une date, par lien |
+| **Prise en compte des dépôts / retraits** (à étudier) | un transfert manuel d'actif entre providers fausse prix moyen, PnL, etc. : registre de transferts (voir la ligne « Dépôts / retraits » ci-dessus) |

@@ -1,8 +1,8 @@
 ---
 statut: courant
 vérifié_le: 2026-11-07
-modifié_le: 2026-12-13
-empreinte: f43a0ee55c
+modifié_le: 2026-12-31
+empreinte: 72312f50b7
 ---
 # Application utilisateur `/app` (front)
 
@@ -39,7 +39,7 @@ Préférence serveur `displayMode` (`PUT /api/user/preferences`). Simple : déci
 ## Organisation du code statique (`static/assets/app/`)
 
 - `css/tradeio.css` : tokens (sombre par défaut, clair via `data-theme="light"`, mêmes noms) et composants ; polices Manrope locales (`fonts/`), Lightweight Charts v4 locale (`vendor/`).
-- `js/core.js` (DOM sans HTML injecté, `TIO.api` : 401/403 → `/login`, formats « — »), `ui.js` (carte, pastille de statut, puces, segmenté, interrupteur, barre, curseur, jauge en arc, états chargement / vide / erreur, libellés), `charts.js` (courbes SVG), `asset-chart.js` (fiche), `explain.js` (frise et « Pourquoi ce montant ? »), `demo.js`, `app.js` (démarrage), `page-*.js` (une par page).
+- `js/core.js` (DOM sans HTML injecté, `TIO.api` : 401/403 → `/login`, formats « — »), `ui.js` (carte, pastille de statut, puces, segmenté, interrupteur, barre, curseur, jauge en arc, états chargement / vide / erreur, libellés), `charts.js` (courbes SVG), `asset-core.js` (fiche : rejeu des trades réels), `explain.js` (frise et « Pourquoi ce montant ? »), `demo.js`, `app.js` (démarrage), `page-*.js` (une par page).
 - **Macro** : `js/macro-core.js` (`TIO.macro` : libellés, formats, explications, partagés par le widget d'accueil et la page), `js/page-macro.js` (graphiques Lightweight Charts).
 - **Accueil** : `js/home-layout.js` (`TIO.homeLayout` : modèles, validation, déplacement, cache local, appels `/api/user/ui-prefs`) et `js/home-editor.js` (mode édition, glisser animé, catalogue) chargés sur `/app` seulement, avant `page-home.js` (registre des widgets et variantes S / M / L).
 - **Espace Expert** : `js/expert-common.js` (`TIO.expert` : requêtes avec `code`/`details`, modales maison, garde « modifications non enregistrées », formulaire généré depuis `TREND_FIELDS` / `RAINBOW_GROUPS`, sélecteurs, plage, mémoire locale, simulation + polling, fenêtre de résultats, panneau de simulation), `js/expert-preset-screen.js` (écran preset commun Trend / Rainbow ; `regimeScreen` pour Rainbow), `js/expert-chart.js` (`TIO.expertChart(conteneur, {kind})` : 4 graphiques Lightweight Charts empilés et synchronisés — prix + bandes + marqueurs + phases / zones inactives grisées, poche, PnL, exposition ; zones inactives grisées aussi sur poche / PnL / exposition ; curseur vertical synchronisé sur tous les graphiques ; PnL et exposition : $ à gauche, % du capital à droite (séries jumelles invisibles) ; poignée de redimensionnement sous chaque graphique (hauteur mémorisée) ; interrupteurs d’affichage dans l’en-tête de chaque graphique (un graphique désactivé garde son en-tête seul), dont la courbe DCA fixe du PnL ; outils de lecture sur le graphique de prix (`MeasurePrimitive`, canvas) : Shift+clic = mesure (2 clics : % , barres, durée, achats / ventes / prix moyens d'achat / de vente pondérés de la période), Ctrl+clic ×2 (début puis fin) = totaux achats / ventes de la zone, clic ou Échap = effacer ; zones inactives toujours grisées ; options mémorisées par type, `localStorage` `tio.expert.chart.v2.<kind>` (hauteurs : `tio.expert.chart.v2.h.<kind>.<panneau>`) ; détail du jour au survol / clic), (`kind` `full` : en plus, panneaux wallet stratégie vs DCA fixe, drawdown — stratégie vs DCA fixe, plafond du profil choisi en pointillé, zone au-delà colorée, sélecteur de profil (défaut = profil de l'utilisateur, aucun si Custom), drawdown du jour au survol — et piste d'épisodes colorée par PnL avec vignette de zone au survol ; chacun avec son interrupteur « Afficher » ; `setWallet(res)`, `setEpisodes(liste, actif)`, `TIO.expertChart.verdictText` pour la puce de verdict « signalement seul, aucun effet sur les ordres » ; tout vient du serveur, aucun recalcul), `js/page-expert-{trend,rainbow,affectation,simulateur}.js`. Chargés par le fragment `scripts` quand `page` commence par `expert`. Aucun appel en `?demo=1` (message « Pas de démo »).
@@ -47,7 +47,7 @@ Préférence serveur `displayMode` (`PUT /api/user/preferences`). Simple : déci
 - Règles : `textContent` / création de nœuds uniquement (test `AppPageControllerTest` interdit `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval(`) ; couleurs lues dans les variables CSS ; un widget en échec n'empêche pas les autres (`ui.widget`) ; donnée absente ⇒ « — ».
 
 ## Graphiques : échelle automatique
-`ui.autoScaleButton(chart, host)` (`ui.js`) : bouton « A » en bas à droite de chaque graphique Lightweight Charts (Fiche actif `asset-chart.js`, Espace Expert `expert-chart.js`, page Macro ; pistes de régime / épisodes exclues) ; rétablit `autoScale` des deux axes de prix, mis en évidence quand il est désactivé.
+`ui.autoScaleButton(chart, host)` (`ui.js`) : bouton « A » en bas à droite de chaque graphique Lightweight Charts (Fiche actif et Espace Expert `expert-chart.js`, page Macro ; pistes de régime / épisodes exclues) ; rétablit `autoScale` des deux axes de prix, mis en évidence quand il est désactivé.
 
 Panneau « Taille du bag » (`expert-chart.js`) : quantité et réserve moon sur l'axe droit (unités de l'actif), valeur $ et coût de revient $ (`bagValue − potential`) sur l'axe gauche. Interrupteurs « Bag » et « Réserve moon » (mémorisés). Seul le croisement valeur / coût a un sens (gain ou perte latente) ; un croisement entre courbes d'axes différents dépend du zoom et n'en a aucun.
 

@@ -8,7 +8,7 @@
   const ZONES = ['Extrême bas', 'X2', 'X1', 'X0,5', "Pas d'achat", 'Extrême haut'];
   const TRENDS = ['—', 'UP', 'DOWN'];
   const STATES = ['—', 'UP', 'DOWN', 'RANGE'];
-  const DEFAULTS = { bands: true, markers: true, phases: true, fixed: true, ath: true, bagQty: true, reserve: true, pru: true, panels: { bag: true, pnl: true, expo: true, wallet: true, dd: true, macro: true, epi: true, score: true, sub: true, raw: true, sma: true }, ols: true };
+  const DEFAULTS = { bands: true, markers: true, phases: true, fixed: true, ath: true, bagQty: true, reserve: true, pru: true, sim: true, athMoon: false, panels: { bag: true, pnl: true, expo: true, wallet: true, dd: true, macro: true, epi: true, score: true, sub: true, raw: true, sma: true }, ols: true };
 
   const PROFILE_LABELS = { PRUDENT: 'Prudent', BALANCED: 'Équilibré', DYNAMIC: 'Dynamique', FULL: 'Full' };
   const SIDE_MIN = 72; // largeur minimale commune des échelles de prix (px)
@@ -211,12 +211,14 @@
 
   /**
    * Monte le graphique dans `container`. opts : { kind } (clé de mémorisation des options d'affichage), { summary } (nœud facultatif entre graphiques et détail du jour).
+   * Mode réel (fiche actif) : { dayTip(jour, état) } infobulle au survol, { detail(jour, état) }, { extraMarkers(état) }, { legend(état, pastille, couleurs) } ; état = interrupteurs (sim, markers…).
    * Retourne { update(chartDto), destroy() }.
    */
   TIO.expertChart = function (container, opts) {
     const kind = (opts && opts.kind) || 'rainbow';
     if (!LW) { TIO.mount(container, TIO.ui.error(new Error('Bibliothèque de graphique indisponible'))); return null; }
     const state = loadOpts(kind);
+    const real = opts && opts.dayTip ? opts : null;
     const C = { text: css('--text'), muted: css('--muted'), line: css('--line'), up: css('--up'), down: css('--down'), warn: css('--warn'), sim: css('--sim'), accent: css('--accent'),
       s0: css('--s0'), s1: css('--s1'), s3: css('--s3'), s4: css('--s4') };
     const legend = h('div', { class: 'row small muted xc-legend' });
@@ -494,9 +496,11 @@
       };
       place(price,
         sw('SMA et Bandes', () => state.bands, (v) => { state.bands = v; }, 'band'),
-        sw('Ligne ATH', () => state.ath, (v) => { state.ath = v; }, 'rb'),
+        real ? sw('ATH / To the moon', () => state.athMoon, (v) => { state.athMoon = v; }, 'rb')
+          : sw('Ligne ATH', () => state.ath, (v) => { state.ath = v; }, 'rb'),
         sw('Prix de revient', () => state.pru, (v) => { state.pru = v; }, 'rb'),
-        sw('Marqueurs', () => state.markers, (v) => { state.markers = v; }),
+        sw(real ? 'Mes achats / ventes' : 'Marqueurs', () => state.markers, (v) => { state.markers = v; }),
+        ...(real ? [sw('Positions simulées', () => state.sim, (v) => { state.sim = v; })] : []),
         sw('Phases UP / DOWN', () => state.phases, (v) => { state.phases = v; }),
         sw('Droites de régression au survol', () => state.ols, (v) => { state.ols = v; }, 'reg'));
       place(score,
@@ -531,6 +535,7 @@
         h('span', { class: 'row' }, h('i', { class: 'xc-dot xc-diamond', style: { background: ARM_COLORS.sell } }), 'trailing-stop vente armé'));
       if (data && data.cols && data.cols.tSma) items.push(dot(C.muted, data.cols.tSmaOff ? 'SMA active (pleine) / autre SMA (pointillés)' : 'SMA'), dot(C.up, 'SMA + k Bull × ATR'), dot(C.down, 'SMA − k Bear × ATR'), dot(C.muted, '? = bascule en attente'), dot(C.up, 'régime UP'), dot(C.down, 'régime DOWN'), dot(rgba(C.muted, 0.6), 'RANGE / indécis'),
         ...(hasReg() && data.trendParams && data.trendParams.shortWindow ? [dot(WIN_COLORS[0], 'droite ' + data.trendParams.shortWindow + ' j'), dot(WIN_COLORS[1], 'droite ' + data.trendParams.mediumWindow + ' j'), dot(WIN_COLORS[2], 'droite ' + data.trendParams.longWindow + ' j')] : []));
+      if (real) { TIO.mount(legend, real.legend(state, dot, C)); return; }
       items.push(dot(rgba(C.up, 0.5), 'phase UP'), dot(rgba(C.down, 0.5), 'phase DOWN'), dot(rgba(C.muted, 0.6), 'inactif (hors régime)'));
       if (data && data.sets && data.sets.length > 1) data.sets.forEach((s, i) => items.push(h('span', null, (i ? 'Bull' : 'Bear') + ' : ' + s.name)));
       TIO.mount(legend, items);
@@ -540,10 +545,11 @@
       const d = data, cols = d.cols, out = [];
       const f = (x, dg) => F.num(x, dg == null ? 0 : dg);
       const amt = (x) => f(x, Math.abs(x) < 10 && Math.round(x * 10) % 10 !== 0 ? 1 : 0); // petits montants : 0,1 près, sans ",0"
+      const times = (n, i) => (n && n[i] > 1 ? ' ×' + n[i] : '');
       for (let i = 0; i < d.d.length; i++) {
         const t = d.d[i];
         if (cols.set && i > 0 && cols.set[i] !== cols.set[i - 1]) out.push({ time: t, position: 'belowBar', shape: 'square', color: cols.set[i] ? C.up : C.down, text: cols.set[i] ? 'Bull' : 'Bear', size: 0.6 });
-        if (!cols.set && i > 0 && d.trend[i] !== d.trend[i - 1] && d.trend[i]) out.push({ time: t, position: 'belowBar', shape: 'square', color: d.trend[i] === 1 ? C.up : C.down, text: TRENDS[d.trend[i]], size: 0.6 });
+        if (!cols.set && (!real || state.phases) && i > 0 && d.trend[i] !== d.trend[i - 1] && d.trend[i]) out.push({ time: t, position: 'belowBar', shape: 'square', color: d.trend[i] === 1 ? C.up : C.down, text: TRENDS[d.trend[i]], size: 0.6 });
         // début d'un signal en attente de confirmation (la confirmation réelle est marquée par la bascule du régime)
         if (cols.tPending && cols.tPending[i] && cols.tCount[i] === 1 && cols.tNeed[i] > 1) {
           out.push({ time: t, position: 'aboveBar', shape: 'circle', color: C.muted, text: '? ' + STATES[cols.tPending[i]], size: 0.5 });
@@ -563,12 +569,14 @@
           out.push({ time: t, position: sell ? 'aboveBar' : 'belowBar', shape: sell ? 'arrowDown' : 'arrowUp', color: C.muted,
             text: (b === 3 ? 'sous min ' : 'bloqué ' + (sell ? '-' : '+')) + amt(cols.blockedAmt[i]) });
         }
-        if (cols.moonEntry[i]) out.push({ time: t, position: 'aboveBar', shape: 'arrowDown', color: C.warn, text: 'MOON' });
+        if (cols.moonEntry[i] && (!real || state.athMoon)) out.push({ time: t, position: 'aboveBar', shape: 'arrowDown', color: C.warn, text: 'MOON' });
+        if (real && !state.markers) continue;
         if (sw !== 1 && cols.sellKind[i] === 2) out.push({ time: t, position: 'aboveBar', shape: 'arrowDown', color: C.s1, text: 'STOP MOON -' + amt(cols.sellProc[i]) });
-        else if (sw !== 1 && cols.sellKind[i] === 1) out.push({ time: t, position: 'aboveBar', shape: 'arrowDown', color: C.down, text: '-' + amt(cols.sellProc[i]) });
+        else if (sw !== 1 && cols.sellKind[i] === 1) out.push({ time: t, position: 'aboveBar', shape: 'arrowDown', color: C.down, text: '-' + amt(cols.sellProc[i]) + times(cols.sellN, i) });
         if (sw !== 3 && cols.buyKind[i] === 2) out.push({ time: t, position: 'belowBar', shape: 'arrowUp', color: C.sim, text: '+' + amt(cols.buyAmt[i]) });
-        else if (sw !== 3 && cols.buyKind[i] === 1) out.push({ time: t, position: 'belowBar', shape: 'arrowUp', color: C.up, text: '+' + amt(cols.buyAmt[i]) });
+        else if (sw !== 3 && cols.buyKind[i] === 1) out.push({ time: t, position: 'belowBar', shape: 'arrowUp', color: C.up, text: '+' + amt(cols.buyAmt[i]) + times(cols.buyN, i) });
       }
+      if (real) return out.concat(real.extraMarkers(state)).sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0));
       return out;
     }
 
@@ -599,16 +607,19 @@
     function apply() {
       if (!data) return;
       const cols = data.cols, hasRb = !!cols.sma, hasWallet = !!data.wallet, hasTb = !!cols.tSma;
-      bandSpec.forEach(([k]) => S[k].applyOptions({ visible: state.bands && hasRb && (k !== 'ath' || state.ath) }));
+      bandSpec.forEach(([k]) => S[k].applyOptions({ visible: state.bands && hasRb && (k !== 'ath' || (real ? state.athMoon : state.ath)) }));
       trendBandSpec.forEach(([k]) => S[k].applyOptions({ visible: state.bands && hasTb }));
-      S.candle.setMarkers(state.markers ? markers() : []);
+      S.candle.setMarkers(state.markers || real ? markers() : []);
+      if (real) buildLegend();
       if (armPrim.requestUpdate) armPrim.requestUpdate();
       if (shade) { shade.opts.phases = state.phases; price.chart.timeScale().applyOptions({}); }
       panelShades.forEach((x) => { x.prim.opts.phases = false; });
       const P = state.panels;
       // panneau indisponible => masqué ; désactivé => en-tête seul (xc-off)
       const show = (pn, avail, on) => { pn.box.hidden = !avail; pn.box.classList.toggle('xc-off', !on); };
-      show(bag, hasRb, P.bag); show(pnl, hasRb, P.pnl); show(expo, hasWallet, P.expo);
+      // réel sans transaction : ni position ni gain à tracer
+      const hasPos = hasRb && (!real || !!(cols.pos && cols.pos.some(Number.isFinite)));
+      show(bag, hasPos, P.bag); show(pnl, hasPos, P.pnl); show(expo, hasWallet, P.expo);
       show(wal, !!walletX, P.wallet); show(ddp, !!(walletX && walletX.drawdown), P.dd); show(epi, !!walletX && epiList.length > 0, P.epi);
       show(mac, !!(walletX && walletX.macro), P.macro);
       const reg = hasReg();
@@ -622,6 +633,7 @@
       drawOls(olsIdx);
       const has = { band: hasRb || hasTb, rb: hasRb, wallet: hasWallet, tb: hasTb, reg, dir: !!cols.tDir, sim: !!walletX };
       panelsBox.querySelectorAll('label[data-need]').forEach((l) => { const nd = l.dataset.need; l.hidden = !!nd && !has[nd]; });
+      if (real) panelsBox.querySelectorAll('label.row').forEach((l) => { if (/Réserve moon/.test(l.textContent)) l.hidden = true; });
       all.forEach((p) => { if (!p.box.hidden) p.chart.applyOptions({}); });
       // forcer le redessin des primitives
       const r = price.chart.timeScale().getVisibleLogicalRange();
@@ -646,6 +658,7 @@
     function row(label, value) { return h('tr', null, h('td', { class: 'muted' }, label), h('td', { class: 'num' }, value)); }
     function showDay(i) {
       if (!data || i === undefined) return;
+      if (real) { TIO.mount(detail, real.detail(data.d[i], state)); return; }
       const c = data.cols, d = data.d, cl = (k) => (c[k] ? c[k][i] : null);
       const rows = [row('Jour', F.dayLong(d[i])), row('Régime Trend', TRENDS[data.trend[i]] + (data.active[i] ? '' : ' · inactif')), row('Clôture', F.price(cl('c')))];
       if (c.tSma) {
@@ -797,6 +810,22 @@
     }
 
     buildToolbar();
+    if (real) { // infobulle du jour survolé (ou touché) sur le graphique de prix
+      const tip = h('div', { class: 'xsim__tip xc-daytip', hidden: true, role: 'tooltip' });
+      price.body.style.position = 'relative';
+      price.body.appendChild(tip);
+      price.chart.subscribeCrosshairMove((ev) => {
+        if (hoverSrc !== price) return;
+        const node = ev.point && typeof ev.time === 'string' ? real.dayTip(ev.time, state) : null;
+        tip.hidden = !node;
+        if (!node) return;
+        TIO.mount(tip, node);
+        const x0 = ev.point.x + price.chart.priceScale('left').width(), w = tip.offsetWidth;
+        tip.style.left = Math.max(0, x0 + 16 + w > price.body.clientWidth ? x0 - w - 16 : x0 + 16) + 'px';
+        tip.style.top = '8px';
+      });
+      price.box.addEventListener('pointerleave', () => { tip.hidden = true; });
+    }
     return {
       setWallet,
       /** Grise les jours calculés sur des données d'un autre provider : {@code assetUntil} (cours, bag, PnL, exposition), {@code walletUntil} (wallet, drawdown) ; jour 'YYYY-MM-DD' ou nul. */

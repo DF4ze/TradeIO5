@@ -1,6 +1,7 @@
 package fr.ses10doigts.tradeIO5.controller;
 
 import fr.ses10doigts.tradeIO5.controller.RainbowLiveControllerAdvice.ErrorResponse;
+import fr.ses10doigts.tradeIO5.model.dto.portfolio.DailyCandleDto;
 import fr.ses10doigts.tradeIO5.model.dto.portfolio.RainbowBandsDto;
 import fr.ses10doigts.tradeIO5.security.service.IAuthenticationFacade;
 import fr.ses10doigts.tradeIO5.service.dca.atr.binding.RainbowLiveBindingNotFoundException;
@@ -17,9 +18,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 /** Bandes Rainbow d'un lien de l'utilisateur : figées (lecture base) ou, avec {@code simulated=true}, recalculées sur les bougies D1. Période invalide ⇒ 400 ; lien d'autrui ou inconnu ⇒ 404. */
 @RestController
-@RequestMapping("/api/rainbow-live/bindings/{id}/bands")
+@RequestMapping("/api/rainbow-live/bindings/{id}")
 @PreAuthorize("isAuthenticated()")
 @RequiredArgsConstructor
 public class RainbowLiveBandsController {
@@ -27,7 +30,12 @@ public class RainbowLiveBandsController {
     private final RainbowBandsQueryService service;
     private final IAuthenticationFacade authenticationFacade;
 
-    @GetMapping
+    @GetMapping("/candles")
+    public List<DailyCandleDto> candles(@PathVariable Long id) {
+        return service.candles(authenticationFacade.getConnectedUser(), id);
+    }
+
+    @GetMapping("/bands")
     public RainbowBandsDto bands(@PathVariable Long id, @RequestParam(defaultValue = "90d") String period,
                                 @RequestParam(defaultValue = "false") boolean simulated) {
         return service.bands(authenticationFacade.getConnectedUser(), id, PortfolioPeriod.of(period), simulated);

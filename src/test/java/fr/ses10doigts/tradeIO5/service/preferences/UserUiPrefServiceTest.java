@@ -114,6 +114,15 @@ class UserUiPrefServiceTest {
     }
 
     @Test
+    @DisplayName("asset.countingStart : dates ISO par lien ; lien ou date invalide refusés")
+    void countingStart() throws Exception {
+        JsonNode out = service.put(user, "asset.countingStart", json("{\"starts\":{\"12\":\"2026-12-01\"},\"x\":1}"));
+        assertEquals("{\"starts\":{\"12\":\"2026-12-01\"}}", mapper.writeValueAsString(out));
+        assertThrows(IllegalArgumentException.class, () -> service.put(user, "asset.countingStart", json("{\"starts\":{\"12\":\"hier\"}}")));
+        assertThrows(IllegalArgumentException.class, () -> service.put(user, "asset.countingStart", json("{\"starts\":{\"a\":\"2026-12-01\"}}")));
+    }
+
+    @Test
     @DisplayName("Clé inconnue refusée en lecture, écriture et suppression")
     void unknownKey() throws Exception {
         assertThrows(IllegalArgumentException.class, () -> service.get(user, "autre"));

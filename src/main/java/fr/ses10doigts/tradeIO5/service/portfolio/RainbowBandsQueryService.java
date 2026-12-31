@@ -1,5 +1,6 @@
 package fr.ses10doigts.tradeIO5.service.portfolio;
 
+import fr.ses10doigts.tradeIO5.model.dto.portfolio.DailyCandleDto;
 import fr.ses10doigts.tradeIO5.model.dto.portfolio.RainbowBandsDto;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.RainbowLiveAction;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.RainbowLiveBinding;
@@ -51,6 +52,15 @@ public class RainbowBandsQueryService {
         return new RainbowBandsDto(binding.getId(), binding.getAssetSymbol(), binding.getAffectation().label(), false, points);
     }
 
+    /** Bougies D1 du lien ; lien inconnu ou d'un autre utilisateur ⇒ 404. */
+    @Transactional // pas readOnly : le dataset D1 alimente le cache DB des candles
+    public List<DailyCandleDto> candles(User user, Long bindingId) {
+        RainbowLiveBinding binding = bindingRepository.findById(bindingId)
+                .filter(b -> b.getUser().getId().equals(user.getId()))
+                .orElseThrow(() -> RainbowLiveBindingNotFoundException.binding(bindingId));
+        return simulator.candles(binding, clock.now().atOffset(ZoneOffset.UTC).toLocalDate());
+    }
+
     /** BUY / SELL du moteur ce jour-là ; NONE, BLOCKED (achat refusé faute de cash, rien d'acheté) ou absent ⇒ null. */
     private static String action(RainbowLivePassBlock s) {
         RainbowLiveAction a = s.getActionType();
@@ -59,6 +69,7 @@ public class RainbowBandsQueryService {
 
     private static RainbowBandsDto.Point point(LocalDate day, RainbowLivePassBlock s) {
         return new RainbowBandsDto.Point(day, s.getClose(), s.getSma(), s.getAtr(), s.getBoundDown2(), s.getBoundDown1(),
-                s.getBoundUp1(), s.getBoundUp2(), s.getBoundUp3(), s.getZone(), s.getActiveSet(), s.getTrendRegime(), action(s));
+                s.getBoundUp1(), s.getBoundUp2(), s.getBoundUp3(), s.getZone(), s.getActiveSet(), s.getTrendRegime(), action(s),
+                null, null, null, null);
     }
 }

@@ -1,6 +1,7 @@
 package fr.ses10doigts.tradeIO5.service.portfolio;
 
 import fr.ses10doigts.tradeIO5.model.dto.market.MarketData;
+import fr.ses10doigts.tradeIO5.model.dto.portfolio.DailyCandleDto;
 import fr.ses10doigts.tradeIO5.model.dto.portfolio.RainbowBandsDto;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.RainbowLiveBinding;
 import fr.ses10doigts.tradeIO5.model.entity.dca.bench.AssetAffectation;
@@ -63,6 +64,28 @@ public class RainbowBandsSimulator {
         return trendMix(affectation, candles, ds, from);
     }
 
+    /** Bougies D1 du lien jusqu'au jour {@code to} inclus (même source que les bandes simulées) ; vide sans série. */
+    public List<DailyCandleDto> candles(RainbowLiveBinding binding, LocalDate to) {
+        DailyDataset daily = datasetEngine.getDailyDatasetForAsset(binding.getAssetSymbol(),
+                RainbowLiveDefaultPresets.D1_LOOKBACK_CANDLES, to.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant(),
+                LiveCandleSource.of(binding.getWallet()));
+        if (daily == null || daily.dataset() == null || daily.dataset().getMarketDatas() == null) {
+            return List.of();
+        }
+        List<MarketData> candles = daily.dataset().getMarketDatas().stream().filter(c -> !dayOf(c).isAfter(to)).toList();
+        if (candles.isEmpty()) {
+            return List.of();
+        }
+        RainbowAtrDataset ds = RainbowAtrDataset.fromMarketData(candles);
+        List<DailyCandleDto> out = new ArrayList<>(ds.size());
+        for (int i = 0; i < ds.size(); i++) {
+            MarketData c = candles.get(i);
+            out.add(new DailyCandleDto(dayOf(c), c.getOpen().doubleValue(), c.getHigh().doubleValue(), c.getLow().doubleValue(),
+                    c.getClose().doubleValue()));
+        }
+        return out;
+    }
+
     private List<RainbowBandsDto.Point> trendMix(AssetAffectation affectation, List<MarketData> candles, RainbowAtrDataset ds,
                                                  LocalDate from) {
         RainbowLiveTrendConfigs.Resolved cfg = configResolver.trendConfig(affectation);
@@ -70,14 +93,14 @@ public class RainbowBandsSimulator {
         TrendRegime[] regime = TrendMixCalculator.compute(candles, ds::sma, ds::atr, tp).regime();
         int[] setOfBar = RainbowSetSelector.select(regime, cfg.range());
         RainbowAtrParamSet[] sets = cfg.sets();
-        Map<Integer, String> actions = actions(ds, sets, setOfBar, firstIndex(candles, from));
+        Map<Integer, RainbowAtrReplay.DayRow> rows = replay(ds, sets, setOfBar, firstIndex(candles, from));
         List<RainbowBandsDto.Point> out = new ArrayList<>();
         for (int i = 0; i < ds.size(); i++) {
             if (dayOf(candles.get(i)).isBefore(from)) {
                 continue;
             }
             RainbowAtrParamSet set = sets[setOfBar[i]];
-            out.add(point(ds, i, set.tuning(), set.name(), regime[i] == null ? null : regime[i].name(), actions.get(i)));
+            out.add(point(ds, i, set.tuning(), set.name(), regime[i] == null ? null : regime[i].name(), rows.get(i)));
         }
         return out;
     }
@@ -93,35 +116,41 @@ public class RainbowBandsSimulator {
     }
 
     /**
-     * Achats/ventes virtuels du moteur rejoués sur la période affichée (machine à froid au premier jour, comme le pine sur la
-     * plage visible) : BUY / SELL par index de bougie. Indépendant du wallet et de l'état persisté.
+     * Moteur rejoué sur la période affichée (machine à froid au premier jour, comme le pine sur la plage visible) : ligne du
+     * rejeu par index de bougie. Indépendant du wallet et de l'état persisté.
      */
-    private static Map<Integer, String> actions(RainbowAtrDataset ds, RainbowAtrParamSet[] sets, int[] setOfBar, int startIdx) {
-        Map<Integer, String> out = new HashMap<>();
+    private static Map<Integer, RainbowAtrReplay.DayRow> replay(RainbowAtrDataset ds, RainbowAtrParamSet[] sets, int[] setOfBar,
+                                                                int startIdx) {
+        Map<Integer, RainbowAtrReplay.DayRow> out = new HashMap<>();
         if (startIdx >= ds.size()) {
             return out;
         }
         for (RainbowAtrReplay.DayRow row : RainbowAtrReplay.run(ds, sets, setOfBar, startIdx, ds.size() - 1)) {
-            if (row.sellKind() != RainbowSignal.SellKind.NONE) {
-                out.put(row.index(), "SELL");
-            } else if (row.buyKind() != RainbowSignal.BuyKind.NONE) {
-                out.put(row.index(), "BUY");
-            }
+            out.put(row.index(), row);
         }
         return out;
     }
 
-    private static RainbowBandsDto.Point point(RainbowAtrDataset ds, int i, RainbowAtrTuning tuning, String set, String regime, String action) {
+    private static RainbowBandsDto.Point point(RainbowAtrDataset ds, int i, RainbowAtrTuning tuning, String set, String regime,
+                                               RainbowAtrReplay.DayRow row) {
         double close = ds.close(i);
         double sma = ds.sma(tuning.smaPeriod())[i];
         double atr = ds.atr(tuning.atrPeriod())[i];
+        double ath = ds.ath(i);
         LocalDate day = Instant.ofEpochMilli(ds.time(i)).atOffset(ZoneOffset.UTC).toLocalDate();
+        boolean sell = row != null && row.sellKind() != RainbowSignal.SellKind.NONE;
+        boolean buy = row != null && row.buyKind() != RainbowSignal.BuyKind.NONE;
+        String action = sell ? "SELL" : buy ? "BUY" : null;
+        Boolean moon = row != null && row.moonEntry();
+        Double bought = buy ? row.buyAmount() : null;
+        Double sold = sell ? row.sellProceeds() : null;
         if (Double.isNaN(sma) || Double.isNaN(atr)) {
-            return new RainbowBandsDto.Point(day, close, null, null, null, null, null, null, null, null, set, regime, action);
+            return new RainbowBandsDto.Point(day, close, null, null, null, null, null, null, null, null, set, regime, action,
+                    ath, moon, bought, sold);
         }
         RainbowAtrBand b = RainbowAtrBand.of(close, sma, atr, tuning);
         return new RainbowBandsDto.Point(day, close, b.sma(), b.atr(), b.down2(), b.down1(), b.up1(), b.up2(), b.up3(), b.zone(),
-                set, regime, action);
+                set, regime, action, ath, moon, bought, sold);
     }
 
     private static LocalDate dayOf(MarketData c) {

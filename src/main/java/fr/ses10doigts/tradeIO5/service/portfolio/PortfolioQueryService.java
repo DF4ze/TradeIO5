@@ -87,8 +87,18 @@ public class PortfolioQueryService {
                 .orElseThrow(() -> RainbowLiveBindingNotFoundException.binding(bindingId));
         List<Transaction> txs = transactionRepository.findByWalletAndAssetOrderByTimestampAsc(binding.getWallet(), binding.getAssetSymbol());
         List<BindingTradesDto.Trade> trades = txs.stream().map(t -> new BindingTradesDto.Trade(t.getId(), t.getTimestamp(),
-                t.getSide().name(), t.getQuantity(), t.getPrice(), t.getFee(), t.getFeeCurrency())).toList();
+                t.getSide().name(), t.getQuantity(), t.getPrice(), t.getFee(), t.getFeeCurrency(), t.getQuoteCurrency(), origin(t),
+                t.getWebProvider().getName())).toList();
         return new BindingTradesDto(binding.getId(), binding.getAssetSymbol(), avgBuyPrice(txs), trades);
+    }
+
+    /** Origine du trade ; anciens trades sans origine : déduite de l'identifiant externe (préfixé « <EXCHANGE>: » par le FillRecorder). */
+    private static String origin(Transaction t) {
+        if (t.getOrigin() != null) {
+            return t.getOrigin().name();
+        }
+        String id = t.getExternalTransactionId();
+        return id != null && id.startsWith(t.getWebProvider().getCode().name() + ":") ? "TRADEIO" : "MANUAL";
     }
 
     private static AssetPerformanceDto performance(String symbol, double[] h, List<Transaction> txs) {

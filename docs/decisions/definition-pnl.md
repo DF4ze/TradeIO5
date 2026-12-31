@@ -3,8 +3,8 @@ statut: decision
 sujet: definition-pnl
 cree_le: 2026-11-10
 origine: memoire-claude-migree
-modifié_le: 2026-11-10
-empreinte: df767674d3
+modifié_le: 2026-12-31
+empreinte: 00f626f333
 ---
 # definition-pnl
 
@@ -13,3 +13,4 @@ empreinte: df767674d3
 - PnL lié au prix moyen d'achat par actif/provider.
 - Afficher réalisé ET latent ; frais inclus.
 - Dépôts/retraits : à faire.
+- Fiche actif : la date de départ du comptage est choisie librement par l'utilisateur (par actif).

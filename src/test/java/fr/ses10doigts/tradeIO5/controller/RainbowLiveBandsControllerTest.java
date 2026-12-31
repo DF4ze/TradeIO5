@@ -120,12 +120,24 @@ class RainbowLiveBandsControllerTest {
     void simulatedBands() throws Exception {
         when(simulator.simulate(org.mockito.ArgumentMatchers.eq(binding), org.mockito.ArgumentMatchers.any(),
                 org.mockito.ArgumentMatchers.any())).thenReturn(java.util.List.of(new RainbowBandsDto.Point(
-                java.time.LocalDate.of(2026, 10, 18), 100.0, 98.0, 2.0, 90.0, 94.0, 102.0, 106.0, 110.0, 1, "BEAR", "BEAR", null)));
+                java.time.LocalDate.of(2026, 10, 18), 100.0, 98.0, 2.0, 90.0, 94.0, 102.0, 106.0, 110.0, 1, "BEAR", "BEAR", null, null, null, null, null)));
         mvc.perform(get("/api/rainbow-live/bindings/" + binding.getId() + "/bands").param("simulated", "true"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.simulated").value(true))
                 .andExpect(jsonPath("$.points.length()").value(1))
                 .andExpect(jsonPath("$.points[0].boundUp3").value(110.0));
+    }
+
+    @Test
+    @DisplayName("Bougies D1 du lien ; lien d'autrui : 404")
+    void candles() throws Exception {
+        when(simulator.candles(org.mockito.ArgumentMatchers.eq(binding), org.mockito.ArgumentMatchers.any()))
+                .thenReturn(java.util.List.of(new fr.ses10doigts.tradeIO5.model.dto.portfolio.DailyCandleDto(
+                        java.time.LocalDate.of(2026, 10, 18), 99.0, 101.0, 98.0, 100.0)));
+        String url = "/api/rainbow-live/bindings/" + binding.getId() + "/candles";
+        mvc.perform(get(url)).andExpect(status().isOk()).andExpect(jsonPath("$[0].high").value(101.0));
+        when(facade.getConnectedUser()).thenReturn(bob);
+        mvc.perform(get(url)).andExpect(status().isNotFound());
     }
 
     @Test

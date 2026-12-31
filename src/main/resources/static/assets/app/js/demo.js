@@ -21,6 +21,8 @@
   const byId = (id) => Object.entries(ASSETS).find(([, a]) => a.id === Number(id));
 
   let homeLayout = null;   // accueil personnalisé : en mémoire de page seulement, jamais persisté en démo
+
+  let countingStarts = {};
   let prefs = { theme: 'DARK', displayMode: 'SIMPLE', startingProfile: 'BALANCED', caps: { maxOrderUsd: null, maxDayUsd: null, absoluteMaxOrderUsd: 500 }, warnings: [] };
   let modulation = { profile: 'BALANCED', settings: { exposureMin: 5, exposureMax: 95, power: 1, bias: 0, regulationMarginPct: null }, limits: { minBandWidthPts: 10, powerMin: 0.5, powerMax: 2, biasMax: 0.5, marginDefaultPct: 25, marginMinPct: 5, marginMaxPct: 50, drawdownCapsPct: { PRUDENT: -15, BALANCED: -25, DYNAMIC: -40, FULL: -60 } } };
 
@@ -130,7 +132,8 @@
       hist.push(close); const w = hist.slice(-20); const sma = w.reduce((a, b) => a + b, 0) / w.length, atr = sma * 0.035;
       const zone = Math.max(0, Math.min(5, Math.round(2 + (close - sma) / atr)));
       pts.push({ day: iso(-i), close: r2(close), sma: r2(sma), atr: r2(atr), boundDown2: r2(sma - 2 * atr), boundDown1: r2(sma - atr), boundUp1: r2(sma + atr), boundUp2: r2(sma + 2 * atr), boundUp3: r2(sma + 3 * atr),
-        zone, activeSet: 'BULL', trendRegime: 'BULL', action: i % 23 === 5 ? 'BUY' : i % 41 === 7 ? 'SELL' : null });
+        zone, activeSet: 'BULL', trendRegime: 'BULL', action: i % 23 === 5 ? 'BUY' : i % 41 === 7 ? 'SELL' : null,
+        ath: r2(Math.max(...hist)), moonEntry: simulated && i === 12, buyAmount: simulated && i % 23 === 5 ? 50 : null, sellAmount: simulated && i % 41 === 7 ? 120 : null });
     }
     return { bindingId: a.id, assetSymbol: symbol, affectationName: 'Trend Mix ' + symbol, simulated: !!simulated, points: pts };
   }
@@ -279,6 +282,11 @@
       if (p === '/api/rainbow-live/execution-plans/latest') return plans()[0];
       if ((m = p.match(/^\/api\/rainbow-live\/execution-plans\/(\d+)\/events$/))) return { page: 0, size: 50, totalElements: 0, items: [] };
       if ((m = p.match(/^\/api\/rainbow-live\/bindings\/(\d+)\/bands$/))) return bands(m[1], q.get('period') || '90d', q.get('simulated') === 'true');
+      if ((m = p.match(/^\/api\/rainbow-live\/bindings\/(\d+)\/candles$/))) return bands(m[1], 'all', false).points.map((x, i, a) => {
+        const open = i ? a[i - 1].close : x.close;
+        return { day: x.day, open, high: Math.max(open, x.close) * 1.01, low: Math.min(open, x.close) * 0.99, close: x.close };
+      });
+      if (p === '/api/user/ui-prefs/asset.countingStart') return { key: 'asset.countingStart', value: { starts: countingStarts } };
       if ((m = p.match(/^\/api\/rainbow-live\/bindings\/(\d+)\/transactions$/))) return transactions(m[1]);
       if ((m = p.match(/^\/api\/rainbow-live\/bindings\/(\d+)\/check$/))) return { status: 'OK', message: 'Prêt', ok: true, executable: true, blocked: false, quoteMember: 'USDC', routeKey: 'X-USDC' };
       if (p === '/api/rainbow-live/assets/eligible') { const n = (q.get('q') || '').toUpperCase(), lim = Number(q.get('limit')) || 50;
@@ -303,6 +311,7 @@
         { type: 'BUY_BLOCKED', severity: 'WARNING', assetSymbol: 'PAXG', bindingId: 3, message: 'Achat PAXG bloqué : cash insuffisant sur Wallet KRAKEN.', day: iso(0) }];
     }
     if (method === 'PUT') {
+      if (p === '/api/user/ui-prefs/asset.countingStart') { countingStarts = body.value.starts; return { key: 'asset.countingStart', value: body.value }; }
       if (p === '/api/user/ui-prefs/home.layout') { homeLayout = body.value; return { key: 'home.layout', value: homeLayout }; }
       if (p === '/api/user/ui-prefs/home.touchHint') return { key: 'home.touchHint', value: body.value };
       if (p === '/api/user/preferences') { prefs = Object.assign({}, prefs, body, { caps: Object.assign({}, prefs.caps, { maxOrderUsd: body.maxOrderUsd ?? null, maxDayUsd: body.maxDayUsd ?? null }) }); return prefs; }

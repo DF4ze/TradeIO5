@@ -8,6 +8,6 @@ import java.util.List;
 public record BindingTradesDto(Long bindingId, String assetSymbol, Double avgBuyPrice, List<Trade> trades) {
 
     public record Trade(Long id, LocalDateTime timestamp, String side, BigDecimal quantity, BigDecimal price, BigDecimal fee,
-                        String feeCurrency) {
+                        String feeCurrency, String quoteCurrency, String origin, String provider) {
     }
 }

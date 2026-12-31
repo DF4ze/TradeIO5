@@ -14,6 +14,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Map;
@@ -35,6 +37,9 @@ public class UserUiPrefService {
     public static final String HOME_LAYOUT = "home.layout";
     /** Clé « astuce tactile de l'accueil lue » ({@code {dismissed: true}}). */
     public static final String HOME_TOUCH_HINT = "home.touchHint";
+    /** Clé des dates de départ du comptage de la fiche actif ({@code {starts: {"<bindingId>": "AAAA-MM-JJ"}}}). */
+    public static final String ASSET_COUNTING_START = "asset.countingStart";
+    static final int MAX_COUNTING_STARTS = 200;
     /** Identifiants de widgets de l'accueil : à tenir alignés avec le registre {@code WIDGETS} de {@code page-home.js}. */
     public static final Set<String> HOME_WIDGET_IDS = Set.of("patrimoine", "profits", "holdings", "exposure", "price", "transactions", "decisions", "journal", "cash",
             "freezone", "power", "bias", "carry", "fees", "macro",
@@ -59,7 +64,8 @@ public class UserUiPrefService {
     @Transactional
     public JsonNode put(User user, String key, JsonNode value) {
         requireKnown(key);
-        JsonNode normalized = HOME_LAYOUT.equals(key) ? normalizeHomeLayout(value) : normalizeTouchHint(value);
+        JsonNode normalized = HOME_LAYOUT.equals(key) ? normalizeHomeLayout(value)
+                : ASSET_COUNTING_START.equals(key) ? normalizeCountingStart(value) : normalizeTouchHint(value);
         String json = write(normalized);
         if (json.length() > MAX_JSON_CHARS) throw new IllegalArgumentException("Préférence trop volumineuse (" + MAX_JSON_CHARS + " caractères au plus)");
         UserUiPref pref = repository.findByUserAndPrefKey(user, key)
@@ -79,12 +85,31 @@ public class UserUiPrefService {
     }
 
     private static void requireKnown(String key) {
-        if (!HOME_LAYOUT.equals(key) && !HOME_TOUCH_HINT.equals(key)) throw new IllegalArgumentException("Préférence inconnue : " + key);
+        if (!HOME_LAYOUT.equals(key) && !HOME_TOUCH_HINT.equals(key) && !ASSET_COUNTING_START.equals(key)) throw new IllegalArgumentException("Préférence inconnue : " + key);
     }
 
     private ObjectNode normalizeTouchHint(JsonNode value) {
         if (value == null || !value.path("dismissed").isBoolean()) throw new IllegalArgumentException("Astuce invalide : {dismissed: booléen} attendu");
         return mapper.createObjectNode().put("dismissed", value.path("dismissed").asBoolean());
+    }
+
+    private ObjectNode normalizeCountingStart(JsonNode value) {
+        if (value == null || !value.path("starts").isObject() || value.path("starts").size() > MAX_COUNTING_STARTS) {
+            throw new IllegalArgumentException("Dates de départ invalides : {starts: {lien: AAAA-MM-JJ}} attendu");
+        }
+        ObjectNode out = mapper.createObjectNode();
+        ObjectNode starts = out.putObject("starts");
+        value.path("starts").fields().forEachRemaining(e -> {
+            if (!e.getKey().matches("\\d{1,18}") || !e.getValue().isTextual()) {
+                throw new IllegalArgumentException("Date de départ invalide pour le lien " + e.getKey());
+            }
+            try {
+                starts.put(e.getKey(), LocalDate.parse(e.getValue().asText()).toString());
+            } catch (DateTimeParseException ex) {
+                throw new IllegalArgumentException("Date de départ invalide : " + e.getValue().asText(), ex);
+            }
+        });
+        return out;
     }
 
     /** {@code {version:1, widgets:[{id, size, params?}]}} : ids connus, tailles S/M/L, sans doublon, ≤ 30 ; seuls les champs connus sont gardés. */
